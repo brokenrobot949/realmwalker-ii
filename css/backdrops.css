@@ -2,26 +2,35 @@
    sets data-bg to the zone's backdrop (data/zones.js).
 
    Each backdrop is two boxes behind the hero: ::before is everything above the horizon (its bottom edge is the
-   horizon) and ::after is the ground. The backdrop scrolls while the hero walks: two tracks (sky and ground), each
-   three tiles wide (plain, mirrored, plain), slide left by two tiles and start again; the mirrored tile makes both
-   seams meet. The sky moves at a quarter of the ground's speed, for depth. */
-.scene { position: relative; overflow: hidden; isolation: isolate; background: #2b2118; }
+   horizon, 74% down) and ::after is the ground. The backdrop scrolls while the hero walks: two tracks (sky and
+   ground), each three tiles wide (plain, mirrored, plain), slide left by two tiles and start again; the mirrored tile
+   makes both seams meet. The sky moves at a quarter of the ground's speed, for depth.
+
+   No black flashes: each tile slides as its own layer, one screen wide and only as tall as its sky or ground. A
+   phone may split a layer much wider than its screen into pieces and show a piece before it is drawn, and a track
+   three screens wide (as this was until Rob saw flashes) is such a layer. Behind the tiles the scene is painted in
+   the zone's own sky and ground colours, so anything not yet drawn shows the right colours, not black. */
+.scene { position: relative; overflow: hidden; isolation: isolate;
+  background: linear-gradient(var(--sky1, #2b2118), var(--sky2, #2b2118) 74%, var(--soil1, #2b2118) 74%, var(--soil2, #2b2118)); }
 .scene canvas { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); image-rendering: pixelated; z-index: 1; }
 
-.bd-track { position: absolute; top: 0; bottom: 0; left: 0; width: 300%; display: flex; z-index: -2; pointer-events: none;
-  animation: bd-scroll var(--ground-time, 6s) linear infinite; animation-play-state: paused;
-  will-change: transform; backface-visibility: hidden; }
-.bd-track.sky { animation-duration: calc(var(--ground-time, 6s) * 4); }
-.scene.moving .bd-track { animation-play-state: running; }
-@keyframes bd-scroll { to { transform: translateX(-66.6667%); } }
-.bd { position: relative; flex: 0 0 33.3334%; height: 100%; }
-.bd.flip { transform: scaleX(-1); }
-.scene .bd::before, .scene .bd::after { content: ''; position: absolute; left: 0; right: 0; background-repeat: no-repeat; }
-.scene .bd::before { top: 0; bottom: 26%; }
-.scene .bd::after { top: 74%; bottom: 0; }
+.bd-track { position: absolute; left: 0; right: 0; z-index: -2; pointer-events: none; }
+/* the sky reaches a pixel under the ground, so no dark line shows along the horizon */
+.bd-track.sky { top: 0; bottom: calc(26% - 1px); }
+.bd-track.ground { top: 74%; bottom: 0; }
+.bd { position: absolute; top: 0; bottom: 0; left: 0; width: 100%; will-change: transform;
+  animation: bd-scroll var(--ground-time, 6s) linear infinite; animation-play-state: paused; }
+.bd:nth-child(2) { left: 100%; }
+.bd:nth-child(3) { left: 200%; }
+.bd-track.sky .bd { animation-duration: calc(var(--ground-time, 6s) * 4); }
+.scene.moving .bd { animation-play-state: running; }
+@keyframes bd-scroll { to { transform: translateX(-200%); } }
+/* each tile's picture reaches a pixel under the next tile, so no seam shows between them */
+.scene .bd::before, .scene .bd::after { content: ''; position: absolute; inset: 0 -1px 0 0; background-repeat: no-repeat; }
+.bd.flip::before, .bd.flip::after, .bd.flip > i { transform: scaleX(-1); }
 .bd-track.sky .bd::after, .bd-track.ground .bd::before { display: none; }
 /* pebbles and tufts on every ground, so the walking shows */
-.bd-track.ground .bd > i { position: absolute; left: 0; right: 0; top: 74%; bottom: 0; z-index: 1;
+.bd-track.ground .bd > i { position: absolute; inset: 0; z-index: 1;
   background-image:
     radial-gradient(ellipse 3px 2px at 12% 30%, rgba(20, 14, 8, 0.35) 0 98%, transparent 100%),
     radial-gradient(ellipse 2px 2px at 31% 74%, rgba(255, 250, 230, 0.25) 0 98%, transparent 100%),
@@ -31,9 +40,15 @@
     radial-gradient(ellipse 3px 2px at 92% 46%, rgba(20, 14, 8, 0.3) 0 98%, transparent 100%);
   background-repeat: no-repeat; }
 
-/* Day and night, from the device's clock: a multiply tint over the backdrop, and stars where the sky is open. */
-.sky-tint { position: absolute; inset: 0; z-index: -1; pointer-events: none; mix-blend-mode: multiply; opacity: 0; transition: opacity 2s; }
-.stars { position: absolute; left: 0; right: 0; top: 0; height: 46%; z-index: -1; pointer-events: none; opacity: 0; transition: opacity 2s;
+/* Day and night, from the device's clock: a multiply tint over the backdrop, and stars where the sky is open. By day
+   the tint is hidden once it has faded, and the stars stop twinkling, so the phone has nothing extra to blend. */
+.sky-tint { position: absolute; inset: 0; z-index: -1; pointer-events: none; mix-blend-mode: multiply; opacity: 0;
+  visibility: hidden; transition: opacity 2s, visibility 0s 2s; }
+.scene[data-time='dawn'] .sky-tint, .scene[data-time='dusk'] .sky-tint, .scene[data-time='night'] .sky-tint {
+  visibility: visible; transition: opacity 2s; }
+.stars { position: absolute; left: 0; right: 0; top: 0; height: 46%; z-index: -1; pointer-events: none; opacity: 0; transition: opacity 2s; }
+.stars::before { content: ''; position: absolute; inset: 0;
+  animation: twinkle 5s ease-in-out infinite alternate; animation-play-state: paused;
   background-image:
     radial-gradient(circle 1.2px at 8% 14%, #fff 0 98%, transparent 100%),
     radial-gradient(circle 1px at 19% 38%, #fff 0 98%, transparent 100%),
@@ -44,9 +59,9 @@
     radial-gradient(circle 1.4px at 66% 12%, #fff 0 98%, transparent 100%),
     radial-gradient(circle 1px at 74% 41%, #fff 0 98%, transparent 100%),
     radial-gradient(circle 1.2px at 86% 22%, #fff 0 98%, transparent 100%),
-    radial-gradient(circle 1px at 94% 8%, #fff 0 98%, transparent 100%);
-  animation: twinkle 5s ease-in-out infinite alternate; }
-@keyframes twinkle { from { filter: brightness(0.75); } to { filter: brightness(1.15); } }
+    radial-gradient(circle 1px at 94% 8%, #fff 0 98%, transparent 100%); }
+.scene.open-sky[data-time='night'] .stars::before, .scene.open-sky[data-time='dusk'] .stars::before { animation-play-state: running; }
+@keyframes twinkle { from { opacity: 0.7; } to { opacity: 1; } }
 .scene[data-time='dawn'] .sky-tint { opacity: 1; background: linear-gradient(#f2a6a0, #ffd8b0 60%, #f6e2cc); }
 .scene[data-time='dusk'] .sky-tint { opacity: 1; background: linear-gradient(#7d6aa8, #e79a74 55%, #c9a28a); }
 .scene[data-time='night'] .sky-tint { opacity: 1; background: linear-gradient(#2c3466, #46507e 60%, #565a78); }
@@ -71,6 +86,7 @@
 .scene.camp .campfire { display: block; }
 
 /* 1. Millbrook Fields: a market town on the skyline, a windmill, the tree line, and wheat right up to it. */
+.scene[data-bg='fields'] { --sky1: #9cc4d8; --sky2: #dcebdf; --soil1: #e2c26e; --soil2: #b89b62; }
 .scene[data-bg='fields'] .bd::before {
   background-image:
     radial-gradient(circle 12px at 82% 22%, #fff6cf 0 98%, transparent 100%),
@@ -109,6 +125,7 @@
 }
 
 /* 2. Thornwood Edge: close trunks, a dark canopy, and thorn bramble at the path's edge. */
+.scene[data-bg='forest'] { --sky1: #2b4b31; --sky2: #9db487; --soil1: #3f5a33; --soil2: #6b543b; }
 .scene[data-bg='forest'] .bd::before {
   background-image:
     radial-gradient(ellipse 22% 26% at 8% 8%, #24402a 0 99%, transparent 100%),
@@ -140,6 +157,7 @@
 }
 
 /* 3. The Warden's Ford: hills, a Warden's watchtower, the river, and the near bank. */
+.scene[data-bg='ford'] { --sky1: #a8c0cf; --sky2: #6f8f66; --soil1: #7d9e62; --soil2: #b39e73; }
 .scene[data-bg='ford'] .bd::before {
   background-image:
     radial-gradient(ellipse 26px 6px at 30% 18%, #f6fafb 0 98%, transparent 100%),
@@ -166,6 +184,7 @@
 }
 
 /* 4. Cragside Quarry: stepped grey cuts, a wooden crane, and gravel underfoot. */
+.scene[data-bg='quarry'] { --sky1: #b7c6cf; --sky2: #8e8c86; --soil1: #a5a197; --soil2: #8f8b81; }
 .scene[data-bg='quarry'] .bd::before {
   background-image:
     linear-gradient(#7a5b3a, #7a5b3a), linear-gradient(#7a5b3a, #7a5b3a), linear-gradient(#6a4e32, #6a4e32),
@@ -185,6 +204,7 @@
 }
 
 /* 5. The Sunken Marsh: mist, dead trees, still pools and reeds. */
+.scene[data-bg='marsh'] { --sky1: #8e9a8b; --sky2: #b9c1ad; --soil1: #6b6a4a; --soil2: #58593c; }
 .scene[data-bg='marsh'] .bd::before {
   background-image:
     linear-gradient(rgba(230, 236, 226, 0.55), rgba(230, 236, 226, 0)),
@@ -210,6 +230,7 @@
 }
 
 /* 6. Emberfall Ruins: a smoke-red sky, broken columns and an arch, ash and embers underfoot. */
+.scene[data-bg='ruins'] { --sky1: #5f4848; --sky2: #d9905c; --soil1: #6d625e; --soil2: #574d49; }
 .scene[data-bg='ruins'] .bd::before {
   background-image:
     radial-gradient(ellipse 24% 40% at 50% 100%, transparent 0 60%, #3b2a26 61% 99%, transparent 100%),
@@ -232,6 +253,7 @@
 }
 
 /* 7. The Gilded Ossuary: a drowned vault, its arches and gold, water on the floor. */
+.scene[data-bg='ossuary'] { --sky1: #2a2630; --sky2: #3d3742; --soil1: #2f4652; --soil2: #24363f; }
 .scene[data-bg='ossuary'] .bd::before {
   background-image:
     radial-gradient(circle 2px at 20% 70%, #f3cf6a 0 98%, transparent 100%),

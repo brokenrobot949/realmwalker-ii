@@ -114,9 +114,10 @@ function sublayers(look) {
   look.refs.forEach((ref, order) => {
     const subs = LAYERS[layerKey(ref)];
     if (!subs) { console.warn('no baked layer for', layerKey(ref)); return; }
+    const shield = ref.def.startsWith('shield_');
     for (const s of subs) {
       const set = s.f[s.b[look.body]];
-      if (set) out.push({ z: shieldFront(ref, s.z), order, shield: ref.def.startsWith('shield_'), shimmer: !!ref.shimmer, custom: s.c ? CUSTOM_ANIMS[s.c] : null, files: set });
+      if (set) out.push({ z: shieldFront(ref, s.z), order, shield, weapon: !!ref.weapon && !shield, shimmer: !!ref.shimmer, custom: s.c ? CUSTOM_ANIMS[s.c] : null, files: set });
     }
   });
   return out.sort((a, b) => a.z - b.z || a.order - b.order);
@@ -137,27 +138,77 @@ async function prepare(look, asked) {
     cycle = c.frames.map((f, i) => ({ body: f, col: i })).slice(c.skip ?? 0);
   }
   if (play === 'stand') cycle = [{ body: 0, col: 0 }];
-  const layers = (await Promise.all(subs.map(async (s) => ({ img: await loadImage(s.files[anim]), z: s.z, shield: s.shield, shimmer: s.shimmer, cell: s.custom ? s.custom.size : FRAME, custom: !!s.custom })))).filter((l) => l.img);
-  // Walking left or right, the shield goes behind the body, as LPC's heater shield draws it (its
-  // side views are only in its back layer). The older shields draw them in front, so walking right the
-  // shield covered the sword arm. Attacks keep the shield in front, as all the art does.
-  const side = (anim === 'walk' || anim === 'run') && layers.some((l) => l.shield)
-    ? layers.map((l) => ({ ...l, z: l.shield ? 2 : l.z })).sort((a, b) => a.z - b.z) : null;
-  return { size, cycle, layers, side, rows: ANIMS[anim].rows, timing: ANIMS[anim], shimmer: layers.some((l) => l.shimmer) };
+  const layers = (await Promise.all(subs.map(async (s) => ({ img: await loadImage(s.files[anim]), z: s.z, shield: s.shield, weapon: s.weapon, shimmer: s.shimmer, cell: s.custom ? s.custom.size : FRAME, custom: !!s.custom })))).filter((l) => l.img);
+  const hold = offHand(layers, anim, cycle, ANIMS[anim].rows);
+  return { size, cycle, layers, hold, rows: ANIMS[anim].rows, timing: ANIMS[anim], shimmer: layers.some((l) => l.shimmer) };
+}
+
+// A shield bearer holds the shield in the left hand and the weapon in the right, whichever way they face (Rob's
+// rule, Phase 1). LPC's art does not always: facing down, walking and slashing put the shield in the right hand;
+// walking left puts it behind the body with the sword in front; the Paladin's crusader shield is in front of the
+// body facing right. So, for a figure with a shield:
+// - facing up or down, when the shield is on the hero's right (measured from its pixels, so every shield and
+//   animation is judged by its own art), the whole figure is drawn mirrored;
+// - facing right the shield goes behind the body, on the far arm; facing left in front of it, on the near arm
+//   (not while sitting or casting, when LPC slings it on the back);
+// - walking or running left, the weapon goes behind the body into the far hand, half a stride out of step with
+//   its own art so it swings with that arm.
+const UP = 0, LEFT = 1, DOWN = 2, RIGHT = 3;
+const SHIELD_FRONT = 139.95; // over the body, clothes and hats, under the weapon (140 and up)
+const SHIELD_BEHIND = 2; // LPC's own back layer for shields
+const WEAPON_BEHIND = 9.5; // just behind the body (10)
+const SLUNG = new Set(['sit', 'spellcast']);
+
+function offHand(layers, anim, cycle, rows) {
+  const same = [layers, layers, layers, layers];
+  const plain = { mirror: [false, false, false, false], layers: same };
+  if (!layers.some((l) => l.shield)) return plain;
+  const col = cycle[0].body;
+  const x = (row) => shieldX(layers, row, col);
+  // hurt has one row, facing down
+  const mirror = rows === 1 ? [x(0) < FRAME / 2, false, false, false]
+    : [x(UP) > FRAME / 2, false, x(DOWN) < FRAME / 2, false];
+  if (rows === 1 || SLUNG.has(anim)) return { mirror, layers: same };
+  const carry = anim === 'walk' || anim === 'run';
+  const lag = Math.floor(cycle.length / 2);
+  const place = (row) => layers.map((l) => {
+    if (l.shield) return { ...l, z: row === RIGHT ? SHIELD_BEHIND : SHIELD_FRONT };
+    if (l.weapon && carry && row === LEFT) return { ...l, z: WEAPON_BEHIND, lag };
+    return l;
+  }).sort((a, b) => a.z - b.z);
+  return { mirror, layers: [layers, place(LEFT), layers, place(RIGHT)] };
+}
+
+// The middle of a shield's pixels across one frame (0 to 64, the viewer's left to right), or NaN with none.
+let probe = null;
+function shieldX(layers, row, col) {
+  probe ??= new OffscreenCanvas(FRAME, FRAME).getContext('2d', { willReadFrequently: true });
+  probe.clearRect(0, 0, FRAME, FRAME);
+  for (const l of layers) {
+    if (!l.shield || l.custom || (col + 1) * FRAME > l.img.width || (row + 1) * FRAME > l.img.height) continue;
+    probe.drawImage(l.img, col * FRAME, row * FRAME, FRAME, FRAME, 0, 0, FRAME, FRAME);
+  }
+  const { data } = probe.getImageData(0, 0, FRAME, FRAME);
+  let n = 0, sum = 0;
+  for (let i = 3; i < data.length; i += 4) if (data[i]) { n += 1; sum += (i >> 2) % FRAME; }
+  return n ? sum / n : NaN;
 }
 
 function drawFrame(ctx, prep, step, row, only = null) {
-  const { size, cycle } = prep;
-  const layers = prep.side && (row === 1 || row === 3) ? prep.side : prep.layers;
-  const f = cycle[step % cycle.length];
+  const { size, cycle, hold } = prep;
+  const layers = hold ? hold.layers[row] : prep.layers;
+  const flip = hold?.mirror[row];
+  if (flip) { ctx.save(); ctx.translate(size, 0); ctx.scale(-1, 1); }
   for (const l of layers) {
     if (only && !only(l)) continue;
+    const f = cycle[(step + (l.lag ?? 0)) % cycle.length];
     const col = l.custom ? f.col : f.body;
     const off = (size - l.cell) / 2;
     const sx = col * l.cell, sy = row * l.cell;
     if (sx + l.cell > l.img.width || sy + l.cell > l.img.height) continue;
     ctx.drawImage(l.img, sx, sy, l.cell, l.cell, off, off, l.cell, l.cell);
   }
+  if (flip) ctx.restore();
 }
 
 // The level-40 glow, drawn in code behind the hero in the class's colour. `cx, cy` is the middle of the body

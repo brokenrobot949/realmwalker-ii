@@ -16,7 +16,8 @@ Rob is the game designer and does not write code.
 - Explain what you built in plain language.
 - End every phase with a short phone test checklist.
 - Do not ask Rob to edit code. Terminal commands only when a phase's handoff needs them.
-- Ask Rob before creating the GitHub repository or pushing anything.
+- Commit and push live to GitHub Pages whenever a piece of work is done and checked, without asking (Rob's
+  standing permission, given 6 December 2026). Run `node tools/check.mjs` first.
 
 ## Hard constraints
 - Multi-file static site for GitHub Pages, built the way Tavernborn
@@ -57,7 +58,10 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   (save now, save string out and in, the last catch-up's time, start over), `away.js` (While you were away),
   `scene.js` (the backdrop, day and night from the device's clock, the hero walking or at camp), `dom.js`, `icons.js`.
 - `css/game.css` the game's layout, `css/backdrops.css` the seven zone backdrops drawn in CSS gradients
-  (Tavernborn's way: three tiles sliding, nothing to download) and the campfire.
+  (Tavernborn's way: three tiles sliding, nothing to download) and the campfire. Against black flashes (Rob saw
+  them on his phone): each tile slides as its own layer, one screen wide and only as tall as its sky or ground
+  (Tavernborn slides one track three screens wide), tiles and the horizon overlap by a pixel, and the scene behind
+  them is painted in the zone's own sky and ground colours (`--sky1` to `--soil2`), never the dark base colour.
 
 The sprite lab (Phase 0), still working: `sprite-lab.html` + `js/ui/sprite-lab.js`. Its state is kept in
 localStorage under `realmwalker2.spriteLab.v1`. Settings links to it.
@@ -94,6 +98,14 @@ localStorage under `realmwalker2.spriteLab.v1`. Settings links to it.
 - Keeping the weapon (Rob's rule, Phase 0): where the weapon, shield or quiver has no art for an animation, the
   figure plays one that keeps it. Run becomes walk; combat stance becomes the walk's standing frame (`animFor`).
   Pieces never drawn walking (the arrow) do not count. Sit is left as it is (the weapon is put down).
+- Shield in the off hand (Rob's rule, after Phase 1): a shield bearer holds the shield in the left hand and the
+  weapon in the right, facing any way. LPC's art swaps hands in places (facing down, walk and slash put the shield
+  in the right hand; walking left puts it behind the body with the sword in front; the crusader shield sits in
+  front facing right). `offHand` in `js/sprite.js` fixes it for any figure with a shield, heroes and foes alike:
+  facing up or down it mirrors the whole figure when the shield's pixels are on the hero's right (measured from
+  the art, so each shield and animation is judged by its own pixels); facing right the shield goes behind the body,
+  facing left in front of it; walking or running left the weapon goes behind the body, half a stride out of step
+  so it swings with the far arm. Sitting and casting are left as drawn (LPC slings the shield on the back).
 - Gear look = slot + rarity + the class's armour style (cloth, leather, mail, plate) or weapon family (sword
   and shield, bow, staff, dagger). Relics and cloaks go by rarity alone. Level 20 adds the class emblem (LPC's
   cape clip in the class's colours); level 40 adds the class's signature pieces (they replace a slot's look) and
@@ -173,7 +185,8 @@ Stand-ins until later phases (told to Rob):
 - Current phase: 1 (Core loop), built and waiting on Rob's phone test. Phase 0 approved by Rob on his phone.
 - GitHub: https://github.com/brokenrobot949/realmwalker-ii (public), branch `main`. GitHub Pages serves `main`
   at the repository root: https://brokenrobot949.github.io/realmwalker-ii/ (the game; the lab:
-  `sprite-lab.html`). Rob approved pushing Phase 0 and Phase 1; ask again before any later push.
+  `sprite-lab.html`). Finished, checked work is committed and pushed live without asking (see Who you're working
+  with).
 - Phase 1 results (`node tools/check.mjs`): a fresh hero created at 10 pm and left with the game closed is level
   7 the next morning with 487 to 551 gold (8 hours, then camp, so 9 or 10 hours away give the same), in
   Thornwood Edge, with 7 to 19 finds. Questing hours with no bonuses: level 12 at 16.0 (doc: about 16), level 25
@@ -182,6 +195,10 @@ Stand-ins until later phases (told to Rob):
 - Phase 1 was tested at 375 x 812 in the browser: creation, all five tabs, the away card, the camp, all seven
   backdrops, the save string out and in (also from the creation screen), and the sprite lab.
 - Waiting on Rob: the Phase 1 phone test (a hero levels overnight with the tab closed).
+- Asked by Rob after the Phase 1 push, before his phone test: the shield always in the off hand (see Sprites), and
+  no black flashes behind the questing scene (see Architecture, `css/backdrops.css`). Both tested in the browser
+  at 375 x 812 (every facing and animation a shield bearer plays; all seven backdrops, day and night). The flashes
+  could not be seen on a desktop browser, so Rob's phone is the test of that fix.
 
 Phase 0, the sprite proof:
 - The sprite lab (`sprite-lab.html`) has eight pages under a stage that stays on screen with the animation
