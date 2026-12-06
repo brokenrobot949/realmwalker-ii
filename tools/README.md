@@ -86,7 +86,8 @@ node tools/simulate.mjs
 
 Plays 360 careers (six races, three starting classes, four play patterns, five seeds each) to level 60 through
 `catchUp`, plus 90 heroes questing back to back for the gear survey, and writes `sim-report.md`: pacing against
-the agreed target, days to each level by play pattern, gold earned and held, gear worn, and the modelled runs and
+the agreed target, days to each level by play pattern, gold earned and held, gear worn, the dungeons (Phase 3: each
+one's odds worked out and played, its pay, and careers that run dungeons; all real game code), and the modelled
 class forks. It prints one line per target (`ok`, `FAIL`, or `Ph N` for a target that waits for a later phase) and
 exits with an error only if a Phase 2 target is missed. About three seconds.
 
@@ -98,13 +99,23 @@ node tools/simulate.mjs replay twice halfling scout 3
 
 Every career is seeded, so the same command gives the same career every time.
 
+To set each dungeon's difficulty so a typical hero at its level clears it at its target (75%, the Ashen Crypt 95%),
+then copy the numbers it prints into `data/dungeons.js`:
+
+```bash
+node tools/simulate.mjs tune
+```
+
 - `play.mjs` is the player both tools use: makes a hero the way the creation screen does, opens the game at set
   times and does what a player does (quests again, wears better pieces, sells). The play patterns (morning and
   evening, once a day, weekends only, keen) and their unevenness (an hour early or late, one look in ten missed)
   are here.
-- `model.mjs` works out what is not built yet (runs in stages, traits, injuries, class forks) from the design doc
-  and Realmwalker's numbers. Its results are marked **Model** in the report; everything else is **Real game
-  code**. When Phase 3 and 4 build these systems, the simulator plays them for real and the model retires.
+- `model.mjs` works out what is not built yet (the class forks) from the design doc and Realmwalker's numbers, on
+  the real run rules (`js/runs.js`). Its results are marked **Model** in the report; everything else is **Real game
+  code**. The runs model retired in Phase 3, step 2, when the simulator began playing real dungeons; the fork model
+  retires when Phase 4 builds the forks.
+- `fixtures/save-v1.json` is a save made by version 1 of the game (a level-40 Halfling Scout); `check.mjs` loads
+  it to prove every upgrade step still brings an old hero across.
 
 ## serve.py: local test server
 

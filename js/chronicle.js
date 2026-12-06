@@ -4,20 +4,42 @@
 // written while the player was gone. Nothing here touches the page or the random numbers.
 
 import { ZONE_BY_ID } from '../data/zones.js';
-import { LINES, AWAY } from '../data/story.js';
+import { DUNGEON_BY_ID } from '../data/dungeons.js';
+import { LINES, AWAY, RUN, BLESSING_NAMES } from '../data/story.js';
+import { roomsOf } from './runs.js';
 import { itemName } from './loot.js';
 import { CHRONICLE_MAX, HIGHLIGHTS_KEPT } from './rules.js';
 
 const fill = (text, vals) => text.replace(/\{(\w+)\}/g, (m, k) => (vals[k] ?? m));
 const a = (noun) => (/^[aeiou]/i.test(noun) ? 'an ' : 'a ') + noun;
-
+// A place's name inside a sentence: "went into the Drowned Chapel", not "The Drowned Chapel".
+export const inLine = (name) => name.replace(/^The /, 'the ');
+const hours = (secs) => { const h = Math.round((secs / 3600) * 10) / 10; return `${h} hour${h === 1 ? '' : 's'}`; };
+// The boss as a line may tell it: named once beaten on this save (`named`), veiled until then.
+const bossOf = (d, named) => (named ? d.boss.name : d.boss.veil);
 // One event's line, or null for events the Chronicle does not tell (pay).
 function lineFor(save, e) {
   const hero = save.hero;
-  const zone = (id) => ZONE_BY_ID[id]?.name ?? 'the road';
+  const zone = (id) => inLine(ZONE_BY_ID[id]?.name ?? 'the road');
   const v = { name: hero.name, zone: zone(e.zone), from: zone(e.from), level: e.level };
   const line = (k, text, more = {}) => ({ at: e.at, k, text: fill(text, v), ...more });
+  const d = DUNGEON_BY_ID[e.run];
+  if (d) Object.assign(v, { run: inLine(d.name), room: roomsOf(d)[e.room]?.name, xp: e.xp, gold: e.gold, renown: e.renown });
   switch (e.type) {
+    case 'runStart': return line('run', RUN.start);
+    case 'room':
+      if (e.kind === 'fight') return line('run', RUN.fight);
+      if (e.kind === 'trap') return line('run', RUN.trap);
+      if (e.kind === 'shrine') return line('run', fill(RUN.shrine, { a: BLESSING_NAMES[e.offered[0]], b: BLESSING_NAMES[e.offered[1]], blessing: BLESSING_NAMES[e.blessing] }));
+      return null; // a Treasure room is told by its find
+    case 'luck': return line('run', e.saved ? RUN.luckSaved : RUN.luckFailed);
+    case 'runEnd':
+      if (e.cleared) return line('run', fill(e.first ? RUN.clearedFirst : RUN.cleared, { boss: d.boss.name }), { hl: true });
+      return line('run', e.kind === 'boss' ? fill(RUN.fellBoss, { boss: bossOf(d, e.named) }) : RUN.fellRoom, { hl: true });
+    case 'injury': return line('hurt', e.injuries >= 2 ? RUN.hurtTwo : RUN.hurtOne, { hl: true });
+    case 'restStart': return line('hurt', fill(e.forced ? RUN.restForced : RUN.rest, { hours: hours(e.secs) }));
+    case 'healed': return line('hurt', e.injuries ? RUN.healedOne : RUN.healedAll);
+    case 'questOn': return line('road', RUN.questOn);
     case 'begin': return LINES.begin.map((t) => line('story', fill(t, { kit: a(hero.gear.weapon.name.toLowerCase()) }), { hl: true }));
     case 'questStart': return line('road', e.again ? LINES.questAgain : LINES.questStart);
     case 'arrive': return line('story', ZONE_BY_ID[e.zone].arrive, { hl: true });
@@ -30,7 +52,8 @@ function lineFor(save, e) {
       v.item = itemName(e.item);
       v.it = /[^s]s$/.test(e.item.name) ? 'them' : 'it'; // Gauntlets, Robes; not a Cuirass
       const hl = e.item.rarity >= 3 ? { hl: true } : {};
-      const out = [line('find', e.worn ? (e.replaced ? LINES.wornOver : LINES.worn) : LINES.bagged, { r: e.item.rarity, ...hl })];
+      const words = d ? [RUN.foundIn, RUN.foundInOver, RUN.baggedIn] : [LINES.worn, LINES.wornOver, LINES.bagged];
+      const out = [line('find', e.worn ? (e.replaced ? words[1] : words[0]) : words[2], { r: e.item.rarity, ...hl })];
       if (e.replaced) out[0].text = fill(out[0].text, { old: itemName(e.replaced) });
       if (e.sold) out.push(line('trade', fill(LINES.soldFull, { item: itemName(e.sold), gold: e.gold })));
       return out;
@@ -41,6 +64,26 @@ function lineFor(save, e) {
       : fill(LINES.sellMany, { count: e.sold.length, gold: e.gold }));
     default: return null;
   }
+}
+
+// A run in one line, from where it ended: "The Drowned Chapel: cleared the flooded porch, the nave and the crypt, then
+// fell to whatever waits in the bell tower." Every room before the one it ended in is named, even those passed before
+// the player went away.
+function runStory(end) {
+  const d = DUNGEON_BY_ID[end.run], rooms = roomsOf(d);
+  const passed = rooms.slice(0, end.cleared ? rooms.length - 1 : end.room).map((r) => r.name);
+  const list = passed.length <= 1 ? passed.join('') : `${passed.slice(0, -1).join(', ')} and ${passed.at(-1)}`;
+  const v = { run: d.name, rooms: list, room: rooms[end.room].name, boss: end.cleared ? d.boss.name : bossOf(d, end.named) };
+  if (end.cleared) return fill(AWAY.runCleared, v);
+  if (end.kind === 'boss') return fill(passed.length ? AWAY.runFell : AWAY.runFellFirstBoss, v);
+  return fill(passed.length ? AWAY.runFellIn : AWAY.runFellFirst, v);
+}
+// The run under way, told so far: the rooms passed (this gap's or earlier) and the room it is in now.
+function runSoFar(save) {
+  const a = save.activity, d = DUNGEON_BY_ID[a.run], rooms = roomsOf(d);
+  const passed = rooms.slice(0, a.room).map((r) => r.name);
+  const list = passed.length <= 1 ? passed.join('') : `${passed.slice(0, -1).join(', ')} and ${passed.at(-1)}`;
+  return fill(passed.length ? AWAY.runOn : AWAY.runOnFirst, { run: d.name, rooms: list, room: rooms[a.room].name });
 }
 
 // Write the lines for a list of events and return them, each with the event it tells.
@@ -75,21 +118,27 @@ function trim(save) {
 // the totals.
 export function awayStory(save, events, written) {
   const hero = save.hero;
-  const tally = { xp: 0, gold: 0, found: 0, worn: 0, soldGold: 0, from: null, to: null };
+  const tally = { xp: 0, gold: 0, found: 0, worn: 0, soldGold: 0, from: null, to: null, renown: 0, runs: 0, cleared: 0 };
   for (const e of events) {
     if (e.type === 'pay') { tally.xp += e.xp; tally.gold += e.gold; }
+    if (e.type === 'runEnd') { tally.runs += 1; tally.renown += e.renown; if (e.cleared) tally.cleared += 1; }
     if (e.type === 'level') { tally.from ??= e.level - 1; tally.to = e.level; }
     if (e.type === 'drop') { tally.found += 1; if (e.worn) tally.worn += 1; tally.soldGold += e.gold; }
   }
   tally.gold += tally.soldGold;
   const picked = [];
+  // each run told in one line, at the moment it ended (before the level or the injury it brought)
+  for (const e of events) if (e.type === 'runEnd') picked.push({ at: e.at, k: 'run', hl: true, text: runStory(e) });
   const levels = written.filter((w) => w.event.type === 'level');
   if (levels.length) {
     const last = levels[levels.length - 1].line;
     const text = levels.length === 1 ? fill(AWAY.levelsOne, { level: tally.to }) : fill(AWAY.levelsMany, { from: tally.from, level: tally.to });
     picked.push({ ...last, text });
   }
-  for (const w of written) if (['arrive', 'moveOn', 'zoneOpens', 'sessionEnd'].includes(w.event.type)) picked.push(w.line);
+  for (const w of written) if (['arrive', 'moveOn', 'zoneOpens', 'sessionEnd', 'injury', 'healed'].includes(w.event.type)) picked.push(w.line);
+  // and the run still under way, if it began or moved on while the player was away
+  const a = save.activity;
+  if (a.kind === 'run' && events.some((e) => (e.type === 'runStart' || e.type === 'room') && e.run === a.run)) picked.push({ at: save.clock, k: 'run', text: runSoFar(save) });
   // finds: the best piece put on, and every Epic or better
   const finds = written.filter((w) => w.event.type === 'drop' && w.line.k === 'find');
   const rank = (w) => w.event.item.rarity * 1000 + w.event.item.power;
@@ -100,6 +149,6 @@ export function awayStory(save, events, written) {
   const spread = moments.length <= 3 ? moments : [moments[0], moments[Math.floor(moments.length / 2)], moments[moments.length - 1]];
   picked.push(...spread.map((w) => w.line));
   picked.sort((x, y) => x.at - y.at);
-  if (!picked.length) picked.push({ at: save.clock, k: 'story', text: fill(save.activity.kind === 'camp' ? AWAY.camped : AWAY.quiet, { name: hero.name, zone: ZONE_BY_ID[save.activity.zone].name }) });
+  if (!picked.length) picked.push({ at: save.clock, k: 'story', text: fill(save.activity.kind === 'camp' ? AWAY.camped : AWAY.quiet, { name: hero.name, zone: inLine(ZONE_BY_ID[save.activity.zone].name) }) });
   return { moments: picked, tally };
 }

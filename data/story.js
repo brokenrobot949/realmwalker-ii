@@ -1,7 +1,8 @@
 // The Chronicle's words (design doc, Story: How it is told). The simulation only says what happened; these
 // lines tell it. Each zone's own lines (arriving, story moments) are in data/zones.js.
 // Placeholders: {name} the hero, {zone} and {from} zones, {level}, {item} and {old} pieces ({it}: it or them),
-// {gold}, {count}.
+// {gold}, {count}; in runs, {run} the run, {room} a room, {boss} the boss as it may be told (veiled until beaten),
+// {xp}, {renown}, {hours}.
 // The story's first chapter (Mira calling the hero in) belongs to the campaign; this only sets the scene.
 
 export const LINES = {
@@ -33,8 +34,46 @@ export const LINES = {
   sellMany: '{name} sold {count} pieces from the bag for {gold} gold.',
 };
 
+// Runs in stages (Phase 3). An unbeaten boss is only ever told by its veil ("whatever waits in the bell tower").
+export const RUN = {
+  start: '{name} went into {run}.',
+  fight: '{name} fought through {room}.',
+  trap: '{name} got past {room}.',
+  foundIn: '{name} found {item} in {room} and put {it} on.',
+  foundInOver: '{name} found {item} in {room} and put {it} on in place of {old}.',
+  baggedIn: '{name} found {item} in {room}, and kept {it} in the bag.',
+  shrine: 'At {room}, {name} was offered {a} or {b}, and took {blessing}.',
+  luckSaved: 'In {room} it went wrong, and Halfling luck put it right.',
+  luckFailed: 'In {room} it went wrong, and not even Halfling luck could save it.',
+  cleared: '{name} beat {boss} and cleared {run}: {xp} XP, {gold} gold and {renown} renown.',
+  clearedFirst: '{name} beat {boss} and cleared {run} for the first time: {xp} XP, {gold} gold and {renown} renown.',
+  fellBoss: '{name} fell to {boss}, and came out of {run} with what was banked.',
+  fellRoom: '{name} came to grief in {room}, and came out of {run} with what was banked.',
+  hurtOne: '{name} came out hurt: one injury.',
+  hurtTwo: '{name} came out badly hurt: two injuries, and must rest.',
+  restForced: 'Badly hurt, {name} rested for {hours} to heal.',
+  rest: '{name} rested for {hours} to heal.',
+  healedAll: '{name} rested and is whole again.',
+  healedOne: '{name} rested, and one injury healed.',
+  questOn: '{name} went back to the work in {zone}.',
+};
+// What the blessings are called in a line.
+export const BLESSING_NAMES = { mending: 'the blessing of mending', fortune: 'the blessing of fortune', wisdom: 'the blessing of wisdom' };
+// What each blessing does, for the run card and the scene.
+export const BLESSING_TEXT = { mending: 'half the injury chance', fortune: 'one more piece from the boss', wisdom: 'a quarter more XP' };
+
 // "While you were away": what the card says when little happened.
 export const AWAY = {
+  // a run told in one line: "The Drowned Chapel: cleared the flooded porch, the nave and the crypt, then fell to
+  // whatever waits in the bell tower."
+  runCleared: '{run}: cleared {rooms}, then beat {boss}.',
+  runFell: '{run}: cleared {rooms}, then fell to {boss}.',
+  runFellIn: '{run}: cleared {rooms}, then came to grief in {room}.',
+  runFellFirst: '{run}: came to grief in {room}.',
+  runFellFirstBoss: '{run}: fell to {boss}.',
+  // a run still under way when the player comes back
+  runOn: '{run}: through {rooms} so far, and now in {room}.',
+  runOnFirst: '{run}: now in {room}.',
   levelsOne: 'Reached level {level}.',
   levelsMany: 'Rose from level {from} to level {level}.',
   quiet: '{name} kept to the work in {zone}. Nothing much happened, which on the Wardens\' roads counts as a good day.',

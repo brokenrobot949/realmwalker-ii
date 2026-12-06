@@ -44,7 +44,7 @@ export function mountSettings(section, app) {
       confirmBtn('Delete this hero', 'Tap again: this cannot be undone', () => app.startOver())),
     el('div', { className: 'card' },
       el('h2', { textContent: 'About' }),
-      el('p', { className: 'sub', textContent: `Realmwalker II, Phase 2: creation, questing from the Old Realm to the Unmade Country, drops, the Chronicle and saves (save version ${SAVE_VERSION}). The zones past the Old Realm have stand-in scenes until the world map. Runs, evolutions, companions and the town come in later builds.` }),
+      el('p', { className: 'sub', textContent: `Realmwalker II, Phase 3 (step 2 of 5): the world map, questing from the Old Realm to the Unmade Country, the Old Realm's six dungeons with injuries, rest and renown, drops, the Chronicle and saves (save version ${SAVE_VERSION}). Raids, the temple, the campaign, evolutions, companions and the town come in later builds.` }),
       el('div', { className: 'row' }, el('a', { className: 'btn', href: 'sprite-lab.html', textContent: 'Sprite lab' }), el('a', { className: 'btn', href: 'CREDITS.md', textContent: 'Art credits' })))));
 
   return {

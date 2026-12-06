@@ -46,18 +46,19 @@ export function makeScene({ label = 'The hero' } = {}) {
   return {
     node,
     view,
-    // backdrop: a zone's backdrop id; walking: the hero walks and the ground scrolls; camp: the fire is lit
-    update({ backdrop, walking, camp, look, key }) {
+    // backdrop: a zone's backdrop id; walking: the hero walks and the ground scrolls; camp: the fire is lit; sit: the
+    // hero sits by it (resting, Phase 3)
+    update({ backdrop, walking, camp, sit = false, look, key }) {
       if (node.dataset.bg !== backdrop) node.dataset.bg = backdrop;
       const t = timeOfDay();
       if (node.dataset.time !== t) node.dataset.time = t;
       node.classList.toggle('open-sky', !COVERED.has(backdrop));
       node.classList.toggle('moving', walking);
       node.classList.toggle('camp', camp);
-      const want = `${key}|${walking}`;
+      const want = `${key}|${walking}|${sit}`;
       if (want !== lookKey) {
         lookKey = want;
-        view.set({ look, anim: 'walk', facing: walking ? 'right' : 'down', still: !walking });
+        view.set({ look, anim: sit ? 'sit' : 'walk', facing: walking ? 'right' : sit ? 'left' : 'down', still: !walking && !sit });
       }
     },
   };

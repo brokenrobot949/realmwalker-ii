@@ -26,7 +26,10 @@ export function showAway(root, { save, seconds, events, written, onQuest }) {
         tally.to ? chip(`Level ${tally.from} to ${tally.to}`) : chip(`Level ${hero.level}`),
         chip(`+${num(tally.xp)} XP`),
         chip(`+${num(tally.gold)} gold`),
-        chip(`${num(tally.found)} found, ${num(tally.worn)} worn`)),
+        chip(`${num(tally.found)} found, ${num(tally.worn)} worn`),
+        tally.runs ? chip(`${tally.cleared} of ${tally.runs} ${tally.runs === 1 ? 'run' : 'runs'} cleared`) : null,
+        tally.renown ? chip(`+${num(tally.renown)} renown`) : null,
+        hero.injuries ? chip(hero.injuries >= 2 ? 'Badly hurt' : 'One injury') : null),
       camp ? btn(`Quest again in ${ZONE_BY_ID[save.activity.zone].name}`, () => { close(); onQuest(save.activity.zone); }, 'btn primary wide') : null,
       done));
   overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });

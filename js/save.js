@@ -13,10 +13,12 @@ import { RACES, HAIR_STYLES, HAIR_COLORS, BEARDS } from '../data/races.js';
 import { CLASSES } from '../data/classes.js';
 import { SLOTS, RARITIES } from '../data/items.js';
 import { ZONE_BY_ID, START_ZONE } from '../data/zones.js';
+import { DUNGEON_BY_ID, TRAITS } from '../data/dungeons.js';
 import { BEAT, SESSION } from './rules.js';
+import { MAX_INJURIES, BLESSINGS } from './runs.js';
 import { newSeed } from './rng.js';
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 const SAVE_KEY = 'realmwalker2.save';
 const EXPORT_PREFIX = 'RW2.';
 
@@ -46,6 +48,8 @@ const rows = (fields, check, max) => {
 };
 
 const SLOT_IDS = SLOTS.map((s) => s.id);
+const RUN_IDS = Object.keys(DUNGEON_BY_ID);
+const BIG = Number.MAX_SAFE_INTEGER;
 const KINDS = ['sword', 'bow', 'staff', 'dagger', 'cloth', 'leather', 'mail', 'plate'];
 
 // A piece of gear.
@@ -67,6 +71,7 @@ export const FIELDS = record({
   version: whole(1, SAVE_VERSION, SAVE_VERSION),
   clock: time(), // the moment (ms) the simulation has been run up to
   rng: whole(0, 0xffffffff, 1), // the seeded generator's state
+  beaten: listOf(oneOf(RUN_IDS, null), 100), // runs whose boss has been beaten on this save: only these bosses are named
   hero: maybe(record({
     id: text('h0', 40),
     name: text('Nameless', 20),
@@ -82,6 +87,8 @@ export const FIELDS = record({
     level: whole(1, 999),
     xp: whole(0, Number.MAX_SAFE_INTEGER, 0), // XP into the current level
     gold: whole(0, Number.MAX_SAFE_INTEGER, 0),
+    injuries: whole(0, MAX_INJURIES, 0), // from failed runs; two, and the hero must rest
+    renown: whole(0, BIG, 0), // from cleared runs
     gear: record(Object.fromEntries(SLOT_IDS.map((id) => [id, goodItem(id)]))), // each slot: a piece for it, or nothing
     bag: rows(ITEM, (i) => i.name.length > 0, 200),
     nextItem: whole(0, Number.MAX_SAFE_INTEGER, 0), // the last piece's id
@@ -94,21 +101,41 @@ export const FIELDS = record({
       sold: whole(0, Number.MAX_SAFE_INTEGER, 0),
       sessions: whole(0, Number.MAX_SAFE_INTEGER, 0),
       questSeconds: whole(0, Number.MAX_SAFE_INTEGER, 0),
+      runs: whole(0, BIG, 0), // runs begun, and cleared
+      clears: whole(0, BIG, 0),
+      hurt: whole(0, BIG, 0), // injuries taken
+      runSeconds: whole(0, BIG, 0),
+      restSeconds: whole(0, BIG, 0),
+      renown: whole(0, BIG, 0),
     }),
   })),
+  // An outing: eight hours from the moment the player sends the hero out. A run or a rest comes first, then questing
+  // for whatever is left of the eight hours (a rest after a run may carry it past eight hours), then camp.
   activity: record({
-    kind: oneOf(['camp', 'quest']), // camp: waiting; quest: a questing session under way
-    zone: oneOf(Object.keys(ZONE_BY_ID), START_ZONE),
-    secs: whole(0, SESSION), // seconds into the session
+    kind: oneOf(['camp', 'quest', 'run', 'rest']), // camp: waiting; quest, run, rest: the part of the outing under way
+    zone: oneOf(Object.keys(ZONE_BY_ID), START_ZONE), // where the hero quests (a run is a detour from here)
+    secs: whole(0, 4 * SESSION), // seconds into the outing
     beat: whole(0, BEAT), // seconds into the two-minute step
     task: whole(0, 50),
     xpAcc: whole(0, 3599 * 1000), // part-XP and part-gold carried over (in XP-seconds and gold-seconds)
     goldAcc: whole(0, 3599 * 1000),
     opened: maybe(oneOf(Object.keys(ZONE_BY_ID))), // a zone just opened, moved to at the end of the step
+    // a run under way
+    run: maybe(oneOf(RUN_IDS)),
+    room: whole(0, 20), // the room under way (the boss is the last)
+    elapsed: whole(0, 4 * SESSION), // seconds into this room, or into the rest
+    share: whole(0, 4 * SESSION), // seconds in one share of the run: a room takes one, the boss two
+    power: whole(0, BIG, 0), // the hero's power as they went in
+    traits: listOf(oneOf(['', ...TRAITS], ''), 20), // each room's trait, rolled as the run began ('' for no roll)
+    lucky: flag(), // Halfling luck already used on this run
+    blessing: maybe(oneOf(BLESSINGS)), // from a Shrine, for the rest of the run
+    bank: record({ xp: whole(0, BIG, 0), gold: whole(0, BIG, 0), finds: whole(0, 50, 0) }), // banked so far
+    // a rest under way
+    restFor: whole(0, 4 * SESSION), // its length in seconds
   }),
   chronicle: rows({
     at: time(),
-    k: oneOf(['story', 'road', 'level', 'find', 'trade']), // what kind of line: its colour and icon
+    k: oneOf(['story', 'road', 'level', 'find', 'trade', 'run', 'hurt']), // what kind of line: its colour and icon
     text: text('', 600),
     hl: flag(), // a highlight, kept longest
     r: maybe(whole(0, RARITIES.length - 1)), // a find's rarity
@@ -116,8 +143,21 @@ export const FIELDS = record({
 });
 
 // ----- the chain of upgrades -----
-// UPGRADES[n] turns a version-n save into version n + 1. There are none yet: version 1 is the first build.
-export const UPGRADES = {};
+// UPGRADES[n] turns a version-n save into version n + 1.
+export const UPGRADES = {
+  // Version 2 (Phase 3, runs): injuries, renown and the run totals on the hero; the bosses beaten on this save; an
+  // outing can be a run or a rest as well as questing. A version-1 hero comes across unhurt, with no renown, doing
+  // what they were doing.
+  1(save) {
+    save.beaten = [];
+    if (save.hero) {
+      save.hero.injuries = 0;
+      save.hero.renown = 0;
+      Object.assign(save.hero.stats ?? {}, { runs: 0, clears: 0, hurt: 0, runSeconds: 0, restSeconds: 0, renown: 0 });
+    }
+    if (save.activity) Object.assign(save.activity, { run: null, room: 0, elapsed: 0, share: 0, power: 0, traits: [], lucky: false, blessing: null, bank: { xp: 0, gold: 0, finds: 0 }, restFor: 0 });
+  },
+};
 
 export function newSave(now = Date.now(), seed = newSeed()) {
   const save = FIELDS.make();
@@ -158,6 +198,12 @@ function tidyHero(save) {
   const a = save.activity;
   if (h.level < ZONE_BY_ID[a.zone].level) Object.assign(a, { kind: 'camp', zone: START_ZONE });
   if (a.kind === 'quest' && a.secs >= SESSION) a.kind = 'camp';
+  // a run that cannot be carried on (no run, or rooms that do not match it) ends, keeping what was banked; so does
+  // a rest of no length
+  const run = DUNGEON_BY_ID[a.run];
+  if (a.kind === 'run' && (!run || a.traits.length !== run.rooms.length + 1 || a.room > run.rooms.length || a.share < 1)) a.kind = 'camp';
+  if (a.kind === 'rest' && a.restFor < 1) a.kind = 'camp';
+  if (a.kind !== 'run') a.run = null;
 }
 
 // Chronicle lines store `hl` and `r` only where they apply, to keep the save small.

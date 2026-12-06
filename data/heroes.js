@@ -1,13 +1,14 @@
 // What races and starting classes do in play (design doc, The hero: Races, Classes and evolutions). Their looks
-// are in data/races.js and data/classes.js. A bonus marked `later` belongs to something not built yet (runs,
-// injuries, rest, the Arena, the shop) and does nothing until then; creation says so.
+// are in data/races.js and data/classes.js. A bonus marked `later` belongs to something not built yet (the Arena, the
+// shop) and does nothing until then; creation says so. `injury` and `rest` multiply a hero's injury chance and rest
+// time in runs (js/runs.js), never below half however they stack.
 
 export const RACE_BONUS = {
   human: { text: '+10% XP from all sources', xp: 1.1 },
-  dwarf: { text: '-20% injury chance', later: true },
-  elf: { text: '+10% power for magical classes, -10% rest time', power: { magical: 1.1 }, laterText: 'rest time' },
+  dwarf: { text: '-20% injury chance', injury: 0.8 },
+  elf: { text: '+10% power for magical classes, -10% rest time', power: { magical: 1.1 }, rest: 0.9 },
   orc: { text: '+10% power for martial classes, +1 safe Arena fight', power: { martial: 1.1 }, laterText: 'the Arena fight' },
-  halfling: { text: 'Lucky: once per run, a failed room is rolled again', later: true },
+  halfling: { text: 'Lucky: once per run, a failed room is rolled again at half its chance' },
   tiefling: { text: '+10% gold, 10% shop discount', gold: 1.1, laterText: 'the shop discount' },
 };
 
@@ -17,7 +18,7 @@ export const START_CLASSES = {
   squire: {
     type: 'martial', answers: 'Swarm', gear: 'Mail, a sword and a shield',
     blurb: 'Sworn to steel and discipline, the squire meets the world head-on.',
-    perk: { text: '5% fewer injuries', later: true },
+    perk: { text: '5% fewer injuries', injury: 0.95 },
     paths: 'Knight or Berserker at level 20',
   },
   scout: {

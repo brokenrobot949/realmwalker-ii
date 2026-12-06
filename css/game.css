@@ -138,6 +138,11 @@
 .line.k-road { border-left-color: var(--green); }
 .line.k-trade { color: var(--muted); }
 .line.k-story { font-family: var(--display); font-style: italic; }
+.line.k-run { border-left-color: var(--arcane); }
+.line.k-hurt { border-left-color: #d1477a; color: #e07a9e; }
+.moment.k-run p { color: var(--text); }
+.hurt { color: #e07a9e; }
+.hurt-card .hurt { display: flex; align-items: center; gap: 0.3rem; margin: 0; }
 
 /* ----- Settings ----- */
 textarea.save-text {

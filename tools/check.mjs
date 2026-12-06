@@ -15,12 +15,14 @@
 //      world map (every zone a spot of its own, far enough apart to tap).
 //   8. Realmwalker's hard rules (design doc, The simulator and checks): those whose systems exist are checked; the
 //      rest are listed with the phase that builds them, so none is forgotten.
-// Prints what it found and exits with an error if any check fails. The careers, gold, gear and the model of runs and
+//   9. Runs (Phase 3): each dungeon at its target for the typical hero; a run, a failure, an injury, a rest and
+//      Halfling luck caught up in one call equal the same a second at a time; a save from version 1 loads.
+// Prints what it found and exits with an error if any check fails. The careers, gold, gear, dungeons and the model of
 // class forks are in tools/simulate.mjs; both use the same player (tools/play.mjs).
 
 import { readFileSync } from 'node:fs';
 import { exportSave, importSave, migrate, unlisted, toStored, SAVE_VERSION } from '../js/save.js';
-import { startQuest } from '../js/actions.js';
+import { startQuest, startRun, startRest } from '../js/actions.js';
 import { catchUp, act } from '../js/game.js';
 import { xpToNext, CHRONICLE_MAX, BAG_SIZE, SESSION } from '../js/rules.js';
 import { awayStory } from '../js/chronicle.js';
@@ -30,8 +32,11 @@ import { ZONES, ZONE_BY_ID, REGIONS } from '../data/zones.js';
 import { MAP_W, MAP_H, SPOTS, PLACES, REGION_MAP } from '../data/map.js';
 import { SLOTS, RARITIES } from '../data/items.js';
 import { RARITY_WEIGHTS } from '../data/loot.js';
+import { DUNGEONS, DUNGEON_BY_ID } from '../data/dungeons.js';
+import { RACE_BONUS } from '../data/heroes.js';
+import { BLESSINGS, FLOOR, REST_ONE, REST_BOTH, injuryMult, restSeconds, bossLabel, runPower, clearChance } from '../js/runs.js';
 import { HOUR, NIGHT, fresh, play, visitsEvery } from './play.mjs';
-import { PACING_MARKS, pacing } from './simulate.mjs';
+import { PACING_MARKS, pacing, gearSurvey, typicalOdds, runTarget, RUN_SLACK, runnerCareer } from './simulate.mjs';
 
 let failures = 0;
 function check(ok, what) {
@@ -209,7 +214,7 @@ console.log('\n6. Pacing (the agreed target, from the design doc: questing alone
   check(Math.abs(month.hero.level - 100) <= 5, `a month of morning and evening play reaches level ${month.hero.level} (doc: about 100)`);
   check(save.hero.seen.join() === ZONES.filter((z) => z.moveOn !== false).map((z) => z.id).join(),
     'the hero walked on to every zone by themselves, in order, and never to the Gilded Ossuary');
-  check(save.activity.zone === 'unmade_country' && save.chronicle.some((l) => l.text.includes('The Gilded Ossuary opened')),
+  check(save.activity.zone === 'unmade_country' && save.chronicle.some((l) => l.text.includes('the Gilded Ossuary opened')),
     'at level 60 the hero went on to the Unmade Country, and the Chronicle told that the Ossuary had opened');
 }
 
@@ -253,15 +258,151 @@ console.log('\n8. Realmwalker\'s hard rules (design doc, The simulator and check
   // Questing never injures on its own: everything catching up returned over a month of play is one of these.
   const SAFE = ['pay', 'level', 'drop', 'moment', 'arrive', 'moveOn', 'zoneOpens', 'sessionEnd'];
   const odd = [...questingEvents].filter((t) => !SAFE.includes(t));
-  check(!odd.length && !JSON.stringify(toStored(career)).toLowerCase().includes('injur'),
+  check(!odd.length && career.hero.injuries === 0 && career.hero.stats.hurt === 0,
     `questing never injures on its own: a month of questing returned only ${[...questingEvents].join(', ')}${odd.length ? `; unexpected: ${odd.join(', ')}` : ''}`);
+
+  // Unbeaten bosses are never named: heroes who run dungeons twice a day for a month; every line the game writes
+  // (the Chronicle and "While you were away") names a boss only once that boss has been beaten on the save, and
+  // until then the game calls it by its veil.
+  let lines = 0, named = 0, veiled = 0;
+  const early = [];
+  for (const [race, cls, sd] of [['halfling', 'scout', 1], ['human', 'apprentice', 2], ['dwarf', 'squire', 3], ['orc', 'scout', 4]]) {
+    runnerCareer(race, cls, sd, {
+      days: 30,
+      onVisit(save, r) {
+        const texts = [...r.written.map((w) => w.line.text), ...(r.action ? [] : awayStory(save, r.events, r.written).moments.map((m) => m.text))];
+        const beatenNow = new Set(save.beaten);
+        // a boss beaten in this very gap may be named in the lines from its fall on
+        const fellAt = Object.fromEntries(r.events.filter((e) => e.type === 'runEnd' && e.first).map((e) => [e.run, e.at]));
+        for (const d of DUNGEONS) {
+          const ok = (t, at) => !t.includes(d.boss.name) || (beatenNow.has(d.id) && (fellAt[d.id] == null || at >= fellAt[d.id]));
+          for (const w of r.written) if (!ok(w.line.text, w.line.at)) early.push(w.line.text);
+          if (!r.action) for (const m of awayStory(save, r.events, r.written).moments) if (!ok(m.text, m.at)) early.push(m.text);
+          if (!beatenNow.has(d.id) && bossLabel(save, d) !== d.boss.veil) early.push(`label: ${bossLabel(save, d)}`);
+        }
+        lines += texts.length;
+        named += texts.filter((t) => DUNGEONS.some((d) => t.includes(d.boss.name))).length;
+        veiled += texts.filter((t) => DUNGEONS.some((d) => t.includes(d.boss.veil))).length;
+      },
+    });
+  }
+  check(!early.length && named > 0 && veiled > 0 && DUNGEONS.every((d) => !d.boss.veil.includes(d.boss.name)),
+    `unbeaten bosses are never named: four heroes, a month of dungeons, ${fmt(lines)} lines told, ${named} naming a beaten boss and ${veiled} a veiled one${early.length ? `; named too soon: ${early[0]}` : ''}`);
+
+  // Reductions stop at half: every race and starting class, every blessing, power from none to a hundred times
+  // what a run needs.
+  let lowInjury = Infinity, lowRest = Infinity;
+  for (const race of Object.keys(RACE_BONUS)) for (const cls of Object.keys(START_CLASSES)) for (const d of DUNGEONS) {
+    const hero = { race, cls, level: 1, gear: {} };
+    for (const power of [1, d.difficulty, d.difficulty * 3, d.difficulty * 100]) for (const b of [null, ...BLESSINGS]) lowInjury = Math.min(lowInjury, injuryMult(hero, d, power, b));
+    lowRest = Math.min(lowRest, restSeconds(hero, 1) / REST_ONE, restSeconds(hero, 2) / REST_BOTH);
+  }
+  check(lowInjury >= FLOOR && lowRest >= FLOOR,
+    `reductions stop at half: the lowest injury chance is ${lowInjury.toFixed(2)} of its base (a Dwarf Squire, far stronger than the run, blessed with mending), the shortest rest ${lowRest.toFixed(2)} of its length (an Elf)`);
+
   // The rest wait for the systems they guard. Each becomes a check when its phase builds that system.
   for (const [rule, phase] of [
-    ['unbeaten bosses are never named', 'Phase 3 (dungeon and raid bosses, the Bestiary), Phase 6 (World Bosses)'],
-    ['reductions stop at half: rest time and injury chance never below half their base', 'Phase 3 (injuries and rest, the first reductions)'],
     ['Arena gold can never pay for temple healing', 'Phase 6 (the Arena; the temple comes in Phase 3)'],
     ['only rebirth boons carry power across rebirths', 'Phase 7 (rebirth)'],
   ]) console.log(`  wait  ${rule}: checked from ${phase}`);
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+console.log('\n9. Runs (Phase 3): the dungeons, injuries and rest');
+{
+  // Each dungeon at its target for the typical hero at its level (Rob's Phase 3 decisions; tools/simulate.mjs).
+  const gear = gearSurvey();
+  for (const d of DUNGEONS) {
+    const got = typicalOdds(gear, d), want = runTarget(d);
+    check(Math.abs(got - want) <= RUN_SLACK, `${d.name} (level ${d.level}): ${(got * 100).toFixed(1)}% to clear for a typical hero at its level (target ${want * 100}%, within ${RUN_SLACK * 100} points)`);
+  }
+
+  // A hero of `level` in plain starting gear, sent into a run. `injuries` already carried.
+  const runner = (race, cls, seed, id, level, injuries = 0) => {
+    const save = fresh(race, cls, seed);
+    save.hero.level = level;
+    save.hero.injuries = injuries;
+    act(save, startRun(save, id));
+    return save;
+  };
+  // One go against a second at a time, over nine hours: the run, then a rest if badly hurt, then questing, then camp.
+  const both = (save) => {
+    const jump = structuredClone(save), ticks = structuredClone(save);
+    const r = catchUp(jump, save.clock + 9 * HOUR);
+    for (let t = 1; t <= 9 * 3600; t++) catchUp(ticks, save.clock + t * 1000);
+    return { same: same(jump, ticks), events: r.events, jump };
+  };
+  // A clear: a strong hero in the Drowned Chapel.
+  {
+    const save = runner('elf', 'apprentice', 11, 'drowned_chapel', 30);
+    const { same: ok, events } = both(save);
+    const end = events.find((e) => e.type === 'runEnd');
+    check(ok && end?.cleared && events.some((e) => e.type === 'questOn') && events.at(-1).type === 'sessionEnd',
+      `a cleared run, then questing for the rest of the eight hours, then camp: one call equals a second at a time (${events.filter((e) => e.type === 'room').length} rooms, the boss, ${events.filter((e) => e.type === 'drop').length} finds)`);
+  }
+  // A failure, a second injury and the rest it forces: a weak hero already hurt, in the Cinder Maw.
+  {
+    let found = null;
+    for (let seed = 1; seed < 200 && !found; seed++) {
+      const save = runner('human', 'squire', seed, 'cinder_maw', 28, 1);
+      const probe = structuredClone(save);
+      const r = catchUp(probe, probe.clock + 9 * HOUR);
+      if (r.events.some((e) => e.type === 'restStart' && e.forced)) found = save;
+    }
+    const { same: ok, events, jump } = found ? both(found) : { same: false, events: [] };
+    const healed = events.find((e) => e.type === 'healed');
+    check(ok && healed && jump.hero.injuries === 0,
+      `a failed run, a second injury, six hours of rest, then questing: one call equals a second at a time, and the hero is whole again`);
+  }
+  // Halfling luck: a failed room rolled again.
+  {
+    let found = null;
+    for (let seed = 1; seed < 400 && !found; seed++) {
+      const save = runner('halfling', 'scout', seed, 'gallows_hill', 12);
+      const probe = structuredClone(save);
+      if (catchUp(probe, probe.clock + 2 * HOUR).events.some((e) => e.type === 'luck' && e.saved)) found = save;
+    }
+    const { same: ok, events } = found ? both(found) : { same: false, events: [] };
+    check(ok && events.filter((e) => e.type === 'luck').length === 1, 'Halfling luck saves a failed room once a run: one call equals a second at a time');
+  }
+  // A run under way survives the save string and carries on the same.
+  {
+    const save = runner('tiefling', 'scout', 5, 'gallows_hill', 22);
+    catchUp(save, save.clock + 4 * 60 * 1000);
+    const back = importSave(exportSave(save));
+    const a = structuredClone(save);
+    catchUp(a, save.clock + 9 * HOUR); catchUp(back, save.clock + 9 * HOUR);
+    check(save.activity.kind === 'run' && same(a, back), 'a run under way comes back identical from the save string and carries on the same');
+  }
+  // What a run costs and pays as the player sees it.
+  {
+    const save = fresh('dwarf', 'squire', 3);
+    save.hero.level = 18;
+    const d = DUNGEON_BY_ID.drowned_chapel;
+    check(save.hero.injuries === 0 && !startRest(save).length, 'an unhurt hero has nothing to rest for');
+    save.hero.injuries = 2;
+    check(!startRun(save, d.id).length && save.activity.kind !== 'run', 'a hero with two injuries cannot go into a run until rested');
+    const ev = startRest(save);
+    check(ev[0]?.type === 'restStart' && ev[0].secs === REST_BOTH, 'resting with two injuries takes six hours; with one, four');
+    check(runPower(save.hero) === 10 + 5 * 18 + Object.values(save.hero.gear).filter(Boolean).reduce((a, i) => a + i.power, 0),
+      'power is 10 + 5 x level + everything worn');
+    save.hero.injuries = 0;
+    check(clearChance({ ...save.hero, race: 'halfling' }, d) > clearChance(save.hero, d), 'a Halfling\'s luck shows in the chance the run card gives');
+  }
+
+  // A save from version 1 (before runs) loads: the hero comes across unhurt and carries on.
+  {
+    const v1 = JSON.parse(readFileSync(new URL('./fixtures/save-v1.json', import.meta.url), 'utf8'));
+    const save = migrate(v1);
+    const kept = ['name', 'race', 'cls', 'level', 'xp', 'gold'].every((k) => save.hero[k] === v1.hero[k]) &&
+      JSON.stringify(save.hero.gear) === JSON.stringify(v1.hero.gear) && save.activity.zone === v1.activity.zone && save.activity.kind === v1.activity.kind &&
+      save.chronicle.length === v1.chronicle.length;
+    const later = structuredClone(save);
+    catchUp(later, later.clock + 24 * HOUR);
+    check(v1.version === 1 && save.version === SAVE_VERSION && kept && save.hero.injuries === 0 && save.hero.renown === 0 && save.beaten.length === 0 &&
+      unlisted(toStored(later)).length === 0,
+      `a version-1 save (a level-${v1.hero.level} ${v1.hero.race} ${v1.hero.cls} questing in ${ZONE_BY_ID[v1.activity.zone].name}) loads as version ${SAVE_VERSION}: the same hero, unhurt, carrying on`);
+  }
 }
 
 console.log(failures ? `\n${failures} check(s) failed.` : '\nAll checks passed.');

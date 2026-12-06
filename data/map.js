@@ -25,6 +25,17 @@ export const SPOTS = {
   unmade_country: { x: 272, y: 70 },
 };
 
+// Each dungeon's door, drawn beside its zone's dot (`dx`, `dy` from the dot, inside the zone's 22-unit tap circle, so
+// tapping the door opens the zone's card, which lists its dungeons).
+export const RUN_SPOTS = {
+  ashen_crypt: { dx: 15, dy: -12 },
+  wolfsbane_hollow: { dx: 15, dy: -12 },
+  gallows_hill: { dx: -15, dy: -12 },
+  drowned_chapel: { dx: 15, dy: -12 },
+  emberfall_catacombs: { dx: -15, dy: -12 },
+  cinder_maw: { dx: 15, dy: -12 },
+};
+
 // Places that are not zones. They open in later phases; tapping one says what it will hold.
 export const PLACES = [
   { id: 'town', name: 'Millbrook', x: 32, y: 452,

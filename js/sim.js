@@ -11,19 +11,42 @@
 // Pay and rolls are arranged so that time run a second at a time and the same time run at once give exactly the
 // same save: XP and gold are paid in whole numbers with the remainder kept (`xpAcc`, `goldAcc`, in XP-seconds), a
 // level is dated to the second it was reached, and everything random happens at the end of a two-minute step.
+//
+// An outing can begin with a run (Phase 3): the rooms resolve one by one, each at its end, with its dice then; the
+// rules are in js/runs.js. After the run, a hero with two injuries rests (six hours, then they are whole); then the
+// hero quests for whatever is left of the eight hours. A rest the player chooses works the same way.
 
 import { ZONES, ZONE_BY_ID } from '../data/zones.js';
 import { BEAT, SESSION, MOMENT_CHANCE, RECENT_MOMENTS, xpToNext, xpRate, goldRate, dropChance } from './rules.js';
 import { gainXp } from './hero.js';
 import { rollDrop, takeDrop } from './loot.js';
-import { chance, randInt } from './rng.js';
+import { chance, randInt, random } from './rng.js';
+import { DUNGEON_BY_ID } from '../data/dungeons.js';
+import { roomsOf, roomSeconds, rollChance, answers, injuryChance, isLucky, shares, bossDrops, restSeconds, BLESSINGS, WISDOM, MAX_INJURIES } from './runs.js';
 
 export function advance(save, seconds) {
   const events = [];
   let left = Math.max(0, Math.floor(seconds));
   while (left > 0) {
     const a = save.activity;
-    if (!save.hero || a.kind !== 'quest') { save.clock += left * 1000; break; } // at camp, nothing happens
+    if (!save.hero || a.kind === 'camp') { save.clock += left * 1000; break; } // at camp, nothing happens
+    if (a.kind === 'run') {
+      const room = roomsOf(DUNGEON_BY_ID[a.run])[a.room];
+      const step = Math.min(left, roomSeconds(a.share, room) - a.elapsed);
+      pass(save, step);
+      save.hero.stats.runSeconds += step;
+      left -= step;
+      if (a.elapsed >= roomSeconds(a.share, room)) endRoom(save, events);
+      continue;
+    }
+    if (a.kind === 'rest') {
+      const step = Math.min(left, a.restFor - a.elapsed);
+      pass(save, step);
+      save.hero.stats.restSeconds += step;
+      left -= step;
+      if (a.elapsed >= a.restFor) endRest(save, events);
+      continue;
+    }
     const step = Math.min(left, BEAT - a.beat, SESSION - a.secs);
     work(save, step, events);
     left -= step;
@@ -31,6 +54,148 @@ export function advance(save, seconds) {
     if (a.secs >= SESSION) endSession(save, events);
   }
   return events;
+}
+
+// Time in a room or at rest: nothing happens until its end.
+function pass(save, step) {
+  const a = save.activity;
+  a.elapsed += step;
+  a.secs += step;
+  save.clock += step * 1000;
+}
+
+// XP and gold paid all at once (a room's share, a boss's), with any levels reached, dated to now. A zone opening at
+// a new level is walked to when questing next ends a two-minute step, as when questing.
+function pay(save, xp, gold, events, where) {
+  const hero = save.hero, a = save.activity, at = save.clock;
+  let left = xp;
+  while (hero.xp + left >= xpToNext(hero.level)) {
+    const need = xpToNext(hero.level) - hero.xp;
+    left -= need;
+    gainXp(hero, need);
+    events.push({ type: 'level', level: hero.level, at });
+    const opening = ZONES.filter((z) => z.level === hero.level);
+    const walkTo = opening.find((z) => z.moveOn !== false) ?? opening[0];
+    if (walkTo) a.opened = walkTo.id;
+    for (const z of opening) if (z !== walkTo) events.push({ type: 'zoneOpens', zone: z.id, level: z.level, at });
+  }
+  gainXp(hero, left);
+  hero.gold += gold;
+  hero.stats.gold += gold;
+  a.bank.xp += xp;
+  a.bank.gold += gold;
+  if (xp || gold) events.push({ type: 'pay', xp, gold, run: where, at });
+}
+
+// A found piece from a run, at the run's tier.
+function runDrop(save, d, events, room) {
+  const found = takeDrop(save.hero, rollDrop(save, { tier: d.tier, id: d.zone }));
+  save.hero.stats.found += 1;
+  save.activity.bank.finds += 1;
+  events.push({ type: 'drop', ...found, zone: d.zone, run: d.id, room, at: save.clock });
+}
+
+// The end of a room: its roll, or its treasure or blessing, and on to the next room, or the end of the run.
+function endRoom(save, events) {
+  const hero = save.hero, a = save.activity, d = DUNGEON_BY_ID[a.run];
+  const rooms = roomsOf(d), i = a.room, room = rooms[i], at = save.clock;
+  const base = { run: d.id, room: i, at };
+  a.elapsed = 0;
+  if (room.kind === 'treasure') {
+    runDrop(save, d, events, i);
+    events.push({ type: 'room', ...base, kind: room.kind });
+  } else if (room.kind === 'shrine') {
+    // two of the three blessings, and the hero takes the one they need: mending when hurt, else fortune, else wisdom
+    const first = randInt(save, 0, BLESSINGS.length - 1);
+    const second = (first + randInt(save, 1, BLESSINGS.length - 1)) % BLESSINGS.length;
+    const offered = [BLESSINGS[first], BLESSINGS[second]];
+    const order = hero.injuries > 0 ? ['mending', 'fortune', 'wisdom'] : ['fortune', 'wisdom', 'mending'];
+    a.blessing = order.find((b) => offered.includes(b));
+    events.push({ type: 'room', ...base, kind: room.kind, offered, blessing: a.blessing });
+  } else {
+    const trait = a.traits[i];
+    const p = rollChance(d, a.power, room.kind, !!answers(hero, d)[trait]);
+    let ok = random(save) < p;
+    if (!ok && isLucky(hero) && !a.lucky) {
+      a.lucky = true;
+      ok = random(save) < p / 2;
+      events.push({ type: 'luck', ...base, saved: ok });
+    }
+    if (!ok) return failRun(save, events, room);
+    const s = shares(d, hero);
+    const wise = a.blessing === 'wisdom' ? WISDOM : 1;
+    if (room.kind === 'boss') return clearRun(save, events, s, wise);
+    if (room.kind === 'fight') pay(save, Math.round(s.room.xp * wise), s.room.gold, events, d.id);
+    events.push({ type: 'room', ...base, kind: room.kind, trait });
+  }
+  a.room += 1;
+}
+
+function clearRun(save, events, s, wise) {
+  const hero = save.hero, a = save.activity, d = DUNGEON_BY_ID[a.run], at = save.clock;
+  const first = !save.beaten.includes(d.id);
+  if (first) save.beaten = [...save.beaten, d.id];
+  pay(save, Math.round(s.boss.xp * wise), s.boss.gold, events, d.id);
+  const drops = bossDrops(d) + (a.blessing === 'fortune' ? 1 : 0);
+  for (let n = 0; n < drops; n++) runDrop(save, d, events, a.room);
+  hero.renown += s.boss.renown;
+  hero.stats.renown += s.boss.renown;
+  hero.stats.clears += 1;
+  events.push({ type: 'runEnd', run: d.id, cleared: true, first, room: a.room, renown: s.boss.renown, ...a.bank, at });
+  afterRun(save, events);
+}
+
+// A failed roll ends the run: the hero keeps what was banked and may be hurt (a failed Trap always wounds).
+function failRun(save, events, room) {
+  const hero = save.hero, a = save.activity, d = DUNGEON_BY_ID[a.run], at = save.clock;
+  const hurt = chance(save, injuryChance(hero, d, a.power, room.kind, a.blessing));
+  events.push({ type: 'runEnd', run: d.id, cleared: false, named: save.beaten.includes(d.id), room: a.room, kind: room.kind, renown: 0, ...a.bank, at });
+  if (hurt && hero.injuries < MAX_INJURIES) {
+    hero.injuries += 1;
+    hero.stats.hurt += 1;
+    events.push({ type: 'injury', run: d.id, injuries: hero.injuries, at });
+  }
+  afterRun(save, events);
+}
+
+// After a run: rest if badly hurt, else quest for what is left of the outing, else camp.
+function afterRun(save, events) {
+  const hero = save.hero, a = save.activity;
+  Object.assign(a, { run: null, room: 0, elapsed: 0, share: 0, power: 0, traits: [], lucky: false, blessing: null });
+  if (hero.injuries >= MAX_INJURIES) return beginRest(save, events, true);
+  carryOn(save, events);
+}
+
+export function beginRest(save, events, forced = false) {
+  const hero = save.hero, a = save.activity;
+  a.kind = 'rest';
+  a.elapsed = 0;
+  a.restFor = restSeconds(hero, hero.injuries);
+  events.push({ type: 'restStart', injuries: hero.injuries, secs: a.restFor, forced, at: save.clock });
+}
+
+function endRest(save, events) {
+  const hero = save.hero, a = save.activity;
+  const healed = a.restFor >= restSeconds(hero, 2) ? hero.injuries : Math.min(1, hero.injuries);
+  hero.injuries -= healed;
+  a.elapsed = 0;
+  a.restFor = 0;
+  events.push({ type: 'healed', healed, injuries: hero.injuries, at: save.clock });
+  carryOn(save, events);
+}
+
+// Quest for the rest of the outing, or make camp if the eight hours are gone.
+function carryOn(save, events) {
+  const a = save.activity;
+  a.bank = { xp: 0, gold: 0, finds: 0 };
+  if (a.secs >= SESSION) {
+    moveOn(save, events, save.clock); // a zone opened by the run is still walked to
+    return endSession(save, events);
+  }
+  a.kind = 'quest';
+  a.beat = 0;
+  a.task = newTask(save, ZONE_BY_ID[a.zone], a.task);
+  events.push({ type: 'questOn', zone: a.zone, at: save.clock });
 }
 
 // `step` seconds of questing: XP and gold at the zone's rate, and any levels reached on the way.
@@ -90,24 +255,31 @@ function endBeat(save, events) {
     hero.recent = [...hero.recent, key(i)].slice(-RECENT_MOMENTS);
     events.push({ type: 'moment', zone: zone.id, index: i, at });
   }
-  if (a.opened) {
-    const to = ZONE_BY_ID[a.opened];
-    a.opened = null;
-    if (to.moveOn === false || to.id === zone.id) events.push({ type: 'zoneOpens', zone: to.id, level: to.level, at });
-    else {
-      events.push({ type: 'moveOn', from: zone.id, zone: to.id, level: to.level, at });
-      a.zone = to.id;
-      zone = to;
-      arrive(save, events, at);
-    }
-  }
+  zone = moveOn(save, events, at);
   a.task = newTask(save, zone, a.task);
+}
+
+// A zone opened during the step (or the run) just ended: the hero walks there, unless it is one they never walk to.
+function moveOn(save, events, at) {
+  const a = save.activity, zone = ZONE_BY_ID[a.zone];
+  if (!a.opened) return zone;
+  const to = ZONE_BY_ID[a.opened];
+  a.opened = null;
+  if (to.moveOn === false || to.id === zone.id) {
+    events.push({ type: 'zoneOpens', zone: to.id, level: to.level, at });
+    return zone;
+  }
+  events.push({ type: 'moveOn', from: zone.id, zone: to.id, level: to.level, at });
+  a.zone = to.id;
+  arrive(save, events, at);
+  return to;
 }
 
 function endSession(save, events) {
   const a = save.activity;
   a.kind = 'camp';
   a.beat = 0;
+  a.elapsed = 0;
   events.push({ type: 'sessionEnd', zone: a.zone, at: save.clock });
 }
 

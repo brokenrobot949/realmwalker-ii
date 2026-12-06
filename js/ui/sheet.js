@@ -1,6 +1,6 @@
 // A sheet that slides up from the bottom of the screen over a dimmed page (the map's region cards). Tapping the dim
 // part, the close button or Escape closes it. `open(fill)` shows it and calls fill(body) to put its content in;
-// `refresh(fill)` redraws the content while it is open.
+// `refresh(fill)` redraws the content while it is open; `toTop()` scrolls back to its top.
 
 import { el } from './dom.js';
 import { icon } from './icons.js';
@@ -39,6 +39,7 @@ export function makeSheet({ label = 'Details', onClose = () => {} } = {}) {
       close.focus({ preventScroll: true });
     },
     refresh(fill) { if (shown) fill(body); },
+    toTop() { body.scrollTop = 0; }, // after a refresh that shows a different card
     hide,
   };
 }

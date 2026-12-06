@@ -1,0 +1,177 @@
+/* Runs (Phase 3): the interiors drawn behind a run, and the run card's pieces. Shared templates (crypt, cave,
+   fortress, chapel, fire), each run in its own colours (--wall, --wall2, --rs-floor, --glow, set from data/dungeons.js)
+   with one feature of its own (data-feature). Drawn in gradients and shapes, nothing to download, as the questing
+   backdrops are. The floor is the bottom quarter; the figures (drawn 3 times over) stand 33 px up. */
+
+.run-scene { position: relative; overflow: hidden; isolation: isolate; background: var(--wall); }
+.run-scene > * { position: absolute; pointer-events: none; }
+.rs-wall { inset: 0 0 26% 0; z-index: -3; background: linear-gradient(var(--wall2), var(--wall)); }
+.rs-wall::before, .rs-wall::after { content: ''; position: absolute; }
+.rs-floor { left: 0; right: 0; bottom: 0; height: 26%; z-index: -2;
+  background: linear-gradient(color-mix(in srgb, var(--rs-floor) 80%, #fff 6%), var(--rs-floor) 30%, color-mix(in srgb, var(--rs-floor) 70%, #000)); }
+.rs-feature { inset: 0; z-index: -1; }
+.rs-feature::before, .rs-feature::after, .rs-feature i { content: ''; position: absolute; display: block; }
+.rs-hero { left: calc(30% - 72px); bottom: 0; image-rendering: pixelated; z-index: 3; }
+.rs-foe { right: calc(26% - 60px); bottom: 36px; z-index: 2; display: flex; align-items: flex-end; justify-content: center; width: 120px; }
+.rs-foe .foe-px { image-rendering: pixelated; animation: foe-bob 1.6s ease-in-out infinite; }
+.rs-foe .rs-foe-lpc { image-rendering: pixelated; margin-bottom: -33px; }
+.rs-foe.boss::before { content: ''; position: absolute; left: -30px; right: -30px; bottom: -10px; height: 46px; border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--glow) 55%, transparent), transparent); z-index: -1; }
+@keyframes foe-bob { 50% { transform: translateY(-3px); } }
+.run-scene .rs-hero, .run-scene .foe-px, .run-scene .rs-foe-lpc { filter: drop-shadow(0 0 6px rgba(0, 0, 0, 0.35)); }
+
+/* ----- the crypt: stone blocks, two dark arches, flagstones ----- */
+.run-scene[data-tpl='crypt'] .rs-wall { background:
+  radial-gradient(ellipse 30px 56px at 18% 100%, rgba(0, 0, 0, 0.6) 97%, transparent 100%),
+  radial-gradient(ellipse 30px 56px at 82% 100%, rgba(0, 0, 0, 0.6) 97%, transparent 100%),
+  repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.22) 0 2px, transparent 2px 24px),
+  repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.14) 0 2px, transparent 2px 46px),
+  linear-gradient(var(--wall2), var(--wall)); }
+.run-scene[data-tpl='crypt'] .rs-floor, .run-scene[data-tpl='chapel'] .rs-floor { background:
+  repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.2) 0 2px, transparent 2px 58px),
+  linear-gradient(rgba(0, 0, 0, 0.25) 0 2px, transparent 2px 46%, rgba(0, 0, 0, 0.18) 46% calc(46% + 2px), transparent 0),
+  linear-gradient(color-mix(in srgb, var(--rs-floor) 80%, #fff 8%), var(--rs-floor) 35%, color-mix(in srgb, var(--rs-floor) 70%, #000)); }
+
+/* ----- the cave: lumpy rock, teeth of rock from the roof, an uneven floor ----- */
+.run-scene[data-tpl='cave'] .rs-wall { background:
+  radial-gradient(ellipse 80px 50px at 15% 30%, var(--wall2), transparent 70%),
+  radial-gradient(ellipse 90px 60px at 70% 55%, var(--wall2), transparent 70%),
+  radial-gradient(ellipse 60px 40px at 45% 80%, color-mix(in srgb, var(--wall) 70%, #000), transparent 70%),
+  linear-gradient(color-mix(in srgb, var(--wall2) 60%, #000), var(--wall)); }
+.run-scene[data-tpl='cave'] .rs-wall::before { left: 0; right: 0; top: 0; height: 52px; background: color-mix(in srgb, var(--wall2) 60%, #000);
+  clip-path: polygon(0 0, 100% 0, 100% 40%, 94% 60%, 90% 30%, 82% 90%, 76% 35%, 66% 55%, 60% 25%, 52% 100%, 46% 30%, 38% 60%, 30% 25%, 22% 80%, 16% 30%, 8% 55%, 0 35%); }
+.run-scene[data-tpl='cave'] .rs-floor { clip-path: polygon(0 12%, 14% 4%, 30% 10%, 48% 0, 66% 8%, 84% 2%, 100% 10%, 100% 100%, 0 100%); bottom: 0; height: 30%; }
+
+/* ----- the fortress: an old court-keep's wall on a hill, sky above, battlements ----- */
+.run-scene[data-tpl='fortress'] { background: linear-gradient(#4a4060, #a07a6a 70%); }
+.run-scene[data-tpl='fortress'] .rs-wall { top: 34%; background:
+  repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.2) 0 2px, transparent 2px 20px),
+  repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.12) 0 2px, transparent 2px 40px),
+  linear-gradient(var(--wall), var(--wall2)); }
+.run-scene[data-tpl='fortress'] .rs-wall::before { left: 0; right: 0; top: -14px; height: 14px;
+  background: repeating-linear-gradient(90deg, var(--wall) 0 22px, transparent 22px 36px); }
+.run-scene[data-tpl='fortress'] .rs-wall::after { left: 62%; top: 24%; width: 16px; height: 28px; border-radius: 8px 8px 0 0; background: rgba(0, 0, 0, 0.55); }
+.run-scene[data-tpl='fortress'] .rs-floor { background: linear-gradient(#5a5a3a, var(--rs-floor) 40%, color-mix(in srgb, var(--rs-floor) 70%, #000)); }
+
+/* ----- the chapel: tall pointed windows letting in pale light, pillars ----- */
+.run-scene[data-tpl='chapel'] .rs-wall { background:
+  repeating-linear-gradient(90deg, transparent 0 74px, rgba(0, 0, 0, 0.22) 74px 86px, transparent 86px 120px),
+  linear-gradient(var(--wall2), var(--wall)); }
+.run-scene[data-tpl='chapel'] .rs-wall::before, .run-scene[data-tpl='chapel'] .rs-wall::after { top: 16%; width: 30px; height: 50%;
+  background: linear-gradient(color-mix(in srgb, var(--glow) 90%, #fff), color-mix(in srgb, var(--glow) 60%, transparent));
+  clip-path: polygon(0 100%, 0 30%, 50% 0, 100% 30%, 100% 100%); box-shadow: 0 0 20px var(--glow); }
+.run-scene[data-tpl='chapel'] .rs-wall::before { left: 22%; }
+.run-scene[data-tpl='chapel'] .rs-wall::after { left: 70%; }
+
+/* ----- fire: black rock lit red from below ----- */
+.run-scene[data-tpl='fire'] .rs-wall { background:
+  radial-gradient(ellipse 120px 70px at 50% 110%, color-mix(in srgb, var(--glow) 55%, transparent), transparent 70%),
+  radial-gradient(ellipse 70px 50px at 20% 40%, var(--wall2), transparent 70%),
+  radial-gradient(ellipse 90px 60px at 80% 30%, var(--wall2), transparent 70%),
+  linear-gradient(#140a08, var(--wall)); }
+.run-scene[data-tpl='fire'] .rs-wall::before { left: 0; right: 0; top: 0; height: 40px; background: #140a08;
+  clip-path: polygon(0 0, 100% 0, 100% 50%, 88% 80%, 80% 40%, 70% 70%, 58% 30%, 50% 90%, 40% 40%, 28% 75%, 18% 35%, 8% 65%, 0 40%); }
+.run-scene[data-tpl='fire'] .rs-floor { background: linear-gradient(color-mix(in srgb, var(--glow) 35%, var(--rs-floor)), var(--rs-floor) 40%, #120806); }
+
+/* ----- the features, one a run ----- */
+/* the Ashen Crypt: the roof came down; a beam across the room, rubble, daylight through the hole */
+.run-scene[data-feature='fallen'] .rs-feature::before { left: 40%; top: 0; width: 70px; height: 74%;
+  background: linear-gradient(rgba(255, 240, 210, 0.38), rgba(255, 240, 210, 0)); clip-path: polygon(30% 0, 70% 0, 100% 100%, 0 100%); }
+.run-scene[data-feature='fallen'] .rs-feature::after { left: 8%; top: 38%; width: 46%; height: 12px; background: #3a2a1c;
+  transform: rotate(-16deg); border-radius: 2px; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.35); }
+.run-scene[data-feature='fallen'] .rs-feature i { bottom: 24%; width: 14px; height: 9px; border-radius: 4px 6px 2px 2px; background: #6a625a; box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.3); }
+.run-scene[data-feature='fallen'] .rs-feature i:nth-child(1) { left: 6%; }
+.run-scene[data-feature='fallen'] .rs-feature i:nth-child(2) { left: 11%; width: 10px; height: 7px; }
+.run-scene[data-feature='fallen'] .rs-feature i:nth-child(3) { left: 46%; width: 12px; }
+
+/* Wolfsbane Hollow: purple wolfsbane growing out of the rock, and a pool gone bad */
+.run-scene[data-feature='bane'] .rs-feature::before { left: 0; right: 0; bottom: 22%; height: 22px;
+  background: radial-gradient(circle 3px, var(--glow) 90%, transparent) 0 0 / 23px 11px,
+    radial-gradient(circle 2px, color-mix(in srgb, var(--glow) 70%, #fff) 90%, transparent) 9px 6px / 29px 13px; opacity: 0.85; }
+.run-scene[data-feature='bane'] .rs-feature::after { left: 34%; bottom: 6%; width: 110px; height: 16px; border-radius: 50%;
+  background: radial-gradient(closest-side, #6a8a3a, #4a6a2a 60%, transparent); opacity: 0.8; animation: pool 3s ease-in-out infinite; }
+@keyframes pool { 50% { opacity: 0.55; } }
+
+/* Gallows Hill: the gallows against the sky */
+.run-scene[data-feature='gallows'] .rs-feature::before { left: 44%; top: 10%; width: 46px; height: 64%;
+  border-top: 7px solid #2a2420; border-right: 7px solid #2a2420; }
+.run-scene[data-feature='gallows'] .rs-feature::after { left: 44%; top: calc(10% + 7px); width: 2px; height: 30px; margin-left: 6px; background: #6a5a3a; }
+.run-scene[data-feature='gallows'] .rs-feature i:nth-child(1) { left: calc(44% + 2px); top: calc(10% + 36px); width: 8px; height: 8px; border: 2px solid #6a5a3a; border-radius: 50%; }
+
+/* the Drowned Chapel: black water over the floor, rippling */
+.run-scene[data-feature='flooded'] .rs-feature::before { left: 0; right: 0; bottom: 0; height: 22%; z-index: 4;
+  background: linear-gradient(rgba(60, 100, 90, 0.55), rgba(20, 40, 36, 0.75)); }
+.run-scene[data-feature='flooded'] .rs-feature::after { left: 0; right: 0; bottom: 6%; height: 10%; z-index: 4; opacity: 0.6;
+  background: repeating-linear-gradient(90deg, transparent 0 20px, rgba(200, 230, 220, 0.4) 20px 32px, transparent 32px 60px) 0 0 / 120px 2px no-repeat,
+    repeating-linear-gradient(90deg, transparent 0 40px, rgba(200, 230, 220, 0.3) 40px 50px, transparent 50px 90px) 30px 14px / 200px 2px repeat-x;
+  animation: ripple 4s linear infinite; }
+@keyframes ripple { to { background-position: 120px 0, 230px 14px; } }
+
+/* Emberfall Catacombs: torches in sconces, flickering */
+.run-scene[data-feature='sconces'] .rs-feature i { top: 30%; width: 6px; height: 18px; background: #3a2a1c; }
+.run-scene[data-feature='sconces'] .rs-feature i::after { content: ''; position: absolute; left: -7px; top: -18px; width: 20px; height: 22px; border-radius: 50% 50% 40% 40%;
+  background: radial-gradient(circle at 50% 70%, #fff2b0, var(--glow) 45%, transparent 70%); box-shadow: 0 0 34px 14px color-mix(in srgb, var(--glow) 35%, transparent);
+  animation: flicker 0.9s ease-in-out infinite alternate; }
+.run-scene[data-feature='sconces'] .rs-feature i:nth-child(1) { left: 12%; }
+.run-scene[data-feature='sconces'] .rs-feature i:nth-child(2) { left: 52%; }
+.run-scene[data-feature='sconces'] .rs-feature i:nth-child(3) { left: 88%; }
+.run-scene[data-feature='sconces'] .rs-feature i:nth-child(2)::after { animation-delay: -0.4s; }
+@keyframes flicker { to { transform: scale(0.88, 0.94); opacity: 0.85; } }
+
+/* the Cinder Maw: a glowing crack across the floor, and embers rising */
+.run-scene[data-feature='fissure'] .rs-feature::before { left: 8%; right: 8%; bottom: 8%; height: 12px;
+  background: linear-gradient(90deg, transparent, #ffd070, var(--glow), #ffd070, transparent);
+  clip-path: polygon(0 50%, 10% 20%, 22% 70%, 34% 30%, 46% 80%, 58% 20%, 70% 70%, 82% 30%, 100% 50%, 82% 60%, 70% 100%, 58% 50%, 46% 100%, 34% 60%, 22% 100%, 10% 60%);
+  filter: drop-shadow(0 0 6px var(--glow)); }
+.run-scene[data-feature='fissure'] .rs-feature i { bottom: 12%; width: 3px; height: 3px; border-radius: 50%; background: #ffc060; animation: ember 2.6s linear infinite; }
+.run-scene[data-feature='fissure'] .rs-feature i:nth-child(1) { left: 24%; }
+.run-scene[data-feature='fissure'] .rs-feature i:nth-child(2) { left: 50%; animation-delay: -0.9s; }
+.run-scene[data-feature='fissure'] .rs-feature i:nth-child(3) { left: 76%; animation-delay: -1.7s; }
+@keyframes ember { from { transform: translateY(0); opacity: 1; } to { transform: translate(8px, -150px); opacity: 0; } }
+
+/* ----- what stands in a room with no foe: a Trap's spikes, a Treasure room's chest, a Shrine ----- */
+.rs-prop { right: calc(26% - 50px); bottom: 34px; width: 100px; height: 80px; z-index: 2; display: none; }
+.rs-prop i { position: absolute; display: block; }
+.rs-prop[data-prop='trap'], .rs-prop[data-prop='treasure'], .rs-prop[data-prop='shrine'] { display: block; }
+.rs-prop[data-prop='trap'] i:nth-child(1) { left: -20px; right: 0; bottom: 0; height: 26px;
+  background: linear-gradient(#d8d8e0, #7a7a88); clip-path: polygon(0 100%, 6% 0, 12% 100%, 18% 10%, 24% 100%, 30% 0, 36% 100%, 42% 15%, 48% 100%, 54% 0, 60% 100%, 66% 10%, 72% 100%, 78% 0, 84% 100%, 90% 15%, 96% 100%); }
+.rs-prop[data-prop='trap'] i:nth-child(2) { left: 30px; top: 0; width: 26px; height: 22px; background: #6a625a; border-radius: 4px; animation: fall 1.4s ease-in infinite; }
+@keyframes fall { 0% { transform: translateY(-60px); opacity: 0; } 20% { opacity: 1; } 80% { transform: translateY(34px); opacity: 1; } 100% { transform: translateY(34px); opacity: 0; } }
+.rs-prop[data-prop='treasure'] i:nth-child(1) { left: 26px; bottom: 0; width: 52px; height: 30px; background: linear-gradient(#8a5a2a, #5a3a1a);
+  border: 3px solid #c9962c; border-radius: 3px; box-shadow: 0 0 22px 4px rgba(255, 210, 100, 0.35); }
+.rs-prop[data-prop='treasure'] i:nth-child(2) { left: 26px; bottom: 30px; width: 52px; height: 18px; background: linear-gradient(#a06a32, #6a4420);
+  border: 3px solid #c9962c; border-bottom: 0; border-radius: 26px 26px 0 0 / 18px 18px 0 0; }
+.rs-prop[data-prop='shrine'] i:nth-child(1) { left: 36px; bottom: 0; width: 30px; height: 56px; background: linear-gradient(90deg, #8a8278, #6a625a);
+  border-radius: 4px 4px 0 0; }
+.rs-prop[data-prop='shrine'] i:nth-child(2) { left: 39px; bottom: 58px; width: 24px; height: 24px; border-radius: 50%;
+  background: radial-gradient(circle, #fffbe0, var(--glow) 55%, transparent 72%); box-shadow: 0 0 30px 10px color-mix(in srgb, var(--glow) 45%, transparent);
+  animation: flicker 1.6s ease-in-out infinite alternate; }
+
+/* ----- the run under way, below the scene: the rooms in order ----- */
+.rooms { display: flex; gap: 4px; margin: 0.5rem 0 0.4rem; }
+.rooms .pip { flex: 1; min-width: 0; height: 26px; border-radius: 4px; border: 1px solid var(--line); background: var(--panel2, rgba(255, 255, 255, 0.04));
+  display: flex; align-items: center; justify-content: center; font-size: 0.7rem; color: var(--muted); }
+.rooms .pip svg { width: 14px; height: 14px; }
+.rooms .pip.done { background: color-mix(in srgb, var(--green) 30%, transparent); border-color: var(--green); color: var(--text); }
+.rooms .pip.now { border-color: var(--gold); color: var(--gold-bright); box-shadow: 0 0 0 1px var(--gold) inset; animation: pip 1.6s ease-in-out infinite; }
+.rooms .pip.boss { flex: 1.6; }
+@keyframes pip { 50% { background: color-mix(in srgb, var(--gold) 18%, transparent); } }
+.odds { font-family: var(--display); font-size: 1.9rem; color: var(--gold-bright); line-height: 1; }
+.odds small { font-size: 0.85rem; color: var(--muted); font-family: inherit; margin-left: 0.4rem; }
+
+/* ----- the run card ----- */
+.run-rows { display: grid; gap: 6px; margin-top: 0.5rem; }
+.run-row { display: flex; align-items: center; gap: 0.6rem; min-height: 44px; width: 100%; padding: 0.4rem 0.6rem; text-align: left;
+  border: 1px solid var(--line); border-radius: 8px; background: rgba(0, 0, 0, 0.18); color: var(--text); font: inherit; cursor: pointer; }
+.run-row .name { flex: 1; font-weight: bold; }
+.run-row .odds-small { color: var(--gold-bright); font-weight: bold; }
+.run-row.locked { opacity: 0.6; }
+.run-row svg { width: 18px; height: 18px; flex: none; color: var(--gold); }
+.strip .run-scene { position: absolute; left: 0; right: 0; top: -116px; height: 280px; }
+.room-list { margin: 0.4rem 0 0.6rem; padding-left: 1.3rem; }
+.room-list li { margin: 0.15rem 0; }
+.room-list li span { color: var(--muted); }
+.room-list li.boss { list-style: none; margin-left: -1.3rem; color: var(--gold-bright); }
+.matchup { margin: 0.3rem 0; }
+.back { margin-bottom: 0.4rem; }
+.hurt { color: var(--injury, #d1477a); }

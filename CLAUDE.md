@@ -42,12 +42,23 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   dice at the end of each two-minute step (`BEAT`): the drop roll, a story moment, moving on to a newly opened zone,
   a new task. At level 60 two zones open at once: the hero walks on to the Unmade Country, and the Gilded Ossuary
   (`moveOn: false`) is only told as opening. So a gap run in one call equals the same gap a second at a time (`tools/check.mjs` proves it).
-  At eight hours the session ends and the hero makes camp; at camp the clock just moves.
-- `js/actions.js` the player's actions (begin a hero, quest in a zone, wear, sell), returning events like `advance`.
+  At eight hours the session ends and the hero makes camp; at camp the clock just moves. An outing is eight hours: a
+  run or a rest comes first, then questing for whatever is left of them (`activity.secs` counts the whole outing).
+  A run walks its rooms in order, each a set length, with its dice at the room's end (`endRoom`: the roll, Halfling
+  luck, an injury, a drop, a blessing); the boss pays at the end (`clearRun`, `failRun`); two injuries start a rest
+  on their own (`beginRest`); a rest heals at its end (`endRest`). So a run in one call equals it a second at a time.
+- `js/actions.js` the player's actions (begin a hero, quest in a zone, go into a run, rest, wear, sell), returning
+  events like `advance`; `runBlocked` says why a run cannot start.
+- `js/runs.js` the rules of runs, shared by the simulation, the run card, the checks and the simulator (no page, no
+  clock, no dice): power, who answers which trait, each room's chance and the run's (`clearChance`, exact, with
+  Halfling luck), surplus (speed, safety), injury chance and its floor, rest length, the run's length and pay,
+  renown, and the boss as the game may tell it (`bossLabel`: veiled until beaten on this save).
 - `js/chronicle.js` events to Chronicle lines (`record`, trimmed to 250, highlights kept longest) and the
-  "While you were away" story (`awayStory`: moments and totals). `data/story.js` holds the lines' wording.
+  "While you were away" story (`awayStory`: moments and totals; each run in one line, and a run still under way).
+  `data/story.js` holds the lines' wording.
 - `js/save.js` the save: `FIELDS` lists every saved field (nothing else survives a load); `SAVE_VERSION` and the
-  `UPGRADES` chain (none yet, version 1); `migrate` cleans any loaded save; `exportSave`/`importSave` the save
+  `UPGRADES` chain (version 2: `UPGRADES[1]` brings a version-1 save across, Phase 3; `tools/fixtures/save-v1.json`
+  is a real version-1 save, a level-40 Halfling Scout, that the checks load); `migrate` cleans any loaded save; `exportSave`/`importSave` the save
   string (`RW2.` + base64 JSON). Stored in localStorage under `realmwalker2.save`.
 - `js/rng.js` the seeded dice (mulberry32), state in `save.rng`. `js/rules.js` the numbers (XP curve
   `100 x level^1.9`, each level past 60 costing more as in Realmwalker, step, session, bag, Chronicle sizes) and the bonuses. `js/hero.js` creation, names, levels.
@@ -56,16 +67,28 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   Threshold, each with its story thread) and their fifteen zones (region, rates, backdrop, tasks, story moments),
   `data/loot.js` gear numbers and names, `data/heroes.js` race bonuses, starting classes, name parts, `data/map.js`
   the world map's layout (a spot for each zone, the town and the keep; each region's outline, colour, name and
-  padlock; the Ossuary's spur off the road).
+  padlock; the Ossuary's spur off the road; each dungeon's door beside its zone, `RUN_SPOTS`), `data/dungeons.js`
+  the dungeons (the eight traits; each dungeon's zone, level, length, drops, traits, difficulty set by the simulator,
+  interior, rooms in order, boss with its veil, and the foe met in a room of each trait).
 - Screens, `js/ui/`: `create.js` (look, class, name, live sprite; also loads a save string on a new device),
   `map.js` (the Map tab, the home screen, Phase 3: the line on what the hero is doing with "Quest again" at camp;
   the world map drawn in SVG, Tavernborn's way, with the road, fog and a padlock over regions not reached, and the
   hero's 64-pixel sprite standing on their zone's dot and walking the road when the zone changes; under it the scene
-  and the session's numbers. Tapping a zone, a region's fog, the town or the keep slides up a card), `sheet.js` (that
-  card: a strip of the zone's backdrop, the region's thread, its zones with "Quest here"), `hero-tab.js`, `bag.js`,
+  and the session's numbers. Tapping a zone, a region's fog, the town or the keep slides up a card; a zone's row lists
+  its dungeons with this hero's chance, and one opens the run card (`runCard`: the interior's strip, level, rooms
+  and length, the chance, who answers which trait, the rooms with the boss veiled, the pay, the risk, "Go in", and
+  "Rest" when hurt). In a run the hero stands at the dungeon's door, the line at the top gives the room, the scene is
+  the run's, and a box shows the rooms done and the chance to clear from here), `sheet.js` (that card: a strip of the
+  zone's backdrop, the region's thread, its zones with "Quest here"), `hero-tab.js` (also the hurt card with its rest,
+  power and renown), `bag.js`,
   `chronicle-tab.js`, `settings.js` (save now, save string out and in, the last catch-up's time, start over),
   `away.js` (While you were away), `scene.js` (the backdrop, day and night from the device's clock, the hero walking
-  or at camp; `stillScene` for the card's strip), `dom.js` (also `gearKey`), `icons.js`.
+  or at camp, or sitting by the fire to rest; `stillScene` for the card's strip), `run-scene.js` (a run's interior
+  with the hero facing the room's foe, both drawn 3 times over; a trap, a chest or a shrine in rooms without one;
+  `stillRun` for the run card's strip), `foes.js` (Tavernborn's twelve pixel-art foe shapes, in any colours and
+  size), `dom.js` (also `gearKey`), `icons.js`.
+- `css/runs.css` the run interiors (templates crypt, cave, fortress, chapel and fire, each dungeon in its own
+  colours with one feature of its own), the trap, chest and shrine, and the run card's pieces.
 - `css/game.css` the game's layout, `css/map.css` the map and its cards, `css/backdrops.css` the zone backdrops drawn
   in CSS gradients (Tavernborn's way: three tiles sliding, nothing to download) and the campfire. Every zone has its
   own drawing (the eight past the Old Realm were drawn in Phase 3: the Pale Road's Vault door and waymarkers,
@@ -95,9 +118,11 @@ localStorage under `realmwalker2.spriteLab.v1`. Settings links to it.
   Scenes stay bright (the questing backdrop, the hero's stage, the lab's stage; later the world map).
 - `tools/` dev only (see `tools/README.md`): `check.mjs` (the checks: run `node tools/check.mjs` after any change
   to the simulation, saves or content), `simulate.mjs` (the simulator, Phase 2: 360 careers through `catchUp`,
-  writes `sim-report.md`; `replay` plays one career again), `play.mjs` (the player both use: a hero made as the
-  creation screen makes one, visits at set times, the play patterns), `model.mjs` (what is not built yet, runs,
-  traits, injuries and class forks, modelled from the doc and Realmwalker; reported apart from the real results),
+  writes `sim-report.md`; `replay` plays one career again; from Phase 3 it plays real runs: each dungeon's odds
+  worked out and played, its pay, careers that run dungeons; `tune` sets each dungeon's difficulty to its target),
+  `play.mjs` (the player both use: a hero made as the creation screen makes one, visits at set times, the play
+  patterns), `model.mjs` (what is not built yet: the class forks, modelled from the doc and Realmwalker on the real
+  run rules; reported apart from the real results), `fixtures/` (saves made by older versions, for the checks),
   `sprites.mjs`, `png.mjs`, `serve.py`.
 
 ## Sprites
@@ -188,12 +213,13 @@ Decided by Rob (Phase 1):
 Stand-ins until later phases (told to Rob):
 - The Chronicle tab sits where Legacy will. (The Quest tab's zone list stood in for the world map until Phase 3.)
 - When the bag is full (30), the weakest piece is sold to make room; salvage and dust come with the enchanter.
-- Gear power is shown and decides what is better, but nothing uses it yet (runs set their odds by it, Phase 3).
+- Gear power is shown and decides what is better (from Phase 3, step 2, runs set their odds by it).
   Relics and weapons have no effects of their own.
 - Nothing to spend gold on yet (Phase 5): gold piles up.
 - Race and class bonuses for systems not built yet (Dwarf injuries, Elf rest, Orc Arena, Halfling luck, the
   Tiefling's discount, the Squire's fewer injuries) show their text and do nothing yet. The Human's XP, the
   Tiefling's gold, the Apprentice's XP and the Scout's drops work; Elf and Orc power counts in the power shown.
+  (From Phase 3, step 2, Dwarf injuries, Elf rest, Halfling luck and the Squire's fewer injuries work too.)
 - The backdrops are simple CSS drawings. Day, dusk, dawn and night follow the device's clock; no weather.
 - No crest badge yet (the doc keeps Realmwalker's crest as the hero's badge in the interface).
 - The Gilded Ossuary is listed, locked until level 60, with Realmwalker's numbers.
@@ -271,14 +297,65 @@ Approved by Rob before building (6 December 2026), with the target odds and the 
   and one feature. The main story only; the five later arcs come with rebirth (Phase 7). Renown shows on the Hero
   tab; titles are Phase 7. In town only the temple opens in Phase 3.
 
+Step 2, the Old Realm's dungeons, as built (6 December 2026, within the rules above):
+- The six dungeons (`data/dungeons.js`): the Ashen Crypt (Millbrook Fields, level 1, 15 minutes, Undead), Wolfsbane
+  Hollow (Thornwood Edge, 6, 20, Beasts and Venomous), Gallows Hill (Cragside Quarry, 12, 25, Undead and Elusive), the
+  Drowned Chapel (the Sunken Marsh, 18, 30, Undead and Venomous), Emberfall Catacombs (Emberfall Ruins, 24, 40,
+  Armoured and Warded), the Cinder Maw (Emberfall Ruins, 28, 45, Infernal and Swarm). Each has three or four rooms in
+  a fixed order (fight, trap, treasure, shrine) and a boss; 2 to 4 drops a tier above the zone's.
+- Traits: at the start each rolled room takes one of the dungeon's traits, each as likely; the boss carries the first.
+  The run card's chance is worked out exactly (the average over the rooms' traits, with Halfling luck). The class
+  answers its trait, then the Warden escort (from level 5) the first trait the class does not.
+- Treasure rooms bank one of the drops each; the boss gives the rest. A Shrine offers two of three blessings for the
+  rest of the run: mending (half the injury chance, still never below half its base), fortune (one more piece from
+  the boss), wisdom (a quarter more XP). The hero takes mending when hurt, else fortune, else wisdom. Blessings never
+  change the odds, so the card's chance stays exact.
+- Halfling luck: once a run, any failed roll, the boss's included, is rolled again at half its chance.
+- Injuries: one, and the hero keeps questing and may still go into runs (and may rest four hours from the map or the
+  Hero tab). Two, and the hero rests six hours on their own straight after the run and cannot start one until
+  rested. Questing during a rest gives it up. A run cannot be broken off. "Go in" while questing starts a fresh
+  eight-hour outing.
+- A failed Trap always wounds (the doc says it "always rolls for injury"; Rob's decision above says always wounds):
+  built as always wounding before reductions, with the reductions and the half floor still applying.
+- Surplus s = power / (difficulty x 3.25), the power where even an unanswered boss is 99%: runs are faster by
+  20% for each doubling (never below half the length) and wound 25% less for each doubling (counted in the floor).
+- Renown for a clear: minutes / 60 x (6 + level / 4), 8 to 13.3 an hour in the Old Realm (Realmwalker paid about
+  12 an hour flat).
+- Difficulties, set by `node tools/simulate.mjs tune` against the middle of the real gear: 11.37, 42.86, 78.67, 108.51,
+  148.12, 185.56.
+- The run scene draws the hero and foes 3 times over (the questing scene's 4 left the foes half the hero's height).
+  An unbeaten boss is veiled everywhere, the scene's label included (it names the boss's room).
+
 ## Status
-- Current phase: 3 (Map and runs), step 1 of 5 built and checked: the world map and the eight newer zones' scenes.
+- Current phase: 3 (Map and runs), step 2 of 5 built and checked: the Old Realm's six dungeons, injuries, rest,
+  renown and save version 2. Step 1 (the world map and the eight newer zones' scenes) was pushed before it.
   Phase 2 passed (Rob answered the report's questions). Phase 1 passed Rob's phone test (a hero levelled overnight
   with the tab closed). Phase 0 approved by Rob on his phone.
 - GitHub: https://github.com/brokenrobot949/realmwalker-ii (public), branch `main`. GitHub Pages serves `main`
   at the repository root: https://brokenrobot949.github.io/realmwalker-ii/ (the game; the lab:
   `sprite-lab.html`). Finished, checked work is committed and pushed live without asking (see Who you're working
   with).
+
+Phase 3, step 2, the dungeons:
+- Each Old Realm zone lists its dungeons with this hero's chance; the run card says the level, rooms, length, the
+  chance, who answers which trait, the rooms in order with the boss veiled until beaten, the pay and the risk. "Go
+  in" sends the hero in; the map shows them at the dungeon's door; the scene is the dungeon's interior with the hero
+  facing each room's foe (or a trap, a chest, a shrine); a box shows the rooms done and the chance from here.
+- Results (`node tools/simulate.mjs`): every dungeon at its target for a typical hero at its level (the Ashen Crypt
+  95%, the rest 75%; 2,000 played runs each 74% to 76%). No trait answered 72%, both 76%, a Halfling 85%, an Elf or
+  Orc 83%, unlucky to lucky gear about 60% to 88%, 5 levels on 92%, 10 levels on 96%. About 13% of runs leave an
+  injury (the Ashen Crypt 3%). Inside, a run pays about 1.8 times questing's XP an hour. A morning-and-evening player
+  who runs the newest dungeon each visit reaches 60 in 9.2 days (9.6 questing only), clears 89%, 137 renown.
+- `check.mjs` section 8 now checks both new hard rules (unbeaten bosses are never named, over four heroes' month of
+  dungeons; injury chance and rest never below half, over every race, class, dungeon, power and blessing); section 9
+  checks each dungeon's odds, a cleared run, a failure into a second injury and a forced rest, and Halfling luck each
+  in one call against a second at a time, a run under way through the save string, the rest and block rules, the
+  power formula, and that the version-1 save loads as version 2.
+- Tested at 375 x 812 in the browser: Rob's level-18 hero upgraded from version 1; the Drowned Chapel's card; "Go in";
+  the scene room by room (fight, trap, the boss veiled); a failed boss with an injury; the away card (the run in one
+  line, the injury after it, a run still under way); the Chronicle's run and injury lines; the Hero tab's hurt card;
+  the rest by the fire and healing; every dungeon's interior with each trait's foe, its trap, chest or shrine, and its
+  boss; no console errors. Rob's own hero was put back as it was.
 
 Phase 3, step 1, the world map:
 - The Map tab replaces the Quest tab as the home screen: a line on what the hero is doing (and "Quest again" at
