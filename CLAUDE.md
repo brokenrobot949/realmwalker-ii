@@ -77,7 +77,9 @@ localStorage under `realmwalker2.spriteLab.v1`. Settings links to it.
   `data/foes.js` humanoid foes.
 - Generated (never edit by hand): `assets/lpc/`, `data/sprite-layers.js`, `data/credits.js`, `CREDITS.md`,
   `tools/art-size.md`, `tools/looks-report.md`.
-- `css/base.css` colours and type (Tavernborn's parchment), `css/lab.css` the lab's layout.
+- `css/base.css` colours and type: the dark interface in the first Realmwalker's style (its near-black warm
+  backgrounds, bronze edges, gold, parchment text, steel labels, Georgia titles), `css/lab.css` the lab's layout.
+  Scenes stay bright (the questing backdrop, the hero's stage, the lab's stage; later the world map).
 - `tools/` dev only: `check.mjs` (the core loop's checks: run `node tools/check.mjs` after any change to the
   simulation, saves or content), `sprites.mjs`, `png.mjs`, `serve.py` (see `tools/README.md`).
 
@@ -163,6 +165,8 @@ Decided by Rob (Phase 1):
   Gilded Ossuary). The player can send them back to any open zone; they stay there until the next zone opens.
 - A better drop is put on at once (higher power in its slot); the old piece goes to the bag.
 - The sprite draws what is worn from Phase 1: each slot's rarity and the piece's own family or style.
+- The interface is dark, in the style of the first Realmwalker (after the Phase 1 push). Scenes such as the
+  questing backdrop and the world map may be brighter; the menus, cards, buttons and tabs are dark.
 
 Stand-ins until later phases (told to Rob):
 - The Quest tab's zone list stands in for the world map (Phase 3); the Chronicle tab sits where Legacy will.
@@ -199,6 +203,8 @@ Stand-ins until later phases (told to Rob):
   no black flashes behind the questing scene (see Architecture, `css/backdrops.css`). Both tested in the browser
   at 375 x 812 (every facing and animation a shield bearer plays; all seven backdrops, day and night). The flashes
   could not be seen on a desktop browser, so Rob's phone is the test of that fix.
+- Then the dark interface (see Phase 1 decisions): every game screen, the away card, creation's three steps and
+  the sprite lab tested at 375 x 812.
 
 Phase 0, the sprite proof:
 - The sprite lab (`sprite-lab.html`) has eight pages under a stage that stays on screen with the animation

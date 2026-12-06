@@ -19,7 +19,7 @@ export function showAway(root, { save, seconds, events, written, onQuest }) {
       el('p', { className: 'sub', textContent: `${hero.name} carried on without you for ${duration(seconds)}.` }),
       el('div', { className: 'moments' }, moments.map((m) => {
         const row = el('div', { className: 'moment' + (m.hl ? ' hl' : '') }, el('time', { textContent: timeOfLine(m.at) }), el('p', { textContent: m.text }));
-        if (m.r != null) row.querySelector('p').style.color = `color-mix(in srgb, ${rarityColor(m.r)} 70%, #2b2118)`;
+        if (m.r != null) row.querySelector('p').style.color = rarityColor(m.r);
         return row;
       })),
       el('div', { className: 'chips' },

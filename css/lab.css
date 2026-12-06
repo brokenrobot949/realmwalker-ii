@@ -1,24 +1,25 @@
 /* The sprite lab: the stage and the animation buttons stay at the top while the page below scrolls; the page
-   tabs scroll away with it. Phone first (375 px wide); on a wide screen the stage sits in a column on the left. */
+   tabs scroll away with it. Phone first (375 px wide); on a wide screen the stage sits in a column on the left.
+   Dark like the game (base.css); the stage itself stays bright, or night-dark with Night on. */
 
 .topbar {
   display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
-  padding: 10px 14px; background: var(--ink); color: var(--parchment);
+  padding: 10px 14px; background: var(--bg-0); border-bottom: 1px solid var(--line);
 }
-.topbar a { color: var(--parchment); font-size: 0.9rem; }
-.topbar .sub { font-family: var(--body); font-weight: 400; font-size: 0.85rem; opacity: 0.8; }
+.topbar a { color: var(--gold); font-size: 0.9rem; }
+.topbar .sub { font-family: var(--body); font-size: 0.85rem; color: var(--text-dim); letter-spacing: 0; }
 
 .lab { max-width: 1180px; margin: 0 auto; }
 
 .dock {
   position: sticky; top: 0; z-index: 5;
-  background: var(--parchment); border-bottom: 1px solid var(--line);
+  background: var(--bg-0); border-bottom: 1px solid var(--line);
   padding: 8px 12px 0;
 }
 
 .stage-box { display: grid; justify-items: center; gap: 4px; }
 .stage, .lineup {
-  border: 2px solid var(--line); border-radius: 10px; overflow: hidden;
+  border: 1px solid var(--gold-dim); border-radius: 10px; overflow: hidden;
   background: linear-gradient(to bottom, var(--sky) 0 var(--floor-y, 85%), var(--floor) var(--floor-y, 85%));
 }
 .dark .stage, .dark .lineup {
@@ -30,8 +31,8 @@
 /* what the chosen animation leaves out, over the top of the stage */
 .stage-note {
   position: absolute; top: 4px; left: 4px; right: 4px;
-  font-size: 0.75rem; line-height: 1.25; color: var(--ink);
-  background: rgba(251, 245, 230, 0.88); border-radius: 6px; padding: 2px 6px;
+  font-size: 0.75rem; line-height: 1.25; color: var(--text);
+  background: rgba(12, 10, 8, 0.82); border-radius: 6px; padding: 2px 6px;
 }
 .btn.turn { min-width: 76px; }
 /* a fade at the right edge says a row scrolls sideways */
@@ -45,60 +46,66 @@
 .scroller::-webkit-scrollbar { display: none; }
 .scroller .sep { flex: 0 0 1px; background: var(--line); margin: 6px 2px; }
 
+/* the game's buttons (css/game.css), which the lab does not load */
 .btn {
   flex: 0 0 auto;
   min-height: var(--tap); min-width: var(--tap); padding: 0 12px;
-  border: 1px solid var(--line); border-radius: 10px;
-  background: var(--panel); white-space: nowrap;
+  border: 1px solid var(--steel-line); border-radius: 6px;
+  background: linear-gradient(180deg, #2a2620, #1c1812); color: var(--text-dim);
+  font-family: var(--display); letter-spacing: 0.03em; white-space: nowrap;
 }
-.btn[aria-pressed='true'] { background: var(--ink); color: var(--parchment); border-color: var(--ink); }
-.tabs .btn { border-radius: 999px; font-weight: 600; }
+.btn:hover { border-color: var(--steel-dim); color: var(--text); }
+.btn[aria-pressed='true'] {
+  background: linear-gradient(180deg, #2a2314, var(--bg-1)); color: var(--gold-bright); border-color: var(--gold);
+  box-shadow: 0 0 0 1px var(--gold);
+}
+.tabs .btn { border-radius: 14px; }
 .tabs { padding: 8px 12px; border-bottom: 1px solid var(--line); }
 
 .panel { padding: 12px 14px 40px; display: grid; gap: 14px; }
 .panel h2 { margin-top: 4px; }
-.help { color: var(--ink-soft); font-size: 0.9rem; }
-.help b { color: var(--ink); }
+.help { color: var(--text-dim); font-size: 0.9rem; }
+.help b { color: var(--text); }
 
 .field { display: grid; gap: 6px; }
-.field > .label { font-size: 0.85rem; font-weight: 600; color: var(--ink-soft); }
+.field > .label { font-size: 0.88rem; color: var(--steel); }
 .field .opts { display: flex; flex-wrap: wrap; gap: 6px; }
 .pick, .text {
-  min-height: var(--tap); padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel);
+  min-height: var(--tap); padding: 0 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg-1); color: var(--text);
 }
-.text { flex: 1 1 160px; min-width: 0; }
+.text { flex: 1 1 160px; min-width: 0; font-family: var(--display); }
 
 .swatch { width: var(--tap); padding: 0; border-width: 2px; }
-.swatch[aria-pressed='true'] { border-color: var(--ink); box-shadow: inset 0 0 0 3px var(--panel); background-clip: padding-box; }
+.swatch[aria-pressed='true'] { border-color: var(--gold-bright); box-shadow: inset 0 0 0 3px var(--bg-0); background-clip: padding-box; }
 
 /* a slot's rarity buttons: one per rarity in its colour, and a dash for an empty slot */
 .rarities { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
 .rar {
-  min-width: 0; padding: 0; font-weight: 700;
-  background: color-mix(in srgb, var(--r) 28%, var(--panel)); border-color: var(--r);
+  min-width: 0; padding: 0; font-family: var(--body); font-weight: 700; color: var(--text);
+  background: color-mix(in srgb, var(--r) 22%, var(--bg-1)); border-color: color-mix(in srgb, var(--r) 70%, var(--bg-1));
 }
-.rar[aria-pressed='true'] { background: var(--r); color: #1b1410; border-color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); }
-.legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 0.8rem; color: var(--ink-soft); }
+.rar[aria-pressed='true'] { background: var(--r); color: #1b1410; border-color: var(--gold-bright); box-shadow: inset 0 0 0 2px var(--bg-0); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 0.8rem; color: var(--text-dim); }
 .legend span::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; background: var(--r); vertical-align: -1px; }
-.tag { font-size: 0.75rem; font-weight: 600; color: var(--accent); margin-left: 6px; }
+.tag { font-size: 0.75rem; font-weight: 600; color: var(--gold); margin-left: 6px; }
 
 /* line-ups: figures side by side with a name under each */
 .lineups { display: grid; gap: 12px; justify-items: center; }
 .lineup-wrap { display: grid; gap: 4px; justify-items: center; }
 .names { display: grid; text-align: center; font-size: 0.8rem; line-height: 1.2; }
 .names span { padding: 0 2px; overflow-wrap: anywhere; }
-.names small { display: block; color: var(--ink-soft); }
-.line-title { font-family: var(--display); font-weight: 700; justify-self: start; }
+.names small { display: block; color: var(--muted); }
+.line-title { font-family: var(--display); color: var(--steel); justify-self: start; }
 
-details { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); padding: 0 12px; }
-details > summary { min-height: var(--tap); display: flex; align-items: center; font-weight: 600; cursor: pointer; }
+details { border: 1px solid var(--line); border-radius: 8px; background: var(--bg-1); padding: 0 12px; }
+details > summary { min-height: var(--tap); display: flex; align-items: center; font-family: var(--display); color: var(--text-dim); cursor: pointer; }
 details[open] { padding-bottom: 10px; }
-.layers li { font-size: 0.85rem; padding: 3px 0; border-top: 1px solid var(--parchment-deep); }
-.layers code, .credits code { font-size: 0.8rem; word-break: break-all; }
-.layers .why { color: var(--ink-soft); }
+.layers li { font-size: 0.85rem; padding: 3px 0; border-top: 1px solid var(--line); }
+.layers code, .credits code { font-size: 0.8rem; word-break: break-all; color: var(--steel); }
+.layers .why { color: var(--muted); }
 
 .credits { display: grid; gap: 8px; }
-.credits .file { font-size: 0.85rem; padding: 6px 0; border-top: 1px solid var(--parchment-deep); display: grid; gap: 2px; }
+.credits .file { font-size: 0.85rem; padding: 6px 0; border-top: 1px solid var(--line); display: grid; gap: 2px; }
 .credits .file a { overflow-wrap: anywhere; }
 
 @media (min-width: 860px) {
