@@ -50,7 +50,7 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   `UPGRADES` chain (none yet, version 1); `migrate` cleans any loaded save; `exportSave`/`importSave` the save
   string (`RW2.` + base64 JSON). Stored in localStorage under `realmwalker2.save`.
 - `js/rng.js` the seeded dice (mulberry32), state in `save.rng`. `js/rules.js` the numbers (XP curve
-  `100 x level^1.9`, step, session, bag, Chronicle sizes) and the bonuses. `js/hero.js` creation, names, levels.
+  `100 x level^1.9`, each level past 60 costing more as in Realmwalker, step, session, bag, Chronicle sizes) and the bonuses. `js/hero.js` creation, names, levels.
   `js/loot.js` drops (Realmwalker's rarity weights and power ranges), wearing, selling, the bag.
 - Content: `data/zones.js` the four regions (`REGIONS`: the Old Realm, the Frostmarch, the Unmapped Vale, the
   Threshold, each with its story thread) and their fifteen zones (region, rates, backdrop, tasks, story moments),
@@ -211,16 +211,16 @@ Decided by Rob (Phase 2):
 
 Decided by Rob after the Phase 2 report (accepted into the design doc, 6 December 2026):
 - Past level 60 each level costs more, ramping as Realmwalker's did (1.15 times at level 80, 1.76 at 100; its
-  `xpNeeded`), so a month of morning-and-evening play reaches about level 100. Not built yet: the game still uses
-  the plain curve past 60 (a month reaches 117).
+  `xpNeeded`), so a month of morning-and-evening play reaches about level 100. Built in `xpToNext` (`js/rules.js`):
+  a month reaches 102 with no bonuses (106 for a Human Apprentice; it was 117 on the plain curve), and
+  `check.mjs` holds it within five levels of 100.
 - Runs (Phase 3): each roll can reach 99%, not 95%. An answered trait makes a run about 5 points easier overall (a
   small bonus for each room), not 8% for each room. Halfling luck rolls one failed room again at half its chance
   (a 75% dungeon to about 85%). Difficulty is set against the gear heroes really wear, as the simulator measures it.
 - Class forks (Phase 4): each class's bonuses are set again with the simulator; a fork's two sides within 3% per
   hour, in mixed play and in runs, at every value of gold.
 - Gold (Phase 5): at most three hours of best-zone income held with nothing to buy.
-- Still open: the doc's "Gold is one twentieth of XP everywhere" against the Gilded Ossuary (a suggestion to add
-  "but the Gilded Ossuary" waits on its card).
+- Gold is one twentieth of XP everywhere but the Gilded Ossuary (the doc said "everywhere").
 
 ## Status
 - Current phase: 2 (Simulator), built and checked; Rob has answered the report's questions. Phase 1 passed Rob's phone

@@ -72,7 +72,8 @@ every race and starting class left overnight (levels, gold, finds, where they ca
 after a night, a day and a month away, that one big catch-up equals the same time a second at a time (also across
 level 60, where two zones open at once), that a save string brings back the same hero (and that junk, damaged and
 newer saves are handled), that a month of play saves nothing the field list in `js/save.js` does not list,
-questing hours to levels 12, 25, 40 and 60 against the agreed pacing target, the road (zones, regions, scenes),
+questing hours to levels 12, 25, 40 and 60 against the agreed pacing target, the pace past 60 (a month reaches
+about level 100), the road (zones, regions, scenes),
 and Realmwalker's hard rules (those whose systems exist; the rest are listed with the phase that brings them).
 It takes about a second and exits with an error if any check fails. Run it after any change to the simulation,
 the save or the content, and before every commit.

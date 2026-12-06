@@ -36,7 +36,7 @@ range of the middle 80% of careers in brackets.
 | Weekends only | 4.6 h | 1.0 (0.8 to 1.3) | 7.1 (7.0 to 7.6) | 14.8 (14.3 to 15.6) | 29.8 (28.6 to 35.5) | 23 | 35 |
 | Keen (every 3 hours, 7 am to 10 pm) | 22.5 h | 0.7 (0.6 to 0.7) | 1.5 (1.4 to 1.6) | 3.2 (2.9 to 3.4) | 6.3 (5.8 to 6.5) | 60 | 60 |
 
-Every career reached level 60 within 120 days. A career ends at 60, where rebirth will open; past 60 the hero keeps levelling in the Unmade Country.
+Every career reached level 60 within 120 days. A career ends at 60, where rebirth will open. Past 60 the hero keeps levelling in the Unmade Country, each level costing a little more (doc, Pacing): a month of morning-and-evening play reaches about level 100 (`tools/check.mjs` holds it there).
 
 Questing hours to level 60, by race and starting class (all patterns; only questing hours count, so patterns agree):
 
@@ -189,7 +189,6 @@ Trait answers do not separate a fork's two sides here: both answer the same numb
 - Skills, companion roles and bond: no numbers yet (Phase 4).
 - Realmwalker's other hard rules (unbeaten bosses never named, Arena gold never paying for healing, reductions stopping at half, only rebirth
   boons carrying power across rebirths) are listed in `tools/check.mjs` and checked as their systems are built (Phases 3, 6 and 7).
-- Past level 60 the doc sets no pace. The hero keeps levelling in the Unmade Country on the same curve (Realmwalker steepened its curve past 60).
 
 ## Summary
 
@@ -210,4 +209,4 @@ Trait answers do not separate a fork's two sides here: both answer the same numb
 | not yet (Phase 4) | fork Archmage or Warlock: within 3% in mixed and run play at every gold value (widest -11.3%; model) |
 | not yet (Phase 4) | fork Cleric or Necromancer: within 3% in mixed and run play at every gold value (widest -12.8%; model) |
 
-Took 2.5 seconds.
+Took 2.6 seconds.

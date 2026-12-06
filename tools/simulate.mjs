@@ -191,7 +191,8 @@ function report() {
     }));
   const unfinished = all.filter((c) => c.day[60] == null);
   say(`${unfinished.length ? `${unfinished.length} careers did not reach 60 in ${CAREER_DAYS} days.` : `Every career reached level 60 within ${CAREER_DAYS} days.`} ` +
-    'A career ends at 60, where rebirth will open; past 60 the hero keeps levelling in the Unmade Country.', '');
+    'A career ends at 60, where rebirth will open. Past 60 the hero keeps levelling in the Unmade Country, each level costing a little more ' +
+    '(doc, Pacing): a month of morning-and-evening play reaches about level 100 (`tools/check.mjs` holds it there).', '');
   // questing hours by race and class, across all patterns (bonuses show here)
   say('Questing hours to level 60, by race and starting class (all patterns; only questing hours count, so patterns agree):', '');
   table(['Race', ...CLASS_IDS.map((c) => c[0].toUpperCase() + c.slice(1))], RACE_IDS.map((race) => [RACES[race].name,

@@ -195,6 +195,16 @@ console.log('\n6. Pacing (the agreed target, from the design doc: questing alone
     for (const L of [12, 25, 40, 60]) if (!day[L] && p.hero.level >= L) day[L] = Math.ceil(v / 2);
   }
   console.log(`  Checked morning and evening (16 hours of questing a day): level 12 by day ${day[12]}, 25 by day ${day[25]}, 40 by day ${day[40]}, 60 by day ${day[60]}.`);
+  // Past 60 (doc, Pacing): each level costs more, ramping up as Realmwalker's did, so a month of morning and evening
+  // play reaches about level 100.
+  const plain = (L) => Math.round(100 * Math.pow(L, 1.9));
+  const ramp = [[70, 1.075], [80, 1.15], [90, 1.439], [100, 1.755]];
+  check(Array.from({ length: 60 }, (_, i) => i + 1).every((L) => xpToNext(L) === plain(L)) &&
+    ramp.every(([L, m]) => Math.abs(xpToNext(L) / plain(L) - m) < 0.001),
+    'levels 1 to 60 cost what they always did; past 60 each level costs more, as in Realmwalker (1.075 times at 70, 1.15 at 80, 1.44 at 90, 1.76 at 100)');
+  const month = fresh('dwarf', 'squire', 77);
+  play(month, visitsEvery(NIGHT, 12, 60));
+  check(Math.abs(month.hero.level - 100) <= 5, `a month of morning and evening play reaches level ${month.hero.level} (doc: about 100)`);
   check(save.hero.seen.join() === ZONES.filter((z) => z.moveOn !== false).map((z) => z.id).join(),
     'the hero walked on to every zone by themselves, in order, and never to the Gilded Ossuary');
   check(save.activity.zone === 'unmade_country' && save.chronicle.some((l) => l.text.includes('The Gilded Ossuary opened')),

@@ -5,7 +5,14 @@ import { RACE_BONUS, START_CLASSES } from '../data/heroes.js';
 import { CLASSES } from '../data/classes.js';
 
 // XP to go from `level` to the next: Realmwalker's curve, 100 x level^1.9 (doc, Pacing: pacing matches Realmwalker).
-export const xpToNext = (level) => Math.round(100 * Math.pow(Math.max(1, level), 1.9));
+// Past level 60 each level costs more, ramping up as Realmwalker's did (its xpNeeded): 15% more over the twenty levels
+// after 60, then on top of that 35% more over the twenty after 80, and on at those rates. A level costs 1.075 times
+// as much at 70, 1.15 at 80, 1.44 at 90, 1.76 at 100. Levels 1 to 60 are untouched, so the pacing marks are too.
+const ramp = (level, from, by) => 1 + (by * Math.max(0, level - from)) / 20;
+export const xpToNext = (level) => {
+  const L = Math.max(1, level);
+  return Math.round(100 * Math.pow(L, 1.9) * ramp(L, 60, 0.15) * ramp(L, 80, 0.35));
+};
 
 export const BEAT = 120; // seconds: questing rolls for a drop, and picks a new task, every two minutes (Realmwalker)
 export const SESSION = 8 * 3600; // seconds: a questing session ends after eight hours (doc, Activities)

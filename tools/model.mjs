@@ -294,6 +294,5 @@ export const MODEL_NOTES = {
     '- Skills, companion roles and bond: no numbers yet (Phase 4).',
     '- Realmwalker\'s other hard rules (unbeaten bosses never named, Arena gold never paying for healing, reductions stopping at half, only rebirth',
     '  boons carrying power across rebirths) are listed in `tools/check.mjs` and checked as their systems are built (Phases 3, 6 and 7).',
-    '- Past level 60 the doc sets no pace. The hero keeps levelling in the Unmade Country on the same curve (Realmwalker steepened its curve past 60).',
   ],
 };
