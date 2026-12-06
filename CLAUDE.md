@@ -209,17 +209,21 @@ Decided by Rob (Phase 2):
   3% of each other per hour in mixed and run play, at any value of gold (Phase 4); no more than 3 hours of
   best-zone income held with nothing to buy, reading the doc's "a few hours" (Phase 5).
 
-Open for Rob (from the Phase 2 report, `tools/sim-report.md`):
-- Past level 60 the doc sets no pace. The hero keeps levelling in the Unmade Country on the same curve: a month of
-  morning-and-evening play reaches level 117 (Realmwalker steepened its curve past 60). Settle with rebirth.
-- Runs (Phase 3): with every roll capped at 95%, a dungeon of five rolls can never show above 77%, a raid 70%, a
-  campaign chapter 81% (below the campaign's 82% target); the doc's 8% trait bonus moves a whole run 30 to 40
-  points; Halfling luck (one failed room again) lifts a 75% dungeon to about 95%.
-- Class forks (Phase 4): Realmwalker's perks, made for one roll a run, do not balance under staged runs (4 of the 9
-  forks within 3% under the doc's rules).
+Decided by Rob after the Phase 2 report (accepted into the design doc, 6 December 2026):
+- Past level 60 each level costs more, ramping as Realmwalker's did (1.15 times at level 80, 1.76 at 100; its
+  `xpNeeded`), so a month of morning-and-evening play reaches about level 100. Not built yet: the game still uses
+  the plain curve past 60 (a month reaches 117).
+- Runs (Phase 3): each roll can reach 99%, not 95%. An answered trait makes a run about 5 points easier overall (a
+  small bonus for each room), not 8% for each room. Halfling luck rolls one failed room again at half its chance
+  (a 75% dungeon to about 85%). Difficulty is set against the gear heroes really wear, as the simulator measures it.
+- Class forks (Phase 4): each class's bonuses are set again with the simulator; a fork's two sides within 3% per
+  hour, in mixed play and in runs, at every value of gold.
+- Gold (Phase 5): at most three hours of best-zone income held with nothing to buy.
+- Still open: the doc's "Gold is one twentieth of XP everywhere" against the Gilded Ossuary (a suggestion to add
+  "but the Gilded Ossuary" waits on its card).
 
 ## Status
-- Current phase: 2 (Simulator), built and checked; waiting on Rob's look at the results. Phase 1 passed Rob's phone
+- Current phase: 2 (Simulator), built and checked; Rob has answered the report's questions. Phase 1 passed Rob's phone
   test (a hero levelled overnight with the tab closed). Phase 0 approved by Rob on his phone.
 - GitHub: https://github.com/brokenrobot949/realmwalker-ii (public), branch `main`. GitHub Pages serves `main`
   at the repository root: https://brokenrobot949.github.io/realmwalker-ii/ (the game; the lab:
@@ -234,14 +238,14 @@ Phase 2, the simulator (`node tools/simulate.mjs`, report in `tools/sim-report.m
 - Gold (real): a typical hero's gold peaks at 73 hours of income just before levels 56 and 60 (nothing to buy until
   Phase 5). Gear (real): 613 power worn at level 60 (Realmwalker's table: 263), mostly Legendary; Phase 3 should set
   run difficulty against real gear.
-- Model: runs, forks (see Phase 2 decisions, Open for Rob).
+- Model: runs, forks (see Phase 2 decisions: Rob's answers are in the design doc).
 - `check.mjs` now also checks pacing at 40 and 60, crossing level 60 in one call against a second at a time, the
   road (zones, regions, scenes) and Realmwalker's hard rules: questing never injures on its own is checked; unbeaten
   bosses never named, reductions stopping at half, Arena gold never paying for healing and only rebirth boons
   carrying power wait for Phases 3, 6 and 7.
 - Tested at 375 x 812 in the browser: the zone list with regions locked and open, all eight new scenes by day and
   at night, the While you were away card in the Unmade Country, no console errors.
-- Waiting on Rob: his look at the report, and the open questions above.
+- Rob answered the report's questions in the design doc (see Phase 2 decisions).
 
 Phase 1, the core loop:
 - Results (`node tools/check.mjs`): a fresh hero created at 10 pm and left with the game closed is level
