@@ -1,0 +1,125 @@
+// Boot, tabs, and the once-a-second loop. The page never changes the game itself: once a second it asks the game
+// to catch up to the present (js/game.js: the simulation, then the Chronicle), then redraws the tab on show. A
+// closed tab, a sleeping phone and a slow timer are all the same thing to it: a bigger gap to catch up. On opening,
+// the whole time away is caught up in one call, and "While you were away" tells what happened.
+
+import { loadSave, newSave, storeSave, clearSave, importSave } from './save.js';
+import { catchUp, act } from './game.js';
+import { beginHero, startQuest, wear, sell } from './actions.js';
+import { AWAY_SECONDS } from './rules.js';
+import { CLASSES } from '../data/classes.js';
+import { el, put, num } from './ui/dom.js';
+import { icon } from './ui/icons.js';
+import { mountCreate } from './ui/create.js';
+import { mountQuest } from './ui/quest.js';
+import { mountHero } from './ui/hero-tab.js';
+import { mountBag } from './ui/bag.js';
+import { mountChronicle } from './ui/chronicle-tab.js';
+import { mountSettings } from './ui/settings.js';
+import { showAway } from './ui/away.js';
+
+const SAVE_EVERY = 10; // seconds between automatic saves
+const TABS = [['quest', 'Quest', 'quest'], ['hero', 'Hero', 'hero'], ['bag', 'Bag', 'bag'], ['chronicle', 'Chronicle', 'book'], ['settings', 'Settings', 'cog']];
+
+const root = document.getElementById('game');
+let save = loadSave() ?? newSave();
+let screen = null; // { views, sections, buttons, hud } while the game is showing
+let creating = null;
+let tab = 'quest';
+let sinceStore = 0;
+let lastAway = null; // { seconds, ms }: the last long catch-up, for Settings
+
+const app = {
+  currentSave: () => save,
+  lastCatchUp: () => lastAway,
+  store: () => storeSave(save),
+  quest(zoneId) { perform(() => startQuest(save, zoneId)); showTab('quest'); },
+  wear(id) { perform(() => wear(save, id)); },
+  sell(ids) { perform(() => sell(save, ids)); },
+  load(text) { const next = importSave(text); save = next; storeSave(save); start(); },
+  startOver() { clearSave(); save = newSave(); start(); },
+};
+
+// A player's action: first run the game up to now, so the action happens at the present moment.
+function perform(action) {
+  tick({ quiet: true });
+  act(save, action());
+  storeSave(save);
+  render();
+}
+
+function start() {
+  creating?.destroy();
+  creating = null;
+  screen = null;
+  root.replaceChildren();
+  if (!save.hero) {
+    creating = mountCreate(root, save, (choice) => {
+      save.clock = Date.now(); // the hero begins now, however long creation took
+      act(save, beginHero(save, choice));
+      storeSave(save);
+      start();
+    }, (text) => { app.load(text); tick(); });
+    return;
+  }
+  const sections = Object.fromEntries(TABS.map(([id]) => [id, el('section', { className: 'view', id: 'view-' + id, attrs: { role: 'tabpanel' } })]));
+  const buttons = Object.fromEntries(TABS.map(([id, label, ic]) => [id, el('button', { type: 'button', onclick: () => showTab(id), attrs: { role: 'tab', 'aria-label': label } }, icon(ic, ''), el('span', { textContent: label }))]));
+  const hud = el('header', { className: 'hud' });
+  root.append(hud, el('main', { className: 'views' }, Object.values(sections)),
+    el('nav', { className: 'tabbar', attrs: { role: 'tablist', 'aria-label': 'Sections' } }, Object.values(buttons)));
+  screen = {
+    sections, buttons, hud,
+    views: {
+      quest: mountQuest(sections.quest, app), hero: mountHero(sections.hero), bag: mountBag(sections.bag, app),
+      chronicle: mountChronicle(sections.chronicle), settings: mountSettings(sections.settings, app),
+    },
+  };
+  showTab('quest');
+}
+
+function showTab(id) {
+  if (!screen) return;
+  const changed = id !== tab;
+  tab = id;
+  for (const [key, section] of Object.entries(screen.sections)) section.hidden = key !== id;
+  for (const [key, b] of Object.entries(screen.buttons)) b.setAttribute('aria-selected', String(key === id));
+  render();
+  if (changed) window.scrollTo(0, 0);
+}
+
+let hudKey = '';
+function render() {
+  if (!screen || !save.hero) return;
+  const hero = save.hero;
+  const k = `${hero.name}|${hero.level}|${hero.gold}|${hero.cls}`;
+  if (k !== hudKey) {
+    hudKey = k;
+    put(screen.hud, el('span', { className: 'who' }, el('span', { textContent: hero.name }), el('small', { textContent: `Level ${hero.level} ${CLASSES[hero.cls].name}` })), el('span', { className: 'purse', textContent: `${num(hero.gold)} gold` }));
+  }
+  screen.views[tab].update(save);
+}
+
+// Run the game up to now. A long gap (the page was asleep, or the game was just opened) is timed and told.
+function tick({ quiet = false } = {}) {
+  if (!save.hero) return;
+  const t0 = performance.now();
+  const { seconds, events, written } = catchUp(save, Date.now());
+  const ms = performance.now() - t0;
+  sinceStore += seconds;
+  if (seconds >= AWAY_SECONDS) {
+    lastAway = { seconds, ms };
+    storeSave(save);
+    sinceStore = 0;
+    if (!quiet && screen) showAway(root, { save, seconds, events, written, onQuest: (zoneId) => app.quest(zoneId) });
+  }
+  if (sinceStore >= SAVE_EVERY) { sinceStore = 0; storeSave(save); }
+  if (!quiet) render();
+}
+
+start();
+tick(); // the time away, caught up at once
+setInterval(tick, 1000);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { if (save.hero) storeSave(save); } else tick();
+});
+addEventListener('pagehide', () => { if (save.hero) storeSave(save); });

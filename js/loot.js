@@ -1,0 +1,105 @@
+// Making, judging, wearing and selling gear. `rollDrop` is the one place a found piece is made. Nothing here
+// touches the page; every random number comes from the save.
+
+import { SLOTS, RARITIES } from '../data/items.js';
+import { CLASSES } from '../data/classes.js';
+import { POWER_RANGES, TIER_STEP, RARITY_WEIGHTS, SELL_VALUE, NAMES, STARTING_NAMES, STARTING_POWER } from '../data/loot.js';
+import { BAG_SIZE } from './rules.js';
+import { random, randInt, pick, pickWeighted } from './rng.js';
+
+export const SLOT_IDS = SLOTS.map((s) => s.id);
+export const ARMOUR_SLOTS = ['helm', 'armour', 'gloves', 'boots'];
+
+// A piece's look and name come from its kind: the weapon family for a weapon, the armour style for armour, and
+// nothing for a relic or a cloak (they go by rarity alone). The kind is the class's when the piece was found, so a
+// Squire's mail stays mail after they become a Knight in plate.
+export function kindFor(cls, slot) {
+  if (slot === 'weapon') return CLASSES[cls].weapon;
+  if (ARMOUR_SLOTS.includes(slot)) return CLASSES[cls].style;
+  return null;
+}
+
+// "Rare Riveted Coif"; a relic's name stands alone.
+export const itemName = (item) => (item.slot === 'relic' ? item.name : `${RARITIES[item.rarity].name} ${item.name}`);
+export const sellValue = (item) => SELL_VALUE[item.rarity] ?? 1;
+
+function nextId(hero) {
+  hero.nextItem += 1;
+  return hero.nextItem;
+}
+
+// The kit every new hero starts in: a Common weapon and armour of the class's own kind, at a fixed power.
+export function startingGear(hero) {
+  const gear = Object.fromEntries(SLOT_IDS.map((id) => [id, null]));
+  for (const slot of ['weapon', 'armour']) {
+    const kind = kindFor(hero.cls, slot);
+    gear[slot] = { id: nextId(hero), slot, rarity: 0, power: STARTING_POWER, name: STARTING_NAMES[slot][kind], kind, zone: null, at: hero.born };
+  }
+  return gear;
+}
+
+// A drop from questing in `zone`: a slot, a rarity from the zone tier's odds, a power rolled in the rarity's range
+// and raised by the tier, and a name.
+export function rollDrop(save, zone) {
+  const hero = save.hero;
+  const slot = pick(save, SLOT_IDS);
+  const rarity = pickWeighted(save, RARITIES.map((_, i) => i), RARITY_WEIGHTS(zone.tier));
+  const [lo, hi] = POWER_RANGES[rarity];
+  const power = Math.max(1, Math.round((lo + random(save) * (hi - lo)) * (1 + TIER_STEP * (zone.tier - 1))));
+  const kind = kindFor(hero.cls, slot);
+  const list = kind ? NAMES[slot][kind] : NAMES[slot];
+  const name = list[randInt(save, 0, list.length - 1)];
+  return { id: nextId(hero), slot, rarity, power, name, kind, zone: zone.id, at: save.clock };
+}
+
+// A found piece goes on if it is stronger than what is worn in its slot (Rob's choice for Phase 1: drops that beat
+// what is worn are put on at once, and the old piece goes in the bag). Anything else goes in the bag. A full bag
+// sells its weakest piece to make room. Returns what happened, for the event.
+export function takeDrop(hero, item) {
+  const worn = hero.gear[item.slot];
+  const out = { item, worn: false, replaced: null, sold: null, gold: 0 };
+  if (!worn || item.power > worn.power) {
+    hero.gear[item.slot] = item;
+    out.worn = true;
+    if (worn) { out.replaced = worn; putInBag(hero, worn, out); }
+  } else putInBag(hero, item, out);
+  return out;
+}
+
+function putInBag(hero, item, out) {
+  hero.bag.push(item);
+  if (hero.bag.length <= BAG_SIZE) return;
+  // the weakest piece (lowest power, then the oldest) is sold to make room
+  let weakest = 0;
+  for (let i = 1; i < hero.bag.length; i++) if (hero.bag[i].power < hero.bag[weakest].power) weakest = i;
+  const [sold] = hero.bag.splice(weakest, 1);
+  out.sold = sold;
+  out.gold = sellValue(sold);
+  hero.gold += out.gold;
+  hero.stats.sold += 1;
+}
+
+// By hand, from the Bag tab: put a piece on (what was worn goes in its place in the bag) or sell it.
+export function wearFromBag(hero, id) {
+  const at = hero.bag.findIndex((i) => i.id === id);
+  if (at < 0) return null;
+  const item = hero.bag[at];
+  const old = hero.gear[item.slot];
+  if (old) hero.bag[at] = old; else hero.bag.splice(at, 1);
+  hero.gear[item.slot] = item;
+  return { item, old };
+}
+
+export function sellFromBag(hero, ids) {
+  const want = new Set(ids);
+  const sold = hero.bag.filter((i) => want.has(i.id));
+  if (!sold.length) return null;
+  hero.bag = hero.bag.filter((i) => !want.has(i.id));
+  const gold = sold.reduce((sum, i) => sum + sellValue(i), 0);
+  hero.gold += gold;
+  hero.stats.sold += sold.length;
+  return { sold, gold };
+}
+
+// Pieces in the bag weaker than (or as strong as) what is worn in their slot: the "sell what you won't wear" button.
+export const outclassed = (hero) => hero.bag.filter((i) => hero.gear[i.slot] && i.power <= hero.gear[i.slot].power);

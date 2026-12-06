@@ -42,7 +42,8 @@ function loadImage(file) {
 }
 
 // The layer refs for a hero: underclothes, body, head, race extras, hair, beard, then each gear slot.
-//   gear     slot id -> rarity index (0 Common to 5 Mythic), or null for an empty slot
+//   gear     slot id -> rarity index (0 Common to 5 Mythic), or { rarity, kind } (the weapon family or armour
+//            style the piece was found in), or null for an empty slot
 //   cls      the class (data/classes.js): its armour style and weapon family, and from level 20 its emblem,
 //            from level 40 its signature pieces and glow
 //   style, family  override the class's armour style and weapon family (the sprite lab's swaps)
@@ -56,8 +57,16 @@ export function heroLook({ race, build, skin, hairStyle, hairColor, beard = null
   const worn = [];
   for (const slot of SLOTS) {
     const sig = c.level >= 40 ? c.signature?.[slot.id] : null;
-    if (gear?.[slot.id] == null) continue;
-    const pieces = sig ?? slotLayers(slot.id, gear[slot.id], { style: style ?? c.style, family: family ?? c.weapon });
+    const g = gear?.[slot.id];
+    if (g == null) continue;
+    // a slot holds a rarity, or (in the game) { rarity, kind }: a piece keeps the family or style it was found in
+    const rarity = typeof g === 'object' ? g.rarity : g;
+    const kind = typeof g === 'object' ? g.kind : null;
+    const looks = {
+      style: style ?? (slot.id !== 'weapon' && kind ? kind : c.style),
+      family: family ?? (slot.id === 'weapon' && kind ? kind : c.weapon),
+    };
+    const pieces = sig ?? slotLayers(slot.id, rarity, looks);
     // the weapon slot's pieces are marked, so animFor can keep them on screen
     worn.push(...(slot.id === 'weapon' ? pieces.map((p) => ({ ...p, weapon: true })) : pieces));
   }

@@ -31,13 +31,41 @@ Rob is the game designer and does not write code.
   files; every saved field listed in one place; saves versioned with a chain of upgrades; save string export
   and import; the simulator and the automatic checks of Realmwalker's hard rules from Phase 2.
 
-## Architecture (Phase 0)
-- `sprite-lab.html` + `js/ui/sprite-lab.js` the sprite lab, the Phase 0 deliverable. Its state is kept in
-  localStorage under `realmwalker2.spriteLab.v1`. `index.html` is a placeholder home page linking to it.
+## Architecture
+The game (Phase 1), `index.html` + `js/main.js`. Game time takes one path, on the phone and in the checks:
+`catchUp(save, now)` in `js/game.js` runs the simulation up to `now`, then writes the Chronicle from the events it
+returned. `main.js` calls it once a second and once with the whole gap on opening; a player's action catches up
+first, then acts. Nothing below `js/ui/` changes the save except through `js/actions.js`.
+- `js/sim.js` `advance(save, seconds)`, the pure simulation: never touches the page, returns events. Questing pays
+  whole XP and gold with the remainders kept (`xpAcc`, `goldAcc`), dates level-ups to the second, and does all its
+  dice at the end of each two-minute step (`BEAT`): the drop roll, a story moment, moving on to a newly opened zone,
+  a new task. So a gap run in one call equals the same gap a second at a time (`tools/check.mjs` proves it).
+  At eight hours the session ends and the hero makes camp; at camp the clock just moves.
+- `js/actions.js` the player's actions (begin a hero, quest in a zone, wear, sell), returning events like `advance`.
+- `js/chronicle.js` events to Chronicle lines (`record`, trimmed to 250, highlights kept longest) and the
+  "While you were away" story (`awayStory`: moments and totals). `data/story.js` holds the lines' wording.
+- `js/save.js` the save: `FIELDS` lists every saved field (nothing else survives a load); `SAVE_VERSION` and the
+  `UPGRADES` chain (none yet, version 1); `migrate` cleans any loaded save; `exportSave`/`importSave` the save
+  string (`RW2.` + base64 JSON). Stored in localStorage under `realmwalker2.save`.
+- `js/rng.js` the seeded dice (mulberry32), state in `save.rng`. `js/rules.js` the numbers (XP curve
+  `100 x level^1.9`, step, session, bag, Chronicle sizes) and the bonuses. `js/hero.js` creation, names, levels.
+  `js/loot.js` drops (Realmwalker's rarity weights and power ranges), wearing, selling, the bag.
+- Content: `data/zones.js` the Old Realm's seven zones (rates, backdrop, tasks, story moments),
+  `data/loot.js` gear numbers and names, `data/heroes.js` race bonuses, starting classes, name parts.
+- Screens, `js/ui/`: `create.js` (look, class, name, live sprite; also loads a save string on a new device),
+  `quest.js` (the scene, the session, the zone list), `hero-tab.js`, `bag.js`, `chronicle-tab.js`, `settings.js`
+  (save now, save string out and in, the last catch-up's time, start over), `away.js` (While you were away),
+  `scene.js` (the backdrop, day and night from the device's clock, the hero walking or at camp), `dom.js`, `icons.js`.
+- `css/game.css` the game's layout, `css/backdrops.css` the seven zone backdrops drawn in CSS gradients
+  (Tavernborn's way: three tiles sliding, nothing to download) and the campfire.
+
+The sprite lab (Phase 0), still working: `sprite-lab.html` + `js/ui/sprite-lab.js`. Its state is kept in
+localStorage under `realmwalker2.spriteLab.v1`. Settings links to it.
 - `js/sprite.js` LPC compositing and animation (from Tavernborn): `heroLook`, `foeLook`, `animFor` (the
   animation really played, so a weapon never vanishes), `SpriteView` (one animated figure on a stage),
   `SpriteGroup` (several figures in columns on one ground line), `drawStill`, and the effects drawn in code: the
-  level-40 glow and the mythic shimmer.
+  level-40 glow and the mythic shimmer. A hero's gear slot is a rarity number (the lab) or `{ rarity, kind }`
+  (the game: the piece's own weapon family or armour style, else the class's).
 - `js/nemesis.js` the Nemesis, built like a hero from its name (`nemesisOf`, `nemesisLook`).
 - `js/layer-key.js` the key that joins a layer ref to its baked files (shared with the sprite tool).
 - `data/races.js` races, builds, skins, hair, beards, body types. `data/items.js` slots, rarities, armour styles
@@ -46,7 +74,8 @@ Rob is the game designer and does not write code.
 - Generated (never edit by hand): `assets/lpc/`, `data/sprite-layers.js`, `data/credits.js`, `CREDITS.md`,
   `tools/art-size.md`, `tools/looks-report.md`.
 - `css/base.css` colours and type (Tavernborn's parchment), `css/lab.css` the lab's layout.
-- `tools/` dev only: `sprites.mjs`, `png.mjs`, `serve.py` (see `tools/README.md`).
+- `tools/` dev only: `check.mjs` (the core loop's checks: run `node tools/check.mjs` after any change to the
+  simulation, saves or content), `sprites.mjs`, `png.mjs`, `serve.py` (see `tools/README.md`).
 
 ## Sprites
 - Tavernborn's system, unchanged in kind: LPC layers prepared once by `node tools/sprites.mjs check | fetch | bake`
@@ -97,8 +126,9 @@ Rob is the game designer and does not write code.
 - No book art (the Warlock carries a wand). No red skin (Tieflings are lavender or blue).
 
 ## Working rules
-- Build phase by phase. Finish a phase's "done when" before starting the next. Nothing past Phase 0 is built
-  until Rob approves the sprites on his phone.
+- Build phase by phase. Finish a phase's "done when" before starting the next. Nothing past Phase 1 is built
+  until Rob's phone test of Phase 1 passes.
+- Run `node tools/check.mjs` after any change to the simulation, the save or the content, and before every commit.
 - The site must work at the end of every phase.
 - Update the Status section at the end of each phase.
 
@@ -115,11 +145,45 @@ Rob is the game designer and does not write code.
 | 7. Legacy | Rebirth, the Hall gallery, the Stronghold, the Bestiary, achievements, titles | A reborn hero starts with their boon, and the Hall shows them |
 | 8. Polish | Story writing pass, sound, credits screen, settings | Rob's phone test passes |
 
+## Phase 1 decisions and stand-ins
+Decided by Rob (Phase 1):
+- When a new zone opens, the hero moves on by themselves at the end of that two-minute step (never to the
+  Gilded Ossuary). The player can send them back to any open zone; they stay there until the next zone opens.
+- A better drop is put on at once (higher power in its slot); the old piece goes to the bag.
+- The sprite draws what is worn from Phase 1: each slot's rarity and the piece's own family or style.
+
+Stand-ins until later phases (told to Rob):
+- The Quest tab's zone list stands in for the world map (Phase 3); the Chronicle tab sits where Legacy will.
+- When the bag is full (30), the weakest piece is sold to make room; salvage and dust come with the enchanter.
+- Gear power is shown and decides what is better, but nothing uses it yet (runs set their odds by it, Phase 3).
+  Relics and weapons have no effects of their own.
+- Nothing to spend gold on yet (Phase 5): gold piles up.
+- Race and class bonuses for systems not built yet (Dwarf injuries, Elf rest, Orc Arena, Halfling luck, the
+  Tiefling's discount, the Squire's fewer injuries) show their text and do nothing yet. The Human's XP, the
+  Tiefling's gold, the Apprentice's XP and the Scout's drops work; Elf and Orc power counts in the power shown.
+- The backdrops are simple CSS drawings. Day, dusk, dawn and night follow the device's clock; no weather.
+- No crest badge yet (the doc keeps Realmwalker's crest as the hero's badge in the interface).
+- The Gilded Ossuary is listed, locked until level 60, with Realmwalker's numbers. Past the Old Realm there is no
+  cap: a hero keeps levelling at Emberfall's rate (a month of morning-and-evening play reaches about level 83).
+- Zone numbers are Realmwalker's except the Sunken Marsh and Emberfall Ruins XP (19,000 and 24,000 an hour),
+  retuned so levels 12 and 25 land on the doc's pacing marks.
+- Mythic never drops from questing (doc: Mythic weapons come from the Forgotten Beyond alone).
+
 ## Status
-- Current phase: 0 (Sprite proof), built and waiting on Rob's phone test. Nothing else is built.
+- Current phase: 1 (Core loop), built and waiting on Rob's phone test. Phase 0 approved by Rob on his phone.
 - GitHub: https://github.com/brokenrobot949/realmwalker-ii (public), branch `main`. GitHub Pages serves `main`
-  at the repository root: https://brokenrobot949.github.io/realmwalker-ii/ (the lab: `sprite-lab.html`).
-  Rob approved creating the repository and pushing in Phase 0; ask again before any later push.
+  at the repository root: https://brokenrobot949.github.io/realmwalker-ii/ (the game; the lab:
+  `sprite-lab.html`). Rob approved pushing Phase 0 and Phase 1; ask again before any later push.
+- Phase 1 results (`node tools/check.mjs`): a fresh hero created at 10 pm and left with the game closed is level
+  7 the next morning with 487 to 551 gold (8 hours, then camp, so 9 or 10 hours away give the same), in
+  Thornwood Edge, with 7 to 19 finds. Questing hours with no bonuses: level 12 at 16.0 (doc: about 16), level 25
+  at 34.6 (doc: about 35). Catch-up after a night away: under 1 ms in Node, 3 ms in the browser. A month away
+  is as quick (the hero camps after eight hours). The save string brings back an identical hero after a month.
+- Phase 1 was tested at 375 x 812 in the browser: creation, all five tabs, the away card, the camp, all seven
+  backdrops, the save string out and in (also from the creation screen), and the sprite lab.
+- Waiting on Rob: the Phase 1 phone test (a hero levels overnight with the tab closed).
+
+Phase 0, the sprite proof:
 - The sprite lab (`sprite-lab.html`) has eight pages under a stage that stays on screen with the animation
   buttons (Turn, Night, and the nine animations):
   - Hero: race, build, skin, hair style and colour, beard, the Tiefling's tail, and the nine classes of the

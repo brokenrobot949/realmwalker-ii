@@ -1,0 +1,42 @@
+// The Chronicle's words (design doc, Story: How it is told). The simulation only says what happened; these
+// lines tell it. Each zone's own lines (arriving, story moments) are in data/zones.js.
+// Placeholders: {name} the hero, {zone} and {from} zones, {level}, {item} and {old} pieces ({it}: it or them),
+// {gold}, {count}.
+// The story's first chapter (Mira calling the hero in) belongs to the campaign; this only sets the scene.
+
+export const LINES = {
+  // the first lines of every hero's Chronicle
+  begin: [
+    'Fifteen years after the Hollow Choir was broken, {name} came to the Old Realm with {kit} and not much else.',
+    'The Wardens watch every road now, and Warden-Commander Mira Ashcombe pays for anyone willing to help them. The work starts in the fields.',
+  ],
+  questStart: '{name} set out to quest in {zone}.',
+  questAgain: '{name} took up the work in {zone} again.',
+  sessionEnd: 'After eight hours in {zone}, {name} made camp and waited for word.',
+  moveOn: 'At level {level}, {zone} opened to {name}, who broke camp in {from} and took the road there.',
+  levelUp: [
+    '{name} reached level {level}.',
+    '{name} reached level {level}, and walked a little taller for it.',
+    '{name} reached level {level}. The Wardens on the road nodded as they passed.',
+    '{name} reached level {level}, and slept well that night.',
+  ],
+  // a level that opens a zone the hero is not moved to (they were sent to an older zone by hand, or it was the
+  // Ossuary)
+  zoneOpens: 'At level {level}, {zone} opened to {name}.',
+  worn: '{name} found {item} in {zone} and put {it} on.',
+  wornOver: '{name} found {item} in {zone} and put {it} on in place of {old}.',
+  bagged: '{name} found {item} in {zone}, and kept {it} in the bag.',
+  soldFull: 'The bag was full, so {name} sold {item} for {gold} gold.',
+  // what the player does by hand
+  wear: '{name} put on {item}.',
+  sell: '{name} sold {item} for {gold} gold.',
+  sellMany: '{name} sold {count} pieces from the bag for {gold} gold.',
+};
+
+// "While you were away": what the card says when little happened.
+export const AWAY = {
+  levelsOne: 'Reached level {level}.',
+  levelsMany: 'Rose from level {from} to level {level}.',
+  quiet: '{name} kept to the work in {zone}. Nothing much happened, which in the Old Realm counts as a good day.',
+  camped: '{name} has been at camp in {zone} since the session ended, waiting for word.',
+};

@@ -1,0 +1,105 @@
+// Small page helpers shared by the screens.
+
+import { heroLook } from '../sprite.js';
+import { RARITIES } from '../../data/items.js';
+
+// el('div', { className: 'x', attrs: { role: 'tab' } }, child, 'text', ...)
+export function el(tag, props = {}, ...kids) {
+  const { attrs, ...rest } = props;
+  const node = Object.assign(document.createElement(tag), rest);
+  for (const [k, v] of Object.entries(attrs ?? {})) node.setAttribute(k, v);
+  node.append(...kids.flat(Infinity).filter((k) => k != null && k !== false && k !== ''));
+  return node;
+}
+
+// Replace a node's children, skipping empty entries.
+export const put = (node, ...kids) => node.replaceChildren(...kids.flat(Infinity).filter((k) => k != null && k !== false && k !== ''));
+
+export function btn(label, onClick, cls = 'btn', more = {}) {
+  return el('button', { type: 'button', className: cls, textContent: label, onclick: onClick, ...more });
+}
+
+export function pressBtn(label, pressed, onClick, cls = 'btn') {
+  const b = btn(label, onClick, cls);
+  b.setAttribute('aria-pressed', String(!!pressed));
+  return b;
+}
+
+// A button that asks for a second tap before doing something that cannot be undone.
+export function confirmBtn(label, confirmLabel, onConfirm, cls = 'btn') {
+  let armed = false;
+  let timer = 0;
+  const b = btn(label, null, cls);
+  const reset = () => { armed = false; b.textContent = label; b.classList.remove('danger'); };
+  b.onclick = () => {
+    clearTimeout(timer);
+    if (armed) { reset(); onConfirm(); return; }
+    armed = true;
+    b.textContent = confirmLabel;
+    b.classList.add('danger');
+    timer = setTimeout(reset, 5000);
+  };
+  return b;
+}
+
+// Write text or an attribute only when it changes: screens are redrawn every second.
+export function setText(node, text) { if (node.textContent !== text) node.textContent = text; }
+
+export const num = (n) => Math.round(n).toLocaleString('en-GB');
+export const pct = (p) => `${Math.round(p * 1000) / 10}%`;
+
+// "9 hours 12 minutes", "3 days 4 hours", "45 seconds"
+export function duration(seconds, parts = 2) {
+  let left = Math.max(0, Math.round(seconds));
+  const out = [];
+  for (const [name, size] of [['day', 86400], ['hour', 3600], ['minute', 60], ['second', 1]]) {
+    const n = Math.floor(left / size);
+    left -= n * size;
+    if (n) out.push(`${n} ${name}${n === 1 ? '' : 's'}`);
+    if (out.length === parts) break;
+  }
+  return out.join(' ') || '0 seconds';
+}
+
+// "5 h 12 m", "1:12" (minutes and seconds)
+export const shortTime = (seconds) => {
+  const s = Math.max(0, Math.round(seconds));
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+  return h ? `${h} h ${m} m` : `${m} m`;
+};
+export const clockTime = (seconds) => {
+  const s = Math.max(0, Math.ceil(seconds));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+};
+
+// The time of day on this device, "6:04 am"; and the day, "Today", "Yesterday" or "Sat 5 Dec".
+export const timeOfLine = (ms) => new Date(ms).toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true }).replace(' ', ' ');
+export function dayOf(ms, now = Date.now()) {
+  const d = new Date(ms), n = new Date(now);
+  const start = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const days = Math.round((start(n) - start(d)) / 86400000);
+  if (days === 0) return 'Today';
+  if (days === 1) return 'Yesterday';
+  return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+}
+
+// A bar: el with a fill whose width follows `fraction`.
+export function bar(cls = '') {
+  const fill = el('span', { className: 'fill' });
+  const node = el('div', { className: 'bar ' + cls, attrs: { role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100' } }, fill);
+  node.set = (fraction) => {
+    const p = Math.max(0, Math.min(1, fraction));
+    const w = `${(p * 100).toFixed(2)}%`;
+    if (fill.style.width !== w) { fill.style.width = w; node.setAttribute('aria-valuenow', String(Math.round(p * 100))); }
+  };
+  return node;
+}
+
+export const rarityColor = (r) => RARITIES[r]?.color ?? '#b8b8b8';
+
+// The sprite look of a hero in the game: their own look, class, and what they wear (each piece in the family or
+// style it was found in).
+export function lookOf(hero, gear = hero.gear) {
+  const g = Object.fromEntries(Object.entries(gear).map(([slot, item]) => [slot, item ? { rarity: item.rarity, kind: item.kind } : null]));
+  return heroLook({ race: hero.race, build: hero.build, skin: hero.skin, hairStyle: hero.hairStyle, hairColor: hero.hairColor, beard: hero.beard, tail: hero.tail, cls: hero.cls, gear: g });
+}

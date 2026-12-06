@@ -1,0 +1,251 @@
+/* Zone backdrops, drawn with CSS gradients (nothing to download), as Tavernborn draws its scenes. The questing scene
+   sets data-bg to the zone's backdrop (data/zones.js).
+
+   Each backdrop is two boxes behind the hero: ::before is everything above the horizon (its bottom edge is the
+   horizon) and ::after is the ground. The backdrop scrolls while the hero walks: two tracks (sky and ground), each
+   three tiles wide (plain, mirrored, plain), slide left by two tiles and start again; the mirrored tile makes both
+   seams meet. The sky moves at a quarter of the ground's speed, for depth. */
+.scene { position: relative; overflow: hidden; isolation: isolate; background: #2b2118; }
+.scene canvas { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); image-rendering: pixelated; z-index: 1; }
+
+.bd-track { position: absolute; top: 0; bottom: 0; left: 0; width: 300%; display: flex; z-index: -2; pointer-events: none;
+  animation: bd-scroll var(--ground-time, 6s) linear infinite; animation-play-state: paused;
+  will-change: transform; backface-visibility: hidden; }
+.bd-track.sky { animation-duration: calc(var(--ground-time, 6s) * 4); }
+.scene.moving .bd-track { animation-play-state: running; }
+@keyframes bd-scroll { to { transform: translateX(-66.6667%); } }
+.bd { position: relative; flex: 0 0 33.3334%; height: 100%; }
+.bd.flip { transform: scaleX(-1); }
+.scene .bd::before, .scene .bd::after { content: ''; position: absolute; left: 0; right: 0; background-repeat: no-repeat; }
+.scene .bd::before { top: 0; bottom: 26%; }
+.scene .bd::after { top: 74%; bottom: 0; }
+.bd-track.sky .bd::after, .bd-track.ground .bd::before { display: none; }
+/* pebbles and tufts on every ground, so the walking shows */
+.bd-track.ground .bd > i { position: absolute; left: 0; right: 0; top: 74%; bottom: 0; z-index: 1;
+  background-image:
+    radial-gradient(ellipse 3px 2px at 12% 30%, rgba(20, 14, 8, 0.35) 0 98%, transparent 100%),
+    radial-gradient(ellipse 2px 2px at 31% 74%, rgba(255, 250, 230, 0.25) 0 98%, transparent 100%),
+    radial-gradient(ellipse 4px 2px at 47% 52%, rgba(20, 14, 8, 0.3) 0 98%, transparent 100%),
+    radial-gradient(ellipse 2px 2px at 63% 20%, rgba(20, 14, 8, 0.35) 0 98%, transparent 100%),
+    radial-gradient(ellipse 3px 2px at 78% 84%, rgba(255, 250, 230, 0.22) 0 98%, transparent 100%),
+    radial-gradient(ellipse 3px 2px at 92% 46%, rgba(20, 14, 8, 0.3) 0 98%, transparent 100%);
+  background-repeat: no-repeat; }
+
+/* Day and night, from the device's clock: a multiply tint over the backdrop, and stars where the sky is open. */
+.sky-tint { position: absolute; inset: 0; z-index: -1; pointer-events: none; mix-blend-mode: multiply; opacity: 0; transition: opacity 2s; }
+.stars { position: absolute; left: 0; right: 0; top: 0; height: 46%; z-index: -1; pointer-events: none; opacity: 0; transition: opacity 2s;
+  background-image:
+    radial-gradient(circle 1.2px at 8% 14%, #fff 0 98%, transparent 100%),
+    radial-gradient(circle 1px at 19% 38%, #fff 0 98%, transparent 100%),
+    radial-gradient(circle 1.4px at 27% 9%, #fff 0 98%, transparent 100%),
+    radial-gradient(circle 1px at 39% 26%, #fff 0 98%, transparent 100%),
+    radial-gradient(circle 1.2px at 48% 6%, #fff 0 98%, transparent 100%),
+    radial-gradient(circle 1px at 57% 33%, #fff 0 98%, transparent 100%),
+    radial-gradient(circle 1.4px at 66% 12%, #fff 0 98%, transparent 100%),
+    radial-gradient(circle 1px at 74% 41%, #fff 0 98%, transparent 100%),
+    radial-gradient(circle 1.2px at 86% 22%, #fff 0 98%, transparent 100%),
+    radial-gradient(circle 1px at 94% 8%, #fff 0 98%, transparent 100%);
+  animation: twinkle 5s ease-in-out infinite alternate; }
+@keyframes twinkle { from { filter: brightness(0.75); } to { filter: brightness(1.15); } }
+.scene[data-time='dawn'] .sky-tint { opacity: 1; background: linear-gradient(#f2a6a0, #ffd8b0 60%, #f6e2cc); }
+.scene[data-time='dusk'] .sky-tint { opacity: 1; background: linear-gradient(#7d6aa8, #e79a74 55%, #c9a28a); }
+.scene[data-time='night'] .sky-tint { opacity: 1; background: linear-gradient(#2c3466, #46507e 60%, #565a78); }
+.scene.open-sky[data-time='night'] .stars { opacity: 0.9; }
+.scene.open-sky[data-time='dusk'] .stars { opacity: 0.35; }
+.scene[data-time='night'] canvas { filter: brightness(0.88) saturate(0.9); }
+
+/* The campfire, lit while the hero waits at camp, on the ground line beside them (GROUND in js/ui/scene.js). */
+.campfire { display: none; position: absolute; z-index: 2; bottom: 42px; left: calc(50% - 92px); width: 30px; height: 34px; pointer-events: none;
+  background:
+    linear-gradient(20deg, transparent 40%, #5a3a22 40% 60%, transparent 60%) 0 100% / 30px 8px no-repeat,
+    linear-gradient(-20deg, transparent 40%, #4a2f1b 40% 60%, transparent 60%) 0 100% / 30px 8px no-repeat; }
+.campfire::before { content: ''; position: absolute; left: -26px; right: -26px; bottom: -6px; height: 40px; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 170, 70, 0.45), transparent); animation: glow 1.8s ease-in-out infinite alternate; }
+.campfire i { position: absolute; bottom: 5px; left: 50%; width: 14px; height: 22px; margin-left: -7px; border-radius: 50% 50% 45% 45% / 65% 65% 35% 35%;
+  background: radial-gradient(ellipse at 50% 80%, #fff3b0 0 20%, #ffb43c 45%, #e0521e 75%, transparent 76%); transform-origin: 50% 100%;
+  animation: flicker 0.9s ease-in-out infinite alternate; }
+.campfire i:nth-child(2) { width: 10px; height: 16px; margin-left: -12px; animation-duration: 0.7s; animation-delay: -0.3s; }
+.campfire i:nth-child(3) { width: 10px; height: 15px; margin-left: 2px; animation-duration: 0.8s; animation-delay: -0.5s; }
+@keyframes flicker { from { transform: scale(0.9, 0.85) skewX(-4deg); } to { transform: scale(1.05, 1.1) skewX(4deg); } }
+@keyframes glow { from { opacity: 0.6; } to { opacity: 1; } }
+.scene.camp .campfire { display: block; }
+
+/* 1. Millbrook Fields: a market town on the skyline, a windmill, the tree line, and wheat right up to it. */
+.scene[data-bg='fields'] .bd::before {
+  background-image:
+    radial-gradient(circle 12px at 82% 22%, #fff6cf 0 98%, transparent 100%),
+    radial-gradient(ellipse 28px 7px at 20% 22%, #ffffff 0 98%, transparent 100%),
+    radial-gradient(ellipse 20px 6px at 28% 27%, #ffffff 0 98%, transparent 100%),
+    radial-gradient(ellipse 24px 6px at 60% 13%, #f4fbfb 0 98%, transparent 100%),
+    conic-gradient(from 0deg at 50% 50%, #6b5440 0 9deg, transparent 9deg 81deg, #6b5440 81deg 99deg, transparent 99deg 171deg, #6b5440 171deg 189deg, transparent 189deg 261deg, #6b5440 261deg 279deg, transparent 279deg 351deg, #6b5440 351deg),
+    linear-gradient(#8a705a, #7a624e),
+    conic-gradient(from 135deg at 50% 0%, #7d4b3a 0 90deg, transparent 90deg),
+    conic-gradient(from 135deg at 50% 0%, #6e4436 0 90deg, transparent 90deg),
+    conic-gradient(from 135deg at 50% 0%, #7d4b3a 0 90deg, transparent 90deg),
+    linear-gradient(#cdb99a, #b9a585), linear-gradient(#d8c6a6, #c2ae8e), linear-gradient(#cdb99a, #b9a585),
+    radial-gradient(ellipse 30% 22% at 6% 100%, #4f6a3a 0 99%, transparent 100%),
+    radial-gradient(ellipse 18% 18% at 22% 100%, #5c7a42 0 99%, transparent 100%),
+    radial-gradient(ellipse 24% 16% at 94% 100%, #557240 0 99%, transparent 100%),
+    radial-gradient(ellipse 60% 14% at 55% 100%, #93ad74 0 99%, transparent 100%),
+    linear-gradient(#9cc4d8, #dcebdf);
+  background-size: auto, auto, auto, auto,
+    26px 26px, 6px 40px,
+    20px 9px, 18px 8px, 20px 9px, 16px 12px, 14px 11px, 16px 12px,
+    auto, auto, auto, auto, auto;
+  background-position: 0 0, 0 0, 0 0, 0 0,
+    35% 80%, 35.6% 100%,
+    58% calc(100% - 16px), 63% calc(100% - 14px), 68% calc(100% - 16px), 58.1% calc(100% - 4px), 63% calc(100% - 3px), 68% calc(100% - 4px),
+    0 0, 0 0, 0 0, 0 0, 0 0;
+}
+.scene[data-bg='fields'] .bd::after {
+  background-image:
+    repeating-linear-gradient(90deg, transparent 0 34px, #6f5434 34px 37px, transparent 37px 70px),
+    linear-gradient(#7a5c3a, #7a5c3a),
+    linear-gradient(#b89b62, #a88b54),
+    repeating-linear-gradient(100deg, transparent 0 7px, rgba(120, 84, 30, 0.35) 7px 9px),
+    linear-gradient(#e2c26e, #c9a24c);
+  background-size: 100% 30%, 100% 3px, 100% 34%, 100% 100%, 100% 100%;
+  background-position: 0 4%, 0 14%, 0 100%, 0 0, 0 0;
+}
+
+/* 2. Thornwood Edge: close trunks, a dark canopy, and thorn bramble at the path's edge. */
+.scene[data-bg='forest'] .bd::before {
+  background-image:
+    radial-gradient(ellipse 22% 26% at 8% 8%, #24402a 0 99%, transparent 100%),
+    radial-gradient(ellipse 26% 30% at 40% 0%, #2b4b31 0 99%, transparent 100%),
+    radial-gradient(ellipse 24% 28% at 76% 6%, #24402a 0 99%, transparent 100%),
+    radial-gradient(ellipse 20% 22% at 100% 18%, #2f5236 0 99%, transparent 100%),
+    linear-gradient(#3b2b1e, #3b2b1e), linear-gradient(#45321f, #45321f), linear-gradient(#3b2b1e, #3b2b1e), linear-gradient(#45321f, #45321f),
+    linear-gradient(#5a4a36, #5a4a36), linear-gradient(#5a4a36, #5a4a36), linear-gradient(#625039, #625039),
+    radial-gradient(ellipse 30% 30% at 25% 100%, #3e5f3a 0 99%, transparent 100%),
+    radial-gradient(ellipse 34% 26% at 70% 100%, #456842 0 99%, transparent 100%),
+    linear-gradient(#7d9a86, #b8c7a6 70%, #9db487);
+  background-size: auto, auto, auto, auto,
+    12px 100%, 9px 100%, 14px 100%, 8px 100%,
+    5px 70%, 6px 74%, 4px 66%,
+    auto, auto, auto;
+  background-position: 0 0, 0 0, 0 0, 0 0,
+    10% 0, 34% 0, 66% 0, 90% 0,
+    22% 100%, 51% 100%, 79% 100%,
+    0 0, 0 0, 0 0;
+}
+.scene[data-bg='forest'] .bd::after {
+  background-image:
+    repeating-linear-gradient(60deg, transparent 0 5px, #3a2416 5px 7px, transparent 7px 13px),
+    repeating-linear-gradient(-60deg, transparent 0 6px, #4a2c1a 6px 8px, transparent 8px 14px),
+    linear-gradient(#7a6247, #6b543b),
+    linear-gradient(#3f5a33, #34502c);
+  background-size: 100% 16%, 100% 16%, 100% 46%, 100% 100%;
+  background-position: 0 0, 0 0, 0 76%, 0 0;
+}
+
+/* 3. The Warden's Ford: hills, a Warden's watchtower, the river, and the near bank. */
+.scene[data-bg='ford'] .bd::before {
+  background-image:
+    radial-gradient(ellipse 26px 6px at 30% 18%, #f6fafb 0 98%, transparent 100%),
+    radial-gradient(ellipse 18px 5px at 70% 26%, #f6fafb 0 98%, transparent 100%),
+    repeating-linear-gradient(90deg, #6f6a62 0 4px, transparent 4px 7px),
+    linear-gradient(#7d776d, #6a645b),
+    conic-gradient(from 150deg at 50% 0%, #3f5d76 0 60deg, transparent 60deg),
+    linear-gradient(#5a7d9a, #5a7d9a),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.35) 0 10px, transparent 10px 26px),
+    linear-gradient(#5f88a6, #4e7894),
+    radial-gradient(ellipse 34% 30% at 14% 100%, #6f8f66 0 99%, transparent 100%),
+    radial-gradient(ellipse 40% 26% at 82% 100%, #7a9a70 0 99%, transparent 100%),
+    linear-gradient(#a8c0cf, #dde7e6);
+  background-size: auto, auto, 18px 4px, 18px 40px, 24px 10px, 3px 9px, 100% 2px, 100% 18%, auto, auto, auto;
+  background-position: 0 0, 0 0, 74% calc(100% - 71px), 74% calc(100% - 31px), 73.8% calc(100% - 75px), 74.4% calc(100% - 85px), 0 92%, 0 100%, 0 0, 0 0, 0 0;
+}
+.scene[data-bg='ford'] .bd::after {
+  background-image:
+    repeating-linear-gradient(90deg, transparent 0 18px, #4c6b3c 18px 19px, transparent 19px 23px, #4c6b3c 23px 24px, transparent 24px 52px),
+    linear-gradient(#c8b48a, #b39e73),
+    linear-gradient(#7d9e62, #6a8a52);
+  background-size: 100% 22%, 100% 70%, 100% 100%;
+  background-position: 0 0, 0 100%, 0 0;
+}
+
+/* 4. Cragside Quarry: stepped grey cuts, a wooden crane, and gravel underfoot. */
+.scene[data-bg='quarry'] .bd::before {
+  background-image:
+    linear-gradient(#7a5b3a, #7a5b3a), linear-gradient(#7a5b3a, #7a5b3a), linear-gradient(#6a4e32, #6a4e32),
+    linear-gradient(#8e8c86, #7f7d77), linear-gradient(#9a9891, #8a8882), linear-gradient(#a8a69f, #98968f),
+    linear-gradient(#8e8c86, #7f7d77), linear-gradient(#b2b0a8, #a19f98),
+    radial-gradient(ellipse 30px 7px at 24% 22%, #eef1f2 0 98%, transparent 100%),
+    linear-gradient(#b7c6cf, #e2e3dc);
+  background-size: 4px 46%, 34px 4px, 2px 26%, 34% 62%, 28% 44%, 22% 28%, 30% 50%, 40% 22%, auto, auto;
+  background-position: 62% 100%, 70% 54%, 77% 58%, 0 100%, 20% 100%, 42% 100%, 100% 100%, 76% 100%, 0 0, 0 0;
+}
+.scene[data-bg='quarry'] .bd::after {
+  background-image:
+    radial-gradient(ellipse 9px 5px at 18% 40%, #6d6b66 0 98%, transparent 100%),
+    radial-gradient(ellipse 7px 4px at 58% 70%, #77756f 0 98%, transparent 100%),
+    radial-gradient(ellipse 11px 5px at 84% 30%, #64625d 0 98%, transparent 100%),
+    linear-gradient(#a5a197, #8f8b81);
+}
+
+/* 5. The Sunken Marsh: mist, dead trees, still pools and reeds. */
+.scene[data-bg='marsh'] .bd::before {
+  background-image:
+    linear-gradient(rgba(230, 236, 226, 0.55), rgba(230, 236, 226, 0)),
+    linear-gradient(115deg, transparent 46%, #3d3a30 46% 54%, transparent 54%),
+    linear-gradient(65deg, transparent 46%, #3d3a30 46% 54%, transparent 54%),
+    linear-gradient(#3d3a30, #3d3a30),
+    linear-gradient(70deg, transparent 45%, #46423a 45% 55%, transparent 55%),
+    linear-gradient(#46423a, #46423a),
+    radial-gradient(ellipse 36% 18% at 30% 100%, #5f6b4f 0 99%, transparent 100%),
+    radial-gradient(ellipse 30% 14% at 85% 100%, #66725a 0 99%, transparent 100%),
+    linear-gradient(#8e9a8b, #b9c1ad);
+  background-size: 100% 30%, 26px 18px, 26px 18px, 4px 58%, 20px 14px, 3px 44%, auto, auto, auto;
+  background-position: 0 100%, 22% 52%, 22% 46%, 25% 100%, 74% 64%, 75% 100%, 0 0, 0 0, 0 0;
+}
+.scene[data-bg='marsh'] .bd::after {
+  background-image:
+    repeating-linear-gradient(90deg, transparent 0 9px, #4a5a32 9px 10px, transparent 10px 13px, #556638 13px 14px, transparent 14px 40px),
+    radial-gradient(ellipse 22% 26% at 30% 40%, #3f5a58 0 98%, transparent 100%),
+    radial-gradient(ellipse 16% 20% at 78% 62%, #3f5a58 0 98%, transparent 100%),
+    linear-gradient(#6b6a4a, #58593c);
+  background-size: 100% 26%, auto, auto, auto;
+  background-position: 0 0, 0 0, 0 0, 0 0;
+}
+
+/* 6. Emberfall Ruins: a smoke-red sky, broken columns and an arch, ash and embers underfoot. */
+.scene[data-bg='ruins'] .bd::before {
+  background-image:
+    radial-gradient(ellipse 24% 40% at 50% 100%, transparent 0 60%, #3b2a26 61% 99%, transparent 100%),
+    linear-gradient(#3b2a26, #3b2a26), linear-gradient(#3b2a26, #3b2a26),
+    linear-gradient(#4a3530, #4a3530), linear-gradient(#433029, #433029), linear-gradient(#4a3530, #4a3530),
+    radial-gradient(ellipse 60% 30% at 50% 100%, rgba(255, 120, 50, 0.45), transparent 70%),
+    radial-gradient(ellipse 30px 9px at 26% 26%, rgba(90, 70, 70, 0.55) 0 98%, transparent 100%),
+    radial-gradient(ellipse 40px 10px at 66% 18%, rgba(90, 70, 70, 0.5) 0 98%, transparent 100%),
+    linear-gradient(#5f4848, #b96a46 70%, #d9905c);
+  background-size: 34% 60%, 7% 52%, 7% 52%, 6% 40%, 5% 64%, 6% 30%, auto, auto, auto, auto;
+  background-position: 50% 100%, 37% 100%, 63% 100%, 10% 100%, 84% 100%, 94% 100%, 0 0, 0 0, 0 0, 0 0;
+}
+.scene[data-bg='ruins'] .bd::after {
+  background-image:
+    radial-gradient(circle 2px at 14% 40%, #ffb15a 0 98%, transparent 100%),
+    radial-gradient(circle 1.5px at 38% 76%, #ff8a3d 0 98%, transparent 100%),
+    radial-gradient(circle 2px at 61% 28%, #ffc56e 0 98%, transparent 100%),
+    radial-gradient(circle 1.5px at 86% 66%, #ff8a3d 0 98%, transparent 100%),
+    linear-gradient(#6d625e, #574d49);
+}
+
+/* 7. The Gilded Ossuary: a drowned vault, its arches and gold, water on the floor. */
+.scene[data-bg='ossuary'] .bd::before {
+  background-image:
+    radial-gradient(circle 2px at 20% 70%, #f3cf6a 0 98%, transparent 100%),
+    radial-gradient(circle 2px at 46% 82%, #f3cf6a 0 98%, transparent 100%),
+    radial-gradient(circle 1.5px at 72% 76%, #ffe08a 0 98%, transparent 100%),
+    radial-gradient(ellipse 15% 34% at 25% 70%, #1d1a20 0 98%, transparent 100%),
+    radial-gradient(ellipse 15% 34% at 75% 70%, #1d1a20 0 98%, transparent 100%),
+    repeating-linear-gradient(0deg, #3d3742 0 14px, #34303a 14px 15px),
+    linear-gradient(#2a2630, #3d3742);
+}
+.scene[data-bg='ossuary'] .bd::after {
+  background-image:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.12) 0 14px, transparent 14px 38px),
+    linear-gradient(#2f4652, #24363f);
+  background-size: 100% 2px, auto;
+  background-position: 0 30%, 0 0;
+}

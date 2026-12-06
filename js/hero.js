@@ -1,0 +1,71 @@
+// Making a hero, and their growth: XP and levels. Nothing here touches the page.
+
+import { RACES, HAIR_STYLES, HAIR_COLORS, BEARDS } from '../data/races.js';
+import { NAME_PARTS, NAME_MAX, START_CLASSES } from '../data/heroes.js';
+import { xpToNext, classType } from './rules.js';
+import { startingGear } from './loot.js';
+import { random, pick, chance } from './rng.js';
+
+// The look a race starts from in creation: its first build, first skin, its own hair style.
+export function defaultLook(race) {
+  const r = RACES[race];
+  const build = r.builds[0];
+  return { race, build: build.id, skin: r.skins[0], hairStyle: r.hair, hairColor: 'chestnut', beard: build.beardOn ? 'long' : null, tail: !!r.tail };
+}
+
+export function randomLook(save, race) {
+  const r = RACES[race];
+  const build = pick(save, r.builds);
+  return {
+    race, build: build.id, skin: pick(save, r.skins),
+    hairStyle: pick(save, HAIR_STYLES).id, hairColor: pick(save, HAIR_COLORS.slice(0, 19)), // natural shades only
+    beard: build.beard && chance(save, 0.6) ? pick(save, BEARDS).id : null,
+    tail: !!r.tail && chance(save, 0.7),
+  };
+}
+
+// Realmwalker's race-styled names (data/heroes.js).
+export function randomName(save, race, cls) {
+  const pool = NAME_PARTS[race] ?? NAME_PARTS.human;
+  const given = pick(save, pool.given);
+  const surnames = pool.surname[classType(cls)] ?? pool.surname.general;
+  if (random(save) >= (pool.surnameChance ?? 1)) return given;
+  const full = `${given} ${pick(save, surnames)}`;
+  return full.length <= NAME_MAX ? full : given;
+}
+
+export const cleanName = (text) => String(text ?? '').replace(/\s+/g, ' ').trim().slice(0, NAME_MAX);
+
+// A new hero at level 1 in their starting kit. `look` is what creation chose; `now` the moment they begin.
+export function createHero({ name, cls, look, now }) {
+  if (!START_CLASSES[cls]) throw new Error('A hero starts as a Squire, a Scout or an Apprentice.');
+  const r = RACES[look.race];
+  const build = r.builds.find((b) => b.id === look.build) ?? r.builds[0];
+  const hero = {
+    id: `h${now.toString(36)}`,
+    name: cleanName(name) || 'Nameless',
+    race: look.race, build: build.id, skin: r.skins.includes(look.skin) ? look.skin : r.skins[0],
+    hairStyle: look.hairStyle, hairColor: look.hairColor,
+    beard: build.beard ? look.beard ?? null : null,
+    tail: !!r.tail && !!look.tail,
+    cls, born: now, level: 1, xp: 0, gold: 0,
+    gear: {}, bag: [], nextItem: 0,
+    seen: [], recent: [],
+    stats: { xp: 0, gold: 0, found: 0, sold: 0, sessions: 0, questSeconds: 0 },
+  };
+  hero.gear = startingGear(hero);
+  return hero;
+}
+
+// Add XP and return each level reached, lowest first. `xp` is the XP into the current level.
+export function gainXp(hero, amount) {
+  const reached = [];
+  hero.xp += amount;
+  hero.stats.xp += amount;
+  while (hero.xp >= xpToNext(hero.level)) {
+    hero.xp -= xpToNext(hero.level);
+    hero.level += 1;
+    reached.push(hero.level);
+  }
+  return reached;
+}

@@ -61,6 +61,19 @@ Draw order, body-type paths, recolour palettes and credits are all read from the
 `sheet_definitions/` and `palette_definitions/`. Nothing is hard-coded here except the animations the
 game uses, the oversize weapon animations that map onto them, and the Halfling's rows.
 
+## check.mjs: the core loop's checks
+
+```bash
+node tools/check.mjs
+```
+
+Runs heroes through `catchUp` in `js/game.js`, the same function the phone calls, and prints what it found:
+every race and starting class left overnight (levels, gold, finds, where they camped), how long catch-up takes
+after a night, a day and a month away, that one big catch-up equals the same time a second at a time, that a
+save string brings back the same hero (and that junk, damaged and newer saves are handled), that a month of
+play saves nothing the field list in `js/save.js` does not list, and questing hours to levels 12 and 25 against
+the design doc's pacing. It takes about a second and exits with an error if any check fails.
+
 ## serve.py: local test server
 
 ```bash

@@ -1,0 +1,66 @@
+// Drops: how strong a piece is, what it is called, and what it sells for (design doc, Gear and loot). The
+// numbers are Realmwalker's. The rarities and slots themselves are in data/items.js, with the looks.
+
+// A piece's power before the zone's tier: a range for each rarity (Common to Mythic), as in Realmwalker. A drop's
+// power is a roll in its range, times 1 + a quarter for each zone tier above the first.
+export const POWER_RANGES = [[3, 5], [6, 10], [11, 17], [18, 28], [32, 48], [52, 72]];
+export const TIER_STEP = 0.25;
+
+// The odds of each rarity at a zone tier `t`, Realmwalker's weights: Epic cannot drop in the first tier and
+// Legendary not below the fourth. Mythic never drops from questing; it comes only from the Forgotten Beyond.
+export const RARITY_WEIGHTS = (t) => [
+  Math.max(32, 100 - 9 * (t - 1)),
+  Math.max(0, 46 - 4 * (t - 1)),
+  6 + 3 * (t - 1),
+  t <= 1 ? 0 : 0.42 * Math.pow(t - 1, 1.5),
+  t <= 3 ? 0 : 0.65 * Math.pow(t - 3, 1.15),
+  0,
+];
+
+// What a piece fetches when sold, by rarity, as in Realmwalker (no gold bonus applies to sales).
+export const SELL_VALUE = [1, 3, 10, 30, 100, 300];
+
+// Every new hero starts with the same humble kit: a weapon and armour in the class's family and style, Common, at
+// a fixed power (Realmwalker's starting kit). The other five slots start empty and fill as drops come in.
+export const STARTING_POWER = 5;
+export const STARTING_NAMES = {
+  weapon: { sword: 'Threadbare Sword', bow: 'Threadbare Bow', staff: 'Threadbare Staff', dagger: 'Threadbare Dagger' },
+  armour: { mail: 'Threadbare Mail', leather: 'Threadbare Leathers', cloth: 'Threadbare Robes', plate: 'Threadbare Plate' },
+};
+
+// Names, from Realmwalker: weapons by family, armour by style and slot, relics on their own. A shown name is the
+// rarity and the name ("Rare Riveted Coif"), except relics, whose names stand alone. Cloaks are new in II.
+export const NAMES = {
+  weapon: {
+    sword: ['Longsword', 'Broadsword', 'Falchion', 'Cutlass', 'Bastard Sword', 'Executioner\'s Blade', 'Duellist\'s Rapier', 'Zweihander', 'Hookfang Sabre', 'Widow-Edge'],
+    bow: ['Hunting Bow', 'Recurve Bow', 'Longbow', 'Warbow', 'Bone Bow', 'Ashwood Bow', 'Hornbow', 'Deadfall Bow', 'Ravenwing Bow', 'Widowmaker Bow'],
+    staff: ['Oak Staff', 'Bonestaff', 'Warden\'s Staff', 'Ashen Staff', 'Runed Staff', 'Grave Staff', 'Starlight Staff', 'Hollow Staff', 'Thornstaff', 'Deathwhisper Staff'],
+    dagger: ['Curved Dagger', 'Stiletto', 'Twin Fangs', 'Cutpurse\'s Blade', 'Blackened Dagger', 'Shadow-woven Kris', 'Garrotte Knife', 'Widow\'s Needle'],
+  },
+  helm: {
+    plate: ['Great Helm', 'Barbute', 'Iron Helm', 'Sable Visor', 'Warden\'s Helm', 'Horned Helm', 'Kingsguard Helm', 'Stormward Helm'],
+    mail: ['Coif', 'Iron Skullcap', 'Banded Helm', 'Riveted Coif', 'Warhelm', 'Chain Hood', 'Padded Helm', 'Sentinel\'s Cap'],
+    leather: ['Leather Cap', 'Hunter\'s Hood', 'Traveller\'s Cowl', 'Ashwood Circlet', 'Silent Hood', 'Rangehide Cap', 'Widow\'s Hood', 'Nightstalker Hood'],
+    cloth: ['Woollen Hood', 'Circlet', 'Veil of Whispers', 'Grave Shroud Hood', 'Hollow Crown', 'Death Mask', 'Starlight Circlet', 'Warden\'s Cowl'],
+  },
+  armour: {
+    plate: ['Plate Cuirass', 'Warden\'s Plate', 'Kingsguard Plate', 'Wyvernplate', 'Sacred Aegis Plate', 'Blackened Cuirass', 'Sable Plate', 'Ironclad Cuirass'],
+    mail: ['Chainmail', 'Scale Hauberk', 'Riveted Mail', 'Battle Hauberk', 'Ashen Mail', 'Warcoat of Rings', 'Bonecage Mail', 'Ironweave Hauberk'],
+    leather: ['Padded Jerkin', 'Leather Cuirass', 'Rangehide Vest', 'Hunter\'s Jerkin', 'Shadow-stitched Vest', 'Silent Leathers', 'Widow\'s Wrap', 'Nightleather Coat'],
+    cloth: ['Woven Robes', 'Warstaff Vestments', 'Ashen Robes', 'Bonecage Robes', 'Grave Shroud', 'Pact-marked Vestments', 'Starlight Robes', 'Hollow Vestments'],
+  },
+  gloves: {
+    plate: ['Iron Gauntlets', 'Warden\'s Gauntlets', 'Kingsblood Gauntlets', 'Sacred Aegis Gauntlets', 'Ironclad Gauntlets', 'Talon Gauntlets', 'Sable Gauntlets', 'Stormward Gauntlets'],
+    mail: ['Riveted Grips', 'Chainweave Gloves', 'Battle Gauntlets', 'Ironweave Grips', 'Banded Grips', 'Sentinel\'s Gauntlets', 'Bonewoven Gloves', 'Warcoat Gloves'],
+    leather: ['Leather Gloves', 'Cutpurse\'s Grips', 'Rangehide Grips', 'Silent Gloves', 'Shadow-stitched Grips', 'Hunter\'s Grips', 'Widow\'s Grips', 'Nightstalker Grips'],
+    cloth: ['Padded Grips', 'Woven Handwraps', 'Grave Wraps', 'Ashen Handwraps', 'Prayer-bound Wraps', 'Starlight Grips', 'Hollow Handguards', 'Pact-marked Wraps'],
+  },
+  boots: {
+    plate: ['Iron Greaves', 'Warden\'s Greaves', 'Kingsroad Boots', 'Sacred Aegis Greaves', 'Ironclad Greaves', 'Sable Greaves', 'Bonecage Greaves', 'Stormward Greaves'],
+    mail: ['Riveted Boots', 'Chainweave Boots', 'Battle Treads', 'Ironweave Boots', 'Banded Greaves', 'Sentinel\'s Boots', 'Warcoat Boots', 'Bonelinked Boots'],
+    leather: ['Worn Boots', 'Traveller\'s Boots', 'Silent Treads', 'Rangehide Boots', 'Hunter\'s Striders', 'Shadow-stitched Boots', 'Widow\'s Treads', 'Nightstalker Boots'],
+    cloth: ['Woven Slippers', 'Ashwalker Boots', 'Gravehopper Boots', 'Hollow Striders', 'Starlight Treads', 'Pact-marked Sandals', 'Prayer Sandals', 'Vestment Slippers'],
+  },
+  relic: ['Ember of the First Fire', 'Shard of a Broken Vow', 'The Widow\'s Coin', 'Locket of the Unremembered', 'Splinter of the Shattered Peaks', 'The Last Watchman\'s Bell', 'Coil of the Hollow Choir', 'Tooth of the Sleeping King', 'Ash from an Unlit Pyre', 'The Beggar-Saint\'s Ring'],
+  cloak: ['Travelling Cloak', 'Wool Mantle', 'Oilskin Cape', 'Warden\'s Cloak', 'Hooded Cape', 'Pilgrim\'s Mantle', 'Ashen Cloak', 'Thornward Cape', 'Mourning Cloak', 'Ferryman\'s Cloak'],
+};

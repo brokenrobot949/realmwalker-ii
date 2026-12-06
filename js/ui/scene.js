@@ -1,0 +1,57 @@
+// The questing scene: the zone's backdrop (css/backdrops.css), scrolling while the hero walks, the time of day from
+// the device's clock, and the hero on top. At camp the backdrop stands still and a fire burns.
+
+import { SpriteView, SCALE } from '../sprite.js';
+import { el } from './dom.js';
+
+const STAGE_H = 70; // sprite pixels: the scene is this tall times 4 (as in Tavernborn's hero scene)
+const GROUND = 11; // sprite pixels from the bottom to the hero's feet, above the task line
+const WALK_PX_PER_S = 110; // how fast the ground passes a walking hero, in screen pixels
+
+// dawn 5 to 7, day 7 to 18, dusk 18 to 21, night after, on this device's clock (as in Tavernborn)
+export function timeOfDay(date = new Date()) {
+  const h = date.getHours() + date.getMinutes() / 60;
+  return h < 5 || h >= 21 ? 'night' : h < 7 ? 'dawn' : h < 18 ? 'day' : 'dusk';
+}
+
+// Backdrops with no open sky (no stars at night).
+const COVERED = new Set(['ossuary']);
+
+// Each backdrop is two tracks (sky, ground) of three tiles (plain, mirrored, plain) that slide two tiles and loop.
+function tracks() {
+  const tiles = (ground) => [0, 1, 2].map((i) => el('div', { className: 'bd' + (i === 1 ? ' flip' : '') }, ground ? el('i') : null));
+  return [el('div', { className: 'bd-track sky' }, tiles(false)), el('div', { className: 'bd-track ground' }, tiles(true))];
+}
+
+export function makeScene({ label = 'The hero' } = {}) {
+  const canvas = el('canvas', { attrs: { 'aria-label': label } });
+  const fire = el('div', { className: 'campfire', attrs: { 'aria-hidden': 'true' } }, el('i'), el('i'), el('i'));
+  const node = el('div', { className: 'scene outdoor' }, tracks(), el('div', { className: 'sky-tint' }), el('div', { className: 'stars' }), fire, canvas);
+  node.style.height = `${STAGE_H * SCALE}px`;
+  const view = new SpriteView(canvas, { stageW: 80, stageH: STAGE_H, ground: GROUND, shadow: true });
+  new ResizeObserver(() => {
+    const w = Math.max(64, Math.min(110, Math.floor(node.clientWidth / SCALE)));
+    if (w !== view.stageW) view.resize(w);
+    node.style.setProperty('--ground-time', ((2 * node.clientWidth) / WALK_PX_PER_S).toFixed(2) + 's');
+  }).observe(node);
+
+  let lookKey = '';
+  return {
+    node,
+    view,
+    // backdrop: a zone's backdrop id; walking: the hero walks and the ground scrolls; camp: the fire is lit
+    update({ backdrop, walking, camp, look, key }) {
+      if (node.dataset.bg !== backdrop) node.dataset.bg = backdrop;
+      const t = timeOfDay();
+      if (node.dataset.time !== t) node.dataset.time = t;
+      node.classList.toggle('open-sky', !COVERED.has(backdrop));
+      node.classList.toggle('moving', walking);
+      node.classList.toggle('camp', camp);
+      const want = `${key}|${walking}`;
+      if (want !== lookKey) {
+        lookKey = want;
+        view.set({ look, anim: 'walk', facing: walking ? 'right' : 'down', still: !walking });
+      }
+    },
+  };
+}

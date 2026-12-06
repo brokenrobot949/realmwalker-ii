@@ -1,0 +1,35 @@
+// "While you were away": the story of the gap, told as moments from the Chronicle with the highlights, and the
+// totals (design doc, Story: How it is told). Built by awayStory in js/chronicle.js from the events of the gap.
+
+import { ZONE_BY_ID } from '../../data/zones.js';
+import { awayStory } from '../chronicle.js';
+import { el, btn, num, duration, timeOfLine, rarityColor } from './dom.js';
+
+export function showAway(root, { save, seconds, events, written, onQuest }) {
+  root.querySelector('.overlay')?.remove();
+  const hero = save.hero;
+  const { moments, tally } = awayStory(save, events, written);
+  const chip = (text) => el('span', { className: 'chip', textContent: text });
+  const camp = save.activity.kind === 'camp';
+  const close = () => overlay.remove();
+  const done = btn('Carry on', close, camp ? 'btn wide' : 'btn primary wide');
+  const overlay = el('div', { className: 'overlay', attrs: { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'away-title' } },
+    el('div', { className: 'card away' },
+      el('h2', { id: 'away-title', textContent: 'While you were away' }),
+      el('p', { className: 'sub', textContent: `${hero.name} carried on without you for ${duration(seconds)}.` }),
+      el('div', { className: 'moments' }, moments.map((m) => {
+        const row = el('div', { className: 'moment' + (m.hl ? ' hl' : '') }, el('time', { textContent: timeOfLine(m.at) }), el('p', { textContent: m.text }));
+        if (m.r != null) row.querySelector('p').style.color = `color-mix(in srgb, ${rarityColor(m.r)} 70%, #2b2118)`;
+        return row;
+      })),
+      el('div', { className: 'chips' },
+        tally.to ? chip(`Level ${tally.from} to ${tally.to}`) : chip(`Level ${hero.level}`),
+        chip(`+${num(tally.xp)} XP`),
+        chip(`+${num(tally.gold)} gold`),
+        chip(`${num(tally.found)} found, ${num(tally.worn)} worn`)),
+      camp ? btn(`Quest again in ${ZONE_BY_ID[save.activity.zone].name}`, () => { close(); onQuest(save.activity.zone); }, 'btn primary wide') : null,
+      done));
+  overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
+  root.append(overlay);
+  (camp ? overlay.querySelector('.btn.primary') : done).focus({ preventScroll: true });
+}
