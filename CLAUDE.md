@@ -1,0 +1,148 @@
+# Realmwalker II: project rules for Claude Code
+
+## What this is
+An idle fantasy RPG for phones, set in the world of the first Realmwalker about fifteen years on. One hero
+(plus one companion slot) quests while the player is away; the player comes back to see what happened, weighs
+clear success chances ("72%, do I go?"), evolves the hero's class at levels 20 and 40, and builds goals that
+outlive a hero (rebirth, the Hall of Legends, the Stronghold, the Bestiary). New in II: every bit of progress
+shows on the sprite. A world map is the hub; dungeons, raids and the campaign are runs in stages.
+Spec: the "Realmwalker II — Game Design Document" Claude Doc
+(https://claude.ai/artifact/6qSX6W9QHuxkvmuenn3C9s). The spec wins over guesses.
+The first Realmwalker (`C:\Users\Rob\OneDrive\Documents\Realmwalker\index.html`) is reference only: one
+10,758-line file. Never copy its structure.
+
+## Who you're working with
+Rob is the game designer and does not write code.
+- Explain what you built in plain language.
+- End every phase with a short phone test checklist.
+- Do not ask Rob to edit code. Terminal commands only when a phase's handoff needs them.
+- Ask Rob before creating the GitHub repository or pushing anything.
+
+## Hard constraints
+- Multi-file static site for GitHub Pages, built the way Tavernborn
+  (`C:\Users\Rob\OneDrive\Documents\GitHub\tavernborn`) is built.
+- No build step, no CDN, no frameworks, no outside libraries. Plain HTML, CSS, and JavaScript ES modules.
+- Mobile first. Touch targets at least 44 px. Test at 375 x 812 before saying a phase is done.
+- ES modules do not load from `file://`. Test with `python tools/serve.py` (port 8801, no caching) or on Pages.
+- Node is for dev-only tools in `tools/`. No npm packages.
+- From the doc's "How it is built", for Phase 1 on: one pure simulation function that never touches the page,
+  called once a second live and with the time away on opening (long gaps run activity by activity); seeded
+  randomness stored in the save; the simulation returns events and the screens read them; all content in data
+  files; every saved field listed in one place; saves versioned with a chain of upgrades; save string export
+  and import; the simulator and the automatic checks of Realmwalker's hard rules from Phase 2.
+
+## Architecture (Phase 0)
+- `sprite-lab.html` + `js/ui/sprite-lab.js` the sprite lab, the Phase 0 deliverable. Its state is kept in
+  localStorage under `realmwalker2.spriteLab.v1`. `index.html` is a placeholder home page linking to it.
+- `js/sprite.js` LPC compositing and animation (from Tavernborn): `heroLook`, `foeLook`, `animFor` (the
+  animation really played, so a weapon never vanishes), `SpriteView` (one animated figure on a stage),
+  `SpriteGroup` (several figures in columns on one ground line), `drawStill`, and the effects drawn in code: the
+  level-40 glow and the mythic shimmer.
+- `js/nemesis.js` the Nemesis, built like a hero from its name (`nemesisOf`, `nemesisLook`).
+- `js/layer-key.js` the key that joins a layer ref to its baked files (shared with the sprite tool).
+- `data/races.js` races, builds, skins, hair, beards, body types. `data/items.js` slots, rarities, armour styles
+  and every gear look. `data/classes.js` the classes drawn so far and their emblems, signature pieces and glows.
+  `data/foes.js` humanoid foes.
+- Generated (never edit by hand): `assets/lpc/`, `data/sprite-layers.js`, `data/credits.js`, `CREDITS.md`,
+  `tools/art-size.md`, `tools/looks-report.md`.
+- `css/base.css` colours and type (Tavernborn's parchment), `css/lab.css` the lab's layout.
+- `tools/` dev only: `sprites.mjs`, `png.mjs`, `serve.py` (see `tools/README.md`).
+
+## Sprites
+- Tavernborn's system, unchanged in kind: LPC layers prepared once by `node tools/sprites.mjs check | fetch | bake`
+  (see `tools/README.md`), stacked in `zPos` order on a small buffer, and scaled up 4x with smoothing off.
+  The game does no recolouring.
+- A layer is `{ def, color }`, where `def` is an LPC sheet definition file name and `color` a recolour or
+  variant it offers. Extras: `hideHair`, `shimmer`, `standIn`, `force`/`ramp`/`variant` (fixed-look recolours),
+  `bodies` (which sheet a body type wears), `color2`, `weapon` (what a hero or foe fights with; `heroLook` marks
+  the weapon slot's pieces, foes mark theirs in `data/foes.js`).
+- Frames are 64 x 64; rows are up, left, down, right. Nine animations: walk (frames 1 to 8), run, slash,
+  thrust, shoot (13 frames), spellcast, combat stance (2 frames), sit (LPC's three sitting poses), hurt (one
+  row). Oversize weapons (128 and 192 px) are in `CUSTOM_ANIMS`.
+- Bodies: male, female, muscular, and the Halfling's two short bodies (`short_male`, `short_female`), made at
+  bake time by cutting the same rows out of every layer. Rob chose this shortened Halfling over the ordinary
+  body drawn at three times size (Phase 0); `look.scale` is still there for any look drawn at another size.
+- Keeping the weapon (Rob's rule, Phase 0): where the weapon, shield or quiver has no art for an animation, the
+  figure plays one that keeps it. Run becomes walk; combat stance becomes the walk's standing frame (`animFor`).
+  Pieces never drawn walking (the arrow) do not count. Sit is left as it is (the weapon is put down).
+- Gear look = slot + rarity + the class's armour style (cloth, leather, mail, plate) or weapon family (sword
+  and shield, bow, staff, dagger). Relics and cloaks go by rarity alone. Level 20 adds the class emblem (LPC's
+  cape clip in the class's colours); level 40 adds the class's signature pieces (they replace a slot's look) and
+  the glow.
+- Rerun `bake` whenever layers are added, so the credits stay exact. LPC licences require credit.
+- The full art is large (see Status). It loads lazily: a hero downloads only the layers they wear, and only
+  in the animations shown.
+
+## Known art gaps found in Phase 0
+- From Tavernborn, still true: no muscular torso or leg armour (muscular wears the male sheet); robe and robe
+  belt are female-only (male bodies wear them, with a shirt and trousers in the robe's colour beneath);
+  staffs have no slash art (casters spellcast).
+- Spellcast: only the simple staff has spellcast art. The other five staves and the crystal staff vanish while
+  casting; the hand is empty. Rob accepted this. Thrust keeps the staff but the doc chose spellcast over it, and
+  casting with the simple staff in rarity colours would swap the staff's head mid-cast.
+- Sit has no weapon, crusader shield, cape, neck, quiver, tabard, sash or robe art, so those are not drawn
+  while sitting (the robe's matching shirt and trousers show instead).
+- Run: no weapon in LPC has run art (the heater shield does). Combat stance: only the arming sword (and the
+  heater shield) has it. Stand-ins from the walk sheet were tried for weapons and rejected: the sword floats away
+  from the hand and the staff hovers behind the head. Rob's answer: a hero whose weapon lacks the art walks
+  instead of running and stands still instead of taking a combat stance (see Sprites, Keeping the weapon).
+- Run and combat stance, clothing: capes, neck pieces and the emblem have none and use stand-ins from their walk
+  sheet (these look right). Robes, leather, chainmail, plate legs, arm and foot armour lack combat stance (some
+  lack run too); full clothes beneath keep the hero dressed.
+- LPC's gloves have a stray pixel in one sitting frame; `SPECKS` in `tools/sprites.mjs` erases it at bake time.
+  A general clean-up of lone pixels would erase real detail (the celestial hat's stars, amulet chains).
+- Hurt: shields and some weapons vanish during a fall, as in Tavernborn.
+- The skeleton body has no sit, combat stance or run art, so a skeleton walks, slashes and falls only.
+- One dagger in LPC: its six rarities are the same dagger recoloured by brightness.
+- No book art (the Warlock carries a wand). No red skin (Tieflings are lavender or blue).
+
+## Working rules
+- Build phase by phase. Finish a phase's "done when" before starting the next. Nothing past Phase 0 is built
+  until Rob approves the sprites on his phone.
+- The site must work at the end of every phase.
+- Update the Status section at the end of each phase.
+
+## Build phases
+| Phase | Delivers | Done when |
+| --- | --- | --- |
+| 0. Sprite proof | Sprite lab: every race, four armour styles, seven slots, six rarities, evolutions at 20 and 40 with the glow, nine animations, both Halfling bodies (shortened chosen), a Nemesis and a humanoid foe, exact LPC credits | Rob approves the look on his phone |
+| 1. Core loop | Creation, questing in the Old Realm, drops, the Chronicle, saves, offline progress | A hero levels overnight with the tab closed |
+| 2. Simulator | Hundreds of careers: levels, gold, clear chances, fork values; the rule checks | Pacing hits the agreed target |
+| 3. Map and runs | World map, runs in stages, traits, dungeons, raids, the campaign, injuries, the temple | A simulated hero clears the campaign at the intended odds |
+| 4. Growth | Evolutions with their looks, skill trees, the Adventurers' Guild and its eight companions | Every class fork is balanced in the simulator |
+| 5. Gear and town | Gear on the sprite, sets, the reveal, smith, enchanter, shop, wardrobe, every gold sink | The sprite changes at every rarity; gold never piles up |
+| 6. Challenges | Arena, Nemesis, World Bosses, encounters, the Daily Decree | Every Realmwalker hard rule passes its check |
+| 7. Legacy | Rebirth, the Hall gallery, the Stronghold, the Bestiary, achievements, titles | A reborn hero starts with their boon, and the Hall shows them |
+| 8. Polish | Story writing pass, sound, credits screen, settings | Rob's phone test passes |
+
+## Status
+- Current phase: 0 (Sprite proof), built and waiting on Rob's phone test. Nothing else is built.
+- GitHub: https://github.com/brokenrobot949/realmwalker-ii (public), branch `main`. GitHub Pages serves `main`
+  at the repository root: https://brokenrobot949.github.io/realmwalker-ii/ (the lab: `sprite-lab.html`).
+  Rob approved creating the repository and pushing in Phase 0; ask again before any later push.
+- The sprite lab (`sprite-lab.html`) has eight pages under a stage that stays on screen with the animation
+  buttons (Turn, Night, and the nine animations):
+  - Hero: race, build, skin, hair style and colour, beard, the Tiefling's tail, and the nine classes of the
+    three Phase 0 lines (Squire, Knight 20, Paladin 40; Scout, Thief 20, Assassin 40; Apprentice, Mage 20,
+    Archmage 40).
+  - Gear: armour style and weapon family (the class's own, or any), a rarity for each of the seven slots, and
+    the layers drawn with what each lacks. A note on the stage names the layers the chosen animation cannot draw,
+    and says when the hero walks or stands still to keep their weapon.
+  - Rarities (all six at once, in any style and weapon), Races (all six, men or women), Halfling (beside a human
+    for scale), Evolution (each line at levels 1, 20 and 40, in the chosen animation or
+    each class's attack), Foes (a Nemesis from any name at each gear stage up to the Reckoning, a skeleton
+    warrior, a lizardfolk spearman), Credits (from `data/credits.js`).
+- Rarity looks: Common is plain steel or undyed cloth and leather; from Uncommon each rarity adds its colour
+  (green, blue, purple, white and gold, black and red) on the tabard, sash, robe, hat or cape, with better metal
+  (steel, silver, gold, then dark "soot" metal with red for Mythic) and pauldrons or a mantle from Epic. Mythic
+  weapons shimmer (drawn in code).
+- Art size (Phase 0 bake): 31.3 MB in 16,587 images (Tavernborn: 10.6 MB in 4,908). Hair is 16.5 MB of it
+  (15 styles x 26 colours x 9 animations, plus Halfling copies); the Halfling's shortened copies are 14.0 MB.
+  One hero in all nine animations downloads 0.25 to 0.4 MB (116 to 207 images), plus the 1 MB layer list
+  `data/sprite-layers.js` (80 KB once GitHub Pages compresses it). A Halfling downloads the same amount as any
+  hero. Ways to shrink the total if needed: cut the Halfling's rows at draw time instead of bake time (the same
+  picture, minus 14 MB), or fewer hair colours.
+- The folder is in OneDrive, which syncs every baked file: a rebake takes about ten minutes instead of three.
+- Decided by Rob: the shortened Halfling; heroes walk or stand still rather than lose their weapon; casters
+  cast empty-handed where the staff has no spellcast art.
+- Waiting on Rob: approval of the looks on his phone.

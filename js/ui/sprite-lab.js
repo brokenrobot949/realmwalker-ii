@@ -1,0 +1,498 @@
+// The Phase 0 sprite lab: one hero with every look option, and line-ups for judging the rarities, the races,
+// the Halfling beside a human, the evolutions and the foes. Nothing here is game logic; the page exists so the
+// LPC looks can be judged on a phone before anything else is built (design doc, Build phases: Phase 0).
+
+import { RACES, HAIR_STYLES, HAIR_COLORS, BEARDS } from '../../data/races.js';
+import { CLASSES, LINES } from '../../data/classes.js';
+import { SLOTS, RARITIES, STYLES } from '../../data/items.js';
+import { FOES } from '../../data/foes.js';
+import * as BAKED from '../../data/sprite-layers.js';
+import { SpriteView, SpriteGroup, heroLook, foeLook, animFor, ANIMS, FACINGS, SCALE } from '../sprite.js';
+import { nemesisLook, nemesisOf, RECKONING } from '../nemesis.js';
+import { layerKey } from '../layer-key.js';
+
+const STORE_KEY = 'realmwalker2.spriteLab.v1';
+
+const FAMILIES = [
+  { id: 'sword', name: 'Sword and shield' },
+  { id: 'bow', name: 'Bow' },
+  { id: 'staff', name: 'Staff' },
+  { id: 'dagger', name: 'Dagger' },
+];
+
+const TABS = [
+  ['hero', 'Hero'], ['gear', 'Gear'], ['rarities', 'Rarities'], ['races', 'Races'],
+  ['halfling', 'Halfling'], ['evolution', 'Evolution'], ['foes', 'Foes'], ['credits', 'Credits'],
+];
+
+// Each race's look in the race line-up, when it is not the hero's own choice.
+const SHOWCASE = {
+  human: { skin: 'light' }, dwarf: { skin: 'amber' }, elf: { skin: 'light' },
+  orc: { skin: 'green' }, halfling: { skin: 'olive' }, tiefling: { skin: 'lavender' },
+};
+
+const NEMESIS_NAMES = ['Vargoth the Red', 'Silas Thorn', 'Mirela Ashgrave', 'Old Brannoc', 'Kessa Nightvein', 'Grumm Ironjaw', 'Tamsin Hollow', 'Edric the Pale', 'Ysolde Crane', 'Mott the Unkind'];
+const NEMESIS_STAGES = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary', 'Reckoning'];
+
+const DEFAULTS = {
+  tab: 'hero', anim: 'walk', facing: 'down', dark: false,
+  race: 'human', build: 'male', skin: 'light', hairStyle: 'parted', hairColor: 'chestnut', beard: null, tail: true,
+  cls: 'squire', style: null, family: null,
+  gear: Object.fromEntries(SLOTS.map((s) => [s.id, 0])),
+  lineupBuild: 'male', evoAnim: 'shared', nemesis: NEMESIS_NAMES[0], stage: 2,
+};
+
+// The stages' sizes in sprite pixels: the main stage, and each row of a line-up.
+const MAIN = { stageH: 70, ground: 4 };
+const LINE = { stageH: 66, ground: 3 };
+const TURN = ['down', 'left', 'up', 'right'];
+const ARROW = { up: '↑', left: '←', down: '↓', right: '→' };
+
+function loadState() {
+  const d = structuredClone(DEFAULTS);
+  let s = null;
+  try { s = JSON.parse(localStorage.getItem(STORE_KEY)); } catch { /* no saved state */ }
+  if (!s || !RACES[s.race] || !CLASSES[s.cls]) return d;
+  const out = { ...d, ...s, gear: { ...d.gear, ...s.gear } };
+  if (!ANIMS[out.anim]) out.anim = 'walk';
+  if (!FACINGS.includes(out.facing)) out.facing = 'down';
+  if (!TABS.some(([id]) => id === out.tab)) out.tab = 'hero';
+  return out;
+}
+
+function el(tag, props = {}, ...kids) {
+  const { attrs, ...rest } = props;
+  const node = Object.assign(document.createElement(tag), rest);
+  for (const [k, v] of Object.entries(attrs ?? {})) node.setAttribute(k, v);
+  node.append(...kids.flat().filter((k) => k != null && k !== false && k !== ''));
+  return node;
+}
+
+// Replace a node's children, skipping empty options and flattening lists.
+const put = (node, ...kids) => node.replaceChildren(...kids.flat(Infinity).filter((k) => k != null && k !== false && k !== ''));
+
+function btn(label, pressed, onClick, { cls = 'btn', title, aria, color } = {}) {
+  const b = el('button', { type: 'button', className: cls, textContent: label, onclick: onClick });
+  if (pressed != null) b.setAttribute('aria-pressed', String(!!pressed));
+  if (title) b.title = title;
+  if (aria) b.setAttribute('aria-label', aria);
+  if (color) b.style.setProperty('--r', color);
+  return b;
+}
+
+const field = (label, ...kids) => el('div', { className: 'field' },
+  el('span', { className: 'label' }, label), el('div', { className: 'opts' }, ...kids));
+const help = (html) => { const p = el('p', { className: 'help' }); p.innerHTML = html; return p; };
+// Plainer names where LPC's own are vague ("Solid", "Armour", "Normal").
+const LABELS = {
+  body: 'Body', legs_armour: 'Leg armour', arms_armour: 'Arm armour', feet_armour: 'Foot armour',
+  torso_armour_plate: 'Plate armour', torso_armour_leather: 'Leather armour', hat_helmet_mail: 'Mail coif',
+  hat_magic_wizard: 'Wizard hat', hat_magic_celestial_trim: 'Celestial hat trim', shoulders_mantal: 'Mantle',
+  weapon_ranged_bow_normal: 'Bow', weapon_ranged_bow_recurve: 'Recurve bow', weapon_ranged_bow_great: 'Great bow',
+  weapon_ranged_bow_arrow: 'Arrow', weapon_magic_crystal: 'Crystal staff', cape_tattered: 'Tattered cape', cape_solid: 'Cape',
+  shield_heater_revised_wood: 'Heater shield', shield_heater_revised_paint: 'Shield paint', shield_heater_revised_trim: 'Shield trim',
+};
+const nameOf = (def) => LABELS[def] ?? BAKED.NAMES?.[def] ?? def.replaceAll('_', ' ');
+const pretty = (id) => id.replaceAll('_', ' ');
+const lineOf = (cls) => LINES.find((line) => line.includes(cls)) ?? LINES[0];
+
+// The floor band behind the figures, level with their feet.
+function floorOn(box, { stageH, ground }) {
+  box.style.setProperty('--floor-y', `${(((stageH - ground - 5) / stageH) * 100).toFixed(2)}%`);
+}
+
+export function mountSpriteLab(root) {
+  const state = loadState();
+  const save = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch { /* private mode */ } };
+
+  // ----- the dock: stage, animation buttons, page tabs -----
+  const canvas = el('canvas', { attrs: { 'aria-label': 'Your hero, animated' } });
+  const note = el('p', { className: 'stage-note', attrs: { 'aria-live': 'polite' } });
+  const stage = el('div', { className: 'stage' }, canvas, note);
+  floorOn(stage, MAIN);
+  const stageBox = el('div', { className: 'stage-box' }, stage);
+  const view = new SpriteView(canvas, { stageW: 84, stageH: MAIN.stageH, ground: MAIN.ground, shadow: true });
+
+  const turnBtn = btn('', null, () => { state.facing = TURN[(TURN.indexOf(state.facing) + 1) % 4]; refresh(); }, { cls: 'btn turn' });
+  const nightBtn = btn('Night', false, () => { state.dark = !state.dark; refresh(); }, { aria: 'Dark backdrop' });
+  const animBtns = Object.entries(ANIMS).map(([id, a]) => [id, btn(a.name, false, () => { state.anim = id; refresh(); })]);
+  const animRow = el('div', { className: 'scroller fade', attrs: { role: 'group', 'aria-label': 'Facing and animation' } },
+    turnBtn, nightBtn, el('span', { className: 'sep' }), animBtns.map(([, b]) => b));
+  const tabBtns = TABS.map(([id, name]) => [id, btn(name, false, () => showTab(id))]);
+  const tabRow = el('nav', { className: 'scroller tabs fade', attrs: { 'aria-label': 'Lab pages' } }, tabBtns.map(([, b]) => b));
+  // the stage and the animation buttons stay on screen while the page scrolls; the tabs scroll away
+  const dock = el('div', { className: 'dock' }, stageBox, animRow);
+  const panel = el('section', { className: 'panel' });
+  root.append(dock, tabRow, panel);
+
+  const fitStage = () => {
+    const room = Math.min(dock.clientWidth - 24, 420) - 4;
+    const w = Math.max(64, Math.min(100, Math.floor(room / SCALE)));
+    if (w !== view.stageW) view.resize(w);
+  };
+  new ResizeObserver(fitStage).observe(dock);
+
+  // ----- helpers shared by the pages -----
+  const heroOf = (over = {}) => heroLook({ ...state, ...over });
+  const allAt = (r) => Object.fromEntries(SLOTS.map((s) => [s.id, r]));
+
+  function setRace(id) {
+    const race = RACES[id];
+    state.race = id;
+    if (!race.builds.some((b) => b.id === state.build)) state.build = (race.builds.find((b) => b.id === 'male') ?? race.builds[0]).id;
+    if (!race.skins.includes(state.skin)) state.skin = race.skins[0];
+    state.hairStyle = race.hair;
+    state.beard = race.builds.find((b) => b.id === state.build).beardOn ? 'long' : null;
+  }
+
+  const swatches = (names, palette, value, onPick) => names.map((n) => {
+    const b = btn('', value === n, () => { onPick(n); refresh(); }, { cls: 'btn swatch', title: pretty(n), aria: pretty(n) });
+    b.style.background = palette[n] ?? '#888';
+    return b;
+  });
+
+  // a row with an empty-slot dash and one button per rarity, in the rarity's colour
+  const rarityRow = (label, value, onPick, tag = null) => el('div', { className: 'field' },
+    el('span', { className: 'label' }, label, tag && el('span', { className: 'tag', textContent: tag })),
+    el('div', { className: 'rarities' },
+      btn('–', value === null, () => { onPick(null); refresh(); }, { cls: 'btn rar', aria: `${label}: empty`, title: 'Empty', color: '#d8ccb0' }),
+      RARITIES.map((r, i) => btn(r.name[0], value === i, () => { onPick(i); refresh(); }, { cls: 'btn rar', aria: `${label}: ${r.name}`, title: r.name, color: r.color }))));
+  const legend = () => el('div', { className: 'legend' }, RARITIES.map((r) => {
+    const s = el('span', { textContent: r.name });
+    s.style.setProperty('--r', r.color);
+    return s;
+  }));
+
+  // What the current animation leaves out: a weapon with no art for it (the hero walks or stands still
+  // instead, see animFor), layers LPC has no art for, and layers drawn from their walk art.
+  function stageNote(look, anim) {
+    const play = animFor(look, anim);
+    const shown = play === 'stand' ? 'walk' : play;
+    const gone = new Set(), borrowed = new Set();
+    for (const ref of look.refs) {
+      const key = layerKey(ref);
+      if (BAKED.MISSING?.[key]?.includes(shown)) gone.add(nameOf(ref.def));
+      if (BAKED.STAND_INS?.[key]?.[shown]) borrowed.add(nameOf(ref.def));
+    }
+    const instead = play !== anim && `The weapon has no ${ANIMS[anim].name.toLowerCase()} art, so the hero ${play === 'stand' ? 'stands still' : 'walks'} instead.`;
+    const a = ANIMS[shown].name.toLowerCase();
+    return [instead, gone.size && `No ${a} art, so not drawn: ${[...gone].join(', ')}.`, borrowed.size && `Drawn from walk art: ${[...borrowed].join(', ')}.`]
+      .filter(Boolean).join(' ');
+  }
+
+  let layersOpen = false;
+  function layersList(look) {
+    const list = el('ul', { className: 'layers' }, look.refs.map((ref) => {
+      const key = layerKey(ref);
+      const gone = BAKED.MISSING?.[key] ?? [];
+      const stood = Object.entries(BAKED.STAND_INS?.[key] ?? {});
+      const why = [
+        gone.length && `no art for ${gone.map((a) => ANIMS[a].name.toLowerCase()).join(', ')}`,
+        stood.length && stood.map(([a, how]) => `${ANIMS[a].name.toLowerCase()} uses its ${how === 'walk' ? 'walk cycle' : 'standing frame'}`).join(', '),
+      ].filter(Boolean).join('; ');
+      return el('li', {}, nameOf(ref.def), ' ', el('code', { textContent: key }), why && el('div', { className: 'why', textContent: why }));
+    }));
+    const d = el('details', {}, el('summary', { textContent: `Layers drawn, bottom to top (${look.refs.length})` }), list);
+    d.open = layersOpen;
+    d.ontoggle = () => { layersOpen = d.open; };
+    return d;
+  }
+
+  // A line-up: figures in columns on one canvas with a name under each. On a phone at four times size, two
+  // fit side by side with room for shields and swings; three fit if their edges may be trimmed.
+  const colW = (perRow = 3) => Math.max(24, Math.min(40, Math.floor((panel.clientWidth - 28 - 4) / (perRow * SCALE))));
+  function lineup(title = null, perRow = 3) {
+    const c = el('canvas');
+    const box = el('div', { className: 'lineup' }, c);
+    floorOn(box, LINE);
+    const names = el('div', { className: 'names' });
+    const wrap = el('div', { className: 'lineup-wrap' }, title && el('div', { className: 'line-title', textContent: title }), box, names);
+    const group = new SpriteGroup(c, { colW: colW(perRow), stageH: LINE.stageH, ground: LINE.ground });
+    return {
+      wrap,
+      destroy: () => group.destroy(),
+      set(members) {
+        group.colW = colW(perRow);
+        names.style.gridTemplateColumns = `repeat(${members.length}, ${group.colW * SCALE}px)`;
+        names.replaceChildren(...members.map((m) => {
+          const s = el('span', {}, m.name, m.sub && el('small', { textContent: m.sub }));
+          if (m.color) { s.style.borderTop = `4px solid ${m.color}`; s.style.paddingTop = '2px'; }
+          return s;
+        }));
+        group.set(members.map((m) => ({ look: m.look, anim: m.anim ?? state.anim, facing: state.facing })));
+      },
+    };
+  }
+
+  // ----- pages: each is built once when its tab opens, and updated after every change -----
+  const PAGES = {
+    hero() {
+      return {
+        update() {
+          const race = RACES[state.race];
+          const build = race.builds.find((b) => b.id === state.build) ?? race.builds[0];
+          const hair = el('select', { className: 'pick', attrs: { 'aria-label': 'Hair style' }, onchange: () => { state.hairStyle = hair.value; refresh(); } },
+            [['none', 'None'], ...HAIR_STYLES.map((h) => [h.id, pretty(h.id)])].map(([v, t]) => el('option', { value: v, textContent: t, selected: v === state.hairStyle })));
+          put(panel,
+            el('h2', { textContent: 'Hero' }),
+            field('Race', Object.entries(RACES).map(([id, r]) => btn(r.name, state.race === id, () => { setRace(id); refresh(); }))),
+            field('Build', race.builds.map((b) => btn(b.label, build.id === b.id, () => { state.build = b.id; refresh(); }))),
+            field('Skin', swatches(race.skins, BAKED.SWATCHES.skin, state.skin, (n) => { state.skin = n; })),
+            field('Hair', hair),
+            field('Hair colour', swatches(HAIR_COLORS, BAKED.SWATCHES.hair, state.hairColor, (n) => { state.hairColor = n; })),
+            build.beard && field('Beard',
+              btn('None', !state.beard, () => { state.beard = null; refresh(); }),
+              BEARDS.map((b) => btn(b.label, state.beard === b.id, () => { state.beard = b.id; refresh(); }))),
+            race.tail && field('Tail',
+              btn('Without', !state.tail, () => { state.tail = false; refresh(); }),
+              btn('With', state.tail, () => { state.tail = true; refresh(); })),
+            el('h2', { textContent: 'Class' }),
+            help('From level 20 a class wears its emblem, a clasp at the neck in its colours. At 40 it gets its signature pieces and a glow drawn in code.'),
+            LINES.map((line) => field(`${CLASSES[line[0]].name} line`, line.map((id) => {
+              const c = CLASSES[id];
+              return btn(`${c.name} · ${c.level}`, state.cls === id, () => { state.cls = id; refresh(); }, { aria: `${c.name}, level ${c.level}` });
+            }))),
+            el('div', { className: 'opts' }, btn('Start over', null, () => {
+              if (!confirm('Put every choice in the lab back to how it started?')) return;
+              Object.assign(state, structuredClone(DEFAULTS), { tab: 'hero' });
+              refresh();
+            })),
+          );
+        },
+      };
+    },
+
+    gear() {
+      return {
+        update() {
+          const c = CLASSES[state.cls];
+          const styleName = STYLES.find((s) => s.id === c.style).name;
+          const famName = FAMILIES.find((f) => f.id === c.weapon).name;
+          const values = SLOTS.map((s) => state.gear[s.id] ?? null);
+          const same = values.every((v) => v === values[0]) ? values[0] : undefined;
+          put(panel,
+            el('h2', { textContent: 'Gear' }),
+            help(`Tap a rarity for each of the seven slots, or the dash to leave a slot empty. The armour style and weapon follow the class (${c.name}: ${styleName.toLowerCase()}, ${famName.toLowerCase()}) unless you pick one here.`),
+            field('Armour style',
+              btn(`Class's own`, state.style == null, () => { state.style = null; refresh(); }, { aria: `Class's own: ${styleName}` }),
+              STYLES.map((s) => btn(s.name, state.style === s.id, () => { state.style = s.id; refresh(); }))),
+            field('Weapon',
+              btn(`Class's own`, state.family == null, () => { state.family = null; refresh(); }, { aria: `Class's own: ${famName}` }),
+              FAMILIES.map((f) => btn(f.name, state.family === f.id, () => { state.family = f.id; refresh(); }))),
+            rarityRow('Every slot', same, (r) => { for (const s of SLOTS) state.gear[s.id] = r; }),
+            SLOTS.map((slot) => {
+              const sig = c.level >= 40 && c.signature?.[slot.id] ? `${c.name}'s signature look` : null;
+              return rarityRow(slot.name, state.gear[slot.id] ?? null, (r) => { state.gear[slot.id] = r; }, sig);
+            }),
+            legend(),
+            help('Mythic weapons shimmer. In the game Mythic is a weapon-only rarity, but every slot has a Mythic look here so it can be judged.'),
+            layersList(heroOf()),
+          );
+        },
+      };
+    },
+
+    rarities() {
+      const controls = el('div', { className: 'field' });
+      const rows = [lineup(null, 2), lineup(null, 2), lineup(null, 2)];
+      panel.append(
+        el('h2', { textContent: 'Six rarities' }),
+        help('Every slot at one rarity, Common to Mythic, on your hero. Shown on the first class of the line, so no emblem or signature pieces get in the way.'),
+        controls, el('div', { className: 'lineups' }, rows.map((r) => r.wrap)), legend());
+      return {
+        destroy: () => rows.forEach((r) => r.destroy()),
+        update() {
+          const base = lineOf(state.cls)[0];
+          const st = state.style ?? CLASSES[base].style, fam = state.family ?? CLASSES[base].weapon;
+          put(controls, 
+            field('Armour style', STYLES.map((s) => btn(s.name, st === s.id, () => { state.style = s.id; refresh(); }))),
+            field('Weapon', FAMILIES.map((f) => btn(f.name, fam === f.id, () => { state.family = f.id; refresh(); }))));
+          const members = RARITIES.map((r, i) => ({ look: heroOf({ cls: base, style: st, family: fam, gear: allAt(i) }), name: r.name, color: r.color }));
+          rows.forEach((row, i) => row.set(members.slice(2 * i, 2 * i + 2)));
+        },
+      };
+    },
+
+    races() {
+      const controls = el('div');
+      const rows = [lineup(null, 2), lineup(null, 2), lineup(null, 2)];
+      panel.append(
+        el('h2', { textContent: 'Six races' }),
+        help("Each race in its own look from the design doc's Races table, wearing your hero's gear and class."),
+        controls, el('div', { className: 'lineups' }, rows.map((r) => r.wrap)));
+      return {
+        destroy: () => rows.forEach((r) => r.destroy()),
+        update() {
+          put(controls, field('Show',
+            btn('Men', state.lineupBuild === 'male', () => { state.lineupBuild = 'male'; refresh(); }),
+            btn('Women', state.lineupBuild === 'female', () => { state.lineupBuild = 'female'; refresh(); })));
+          const members = Object.entries(RACES).map(([id, r]) => {
+            const b = r.builds.find((x) => x.id === state.lineupBuild) ?? r.builds[0];
+            const look = heroOf({ race: id, build: b.id, skin: SHOWCASE[id].skin, hairStyle: r.hair, beard: b.beardOn ? 'long' : null, tail: true });
+            return { look, name: r.name };
+          });
+          rows.forEach((row, i) => row.set(members.slice(2 * i, 2 * i + 2)));
+        },
+      };
+    },
+
+    halfling() {
+      const controls = el('div');
+      const row = lineup(null, 2);
+      panel.append(
+        el('h2', { textContent: 'The Halfling' }),
+        help('LPC has no short adult body, so the Halfling is <b>shortened</b>: rows are cut out of the body and out of every piece of gear when the art is prepared, and it is drawn at the usual four times size. A human stands beside it for scale.'),
+        help('Check it in every animation and facing, especially <b>Hurt</b> (the fall) and <b>Sit</b>, and with gear on.'),
+        controls, el('div', { className: 'lineups' }, row.wrap));
+      return {
+        destroy: () => row.destroy(),
+        update() {
+          put(controls, field('Show',
+            btn('Men', state.lineupBuild === 'male', () => { state.lineupBuild = 'male'; refresh(); }),
+            btn('Women', state.lineupBuild === 'female', () => { state.lineupBuild = 'female'; refresh(); })));
+          const own = state.race === 'halfling';
+          const look = {
+            build: state.lineupBuild,
+            skin: RACES.halfling.skins.includes(state.skin) ? state.skin : SHOWCASE.halfling.skin,
+            hairStyle: own ? state.hairStyle : RACES.halfling.hair,
+          };
+          row.set([
+            { look: heroOf({ ...look, race: 'human', beard: null }), name: 'Human', sub: 'for scale' },
+            { look: heroOf({ ...look, race: 'halfling' }), name: 'Halfling', sub: 'shortened' },
+          ]);
+        },
+      };
+    },
+
+    evolution() {
+      const controls = el('div');
+      const rows = LINES.map((line) => lineup(`${CLASSES[line[0]].name} line`));
+      panel.append(
+        el('h2', { textContent: 'Evolutions' }),
+        help('One class from each starting line at levels 1, 20 and 40, in your hero\'s looks and gear. Level 20 adds the class emblem (and the Knight moves to plate, the Thief to daggers). Level 40 adds the signature pieces and the glow.'),
+        controls, el('div', { className: 'lineups' }, rows.map((r) => r.wrap)));
+      return {
+        destroy: () => rows.forEach((r) => r.destroy()),
+        update() {
+          put(controls, field('Animation',
+            btn('As chosen above', state.evoAnim === 'shared', () => { state.evoAnim = 'shared'; refresh(); }),
+            btn("Each class's attack", state.evoAnim === 'attack', () => { state.evoAnim = 'attack'; refresh(); })));
+          LINES.forEach((line, i) => rows[i].set(line.map((id) => {
+            const c = CLASSES[id];
+            return {
+              look: heroOf({ cls: id, style: null, family: null }),
+              anim: state.evoAnim === 'attack' ? c.attack : state.anim,
+              name: c.name, sub: `level ${c.level}`,
+            };
+          })));
+        },
+      };
+    },
+
+    foes() {
+      const input = el('input', { className: 'text', type: 'text', value: state.nemesis, maxLength: 40, attrs: { 'aria-label': 'Nemesis name', autocomplete: 'off' } });
+      input.oninput = () => { state.nemesis = input.value; refresh(); };
+      const another = btn('Another name', null, () => {
+        const others = NEMESIS_NAMES.filter((n) => n !== state.nemesis);
+        state.nemesis = others[Math.floor(Math.random() * others.length)];
+        input.value = state.nemesis;
+        refresh();
+      });
+      const stages = el('div');
+      const who = el('p', { className: 'help' });
+      const row = lineup();
+      panel.append(
+        el('h2', { textContent: 'Nemesis and foes' }),
+        help('The Nemesis is built like a hero, with every choice worked out from its name, so a name always gives the same rival. Its gear rarity steps up as its defeats climb toward the Reckoning. At the Reckoning the lab gives it a Mythic weapon (a guess at the look, for you to judge). The skeleton and the lizardfolk are built from the same LPC layers.'),
+        field('Nemesis name', input, another), stages, who,
+        el('div', { className: 'lineups' }, row.wrap),
+        help('A foe is only drawn in the animations its art has. Where it has none for the one chosen, it walks instead (or attacks with its own weapon). Like a hero, it walks or stands still rather than lose its weapon.'));
+      const attackOf = (foe) => foe.anims.find((a) => a === 'slash' || a === 'thrust');
+      const foeAnim = (foe) => {
+        if (foe.anims.includes(state.anim)) return state.anim;
+        return ['slash', 'thrust', 'shoot', 'spellcast'].includes(state.anim) ? attackOf(foe) : 'walk';
+      };
+      return {
+        destroy: () => row.destroy(),
+        update() {
+          put(stages, field('Nemesis gear', NEMESIS_STAGES.map((label, i) => btn(label, state.stage === i, () => { state.stage = i; refresh(); }))));
+          const n = nemesisOf(state.nemesis);
+          const r = RACES[n.race], b = r.builds.find((x) => x.id === n.build);
+          who.textContent = `${state.nemesis.trim() || 'Nemesis'}: ${r.name}, ${b.label.toLowerCase()}, ${CLASSES[n.cls].name} (level ${CLASSES[n.cls].level}), ${pretty(n.hairColor)} ${pretty(n.hairStyle)} hair` +
+            `${b.beard && n.beard ? `, ${n.beard} beard` : ''}${r.tail && n.tail ? ', a tail' : ''}. ` +
+            (state.stage >= RECKONING ? 'At the Reckoning: Legendary gear and a Mythic weapon.' : `All gear ${NEMESIS_STAGES[state.stage]}.`);
+          const foes = Object.values(FOES).map((f) => {
+            const look = foeLook(f), anim = foeAnim(f), shown = animFor(look, anim);
+            const sub = shown === 'stand' ? 'stands still' : shown !== state.anim ? `${ANIMS[shown].name.toLowerCase()} instead` : null;
+            return { look, anim, name: f.name, sub };
+          });
+          row.set([{ look: nemesisLook(state.nemesis, state.stage), name: 'Nemesis', sub: state.stage >= RECKONING ? 'the Reckoning' : null }, ...foes]);
+        },
+      };
+    },
+
+    credits() {
+      const body = el('div', { className: 'credits' }, el('p', { className: 'help', textContent: 'Loading the credits…' }));
+      panel.append(el('h2', { textContent: 'Credits' }), body);
+      import('../../data/credits.js').then(({ LPC_COMMIT, CREDITS }) => {
+        const artists = [...new Set(CREDITS.flatMap((c) => c.credits.flatMap((f) => f.authors)))].sort((a, b) => a.localeCompare(b));
+        const licences = [...new Set(CREDITS.flatMap((c) => c.credits.flatMap((f) => f.licenses)))].sort();
+        const repo = 'https://github.com/LiberatedPixelCup/Universal-LPC-Spritesheet-Character-Generator';
+        put(body,
+          help(`Every character picture is LPC art (the Liberated Pixel Cup), from the Universal LPC Spritesheet Character Generator at commit <a href="${repo}/tree/${LPC_COMMIT}" target="_blank" rel="noopener">${LPC_COMMIT.slice(0, 7)}</a>. The sprite tool writes these credits from the generator's own records, so they match the art exactly. Some pieces were recoloured, shortened for the Halfling, or given stand-in frames; <a href="CREDITS.md">CREDITS.md</a> explains how.`),
+          el('h3', { textContent: `Artists (${artists.length})` }),
+          el('p', { className: 'help', textContent: artists.join(', ') }),
+          el('h3', { textContent: 'Licences' }),
+          el('p', { className: 'help', textContent: licences.join(', ') }),
+          el('h3', { textContent: `Pieces used (${CREDITS.length})` }),
+          CREDITS.map((c) => el('details', {},
+            el('summary', { textContent: c.name }),
+            el('code', { textContent: c.def }),
+            c.credits.map((f) => el('div', { className: 'file' },
+              el('code', { textContent: f.file }),
+              el('span', { textContent: `By ${f.authors.join(', ')}` }),
+              el('span', { textContent: `Licences: ${f.licenses.join(', ')}` }),
+              f.urls.map((u) => el('a', { href: u, textContent: u, target: '_blank', rel: 'noopener' })))))),
+        );
+      }).catch(() => put(body, el('p', { className: 'help', textContent: 'The credits could not be loaded. They are also in CREDITS.md.' })));
+      return {};
+    },
+  };
+
+  // ----- tabs and refresh -----
+  let current = null;
+  function showTab(id) {
+    current?.destroy?.();
+    state.tab = id;
+    put(panel);
+    current = PAGES[id]();
+    refresh();
+    window.scrollTo(0, 0);
+  }
+
+  function refresh() {
+    save();
+    root.classList.toggle('dark', state.dark);
+    for (const [id, b] of tabBtns) b.setAttribute('aria-pressed', String(state.tab === id));
+    for (const [id, b] of animBtns) b.setAttribute('aria-pressed', String(state.anim === id));
+    nightBtn.setAttribute('aria-pressed', String(state.dark));
+    turnBtn.textContent = `Turn ${ARROW[state.facing]}`;
+    turnBtn.setAttribute('aria-label', `Facing ${state.facing}. Tap to turn.`);
+    const onStage = state.tab === 'hero' || state.tab === 'gear';
+    stageBox.hidden = !onStage;
+    animRow.hidden = state.tab === 'credits';
+    if (onStage) {
+      const look = heroOf();
+      view.set({ look, anim: state.anim, facing: state.facing });
+      note.textContent = stageNote(look, state.anim);
+      note.hidden = !note.textContent;
+    }
+    current?.update?.();
+  }
+
+  // a phone turned sideways gives the line-ups wider columns
+  let lastCol = 0;
+  new ResizeObserver(() => { const c = colW(3); if (c !== lastCol) { lastCol = c; current?.update?.(); } }).observe(panel);
+
+  showTab(state.tab);
+}
