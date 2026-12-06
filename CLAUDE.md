@@ -54,17 +54,24 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   `js/loot.js` drops (Realmwalker's rarity weights and power ranges), wearing, selling, the bag.
 - Content: `data/zones.js` the four regions (`REGIONS`: the Old Realm, the Frostmarch, the Unmapped Vale, the
   Threshold, each with its story thread) and their fifteen zones (region, rates, backdrop, tasks, story moments),
-  `data/loot.js` gear numbers and names, `data/heroes.js` race bonuses, starting classes, name parts.
+  `data/loot.js` gear numbers and names, `data/heroes.js` race bonuses, starting classes, name parts, `data/map.js`
+  the world map's layout (a spot for each zone, the town and the keep; each region's outline, colour, name and
+  padlock; the Ossuary's spur off the road).
 - Screens, `js/ui/`: `create.js` (look, class, name, live sprite; also loads a save string on a new device),
-  `quest.js` (the scene, the session, the zone list grouped by region; a region not open yet is one locked
-  card with its opening level and thread), `hero-tab.js`, `bag.js`, `chronicle-tab.js`, `settings.js`
-  (save now, save string out and in, the last catch-up's time, start over), `away.js` (While you were away),
-  `scene.js` (the backdrop, day and night from the device's clock, the hero walking or at camp), `dom.js`, `icons.js`.
-- `css/game.css` the game's layout, `css/backdrops.css` the zone backdrops drawn in CSS gradients
-  (Tavernborn's way: three tiles sliding, nothing to download) and the campfire. The Old Realm's seven are each
-  drawn on their own; the eight past it are stand-ins until the world map (Phase 3), three templates (the
-  Frostmarch's snow, pines and peaks; the Vale's survey grid and pools; the Threshold's peaks and glowing seam),
-  each zone with its own colours (`--sky1`, `--far`, `--pine` and so on) and one extra drawing (`--extra`). Against black flashes (Rob saw
+  `map.js` (the Map tab, the home screen, Phase 3: the line on what the hero is doing with "Quest again" at camp;
+  the world map drawn in SVG, Tavernborn's way, with the road, fog and a padlock over regions not reached, and the
+  hero's 64-pixel sprite standing on their zone's dot and walking the road when the zone changes; under it the scene
+  and the session's numbers. Tapping a zone, a region's fog, the town or the keep slides up a card), `sheet.js` (that
+  card: a strip of the zone's backdrop, the region's thread, its zones with "Quest here"), `hero-tab.js`, `bag.js`,
+  `chronicle-tab.js`, `settings.js` (save now, save string out and in, the last catch-up's time, start over),
+  `away.js` (While you were away), `scene.js` (the backdrop, day and night from the device's clock, the hero walking
+  or at camp; `stillScene` for the card's strip), `dom.js` (also `gearKey`), `icons.js`.
+- `css/game.css` the game's layout, `css/map.css` the map and its cards, `css/backdrops.css` the zone backdrops drawn
+  in CSS gradients (Tavernborn's way: three tiles sliding, nothing to download) and the campfire. Every zone has its
+  own drawing (the eight past the Old Realm were drawn in Phase 3: the Pale Road's Vault door and waymarkers,
+  Hollowpine's close pines and needle floor, the Rime Barrows' frosted mounds, the Margins coloured on one side and
+  only inked on the other, Stillwater's mirror lake, the Shattered Peaks' split summits, the Threshold Watch's tower
+  and the seal's glow, the Unmade Country half drawn). Against black flashes (Rob saw
   them on his phone): each tile slides as its own layer, one screen wide and only as tall as its sky or ground
   (Tavernborn slides one track three screens wide), tiles and the horizon overlap by a pixel, and the scene behind
   them is painted in the zone's own sky and ground colours (`--sky1` to `--soil2`), never the dark base colour.
@@ -179,7 +186,7 @@ Decided by Rob (Phase 1):
   questing backdrop and the world map may be brighter; the menus, cards, buttons and tabs are dark.
 
 Stand-ins until later phases (told to Rob):
-- The Quest tab's zone list stands in for the world map (Phase 3); the Chronicle tab sits where Legacy will.
+- The Chronicle tab sits where Legacy will. (The Quest tab's zone list stood in for the world map until Phase 3.)
 - When the bag is full (30), the weakest piece is sold to make room; salvage and dust come with the enchanter.
 - Gear power is shown and decides what is better, but nothing uses it yet (runs set their odds by it, Phase 3).
   Relics and weapons have no effects of their own.
@@ -202,7 +209,7 @@ Decided by Rob (Phase 2):
   (the Pale Road 30, Hollowpine Reach 34, the Rime Barrows 38), the Unmapped Vale (the Margins 42, Stillwater
   Hollow 47) and the Threshold (the Shattered Peaks 52, the Threshold Watch 56, the Unmade Country 60). Their XP
   rises about 15% a zone, 26,000 to 71,500 an hour, fitted to the marks; gold is one twentieth of XP (doc); gear
-  tiers 5.5, 6.5 and 7.5; a find every two minutes 9.5% to 11%. The scenes are stand-ins until the world map.
+  tiers 5.5, 6.5 and 7.5; a find every two minutes 9.5% to 11%. Their scenes were stand-ins until Phase 3 drew each.
 - What is not built yet (runs, traits, injuries, class forks) is modelled in `tools/model.mjs` from the doc's
   rules and Realmwalker's numbers, and kept apart from real results in the report (marked Model).
 - Proposed with the targets and reported, judged from the phase that builds them: a class fork's two sides within
@@ -222,13 +229,70 @@ Decided by Rob after the Phase 2 report (accepted into the design doc, 6 Decembe
 - Gold (Phase 5): at most three hours of best-zone income held with nothing to buy.
 - Gold is one twentieth of XP everywhere but the Gilded Ossuary (the doc said "everywhere").
 
+## Phase 3 decisions
+Approved by Rob before building (6 December 2026), with the target odds and the answers to the doc's loose numbers:
+- Five steps, each playable on the phone and pushed live: 1, the world map replaces the Quest tab and the eight
+  newer zones get scenes of their own (no save change); 2, the run engine with the Old Realm's dungeons, injuries,
+  rest, renown, save version 2, the hard-rule checks, and the run parts of `tools/model.mjs` retired; 3, raids, the
+  approaches (Cautious, Steady, Bold) and the temple; 4, the campaign (ten chapters, the Footprints North) and the
+  done-when measurement; 5, the far regions' dungeons and raids, the Forgotten Beyond, Ascended tiers, final tuning.
+- Until Phase 4 (companions, evolutions): a Warden escort from level 5 answers a run's first trait; heroes keep
+  their starting classes (the Squire answers Swarm, the Scout Beasts, the Apprentice Warded); tuning is rerun in
+  Phase 4. The class fork model stays in `tools/model.mjs` until then.
+- Target clear chances, for a typical hero at the run's level with one trait answered: dungeons 75% (the Ashen Crypt
+  about 95%, the Shattered Throne 60%); raids 66% (the Shattered Vigil 52%); campaign chapter 1 about 95%, chapters
+  2 to 10 82% each; the Forgotten Beyond about 75% for an average expedition; Ascended tiers reported, not
+  targeted. `check.mjs` holds each run within 3 points. The spread at level 40 (dungeon, raid, chapter): no trait
+  answered 70, 60, 78; Halfling 85, 79, 90; Elf or Orc 83, 77, 88; gear luck 60 to 84, 47 to 78, 70 to 89; five
+  levels over 86, 81, 90; ten levels over 92, 89, 94.
+- Rolls: a room fails with chance c x (D / P)^4.5 (failure halves for about 17% more power), success held between
+  5% and 99%; a boss fails twice as often as a room; an answered trait multiplies a room's failure by about 0.81.
+  Power = 10 + 5 x level + worn gear (Elf and Orc x 1.1).
+- Pay: the rooms bank 40% of a run's XP and gold, the boss 60% plus its drops and renown; a failed run keeps what was
+  banked. Realmwalker's pay while running (dungeon 2x, raid 2.5x, chapter 3x questing XP an hour; gold one twentieth
+  of XP), lengths (dungeons 15 to 60 minutes, raids 2 to 4 hours, chapters 20 to 90 minutes) and drops (2 to 4 from
+  a dungeon, 4 to 6 from a raid, a tier better). A run is part of an eight-hour outing: the run first, then questing
+  for the rest of the eight hours. Renown per hour of a cleared run rises with the run's level. The approaches are
+  set with the simulator to pay within 3% an hour of each other, rest included.
+- Injuries: 60% after a failed fight or boss; a failed Trap always wounds; none on a clear; at most two. Resting
+  4 hours heals one, 6 hours both. The temple's tithe is twice the gold of a 4-hour rest in the best zone open;
+  halving rest is priced on the time it saves. Speed and safety surpluses; safety counts toward the half floor.
+- The doc's loose numbers, settled: campaign chapters at levels 1, 8, 16 | 30, 34, 38 | 42, 47 | 56, 60. An unbeaten
+  boss is veiled ("fell to whatever waits in the bell tower") until beaten once on this save. Every Ascended tier adds
+  a room, the first also a second trait to a one-trait run; Realmwalker's Ascended multipliers (difficulty 1.4, 2,
+  2.8; reward 2, 4, 8; renown 1.5, 2, 3; drop tier +1, +2, +3; injury 1.25, 1.5, 1.8). The Old Realm keeps
+  Realmwalker's dungeons (the Ashen Crypt, Wolfsbane Hollow, the Drowned Chapel, Gallows Hill, the Emberfall
+  Catacombs, the Cinder Maw) and raids (the Siege of Thornwood Keep, the Sunken Court, the Ember Conclave) within
+  levels 1 to 29; the Frostbound Vault opens the Frostmarch; the Shattered Throne and the Shattered Vigil are the
+  Threshold's level-60 finale; new runs fill each region to two or three dungeons and one raid. The Forgotten Beyond
+  (30 minutes to 6 hours, Mythic chance 5% to 75%): nothing shortens it (not Bold, not surplus speed), and nothing
+  Mythic unless the expedition comes back whole.
+- Run interiors: six shared templates (crypt, cave, chapel, ice vault, fire, fortress), each run with its own colours
+  and one feature. The main story only; the five later arcs come with rebirth (Phase 7). Renown shows on the Hero
+  tab; titles are Phase 7. In town only the temple opens in Phase 3.
+
 ## Status
-- Current phase: 2 (Simulator), built and checked; Rob has answered the report's questions. Phase 1 passed Rob's phone
-  test (a hero levelled overnight with the tab closed). Phase 0 approved by Rob on his phone.
+- Current phase: 3 (Map and runs), step 1 of 5 built and checked: the world map and the eight newer zones' scenes.
+  Phase 2 passed (Rob answered the report's questions). Phase 1 passed Rob's phone test (a hero levelled overnight
+  with the tab closed). Phase 0 approved by Rob on his phone.
 - GitHub: https://github.com/brokenrobot949/realmwalker-ii (public), branch `main`. GitHub Pages serves `main`
   at the repository root: https://brokenrobot949.github.io/realmwalker-ii/ (the game; the lab:
   `sprite-lab.html`). Finished, checked work is committed and pushed live without asking (see Who you're working
   with).
+
+Phase 3, step 1, the world map:
+- The Map tab replaces the Quest tab as the home screen: a line on what the hero is doing (and "Quest again" at
+  camp), then the world map, then the scene and the session's numbers. On the map the four regions lie along one
+  road from Millbrook north to the Unmade Country; regions not reached are under fog with a padlock and their opening
+  level; each zone's dot shows its opening level; the town and the keep are drawn and say what will open there.
+  The hero stands on their zone's dot in their own gear and walks the road when they change zone (shown, never
+  waited on). Tapping a zone, a fogged region, the town or the keep slides up its card; a zone's row has "Quest here".
+- The eight zones past the Old Realm have scenes of their own (see Architecture, `css/backdrops.css`).
+- `check.mjs` now also checks that every zone has a scene of its own and a spot on the map, inside its edge and at
+  least 44 map units from any other (45 pixels or more on a phone; the closest pair is Millbrook and the keep, 48).
+- Tested at 375 x 812 in the browser: the map at levels 18, 31, 60 and 62, at camp and questing; region cards
+  (open, locked, the town); "Quest here" and the hero walking the road from Stillwater to Hollowpine; all eight new
+  scenes by day and at night; the Hero tab, the While you were away card over the map; no console errors.
 
 Phase 2, the simulator (`node tools/simulate.mjs`, report in `tools/sim-report.md`, about three seconds):
 - Pacing (real game code): level 12 after 16.0 questing hours, 25 after 34.6, 40 after 74.1, 60 after 143.5 (the

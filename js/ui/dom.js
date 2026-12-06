@@ -103,3 +103,7 @@ export function lookOf(hero, gear = hero.gear) {
   const g = Object.fromEntries(Object.entries(gear).map(([slot, item]) => [slot, item ? { rarity: item.rarity, kind: item.kind } : null]));
   return heroLook({ race: hero.race, build: hero.build, skin: hero.skin, hairStyle: hero.hairStyle, hairColor: hero.hairColor, beard: hero.beard, tail: hero.tail, cls: hero.cls, gear: g });
 }
+
+// What the hero wears, as a short key: a sprite is redrawn only when it changes.
+export const gearKey = (hero) => [hero.race, hero.build, hero.skin, hero.hairStyle, hero.hairColor, hero.beard, hero.tail, hero.cls,
+  ...Object.values(hero.gear).map((i) => (i ? `${i.rarity}${i.kind}` : '-'))].join('|');

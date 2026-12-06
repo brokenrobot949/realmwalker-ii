@@ -1,0 +1,161 @@
+/* The Map tab (js/ui/map.js): the line on what the hero is doing, the world map, and the region cards that slide
+   up over it (js/ui/sheet.js). The map is a bright parchment in a dark frame, as the scenes are bright in the dark
+   interface; it is drawn in SVG, so it needs nothing to download and stays sharp on any phone. */
+
+.map-top { padding-top: 10px; }
+
+/* ----- what the hero is doing, above the map ----- */
+.now {
+  display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 10px;
+  background: linear-gradient(180deg, var(--bg-2), var(--bg-1)); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px;
+}
+.now-text { display: grid; min-width: 0; }
+.now-text strong { font-family: var(--display); font-weight: 400; font-size: 1.02rem; color: var(--gold-bright); }
+.now-text span { font-size: 0.82rem; color: var(--text-dim); }
+.now .bar { grid-column: 1 / -1; }
+.now.camp { border-color: var(--gold-dim); }
+
+/* ----- the map ----- */
+.map-frame {
+  position: relative; border-radius: 10px; overflow: hidden;
+  border: 2px solid #5a4126; box-shadow: inset 0 0 0 2px #c9a46a, 0 2px 12px rgba(0, 0, 0, 0.5);
+  background: radial-gradient(ellipse at 40% 45%, #f8eed6, #ead9b2 65%, #d6bf8e);
+}
+.worldmap { display: block; width: 100%; height: auto; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.worldmap .map-edge { fill: none; stroke: #8a6a3a; stroke-width: 1.5; stroke-dasharray: 2 4; }
+.worldmap .tint { opacity: 0.2; }
+.worldmap .wash.snow { fill: #f6f9fc; opacity: 0.75; }
+.worldmap .wash.stone { fill: #b9b2bf; opacity: 0.35; }
+.worldmap .fields { fill: #dcc56a; fill-opacity: 0.5; stroke: #a8904a; stroke-width: 0.8; stroke-opacity: 0.7; }
+.worldmap .trees, .worldmap .pines { stroke: #4a3a22; stroke-width: 0.9; stroke-linejoin: round; }
+.worldmap .trees { fill: #7f9e5a; }
+.worldmap .pines { fill: #3f6152; }
+.worldmap .river { fill: none; stroke: #7fa8bd; stroke-width: 5; stroke-linecap: round; opacity: 0.85; }
+.worldmap .river-glint { fill: none; stroke: #eef6f8; stroke-width: 1.2; stroke-linecap: round; }
+.worldmap .quarry, .worldmap .ruins, .worldmap .reeds, .worldmap .stake { fill: none; stroke: #5a4126; stroke-width: 1.3; stroke-linecap: round; }
+.worldmap .ruins { stroke: #5a4440; stroke-width: 1.8; }
+.worldmap .reeds { stroke: #556b3a; }
+.worldmap .bog { fill: #6f8f6a; opacity: 0.45; }
+.worldmap .peaks { fill: #a7a0ad; stroke: #4a3f4f; stroke-width: 1; stroke-linejoin: round; }
+.worldmap .caps { fill: #ffffff; }
+.worldmap .vault { fill: #c9d3da; stroke: #4a5868; stroke-width: 1; }
+.worldmap .vault-door { fill: #2e3742; }
+.worldmap .mounds { fill: #e8eef2; stroke: #6c7381; stroke-width: 1; }
+.worldmap .grid { fill: none; stroke: #4f7a70; stroke-width: 0.6; stroke-dasharray: 2 2; opacity: 0.45; }
+.worldmap .lake { fill: #a7cad2; stroke: #6f9aa5; stroke-width: 1; }
+.worldmap .flag { fill: #a83a2a; }
+.worldmap .contour { fill: none; stroke: #6d5638; stroke-width: 1; stroke-dasharray: 3 3; }
+.worldmap .unfinished { fill: none; stroke: #7d7290; stroke-width: 1.2; stroke-dasharray: 1 3; stroke-linecap: round; }
+.worldmap .unfinished.half { stroke-dasharray: none; fill: #d8d2e0; fill-opacity: 0.6; }
+
+/* the road: a pale bed, a dashed track, and a solid line as far as the hero can go */
+.worldmap .road-bed { fill: none; stroke: #d8c08c; stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; }
+.worldmap .road { fill: none; stroke: #a08a64; stroke-width: 1.4; stroke-dasharray: 5 5; stroke-linecap: round; }
+.worldmap .road.spur { stroke-dasharray: 2 4; }
+.worldmap .road-done { fill: none; stroke: #7a4f22; stroke-width: 2.6; stroke-linecap: round; }
+
+/* fog over a region not reached yet, its padlock and the level it opens at */
+.worldmap .fogged { cursor: pointer; }
+.worldmap .fogged:focus { outline: none; }
+.worldmap .fog { fill: #efe4cb; opacity: 0.93; }
+.worldmap .lock-disc { fill: #f6ecd2; stroke: #8a775a; stroke-width: 1.6; }
+.worldmap .fogged:focus-visible .lock-disc { stroke: var(--gold); stroke-width: 3; }
+.worldmap .map-lock { fill: none; stroke: #6f5a3c; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.worldmap .lock-level { font: 700 10px var(--display); text-anchor: middle; fill: #6f5a3c; paint-order: stroke; stroke: #f1e6cf; stroke-width: 3px; }
+
+/* a zone: its dot in the region's colour with the level it opens at, a pulse where the hero is */
+.worldmap .spot { cursor: pointer; }
+.worldmap .spot:focus { outline: none; }
+.worldmap .spot:focus-visible .dot { stroke: var(--gold); stroke-width: 3.5; }
+.worldmap .hit { fill: transparent; }
+.worldmap .dot { fill: var(--region); stroke: #2b2118; stroke-width: 2; }
+.worldmap .gilded .dot { fill: #c9a032; }
+.worldmap .map-num { font: 700 9.5px var(--body); text-anchor: middle; fill: #fff; pointer-events: none; paint-order: stroke; stroke: rgba(0, 0, 0, 0.35); stroke-width: 2px; }
+.worldmap .map-name { font: 700 9.5px var(--display); text-anchor: middle; fill: #2b2118; pointer-events: none; paint-order: stroke; stroke: #f6ecd2; stroke-width: 3.5px; stroke-linejoin: round; }
+.worldmap .here .dot { stroke: #fff; stroke-width: 2.6; }
+.worldmap .pulse { fill: var(--region); opacity: 0.5; transform-box: fill-box; transform-origin: center; animation: map-pulse 2s ease-out infinite; }
+@keyframes map-pulse { from { transform: scale(1); opacity: 0.55; } to { transform: scale(2.3); opacity: 0; } }
+.worldmap .ring { fill: none; stroke: #2b2118; stroke-width: 2; stroke-dasharray: 4 3; }
+.worldmap .locked .dot { fill: #e6dcc6; stroke: #9a8866; stroke-dasharray: 3 2.5; }
+.worldmap .locked .map-name { fill: #8a775a; }
+.worldmap .locked .map-lock { stroke: #8a775a; stroke-width: 2.6; }
+.worldmap .place-art { fill: #e9dcc0; stroke: #4a3520; stroke-width: 1.3; stroke-linejoin: round; }
+.worldmap .place:focus-visible .place-art { stroke: var(--gold); stroke-width: 2.4; }
+.worldmap .region-name { font: 400 8.5px var(--display); letter-spacing: 0.14em; text-anchor: middle; fill: #5a4126; opacity: 0.8; pointer-events: none;
+  paint-order: stroke; stroke: #f3e8cf; stroke-width: 3px; }
+.worldmap .region-name.dim { opacity: 0.55; }
+.worldmap .compass circle { fill: #f6ecd2; stroke: #5a4126; stroke-width: 1.3; }
+.worldmap .compass .needle { fill: #5a4126; }
+.worldmap .compass .needle-n { fill: #8a2f24; }
+.worldmap .compass-n { font: 700 9px var(--display); text-anchor: middle; fill: #5a4126; }
+
+/* the hero on the map: a 64-pixel sprite whose feet stand at its (left, top) */
+.map-walker { position: absolute; left: 0; top: 0; width: 64px; height: 64px; margin: -63px 0 0 -32px; pointer-events: none; z-index: 2; }
+.map-walker canvas { display: block; width: 64px; height: 64px; image-rendering: pixelated; filter: drop-shadow(0 2px 1px rgba(0, 0, 0, 0.45)); }
+.map-walker[hidden] { display: none; }
+
+/* ----- the region card: a sheet sliding up from the bottom ----- */
+.sheet-wrap { position: fixed; inset: 0; z-index: 40; }
+.sheet-wrap[hidden] { display: none; }
+.sheet-dim { position: absolute; inset: 0; background: rgba(6, 5, 3, 0.6); opacity: 0; transition: opacity 0.2s; }
+.sheet {
+  position: absolute; left: 0; right: 0; bottom: 0; max-height: 82dvh; max-height: 82vh; display: flex; flex-direction: column;
+  background: linear-gradient(180deg, var(--bg-2), var(--bg-1)); border: 1px solid var(--gold-dim); border-bottom: 0;
+  border-radius: 14px 14px 0 0; box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.6);
+  transform: translateY(100%); transition: transform 0.22s ease-out; padding-bottom: env(safe-area-inset-bottom);
+}
+.sheet-wrap.up .sheet { transform: none; }
+.sheet-wrap.up .sheet-dim { opacity: 1; }
+.sheet-close {
+  position: absolute; right: 8px; top: 8px; z-index: 4; width: var(--tap); height: var(--tap); border-radius: 50%;
+  border: 1px solid var(--line); background: rgba(12, 10, 8, 0.78); color: var(--text); display: grid; place-items: center;
+}
+.sheet-close svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; }
+.sheet-body { overflow-y: auto; overscroll-behavior: contain; display: grid; gap: 12px; padding-bottom: 16px; border-radius: 14px 14px 0 0; }
+.sheet-body > :not(.strip) { margin: 0 14px; }
+
+/* the strip of a zone's backdrop at the top of the card: the full scene, cropped to its horizon */
+.strip { position: relative; height: 118px; overflow: hidden; border-bottom: 1px solid var(--gold-dim); border-radius: 14px 14px 0 0; }
+.strip .scene { position: absolute; left: 0; right: 0; top: -116px; height: 280px; }
+.strip.fogged .scene { filter: blur(5px) grayscale(0.6) brightness(1.1); }
+.strip.fogged::after { content: ''; position: absolute; inset: 0; background: rgba(239, 228, 203, 0.45); }
+.strip-name {
+  position: absolute; left: 10px; bottom: 8px; z-index: 3; background: rgba(12, 10, 8, 0.78); color: var(--gold-bright);
+  border: 1px solid var(--line); border-radius: 6px; padding: 2px 8px; font-family: var(--display); font-size: 0.9rem;
+}
+.card-head { display: grid; gap: 3px; }
+.card-head:first-child { padding-top: 14px; padding-right: 48px; }
+.card-head h2 { font-size: 1.3rem; }
+.card-head .levels { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--steel); }
+.card-head .thread { font-family: var(--display); font-style: italic; color: var(--text-dim); font-size: 0.95rem; }
+.sub.later { color: var(--muted); }
+.locked-note { display: flex; gap: 8px; align-items: center; color: var(--text-dim); font-size: 0.9rem; }
+
+/* a region's zones: a row each, the one picked opened out with its numbers and a button */
+.zone-rows { display: grid; gap: 6px; }
+.zone-row { border: 1px solid var(--line); border-radius: 8px; background: var(--bg-1); }
+.zone-row.here { border-color: var(--gold-dim); }
+.zone-row.open { border-color: var(--gold); background: linear-gradient(180deg, #2a2314, var(--bg-1)); box-shadow: 0 0 10px rgba(212, 175, 55, 0.18); }
+.zone-head {
+  width: 100%; min-height: var(--tap); padding: 8px 12px; border: 0; background: none; text-align: left;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.zone-head .name { font-family: var(--display); font-size: 1rem; color: var(--text); }
+.zone-row.locked .zone-head .name { color: var(--muted); }
+.zone-head .lv { font-size: 0.78rem; color: var(--muted); white-space: nowrap; }
+.zone-head em {
+  font-style: normal; font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap;
+  color: var(--gold-bright); background: var(--bg-0); border: 1px solid var(--gold-dim); border-radius: 10px; padding: 1px 8px;
+}
+.zone-head .icon { color: var(--muted); }
+.zone-more { display: grid; gap: 8px; padding: 0 12px 12px; }
+.zone-more .blurb { font-size: 0.9rem; color: var(--text); }
+
+@media (prefers-reduced-motion: reduce) {
+  .worldmap .pulse { animation: none; }
+  .sheet, .sheet-dim { transition: none; }
+}
+@media (min-width: 720px) {
+  .sheet { left: 50%; right: auto; width: 640px; transform: translate(-50%, 100%); }
+  .sheet-wrap.up .sheet { transform: translateX(-50%); }
+}

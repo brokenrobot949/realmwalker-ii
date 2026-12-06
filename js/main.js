@@ -11,7 +11,7 @@ import { CLASSES } from '../data/classes.js';
 import { el, put, num } from './ui/dom.js';
 import { icon } from './ui/icons.js';
 import { mountCreate } from './ui/create.js';
-import { mountQuest } from './ui/quest.js';
+import { mountMap } from './ui/map.js';
 import { mountHero } from './ui/hero-tab.js';
 import { mountBag } from './ui/bag.js';
 import { mountChronicle } from './ui/chronicle-tab.js';
@@ -19,13 +19,13 @@ import { mountSettings } from './ui/settings.js';
 import { showAway } from './ui/away.js';
 
 const SAVE_EVERY = 10; // seconds between automatic saves
-const TABS = [['quest', 'Quest', 'quest'], ['hero', 'Hero', 'hero'], ['bag', 'Bag', 'bag'], ['chronicle', 'Chronicle', 'book'], ['settings', 'Settings', 'cog']];
+const TABS = [['map', 'Map', 'map'], ['hero', 'Hero', 'hero'], ['bag', 'Bag', 'bag'], ['chronicle', 'Chronicle', 'book'], ['settings', 'Settings', 'cog']];
 
 const root = document.getElementById('game');
 let save = loadSave() ?? newSave();
 let screen = null; // { views, sections, buttons, hud } while the game is showing
 let creating = null;
-let tab = 'quest';
+let tab = 'map';
 let sinceStore = 0;
 let lastAway = null; // { seconds, ms }: the last long catch-up, for Settings
 
@@ -33,7 +33,7 @@ const app = {
   currentSave: () => save,
   lastCatchUp: () => lastAway,
   store: () => storeSave(save),
-  quest(zoneId) { perform(() => startQuest(save, zoneId)); showTab('quest'); },
+  quest(zoneId) { perform(() => startQuest(save, zoneId)); showTab('map'); },
   wear(id) { perform(() => wear(save, id)); },
   sell(ids) { perform(() => sell(save, ids)); },
   load(text) { const next = importSave(text); save = next; storeSave(save); start(); },
@@ -70,11 +70,11 @@ function start() {
   screen = {
     sections, buttons, hud,
     views: {
-      quest: mountQuest(sections.quest, app), hero: mountHero(sections.hero), bag: mountBag(sections.bag, app),
+      map: mountMap(sections.map, app), hero: mountHero(sections.hero), bag: mountBag(sections.bag, app),
       chronicle: mountChronicle(sections.chronicle), settings: mountSettings(sections.settings, app),
     },
   };
-  showTab('quest');
+  showTab('map');
 }
 
 function showTab(id) {

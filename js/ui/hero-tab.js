@@ -7,8 +7,7 @@ import { RACE_BONUS, START_CLASSES } from '../../data/heroes.js';
 import { SpriteView } from '../sprite.js';
 import { heroPower, xpToNext, startClassOf } from '../rules.js';
 import { itemName } from '../loot.js';
-import { gearKey } from './quest.js';
-import { el, put, btn, num, duration, lookOf } from './dom.js';
+import { el, put, btn, num, duration, lookOf, gearKey } from './dom.js';
 
 const TURN = ['down', 'left', 'up', 'right'];
 

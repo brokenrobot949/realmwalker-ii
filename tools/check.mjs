@@ -11,7 +11,8 @@
 //      the Chronicle stay in bounds; drops come in every slot and in the rarities questing gives.
 //   6. Pacing against the design doc: questing hours to levels 12, 25, 40 and 60 with no bonuses, within 10% (the
 //      target Rob agreed for Phase 2).
-//   7. The road: every zone's numbers and scene, regions in order, and the hero walking on to each new zone.
+//   7. The road: every zone's numbers and scene, regions in order, the hero walking on to each new zone, and the
+//      world map (every zone a spot of its own, far enough apart to tap).
 //   8. Realmwalker's hard rules (design doc, The simulator and checks): those whose systems exist are checked; the
 //      rest are listed with the phase that builds them, so none is forgotten.
 // Prints what it found and exits with an error if any check fails. The careers, gold, gear and the model of runs and
@@ -26,6 +27,7 @@ import { awayStory } from '../js/chronicle.js';
 import { RACES } from '../data/races.js';
 import { START_CLASSES } from '../data/heroes.js';
 import { ZONES, ZONE_BY_ID, REGIONS } from '../data/zones.js';
+import { MAP_W, MAP_H, SPOTS, PLACES, REGION_MAP } from '../data/map.js';
 import { SLOTS, RARITIES } from '../data/items.js';
 import { RARITY_WEIGHTS } from '../data/loot.js';
 import { HOUR, NIGHT, fresh, play, visitsEvery } from './play.mjs';
@@ -223,8 +225,24 @@ console.log('\n7. The road: zones and regions');
   check(ZONES.every((z) => REGIONS.some((r) => r.id === z.region)) && firsts.every((l, i) => i === 0 || l > firsts[i - 1]),
     `every zone is in a region, and the regions open in order (levels ${firsts.join(', ')}; doc: 1, 30, 42, 52)`);
   const css = readFileSync(new URL('../css/backdrops.css', import.meta.url), 'utf8');
-  const undrawn = ZONES.filter((z) => !css.includes(`data-bg='${z.backdrop}'`)).map((z) => z.name);
-  check(!undrawn.length, `every zone's scene is drawn in css/backdrops.css${undrawn.length ? `: missing ${undrawn.join(', ')}` : ''}`);
+  const undrawn = ZONES.filter((z) => !css.includes(`.scene[data-bg='${z.backdrop}'] .bd::before {`)).map((z) => z.name);
+  check(!undrawn.length && new Set(ZONES.map((z) => z.backdrop)).size === ZONES.length,
+    `every zone has a scene of its own, drawn in css/backdrops.css${undrawn.length ? `: missing ${undrawn.join(', ')}` : ''}`);
+  // The world map (data/map.js, Phase 3): every zone and place has a spot on the parchment, far enough from the
+  // others for a fingertip (44 map units is 45 pixels or more on a 375-pixel phone), and every region its outline.
+  const spots = [...ZONES.map((z) => ({ name: z.name, ...SPOTS[z.id] })), ...PLACES];
+  const missing = ZONES.filter((z) => !SPOTS[z.id]).map((z) => z.name);
+  const outside = spots.filter((s) => !(s.x >= 22 && s.x <= MAP_W - 22 && s.y >= 22 && s.y <= MAP_H - 22)).map((s) => s.name);
+  let closest = Infinity, pair = '';
+  spots.forEach((a, i) => spots.slice(i + 1).forEach((b) => {
+    const d = Math.hypot(a.x - b.x, a.y - b.y);
+    if (d < closest) { closest = d; pair = `${a.name} and ${b.name}`; }
+  }));
+  check(!missing.length && !outside.length && closest >= 44,
+    `every zone, the town and the keep have a spot on the map, inside its edge, at least 44 units apart (closest: ${pair}, ${closest.toFixed(0)})${missing.length ? `; no spot: ${missing.join(', ')}` : ''}${outside.length ? `; too near the edge: ${outside.join(', ')}` : ''}`);
+  check(REGIONS.every((r) => REGION_MAP[r.id]?.area && REGION_MAP[r.id].title && REGION_MAP[r.id].lock) &&
+    ZONES.every((z) => !SPOTS[z.id]?.spur || (SPOTS[SPOTS[z.id].spur] && !SPOTS[SPOTS[z.id].spur].spur)),
+    'every region has its outline, name and padlock on the map, and every spur leaves from a zone on the road');
   check(ZONES.every((z) => z.tasks.length >= 5 && z.moments.length >= 2 && z.arrive.includes('{name}')),
     'every zone has its tasks, its story moments and its arrival line');
 }

@@ -1,5 +1,6 @@
 // The questing scene: the zone's backdrop (css/backdrops.css), scrolling while the hero walks, the time of day from
-// the device's clock, and the hero on top. At camp the backdrop stands still and a fire burns.
+// the device's clock, and the hero on top. At camp the backdrop stands still and a fire burns. Exported for the map's
+// region cards: `stillScene`, a backdrop on its own.
 
 import { SpriteView, SCALE } from '../sprite.js';
 import { el } from './dom.js';
@@ -21,6 +22,12 @@ const COVERED = new Set(['ossuary']);
 function tracks() {
   const tiles = (ground) => [0, 1, 2].map((i) => el('div', { className: 'bd' + (i === 1 ? ' flip' : '') }, ground ? el('i') : null));
   return [el('div', { className: 'bd-track sky' }, tiles(false)), el('div', { className: 'bd-track ground' }, tiles(true))];
+}
+
+// A backdrop standing still with nobody in it, at this time of day (the map's region cards show a strip of one).
+export function stillScene(backdrop) {
+  return el('div', { className: 'scene' + (COVERED.has(backdrop) ? '' : ' open-sky'), attrs: { 'data-bg': backdrop, 'data-time': timeOfDay(), 'aria-hidden': 'true' } },
+    tracks(), el('div', { className: 'sky-tint' }), el('div', { className: 'stars' }));
 }
 
 export function makeScene({ label = 'The hero' } = {}) {
