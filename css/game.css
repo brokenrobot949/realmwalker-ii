@@ -93,6 +93,7 @@
   display: grid; gap: 5px;
 }
 .zones { display: grid; gap: 8px; }
+.zones .section-title:not(:first-child) { margin-top: 10px; }
 .zone {
   text-align: left; width: 100%; min-height: 64px; padding: 10px 12px; border-radius: 8px;
   border: 1px solid var(--line); background: var(--bg-1); display: grid; gap: 3px;

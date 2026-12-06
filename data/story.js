@@ -37,6 +37,6 @@ export const LINES = {
 export const AWAY = {
   levelsOne: 'Reached level {level}.',
   levelsMany: 'Rose from level {from} to level {level}.',
-  quiet: '{name} kept to the work in {zone}. Nothing much happened, which in the Old Realm counts as a good day.',
+  quiet: '{name} kept to the work in {zone}. Nothing much happened, which on the Wardens\' roads counts as a good day.',
   camped: '{name} has been at camp in {zone} since the session ended, waiting for word.',
 };

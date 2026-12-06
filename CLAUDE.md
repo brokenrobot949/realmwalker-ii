@@ -40,7 +40,8 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
 - `js/sim.js` `advance(save, seconds)`, the pure simulation: never touches the page, returns events. Questing pays
   whole XP and gold with the remainders kept (`xpAcc`, `goldAcc`), dates level-ups to the second, and does all its
   dice at the end of each two-minute step (`BEAT`): the drop roll, a story moment, moving on to a newly opened zone,
-  a new task. So a gap run in one call equals the same gap a second at a time (`tools/check.mjs` proves it).
+  a new task. At level 60 two zones open at once: the hero walks on to the Unmade Country, and the Gilded Ossuary
+  (`moveOn: false`) is only told as opening. So a gap run in one call equals the same gap a second at a time (`tools/check.mjs` proves it).
   At eight hours the session ends and the hero makes camp; at camp the clock just moves.
 - `js/actions.js` the player's actions (begin a hero, quest in a zone, wear, sell), returning events like `advance`.
 - `js/chronicle.js` events to Chronicle lines (`record`, trimmed to 250, highlights kept longest) and the
@@ -51,14 +52,19 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
 - `js/rng.js` the seeded dice (mulberry32), state in `save.rng`. `js/rules.js` the numbers (XP curve
   `100 x level^1.9`, step, session, bag, Chronicle sizes) and the bonuses. `js/hero.js` creation, names, levels.
   `js/loot.js` drops (Realmwalker's rarity weights and power ranges), wearing, selling, the bag.
-- Content: `data/zones.js` the Old Realm's seven zones (rates, backdrop, tasks, story moments),
+- Content: `data/zones.js` the four regions (`REGIONS`: the Old Realm, the Frostmarch, the Unmapped Vale, the
+  Threshold, each with its story thread) and their fifteen zones (region, rates, backdrop, tasks, story moments),
   `data/loot.js` gear numbers and names, `data/heroes.js` race bonuses, starting classes, name parts.
 - Screens, `js/ui/`: `create.js` (look, class, name, live sprite; also loads a save string on a new device),
-  `quest.js` (the scene, the session, the zone list), `hero-tab.js`, `bag.js`, `chronicle-tab.js`, `settings.js`
+  `quest.js` (the scene, the session, the zone list grouped by region; a region not open yet is one locked
+  card with its opening level and thread), `hero-tab.js`, `bag.js`, `chronicle-tab.js`, `settings.js`
   (save now, save string out and in, the last catch-up's time, start over), `away.js` (While you were away),
   `scene.js` (the backdrop, day and night from the device's clock, the hero walking or at camp), `dom.js`, `icons.js`.
-- `css/game.css` the game's layout, `css/backdrops.css` the seven zone backdrops drawn in CSS gradients
-  (Tavernborn's way: three tiles sliding, nothing to download) and the campfire. Against black flashes (Rob saw
+- `css/game.css` the game's layout, `css/backdrops.css` the zone backdrops drawn in CSS gradients
+  (Tavernborn's way: three tiles sliding, nothing to download) and the campfire. The Old Realm's seven are each
+  drawn on their own; the eight past it are stand-ins until the world map (Phase 3), three templates (the
+  Frostmarch's snow, pines and peaks; the Vale's survey grid and pools; the Threshold's peaks and glowing seam),
+  each zone with its own colours (`--sky1`, `--far`, `--pine` and so on) and one extra drawing (`--extra`). Against black flashes (Rob saw
   them on his phone): each tile slides as its own layer, one screen wide and only as tall as its sky or ground
   (Tavernborn slides one track three screens wide), tiles and the horizon overlap by a pixel, and the scene behind
   them is painted in the zone's own sky and ground colours (`--sky1` to `--soil2`), never the dark base colour.
@@ -80,8 +86,12 @@ localStorage under `realmwalker2.spriteLab.v1`. Settings links to it.
 - `css/base.css` colours and type: the dark interface in the first Realmwalker's style (its near-black warm
   backgrounds, bronze edges, gold, parchment text, steel labels, Georgia titles), `css/lab.css` the lab's layout.
   Scenes stay bright (the questing backdrop, the hero's stage, the lab's stage; later the world map).
-- `tools/` dev only: `check.mjs` (the core loop's checks: run `node tools/check.mjs` after any change to the
-  simulation, saves or content), `sprites.mjs`, `png.mjs`, `serve.py` (see `tools/README.md`).
+- `tools/` dev only (see `tools/README.md`): `check.mjs` (the checks: run `node tools/check.mjs` after any change
+  to the simulation, saves or content), `simulate.mjs` (the simulator, Phase 2: 360 careers through `catchUp`,
+  writes `sim-report.md`; `replay` plays one career again), `play.mjs` (the player both use: a hero made as the
+  creation screen makes one, visits at set times, the play patterns), `model.mjs` (what is not built yet, runs,
+  traits, injuries and class forks, modelled from the doc and Realmwalker; reported apart from the real results),
+  `sprites.mjs`, `png.mjs`, `serve.py`.
 
 ## Sprites
 - Tavernborn's system, unchanged in kind: LPC layers prepared once by `node tools/sprites.mjs check | fetch | bake`
@@ -140,8 +150,8 @@ localStorage under `realmwalker2.spriteLab.v1`. Settings links to it.
 - No book art (the Warlock carries a wand). No red skin (Tieflings are lavender or blue).
 
 ## Working rules
-- Build phase by phase. Finish a phase's "done when" before starting the next. Nothing past Phase 1 is built
-  until Rob's phone test of Phase 1 passes.
+- Build phase by phase. Finish a phase's "done when" before starting the next. A phase starts once
+  Rob has passed the one before (his phone test, or his look at the report).
 - Run `node tools/check.mjs` after any change to the simulation, the save or the content, and before every commit.
 - The site must work at the end of every phase.
 - Update the Status section at the end of each phase.
@@ -179,26 +189,68 @@ Stand-ins until later phases (told to Rob):
   Tiefling's gold, the Apprentice's XP and the Scout's drops work; Elf and Orc power counts in the power shown.
 - The backdrops are simple CSS drawings. Day, dusk, dawn and night follow the device's clock; no weather.
 - No crest badge yet (the doc keeps Realmwalker's crest as the hero's badge in the interface).
-- The Gilded Ossuary is listed, locked until level 60, with Realmwalker's numbers. Past the Old Realm there is no
-  cap: a hero keeps levelling at Emberfall's rate (a month of morning-and-evening play reaches about level 83).
+- The Gilded Ossuary is listed, locked until level 60, with Realmwalker's numbers.
 - Zone numbers are Realmwalker's except the Sunken Marsh and Emberfall Ruins XP (19,000 and 24,000 an hour),
   retuned so levels 12 and 25 land on the doc's pacing marks.
 - Mythic never drops from questing (doc: Mythic weapons come from the Forgotten Beyond alone).
 
+## Phase 2 decisions
+Decided by Rob (Phase 2):
+- The agreed pacing target: questing alone, no bonuses, levels 12, 25, 40 and 60 after about 16, 35, 74 and 143
+  hours (doc, Pacing), each within 10%. `check.mjs` and `simulate.mjs` both hold the game to it.
+- The eight zones past the Old Realm were added in Phase 2 so the marks at 40 and 60 are real: the Frostmarch
+  (the Pale Road 30, Hollowpine Reach 34, the Rime Barrows 38), the Unmapped Vale (the Margins 42, Stillwater
+  Hollow 47) and the Threshold (the Shattered Peaks 52, the Threshold Watch 56, the Unmade Country 60). Their XP
+  rises about 15% a zone, 26,000 to 71,500 an hour, fitted to the marks; gold is one twentieth of XP (doc); gear
+  tiers 5.5, 6.5 and 7.5; a find every two minutes 9.5% to 11%. The scenes are stand-ins until the world map.
+- What is not built yet (runs, traits, injuries, class forks) is modelled in `tools/model.mjs` from the doc's
+  rules and Realmwalker's numbers, and kept apart from real results in the report (marked Model).
+- Proposed with the targets and reported, judged from the phase that builds them: a class fork's two sides within
+  3% of each other per hour in mixed and run play, at any value of gold (Phase 4); no more than 3 hours of
+  best-zone income held with nothing to buy, reading the doc's "a few hours" (Phase 5).
+
+Open for Rob (from the Phase 2 report, `tools/sim-report.md`):
+- Past level 60 the doc sets no pace. The hero keeps levelling in the Unmade Country on the same curve: a month of
+  morning-and-evening play reaches level 117 (Realmwalker steepened its curve past 60). Settle with rebirth.
+- Runs (Phase 3): with every roll capped at 95%, a dungeon of five rolls can never show above 77%, a raid 70%, a
+  campaign chapter 81% (below the campaign's 82% target); the doc's 8% trait bonus moves a whole run 30 to 40
+  points; Halfling luck (one failed room again) lifts a 75% dungeon to about 95%.
+- Class forks (Phase 4): Realmwalker's perks, made for one roll a run, do not balance under staged runs (4 of the 9
+  forks within 3% under the doc's rules).
+
 ## Status
-- Current phase: 1 (Core loop), built and waiting on Rob's phone test. Phase 0 approved by Rob on his phone.
+- Current phase: 2 (Simulator), built and checked; waiting on Rob's look at the results. Phase 1 passed Rob's phone
+  test (a hero levelled overnight with the tab closed). Phase 0 approved by Rob on his phone.
 - GitHub: https://github.com/brokenrobot949/realmwalker-ii (public), branch `main`. GitHub Pages serves `main`
   at the repository root: https://brokenrobot949.github.io/realmwalker-ii/ (the game; the lab:
   `sprite-lab.html`). Finished, checked work is committed and pushed live without asking (see Who you're working
   with).
-- Phase 1 results (`node tools/check.mjs`): a fresh hero created at 10 pm and left with the game closed is level
+
+Phase 2, the simulator (`node tools/simulate.mjs`, report in `tools/sim-report.md`, about three seconds):
+- Pacing (real game code): level 12 after 16.0 questing hours, 25 after 34.6, 40 after 74.1, 60 after 143.5 (the
+  target: 16, 35, 74, 143). With bonuses, every race and starting class reaches 60 in 124 to 144 hours.
+- 360 careers (real game code), days to level 60, middle value: morning and evening 9.6, once a day 19.0, weekends
+  only 29.8, keen (every three hours) 6.3. Every career reached 60 within 120 days.
+- Gold (real): a typical hero's gold peaks at 73 hours of income just before levels 56 and 60 (nothing to buy until
+  Phase 5). Gear (real): 613 power worn at level 60 (Realmwalker's table: 263), mostly Legendary; Phase 3 should set
+  run difficulty against real gear.
+- Model: runs, forks (see Phase 2 decisions, Open for Rob).
+- `check.mjs` now also checks pacing at 40 and 60, crossing level 60 in one call against a second at a time, the
+  road (zones, regions, scenes) and Realmwalker's hard rules: questing never injures on its own is checked; unbeaten
+  bosses never named, reductions stopping at half, Arena gold never paying for healing and only rebirth boons
+  carrying power wait for Phases 3, 6 and 7.
+- Tested at 375 x 812 in the browser: the zone list with regions locked and open, all eight new scenes by day and
+  at night, the While you were away card in the Unmade Country, no console errors.
+- Waiting on Rob: his look at the report, and the open questions above.
+
+Phase 1, the core loop:
+- Results (`node tools/check.mjs`): a fresh hero created at 10 pm and left with the game closed is level
   7 the next morning with 487 to 551 gold (8 hours, then camp, so 9 or 10 hours away give the same), in
-  Thornwood Edge, with 7 to 19 finds. Questing hours with no bonuses: level 12 at 16.0 (doc: about 16), level 25
-  at 34.6 (doc: about 35). Catch-up after a night away: under 1 ms in Node, 3 ms in the browser. A month away
-  is as quick (the hero camps after eight hours). The save string brings back an identical hero after a month.
-- Phase 1 was tested at 375 x 812 in the browser: creation, all five tabs, the away card, the camp, all seven
+  Thornwood Edge, with 7 to 19 finds. Catch-up after a night away: under 1 ms in Node, 3 ms in the browser. A month
+  away is as quick (the hero camps after eight hours). The save string brings back an identical hero after a month.
+- Tested at 375 x 812 in the browser: creation, all five tabs, the away card, the camp, all seven
   backdrops, the save string out and in (also from the creation screen), and the sprite lab.
-- Waiting on Rob: the Phase 1 phone test (a hero levels overnight with the tab closed).
+- Passed Rob's phone test: a hero levelled overnight with the tab closed.
 - Asked by Rob after the Phase 1 push, before his phone test: the shield always in the off hand (see Sprites), and
   no black flashes behind the questing scene (see Architecture, `css/backdrops.css`). Both tested in the browser
   at 375 x 812 (every facing and animation a shield bearer plays; all seven backdrops, day and night). The flashes
@@ -232,4 +284,4 @@ Phase 0, the sprite proof:
 - The folder is in OneDrive, which syncs every baked file: a rebake takes about ten minutes instead of three.
 - Decided by Rob: the shortened Halfling; heroes walk or stand still rather than lose their weapon; casters
   cast empty-handed where the staff has no spellcast art.
-- Waiting on Rob: approval of the looks on his phone.
+- Approved by Rob on his phone.

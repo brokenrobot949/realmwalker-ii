@@ -69,10 +69,41 @@ node tools/check.mjs
 
 Runs heroes through `catchUp` in `js/game.js`, the same function the phone calls, and prints what it found:
 every race and starting class left overnight (levels, gold, finds, where they camped), how long catch-up takes
-after a night, a day and a month away, that one big catch-up equals the same time a second at a time, that a
-save string brings back the same hero (and that junk, damaged and newer saves are handled), that a month of
-play saves nothing the field list in `js/save.js` does not list, and questing hours to levels 12 and 25 against
-the design doc's pacing. It takes about a second and exits with an error if any check fails.
+after a night, a day and a month away, that one big catch-up equals the same time a second at a time (also across
+level 60, where two zones open at once), that a save string brings back the same hero (and that junk, damaged and
+newer saves are handled), that a month of play saves nothing the field list in `js/save.js` does not list,
+questing hours to levels 12, 25, 40 and 60 against the agreed pacing target, the road (zones, regions, scenes),
+and Realmwalker's hard rules (those whose systems exist; the rest are listed with the phase that brings them).
+It takes about a second and exits with an error if any check fails. Run it after any change to the simulation,
+the save or the content, and before every commit.
+
+## simulate.mjs: the simulator (Phase 2)
+
+```bash
+node tools/simulate.mjs
+```
+
+Plays 360 careers (six races, three starting classes, four play patterns, five seeds each) to level 60 through
+`catchUp`, plus 90 heroes questing back to back for the gear survey, and writes `sim-report.md`: pacing against
+the agreed target, days to each level by play pattern, gold earned and held, gear worn, and the modelled runs and
+class forks. It prints one line per target (`ok`, `FAIL`, or `Ph N` for a target that waits for a later phase) and
+exits with an error only if a Phase 2 target is missed. About three seconds.
+
+To watch one career in full (every visit, level and find), give its pattern, race, class and seed:
+
+```bash
+node tools/simulate.mjs replay twice halfling scout 3
+```
+
+Every career is seeded, so the same command gives the same career every time.
+
+- `play.mjs` is the player both tools use: makes a hero the way the creation screen does, opens the game at set
+  times and does what a player does (quests again, wears better pieces, sells). The play patterns (morning and
+  evening, once a day, weekends only, keen) and their unevenness (an hour early or late, one look in ten missed)
+  are here.
+- `model.mjs` works out what is not built yet (runs in stages, traits, injuries, class forks) from the design doc
+  and Realmwalker's numbers. Its results are marked **Model** in the report; everything else is **Real game
+  code**. When Phase 3 and 4 build these systems, the simulator plays them for real and the model retires.
 
 ## serve.py: local test server
 

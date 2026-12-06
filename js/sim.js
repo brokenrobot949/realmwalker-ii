@@ -50,9 +50,14 @@ function work(save, step, events) {
     gainXp(hero, need);
     // the second within this step the XP reached the level
     const t = Math.ceil((paid * 3600 - a.xpAcc) / xr);
-    events.push({ type: 'level', level: hero.level, at: start + t * 1000 });
-    const opened = ZONES.find((z) => z.level === hero.level);
-    if (opened) a.opened = opened.id; // the hero moves there at the end of this two-minute step
+    const at = start + t * 1000;
+    events.push({ type: 'level', level: hero.level, at });
+    // the zone the hero walks to at this level moves them at the end of this two-minute step; a zone they never
+    // walk to on their own (the Ossuary, which opens at 60 with the Unmade Country) is only told as opening
+    const opening = ZONES.filter((z) => z.level === hero.level);
+    const walkTo = opening.find((z) => z.moveOn !== false) ?? opening[0];
+    if (walkTo) a.opened = walkTo.id;
+    for (const z of opening) if (z !== walkTo) events.push({ type: 'zoneOpens', zone: z.id, level: z.level, at });
   }
   gainXp(hero, xp - paid);
   a.xpAcc = xpDue % 3600;

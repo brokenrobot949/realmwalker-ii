@@ -271,3 +271,139 @@
   background-size: 100% 2px, auto;
   background-position: 0 30%, 0 0;
 }
+
+/* Past the Old Realm (Phase 2): stand-in scenes until the world map draws each zone its own (Phase 3). Each region
+   has one drawing, coloured by its zones' own variables; --extra (with -size, -pos, -repeat) adds one zone's own
+   touch: a row of snow-poles, a denser treeline, barrow mounds, survey stakes, a watchtower, an unfinished hill. */
+/* 8 to 10. The Frostmarch: snowy mountains, pines, and a trodden road with footprints going north. */
+.scene:is([data-bg='pale_road'], [data-bg='hollowpine'], [data-bg='rime_barrows']) .bd::before {
+  background-image:
+    var(--extra, linear-gradient(transparent, transparent)),
+    radial-gradient(circle 11px at 80% 20%, var(--sun) 0 98%, transparent 100%),
+    radial-gradient(ellipse 30px 6px at 30% 18%, var(--cloud) 0 98%, transparent 100%),
+    conic-gradient(from 160deg at 50% 0%, var(--snowcap) 0 40deg, transparent 40deg),
+    conic-gradient(from 160deg at 50% 0%, var(--snowcap) 0 40deg, transparent 40deg),
+    conic-gradient(from 160deg at 50% 0%, var(--snowcap) 0 40deg, transparent 40deg),
+    conic-gradient(from 160deg at 50% 0%, var(--snowcap) 0 40deg, transparent 40deg),
+    conic-gradient(from 160deg at 50% 0%, var(--pine) 0 40deg, transparent 40deg),
+    conic-gradient(from 160deg at 50% 0%, var(--pine) 0 40deg, transparent 40deg),
+    conic-gradient(from 160deg at 50% 0%, var(--pine) 0 40deg, transparent 40deg),
+    conic-gradient(from 160deg at 50% 0%, var(--pine) 0 40deg, transparent 40deg),
+    radial-gradient(ellipse 60% 14% at 50% 100%, var(--pine2) 0 99%, transparent 100%),
+    radial-gradient(ellipse 40% 22% at 18% 100%, var(--ridge) 0 99%, transparent 100%),
+    radial-gradient(ellipse 45% 18% at 78% 100%, var(--ridge2) 0 99%, transparent 100%),
+    conic-gradient(from 125deg at 50% 0%, var(--cap) 0 110deg, transparent 110deg),
+    conic-gradient(from 125deg at 50% 0%, var(--cap) 0 110deg, transparent 110deg),
+    conic-gradient(from 125deg at 50% 0%, var(--far) 0 110deg, transparent 110deg),
+    conic-gradient(from 125deg at 50% 0%, var(--far) 0 110deg, transparent 110deg),
+    linear-gradient(var(--sky1), var(--sky2));
+  background-size: var(--extra-size, auto), auto, auto,
+    42px 14px, 32px 11px, 36px 12px, 28px 9px, 42px 58px, 32px 44px, 36px 50px, 28px 38px,
+    auto, auto, auto, 228px 22px, 170px 16px, 228px 80px, 170px 60px, auto;
+  background-position: var(--extra-pos, 0 0), 0 0, 0 0,
+    8% calc(100% - 44px), 15% calc(100% - 33px), 86% calc(100% - 38px), 93% calc(100% - 29px),
+    8% 100%, 15% 100%, 86% 100%, 93% 100%,
+    0 0, 0 0, 0 0, 30% calc(100% - 58px), 72% calc(100% - 44px), 30% 100%, 72% 100%, 0 0;
+  background-repeat: var(--extra-repeat, no-repeat), no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat,
+    no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat;
+}
+.scene:is([data-bg='pale_road'], [data-bg='hollowpine'], [data-bg='rime_barrows']) .bd::after {
+  background-image:
+    radial-gradient(ellipse 3px 2px at 30% 40%, var(--print) 0 98%, transparent 100%),
+    radial-gradient(ellipse 3px 2px at 75% 62%, var(--print) 0 98%, transparent 100%),
+    linear-gradient(var(--road), var(--road)),
+    linear-gradient(var(--soil1), var(--soil2));
+  background-size: 22px 100%, 22px 100%, 100% 38%, auto;
+  background-position: 0 0, 0 0, 0 55%, 0 0;
+  background-repeat: repeat-x, repeat-x, no-repeat, no-repeat;
+}
+.scene[data-bg='pale_road'] { --sky1: #b9cede; --sky2: #eef3f6; --soil1: #eef2f5; --soil2: #cfd9e1;
+  --sun: #fffbea; --cloud: #ffffff; --far: #93a6bb; --cap: #f7fafc; --ridge: #dde6ec; --ridge2: #e6edf2;
+  --pine: #456156; --pine2: #8fa39f; --snowcap: #f2f6f8; --road: #c9d1d8; --print: #8a97a1;
+  --extra: linear-gradient(90deg, transparent 0 28px, #6d5a48 28px 30px, transparent 30px);
+  --extra-size: 58px 16px; --extra-pos: 0 100%; --extra-repeat: repeat-x; }
+.scene[data-bg='hollowpine'] { --sky1: #8ea5b6; --sky2: #d5e0e6; --soil1: #e1e8ec; --soil2: #bfcbd3;
+  --sun: #f4f6ee; --cloud: #e9eef1; --far: #72879d; --cap: #eef3f6; --ridge: #c6d3da; --ridge2: #d0dbe1;
+  --pine: #2c4a3e; --pine2: #557063; --snowcap: #e8eef1; --road: #b3bec6; --print: #78858f;
+  --extra: conic-gradient(from 160deg at 50% 0%, #3c5a4d 0 40deg, transparent 40deg);
+  --extra-size: 30px 41px; --extra-pos: 0 100%; --extra-repeat: repeat-x; }
+.scene[data-bg='rime_barrows'] { --sky1: #9aa1ad; --sky2: #d3d6dc; --soil1: #dde1e6; --soil2: #b4bcc6;
+  --sun: #eef0f2; --cloud: #e4e7eb; --far: #6c7381; --cap: #e3e7ec; --ridge: #b7bec7; --ridge2: #c2c8d0;
+  --pine: transparent; --pine2: #8a929c; --snowcap: transparent; --road: #a6aeb8; --print: #66707c;
+  --extra: radial-gradient(ellipse 34% 100% at 50% 100%, #d7dde4 0 96%, transparent 100%);
+  --extra-size: 92px 20px; --extra-pos: 0 100%; --extra-repeat: repeat-x; }
+
+/* 11 and 12. The Unmapped Vale: soft hills under a map's grid, one hill still only an outline, a lone tree. */
+.scene:is([data-bg='margins'], [data-bg='stillwater']) .bd::before {
+  background-image:
+    var(--extra, linear-gradient(transparent, transparent)),
+    radial-gradient(circle 11px at 78% 22%, var(--sun) 0 98%, transparent 100%),
+    repeating-linear-gradient(90deg, var(--ink) 0 1px, transparent 1px 32px),
+    repeating-linear-gradient(0deg, var(--ink) 0 1px, transparent 1px 32px),
+    radial-gradient(circle 10px at 50% 50%, var(--tree) 0 98%, transparent 100%),
+    linear-gradient(90deg, transparent 0 9px, var(--trunk) 9px 12px, transparent 12px),
+    radial-gradient(ellipse 34% 26% at 18% 100%, var(--hill1) 0 99%, transparent 100%),
+    radial-gradient(ellipse 30% 20% at 92% 100%, var(--hill1) 0 99%, transparent 100%),
+    radial-gradient(ellipse 22% 36% at 64% 100%, transparent 0 94%, var(--line) 95% 99%, transparent 100%),
+    radial-gradient(ellipse 46% 40% at 38% 100%, var(--hill2) 0 99%, transparent 100%),
+    linear-gradient(var(--sky1), var(--sky2));
+  background-size: var(--extra-size, auto), auto, auto, auto, 21px 21px, 21px 16px, auto, auto, auto, auto, auto;
+  background-position: var(--extra-pos, 0 0), 0 0, 0 0, 0 0, 26% calc(100% - 22px), 26% calc(100% - 8px), 0 0, 0 0, 0 0, 0 0, 0 0;
+  background-repeat: var(--extra-repeat, no-repeat), no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat;
+}
+.scene:is([data-bg='margins'], [data-bg='stillwater']) .bd::after {
+  background-image:
+    radial-gradient(ellipse 30% 34% at 62% 58%, var(--pool) 0 98%, transparent 100%),
+    repeating-linear-gradient(90deg, var(--dash) 0 10px, transparent 10px 20px),
+    linear-gradient(var(--soil1), var(--soil2));
+  background-size: auto, 100% 2px, auto;
+  background-position: 0 0, 0 30%, 0 0;
+}
+.scene[data-bg='margins'] { --sky1: #e8dfc4; --sky2: #f6f0de; --soil1: #b0bd80; --soil2: #93a266;
+  --sun: #fff4c8; --ink: rgba(90, 70, 45, 0.13); --line: #7a6448; --hill1: #a9b77b; --hill2: #c4c99a;
+  --tree: #6f8a52; --trunk: #6b5236; --dash: #6d5638; --pool: transparent;
+  --extra: linear-gradient(90deg, transparent 0 9px, #8a3a2a 9px 11px, transparent 11px);
+  --extra-size: 130px 15px; --extra-pos: 0 100%; --extra-repeat: repeat-x; }
+.scene[data-bg='stillwater'] { --sky1: #c9d6d4; --sky2: #eef2ea; --soil1: #87a684; --soil2: #6c8b6a;
+  --sun: #fbf7e4; --ink: rgba(50, 70, 80, 0.07); --line: #6d8288; --hill1: #8eaa8f; --hill2: #b5c6b2;
+  --tree: #5d7d63; --trunk: #5a4836; --dash: transparent; --pool: #a8c6cc; }
+
+/* 13 to 15. The Threshold: broken peaks, the seal's glow on the horizon, cracked dark rock underfoot. */
+.scene:is([data-bg='shattered_peaks'], [data-bg='threshold_watch'], [data-bg='unmade_country']) .bd::before {
+  background-image:
+    var(--extra, linear-gradient(transparent, transparent)),
+    var(--extra2, linear-gradient(transparent, transparent)),
+    radial-gradient(ellipse 34% 26% at 50% 100%, var(--seam), transparent 70%),
+    conic-gradient(from 150deg at 50% 0%, var(--cap) 0 60deg, transparent 60deg),
+    conic-gradient(from 150deg at 50% 0%, var(--cap) 0 60deg, transparent 60deg),
+    conic-gradient(from 150deg at 50% 0%, var(--rock) 0 60deg, transparent 60deg),
+    conic-gradient(from 150deg at 50% 0%, var(--rock) 0 60deg, transparent 60deg),
+    conic-gradient(from 150deg at 50% 0%, var(--rock) 0 60deg, transparent 60deg),
+    conic-gradient(from 140deg at 50% 0%, var(--rock2) 0 80deg, transparent 80deg),
+    conic-gradient(from 140deg at 50% 0%, var(--rock2) 0 80deg, transparent 80deg),
+    linear-gradient(var(--sky1), var(--sky2));
+  background-size: var(--extra-size, auto), var(--extra2-size, auto), auto,
+    128px 26px, 104px 20px, 128px 110px, 104px 90px, 70px 60px, 236px 140px, 168px 100px, auto;
+  background-position: var(--extra-pos, 0 0), var(--extra2-pos, 0 0), 0 0,
+    10% calc(100% - 84px), 70% calc(100% - 70px), 10% 100%, 70% 100%, 94% 100%, 38% 100%, 92% 100%, 0 0;
+}
+.scene:is([data-bg='shattered_peaks'], [data-bg='threshold_watch'], [data-bg='unmade_country']) .bd::after {
+  background-image:
+    linear-gradient(100deg, transparent 48%, var(--crack) 48% 51%, transparent 51%),
+    linear-gradient(80deg, transparent 48%, var(--crack) 48% 51%, transparent 51%),
+    linear-gradient(var(--soil1), var(--soil2));
+  background-size: 60px 22px, 44px 18px, auto;
+  background-position: 24% 40%, 72% 76%, 0 0;
+}
+.scene[data-bg='shattered_peaks'] { --sky1: #6c6884; --sky2: #c2b7c0; --soil1: #6e6a74; --soil2: #56525e;
+  --seam: rgba(255, 255, 255, 0); --cap: #e9e6ee; --rock: #4b4759; --rock2: #6e6a7d; --crack: #403c48; }
+.scene[data-bg='threshold_watch'] { --sky1: #4a4362; --sky2: #a98a8f; --soil1: #5b5363; --soil2: #463f4f;
+  --seam: rgba(255, 186, 110, 0.55); --cap: #d9d2dd; --rock: #3a3447; --rock2: #564e63; --crack: rgba(255, 160, 80, 0.7);
+  --extra: conic-gradient(from 135deg at 50% 0%, #2a2532 0 90deg, transparent 90deg);
+  --extra-size: 28px 14px; --extra-pos: 24% calc(100% - 52px);
+  --extra2: linear-gradient(90deg, transparent 0 5px, #2f2a38 5px 23px, transparent 23px);
+  --extra2-size: 28px 52px; --extra2-pos: 24% 100%; }
+.scene[data-bg='unmade_country'] { --sky1: #dcd8e2; --sky2: #f6f3ef; --soil1: #d4cfd6; --soil2: #bbb4bf;
+  --seam: rgba(255, 255, 255, 0.8); --cap: #ffffff; --rock: #bdb6c4; --rock2: #d6d0da; --crack: rgba(110, 100, 130, 0.35);
+  --extra: radial-gradient(ellipse 50% 100% at 50% 100%, transparent 0 93%, #8d849a 94% 98%, transparent 99%);
+  --extra-size: 180px 60px; --extra-pos: 30% 100%; }

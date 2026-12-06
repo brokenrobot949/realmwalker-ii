@@ -1,7 +1,8 @@
 // The Quest tab, the game's home screen for now (the world map comes in Phase 3): the hero walking the zone's
-// backdrop, the session under way, and the Old Realm's zones to send them to.
+// backdrop, the session under way, and the zones to send them to, region by region. A region the hero has not
+// reached shows as one locked card (the map will show it under fog).
 
-import { ZONES, ZONE_BY_ID } from '../../data/zones.js';
+import { ZONES, ZONE_BY_ID, REGIONS } from '../../data/zones.js';
 import { BEAT, SESSION, xpToNext, xpRate, goldRate, dropChance } from '../rules.js';
 import { zoneOpen } from '../actions.js';
 import { makeScene } from './scene.js';
@@ -24,7 +25,7 @@ export function mountQuest(section, app) {
   const again = el('div');
   const card = el('div', { className: 'card' }, status, sessionBar, sessionLine, rates, levelLine, xpBar, again);
   const zones = el('div', { className: 'zones' });
-  section.append(el('div', { className: 'pad' }, card, el('h2', { className: 'section-title', textContent: 'The Old Realm' }), zones));
+  section.append(el('div', { className: 'pad' }, card, zones));
 
   let zonesKey = '';
   let againKey = '';
@@ -57,7 +58,7 @@ export function mountQuest(section, app) {
       const key = `${hero.level}|${a.zone}|${a.kind}`;
       if (key === zonesKey) return;
       zonesKey = key;
-      put(zones, ZONES.map((z) => {
+      const zoneCard = (z) => {
         const open = zoneOpen(hero, z);
         const here = z.id === a.zone;
         const b = el('button', { type: 'button', className: 'zone' + (here ? ' here' : '') + (open ? '' : ' locked') },
@@ -69,7 +70,17 @@ export function mountQuest(section, app) {
         else if (!(here && questing)) b.onclick = () => app.quest(z.id);
         else b.setAttribute('aria-current', 'true');
         return b;
-      }));
+      };
+      put(zones, REGIONS.map((r) => {
+        const its = ZONES.filter((z) => z.region === r.id);
+        const opens = Math.min(...its.map((z) => z.level));
+        const title = el('h2', { className: 'section-title', textContent: r.name });
+        if (hero.level >= opens) return [title, ...its.map(zoneCard)];
+        const locked = el('div', { className: 'zone locked' },
+          el('span', { className: 'name' }, el('span', { textContent: `${its.length} zones` }), icon('lock')),
+          el('span', { className: 'what', textContent: `Opens at level ${opens}. ${r.thread}` }));
+        return [title, locked];
+      }).flat());
     },
   };
 }

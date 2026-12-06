@@ -9,24 +9,28 @@
 //      newer version and damaged values are handled.
 //   5. A month of play: nothing saved that the save's field list (FIELDS in js/save.js) does not list; the bag and
 //      the Chronicle stay in bounds; drops come in every slot and in the rarities questing gives.
-//   6. Pacing against the design doc: questing hours to levels 12 and 25 with no bonuses, within 10%.
-// Prints what it found and exits with an error if any check fails.
+//   6. Pacing against the design doc: questing hours to levels 12, 25, 40 and 60 with no bonuses, within 10% (the
+//      target Rob agreed for Phase 2).
+//   7. The road: every zone's numbers and scene, regions in order, and the hero walking on to each new zone.
+//   8. Realmwalker's hard rules (design doc, The simulator and checks): those whose systems exist are checked; the
+//      rest are listed with the phase that builds them, so none is forgotten.
+// Prints what it found and exits with an error if any check fails. The careers, gold, gear and the model of runs and
+// class forks are in tools/simulate.mjs; both use the same player (tools/play.mjs).
 
-import { newSave, exportSave, importSave, migrate, unlisted, toStored, SAVE_VERSION } from '../js/save.js';
-import { beginHero, startQuest, wear, sell } from '../js/actions.js';
+import { readFileSync } from 'node:fs';
+import { exportSave, importSave, migrate, unlisted, toStored, SAVE_VERSION } from '../js/save.js';
+import { startQuest } from '../js/actions.js';
 import { catchUp, act } from '../js/game.js';
-import { defaultLook } from '../js/hero.js';
 import { xpToNext, CHRONICLE_MAX, BAG_SIZE, SESSION } from '../js/rules.js';
-import { outclassed } from '../js/loot.js';
 import { awayStory } from '../js/chronicle.js';
 import { RACES } from '../data/races.js';
 import { START_CLASSES } from '../data/heroes.js';
-import { ZONE_BY_ID } from '../data/zones.js';
+import { ZONES, ZONE_BY_ID, REGIONS } from '../data/zones.js';
 import { SLOTS, RARITIES } from '../data/items.js';
 import { RARITY_WEIGHTS } from '../data/loot.js';
+import { HOUR, NIGHT, fresh, play, visitsEvery } from './play.mjs';
+import { PACING_MARKS, pacing } from './simulate.mjs';
 
-const HOUR = 3600e3;
-const NIGHT = Date.UTC(2026, 0, 5, 22, 0); // 10 pm (the simulation does not use the time of day)
 let failures = 0;
 function check(ok, what) {
   console.log(`  ${ok ? 'ok  ' : 'FAIL'}  ${what}`);
@@ -38,27 +42,7 @@ const pad = (s, n) => String(s).padEnd(n);
 const lpad = (s, n) => String(s).padStart(n);
 const median = (xs) => { const s = [...xs].sort((a, b) => a - b); return s[Math.floor(s.length / 2)]; };
 
-// A fresh hero, begun at `at` the way the creation screen begins one, with the game then closed.
-function fresh(race, cls, seed = 7, at = NIGHT) {
-  const save = newSave(at, seed);
-  act(save, beginHero(save, { name: 'Check Hero', cls, look: defaultLook(race) }));
-  return save;
-}
 const timed = (fn) => { const t = performance.now(); const out = fn(); return [out, performance.now() - t]; };
-
-// A player who opens the game at each time in `visits` (ms), sends the hero questing again whenever they are at
-// camp, and now and then tidies the bag. `step` runs each gap: one call (as on opening) or many (as while open).
-function play(save, visits, step = (s, t) => catchUp(s, t)) {
-  for (const t of visits) {
-    step(save, t);
-    if (save.activity.kind === 'camp') act(save, startQuest(save, save.activity.zone));
-    const h = save.hero;
-    if (h.bag.length > 20) act(save, sell(save, outclassed(h).map((i) => i.id)));
-    const better = h.bag.find((i) => (h.gear[i.slot]?.power ?? 0) < i.power);
-    if (better) act(save, wear(save, better.id));
-  }
-}
-const visitsEvery = (from, hours, count) => Array.from({ length: count }, (_, i) => from + (i + 1) * hours * HOUR);
 
 // ---------------------------------------------------------------------------------------------------------------
 console.log('\n1. Overnight: a fresh hero, the game closed straight after creating them at 10 pm');
@@ -126,14 +110,27 @@ console.log('\n3. The same either way');
   for (let t = NIGHT; t < NIGHT + 72 * HOUR;) { t += Math.floor(1000 + rand() * 6 * HOUR); visits.push(t); }
   const one = fresh('orc', 'squire', 555), many = fresh('orc', 'squire', 555);
   play(one, visits);
-  play(many, visits, (s, t) => { while (s.clock + 1000 <= t) catchUp(s, s.clock + 1000); catchUp(s, t); });
+  play(many, visits, { step: (s, t) => { while (s.clock + 1000 <= t) catchUp(s, s.clock + 1000); return catchUp(s, t); } });
   check(same(one, many), `three days of ${visits.length} visits at uneven times: one call per gap equals a second at a time`);
+
+  // Level 60, where two zones open at once: the hero walks on to the Unmade Country and the Ossuary is told as opening.
+  const road = fresh('elf', 'scout', 6060);
+  while (road.hero.level < 59) {
+    catchUp(road, road.clock + HOUR);
+    if (road.activity.kind === 'camp') act(road, startQuest(road, road.activity.zone));
+  }
+  act(road, startQuest(road, road.activity.zone));
+  const jump = structuredClone(road), ticks = structuredClone(road);
+  catchUp(jump, jump.clock + SESSION * 1000);
+  for (let t = 1; t <= SESSION; t++) catchUp(ticks, road.clock + t * 1000);
+  check(jump.hero.level >= 60 && same(jump, ticks), `crossing level 60 in one call equals the same 8 hours a second at a time (level ${road.hero.level} to ${jump.hero.level})`);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
 console.log('\n4. The save string');
 const career = fresh('human', 'apprentice', 2026);
-play(career, visitsEvery(NIGHT, 12, 60)); // a month, checked morning and evening
+const questingEvents = new Set(); // every kind of event the month's catching up returned (for the hard rules, 8)
+play(career, visitsEvery(NIGHT, 12, 60), { onVisit: (r) => r.events.forEach((e) => questingEvents.add(e.type)) }); // a month, checked morning and evening
 {
   const text = exportSave(career);
   const back = importSave(text);
@@ -182,30 +179,61 @@ console.log('\n5. A month of play, checked morning and evening');
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-console.log('\n6. Pacing (design doc: questing alone, no bonuses, level 12 after about 16 hours, 25 after about 35, within 10%)');
+console.log('\n6. Pacing (the agreed target, from the design doc: questing alone, no bonuses, levels 12, 25, 40 and 60 after about 16, 35, 74 and 143 hours, within 10%)');
 {
-  const s = fresh('dwarf', 'squire', 77);
-  const reached = {};
-  const start = s.clock;
-  for (let i = 0; i < 12 && s.hero.level < 25; i++) { // sessions back to back, so the clock counts questing hours
-    const { events } = catchUp(s, s.clock + SESSION * 1000);
-    for (const e of events) if (e.type === 'level') reached[e.level] = (e.at - start) / HOUR;
-    act(s, startQuest(s, s.activity.zone));
-  }
-  for (const [level, target] of [[12, 16], [25, 35]]) {
+  const { reached, save } = pacing(); // sessions back to back (tools/simulate.mjs), so the clock counts questing hours
+  for (const [level, target] of PACING_MARKS) {
     const got = reached[level];
     check(got != null && Math.abs(got - target) / target <= 0.1, `level ${level} after ${got?.toFixed(1)} questing hours (doc: about ${target})`);
   }
-  console.log(`  Other marks: level 5 at ${reached[5].toFixed(1)} h, 9 at ${reached[9].toFixed(1)} h, 18 at ${reached[18].toFixed(1)} h, 24 at ${reached[24].toFixed(1)} h. Levels 40 and 60 need the regions past the Old Realm (Phase 3).`);
+  console.log(`  Other marks: level 5 at ${reached[5].toFixed(1)} h, 18 at ${reached[18].toFixed(1)} h, 30 at ${reached[30].toFixed(1)} h, 50 at ${reached[50].toFixed(1)} h.`);
   // the same hero, with a player who checks in morning and evening (two 8-hour sessions a day)
   const p = fresh('dwarf', 'squire', 77);
-  let day12 = null, day25 = null;
-  for (let v = 1; v <= 20 && !day25; v++) {
+  const day = {};
+  for (let v = 1; v <= 40 && !day[60]; v++) {
     play(p, [NIGHT + v * 12 * HOUR]);
-    if (!day12 && p.hero.level >= 12) day12 = v / 2;
-    if (!day25 && p.hero.level >= 25) day25 = v / 2;
+    for (const L of [12, 25, 40, 60]) if (!day[L] && p.hero.level >= L) day[L] = Math.ceil(v / 2);
   }
-  console.log(`  Checked morning and evening (16 hours of questing a day): level 12 by day ${Math.ceil(day12)}, level 25 by day ${Math.ceil(day25)}.`);
+  console.log(`  Checked morning and evening (16 hours of questing a day): level 12 by day ${day[12]}, 25 by day ${day[25]}, 40 by day ${day[40]}, 60 by day ${day[60]}.`);
+  check(save.hero.seen.join() === ZONES.filter((z) => z.moveOn !== false).map((z) => z.id).join(),
+    'the hero walked on to every zone by themselves, in order, and never to the Gilded Ossuary');
+  check(save.activity.zone === 'unmade_country' && save.chronicle.some((l) => l.text.includes('The Gilded Ossuary opened')),
+    'at level 60 the hero went on to the Unmade Country, and the Chronicle told that the Ossuary had opened');
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+console.log('\n7. The road: zones and regions');
+{
+  const walk = ZONES.filter((z) => z.moveOn !== false);
+  check(ZONES.every((z) => z.moveOn === false || z.goldPerHour * 20 === z.xpPerHour),
+    'gold is one twentieth of XP in every zone (doc, Economy), except the Gilded Ossuary, the best gold and worst XP');
+  check(walk.every((z, i) => i === 0 || (z.level > walk[i - 1].level && z.xpPerHour > walk[i - 1].xpPerHour && z.tier >= walk[i - 1].tier && z.dropChance >= walk[i - 1].dropChance)),
+    'each zone the hero walks on to opens later and pays more XP, with drops at least as good, than the one before');
+  const firsts = REGIONS.map((r) => Math.min(...ZONES.filter((z) => z.region === r.id).map((z) => z.level)));
+  check(ZONES.every((z) => REGIONS.some((r) => r.id === z.region)) && firsts.every((l, i) => i === 0 || l > firsts[i - 1]),
+    `every zone is in a region, and the regions open in order (levels ${firsts.join(', ')}; doc: 1, 30, 42, 52)`);
+  const css = readFileSync(new URL('../css/backdrops.css', import.meta.url), 'utf8');
+  const undrawn = ZONES.filter((z) => !css.includes(`data-bg='${z.backdrop}'`)).map((z) => z.name);
+  check(!undrawn.length, `every zone's scene is drawn in css/backdrops.css${undrawn.length ? `: missing ${undrawn.join(', ')}` : ''}`);
+  check(ZONES.every((z) => z.tasks.length >= 5 && z.moments.length >= 2 && z.arrive.includes('{name}')),
+    'every zone has its tasks, its story moments and its arrival line');
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+console.log('\n8. Realmwalker\'s hard rules (design doc, The simulator and checks)');
+{
+  // Questing never injures on its own: everything catching up returned over a month of play is one of these.
+  const SAFE = ['pay', 'level', 'drop', 'moment', 'arrive', 'moveOn', 'zoneOpens', 'sessionEnd'];
+  const odd = [...questingEvents].filter((t) => !SAFE.includes(t));
+  check(!odd.length && !JSON.stringify(toStored(career)).toLowerCase().includes('injur'),
+    `questing never injures on its own: a month of questing returned only ${[...questingEvents].join(', ')}${odd.length ? `; unexpected: ${odd.join(', ')}` : ''}`);
+  // The rest wait for the systems they guard. Each becomes a check when its phase builds that system.
+  for (const [rule, phase] of [
+    ['unbeaten bosses are never named', 'Phase 3 (dungeon and raid bosses, the Bestiary), Phase 6 (World Bosses)'],
+    ['reductions stop at half: rest time and injury chance never below half their base', 'Phase 3 (injuries and rest, the first reductions)'],
+    ['Arena gold can never pay for temple healing', 'Phase 6 (the Arena; the temple comes in Phase 3)'],
+    ['only rebirth boons carry power across rebirths', 'Phase 7 (rebirth)'],
+  ]) console.log(`  wait  ${rule}: checked from ${phase}`);
 }
 
 console.log(failures ? `\n${failures} check(s) failed.` : '\nAll checks passed.');
