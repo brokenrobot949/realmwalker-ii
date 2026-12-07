@@ -640,13 +640,14 @@ export function mountMap(section, app) {
     return `${parts.join(', ')}. The odds stay the same.`.replace(/^./, (c) => c.toUpperCase());
   }
 
-  // What an Ascended tier does to this run (Realmwalker's numbers, js/runs.js), with this hero's chance at it.
+  // What an Ascended tier does to this run (Realmwalker's numbers, js/runs.js; its pay that of a run of the level it
+  // matches), with this hero's chance at it.
   function tierText(d, t, chance) {
     if (!t) return 'The run as it is. Clearing it opens Ascended I; clearing each tier opens the next.';
     const A = ASCENDED[t], open = tierOpen(save.hero, d, t);
     const more = t === 1 && d.traits.length === 1 && d.ascendTrait ? `, with ${d.ascendTrait} in its rooms as well` : '';
     return `${Math.round(chance * 100)}% to clear. ${A.difficulty} times as hard and ${t === 1 ? 'a room' : `${t} rooms`} deeper${more}; ` +
-      `${A.reward} times the XP and gold, ${A.renown} times the renown, finds ${t + 1} tiers better than questing; ${A.injury} times as likely to be hurt.` +
+      `the XP and gold of a level-${ascend(d, t).payLevel} ${d.type}, ${A.renown} times the renown, finds ${t + 1} tiers better than questing; ${A.injury} times as likely to be hurt.` +
       (open ? '' : ` Opens once ${t === 1 ? 'the run is cleared' : `${ASCENDED[t - 1].name} is cleared`}.`);
   }
 

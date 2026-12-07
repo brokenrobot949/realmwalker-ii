@@ -107,8 +107,9 @@ Every career is seeded, so the same command gives the same career every time.
 To set each run's difficulty so a typical hero at its level clears it at its target (dungeons 75%, the Ashen Crypt
 95%, the Shattered Throne 60%, raids 66%, the Shattered Vigil 52%, campaign chapters 82%, chapter 1 95%, the Forgotten
 Beyond 75% over every length), and each run's loot going in Cautious or Bold so the three
-approaches pay the same an hour once rest is counted, then copy the numbers it prints into `data/dungeons.js` or
-`data/campaign.js` (difficulty first, then run it again for the loot):
+approaches pay the same an hour once rest is counted, and the level each Ascended tier pays as (`paysLike`: where the
+typical hero clears the tier as often as the run's target, 60 at most), then copy the numbers it prints into
+`data/dungeons.js` or `data/campaign.js` (difficulty first, then run it again for the loot and the levels):
 
 ```bash
 node tools/simulate.mjs tune

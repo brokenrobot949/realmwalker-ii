@@ -49,9 +49,9 @@ import { CAST, CAMPAIGN } from '../data/campaign.js';
 import { RACE_BONUS } from '../data/heroes.js';
 import { BLESSINGS, FLOOR, REST_ONE, REST_BOTH, APPROACH_IDS, APPROACHES, TITHE, injuryMult, restSeconds, bossLabel, runPower, clearChance, healPrice, halving,
   bestZone, runSeconds, chapterState, campaignDone, nextChapter, ascend, canAscend, isEndless, tierOpen, ASCENDED, TIERS, runPay, mythicChance, MYTHIC_LOW,
-  MYTHIC_HIGH, shareSeconds } from '../js/runs.js';
+  MYTHIC_HIGH, shareSeconds, renownFor, PAY_RATE } from '../js/runs.js';
 import { HOUR, NIGHT, fresh, play, visitsEvery } from './play.mjs';
-import { PACING_MARKS, pacing, gearSurvey, typicalOdds, runTarget, RUN_SLACK, runnerCareer, typicalHourly } from './simulate.mjs';
+import { PACING_MARKS, pacing, gearSurvey, typicalOdds, runTarget, RUN_SLACK, runnerCareer, typicalHourly, tunePays } from './simulate.mjs';
 
 let failures = 0;
 function check(ok, what) {
@@ -437,6 +437,14 @@ console.log('\n9. Runs (Phase 3): the dungeons and raids, the approaches, injuri
     const got = typicalOdds(gear, d), want = runTarget(d);
     check(Math.abs(got - want) <= RUN_SLACK, `${d.name} (${d.type}, level ${d.level}): ${(got * 100).toFixed(1)}% to clear for a typical hero at its level (target ${Math.round(want * 100)}%, within ${RUN_SLACK * 100} points)`);
   }
+  // Each Ascended tier pays as a run of the level its difficulty matches (Rob, after step 5): the levels in
+  // data/dungeons.js are the ones the simulator works out from the runs as they are now.
+  {
+    const pays = tunePays(gear);
+    const off = Object.entries(pays).filter(([id, l]) => JSON.stringify(RUN_BY_ID[id].paysLike) !== JSON.stringify(l));
+    check(!off.length, `every Ascended tier pays as the level its difficulty matches, as the simulator works it out now (the Drowned Chapel's ${RUN_BY_ID.drowned_chapel.paysLike.join(', ')}; the Sunken Court's ${RUN_BY_ID.sunken_court.paysLike.join(', ')})` +
+      (off.length ? `; ${off.map(([id, l]) => `${id} should be ${l.join(', ')}`).join('; ')} (copy them in with node tools/simulate.mjs tune)` : ''));
+  }
   // The approaches pay the same an hour, rest included (doc, The approach setting), with less loot going in Cautious
   // and more going in Bold, as the doc's table has it.
   {
@@ -756,17 +764,20 @@ console.log('\n11. Step 5: the far regions\' dungeons and raids, the Ascended ti
     ZONE_BY_ID[throne.zone].region === 'threshold' && ZONE_BY_ID[vigil.zone].region === 'threshold' && vigil.type === 'raid',
     `the far regions: ${REGIONS.filter((x) => x.id !== 'old_realm').map((r) => `${r.name} ${count(r, 'dungeon')} dungeons and ${count(r, 'raid')} raid`).join(', ')}; the Frostbound Vault opens the Frostmarch at 30, the Shattered Throne and the Shattered Vigil close the Threshold at 60; every interior and feature drawn, a foe for every trait, three deeper rooms each${bad.length ? `; ${bad[0]}` : ''}`);
 
-  // The Ascended tiers: Realmwalker's numbers (difficulty 1.4, 2, 2.8; reward 2, 4, 8; renown 1.5, 2, 3; finds a tier,
-  // two, three better; injury 1.25, 1.5, 1.8), a room deeper for each tier, a second trait at the first for a one-trait
-  // run; none for the campaign or the Beyond. Each tier opens once the tier before it is cleared.
+  // The Ascended tiers: Realmwalker's numbers (difficulty 1.4, 2, 2.8; renown 1.5, 2, 3; finds a tier, two, three
+  // better; injury 1.25, 1.5, 1.8), paid as a run of its kind at the level the tier matches, for its own length (Rob,
+  // after step 5), a room deeper for each tier, a second trait at the first for a one-trait run; none for the campaign or
+  // the Beyond. Each tier opens once the tier before it is cleared.
   {
     const d = RUN_BY_ID.drowned_chapel, crypt = RUN_BY_ID.ashen_crypt;
-    const perHour = (x) => runPay(x).xp / x.minutes;
-    const numbers = TIERS.slice(1).every((t) => {
-      const A = ASCENDED[t], up = ascend(d, t);
-      return up.id === d.id && up.difficulty === d.difficulty * A.difficulty && up.rooms.length === d.rooms.length + t && up.tier === d.tier + A.tier &&
-        up.renownMult === A.renown && up.injury === A.injury && Math.abs(perHour(up) / perHour(d) / A.reward - 1) < 0.02 && up.boss === d.boss && up.name === `${d.name}, ${A.name}`;
-    });
+    // what a run of its kind pays at level L for this length: its rate times the best zone's questing XP an hour there
+    const like = (x, L) => { const xp = PAY_RATE[x.type] * bestZone({ level: L }).xpPerHour * (x.minutes / 60); return { xp: Math.round(xp), gold: Math.round(xp / 20) }; };
+    const numbers = RUNS.filter(canAscend).every((b) => TIERS.slice(1).every((t) => {
+      const A = ASCENDED[t], up = ascend(b, t), L = b.paysLike[t - 1], pay = runPay(up), as = like(up, L);
+      return up.id === b.id && up.difficulty === b.difficulty * A.difficulty && up.rooms.length === b.rooms.length + t && up.tier === b.tier + A.tier &&
+        up.renownMult === A.renown && up.injury === A.injury && up.payLevel === L && L >= b.level && L <= 60 && (t === 1 || L >= b.paysLike[t - 2]) &&
+        pay.xp === as.xp && pay.gold === as.gold && pay.renown === renownFor(up) && up.boss === b.boss && up.name === `${b.name}, ${A.name}`;
+    }));
     const save = fresh('human', 'squire', 51);
     save.hero.level = 40;
     const why = (t, x = d) => runBlocked(save, x, t);
@@ -776,7 +787,7 @@ console.log('\n11. Step 5: the far regions\' dungeons and raids, the Ascended ti
     check(numbers && crypt.traits.length === 1 && ascend(crypt, 1).traits.length === 2 && ascend(BEYOND, 2) === BEYOND && ascend(RUN_BY_ID.ch3, 1) === RUN_BY_ID.ch3 &&
       before.join('|') === 'Clear it first.|Clear Ascended I first.|Clear Ascended II first.' && after[0] === null && after[1] === null && after[2] === 'Clear Ascended II first.' &&
       why(1, BEYOND) === 'No Ascended tiers here.' && why(1, RUN_BY_ID.ch1) === 'No Ascended tiers here.' && !startRun(save, 'drowned_chapel', 'steady', 3).length,
-      `the Ascended tiers: Realmwalker's numbers (${TIERS.slice(1).map((t) => `${ASCENDED[t].name} ${ASCENDED[t].difficulty} times as hard, ${ASCENDED[t].reward} times the pay an hour`).join('; ')}), a room deeper each, a second trait for the Ashen Crypt; each opens once the tier before is cleared; none for the campaign or the Beyond`);
+      `the Ascended tiers: Realmwalker's numbers (${TIERS.slice(1).map((t) => `${ASCENDED[t].name} ${ASCENDED[t].difficulty} times as hard, ${ASCENDED[t].renown} times the renown`).join('; ')}), each paid as a run of its kind at the level it matches (never below the run's own, never past 60, rising tier by tier; the Drowned Chapel's Ascended II ${fmt(runPay(ascend(d, 2)).xp)} XP, as a level-${d.paysLike[1]} dungeon of its length), a room deeper each, a second trait for the Ashen Crypt; each opens once the tier before is cleared; none for the campaign or the Beyond`);
   }
   // An Ascended run caught up: a strong hero going into the Drowned Chapel at Ascended II, Bold. One call equals a second
   // at a time, clearing it opens Ascended III, the Chronicle names the tier, and a run under way at its tier comes back

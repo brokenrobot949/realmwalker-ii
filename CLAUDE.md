@@ -61,7 +61,7 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   (`APPROACHES`: length and injury; a run's loot under each, `lootOf`); the temple's prices (`TITHE`, `bestZone`,
   `healPrice`, `halving`); the campaign's order (`canRun`, `nextChapter`, `chapterState`: done, next or later,
   `campaignDone`); the Ascended tiers (`ASCENDED`, Realmwalker's numbers; `ascend` makes a run's harder copy, with its
-  deeper rooms; `runFor` and `playing` the run an event or the activity names, at its tier; `ascentsOf`, `tierOpen`,
+  deeper rooms and the level it pays as, `payLevel`; `runFor` and `playing` the run an event or the activity names, at its tier; `ascentsOf`, `tierOpen`,
   `canAscend`); the Forgotten Beyond (`isEndless`; `clearChance` averages its odds over every length; `mythicChance`).
 - `js/chronicle.js` events to Chronicle lines (`record`, trimmed to 250, highlights kept longest) and the
   "While you were away" story (`awayStory`: moments and totals; each run in one line, and a run still under way).
@@ -92,7 +92,7 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   Vale 340, the Threshold 420), `data/dungeons.js` the dungeons and raids of every region (`DUNGEONS`, `RAIDS`, `RUNS`
   with the chapters and the Beyond; the eight traits; each run's zone, level, length, drops, traits, difficulty and
   loot under Cautious and Bold set by the simulator, interior, rooms in order, the deeper rooms its Ascended tiers add
-  (`deeper`, and `ascendTrait` for a one-trait run), boss with its veil, and the foe met in a room of each trait; the
+  (`deeper`, and `ascendTrait` for a one-trait run), the level each tier pays as (`paysLike`, set by the simulator), boss with its veil, and the foe met in a room of each trait; the
   Forgotten Beyond, `BEYOND`: its 24 places, a quarter of an hour each, its foes of every trait), `data/campaign.js`
   the campaign, the Footprints North (`CAST`: the seven people of the story, each drawn as a hero is; `CAMPAIGN`;
   `CHAPTERS`: ten runs of type `chapter`, each with its zone, level, length, drops, traits, difficulty and loot, who
@@ -173,7 +173,7 @@ localStorage under `realmwalker2.spriteLab.v1`. Settings links to it.
   writes `sim-report.md`; `replay` plays one career again; from Phase 3 it plays real runs: each dungeon's and raid's
   odds worked out and played, its pay, the approaches' pay an hour with rest counted, careers that run them; from step 5 the
   Forgotten Beyond's lengths and Mythic odds, and every dungeon's and raid's Ascended tiers, reported; `tune`
-  sets each run's difficulty to its target and its loot under Cautious and Bold),
+  sets each run's difficulty to its target, its loot under Cautious and Bold, and the level each Ascended tier pays as),
   `play.mjs` (the player both use: a hero made as the creation screen makes one, visits at set times, the play
   patterns), `model.mjs` (what is not built yet: the class forks, modelled from the doc and Realmwalker on the real
   run rules; reported apart from the real results), `fixtures/` (saves made by older versions, for the checks),
@@ -341,7 +341,7 @@ Approved by Rob before building (6 December 2026), with the target odds and the 
 - The doc's loose numbers, settled: campaign chapters at levels 1, 8, 16 | 30, 34, 38 | 42, 47 | 56, 60. An unbeaten
   boss is veiled ("fell to whatever waits in the bell tower") until beaten once on this save. Every Ascended tier adds
   a room, the first also a second trait to a one-trait run; Realmwalker's Ascended multipliers (difficulty 1.4, 2,
-  2.8; reward 2, 4, 8; renown 1.5, 2, 3; drop tier +1, +2, +3; injury 1.25, 1.5, 1.8). The Old Realm keeps
+  2.8; reward 2, 4, 8, replaced after step 5 by the pay of the level a tier matches, see step 5 below; renown 1.5, 2, 3; drop tier +1, +2, +3; injury 1.25, 1.5, 1.8). The Old Realm keeps
   Realmwalker's dungeons (the Ashen Crypt, Wolfsbane Hollow, the Drowned Chapel, Gallows Hill, the Emberfall
   Catacombs, the Cinder Maw) and raids (the Siege of Thornwood Keep, the Sunken Court, the Ember Conclave) within
   levels 1 to 29; the Frostbound Vault opens the Frostmarch; the Shattered Throne and the Shattered Vigil are the
@@ -488,19 +488,28 @@ Step 5, the far regions' dungeons and raids, the Forgotten Beyond, the Ascended 
   played), a Mythic weapon from 28% of expeditions (27% played), 2.7 hours out on average, 1.18 times questing's XP an
   hour. A morning-and-evening player running the newest dungeon or raid reaches 60 in 8.6 days (9.6 questing only).
   The campaign: told on day 8.7, 89% of chapters at the first try, 11 tries (10 to 16), 252 renown.
-- The Ascended tiers, reported as Rob decided: pay goes by the run's own level times 2, 4 and 8 while difficulty grows
-  only 1.4, 2 and 2.8 times, so the old runs' upper tiers pay far more than going on (the richest, the Sunken Court
+- The Ascended tiers, reported as Rob decided: as first built (Realmwalker's 2, 4 and 8 times the run's own pay, while
+  difficulty grows only 1.4, 2 and 2.8 times) the old runs' upper tiers paid far more than going on (the Sunken Court
   Ascended III at level 47, 3.3 times the newest raid an hour), and the late runs' upper tiers cannot be cleared before
-  level 100 on level-60 gear (they wait for the power Phases 4 and 5 bring). Put to Rob after step 5.
+  level 100 on level-60 gear (they wait for the power Phases 4 and 5 bring).
+- Decided by Rob after step 5 (7 December 2026): an Ascended tier pays XP and gold as a run of its kind would at the
+  level its difficulty matches, for its own length; renown, finds, odds and injuries stay Realmwalker's. That level
+  (`paysLike` in `data/dungeons.js`, three for each run, set by `tune` and held by `check.mjs`) is where the typical hero
+  clears the tier as often as the run itself was set to be cleared, 60 at most (no zone pays more past it); a tier the
+  99% cap on each roll keeps under its target (the Ashen Crypt's deepest) is matched a point under the best it can
+  reach. The Drowned Chapel's tiers pay as levels 26, 33 and 44; the Sunken Court's 27, 35 and 47. At that level a tier
+  now pays about 0.5 to 1.1 times what the newest run of its kind pays an hour (rest counted), so it is played for its
+  better finds and renown; more only early on, where the newest run of its kind is the run itself, paid at its own lower
+  level (the Ashen Crypt's Ascended II at level 5, 2.4 times; the Siege's Ascended I at 16, 1.7). The run card says "the XP and gold of a level-33 dungeon".
 - The world map's small run marks were placed so the hero standing at one (while in its run) covers no zone's name.
 
 ## Status
-- Current phase: 3 (Map and runs), all five steps built and checked; waiting for Rob's phone test. Step 5: the far
+- Current phase: 3 (Map and runs), all five steps built and checked, and Ascended pay changed as Rob chose after
+  step 5; waiting for Rob's phone test. Step 5: the far
   regions' seven dungeons and three raids, the Ascended tiers, the Forgotten Beyond, final tuning, save version 5.
   Steps 1 (the world map), 2 (the dungeons, then Rob's options A and B), 3 (raids, the approaches, the temple, the
   region zoom) and 4 (the campaign) were pushed before it. The done-when (a simulated hero clears the campaign at the
-  intended odds) is met (see step 4 below). Next: Rob's phone test of Phase 3 and his answer on Ascended pay, then
-  Phase 4.
+  intended odds) is met (see step 4 below). Next: Rob's phone test of Phase 3, then Phase 4.
   Phase 2 passed (Rob answered the report's questions). Phase 1 passed Rob's phone test (a hero levelled overnight
   with the tab closed). Phase 0 approved by Rob on his phone.
 - GitHub: https://github.com/brokenrobot949/realmwalker-ii (public), branch `main`. GitHub Pages serves `main`

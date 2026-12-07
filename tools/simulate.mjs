@@ -166,6 +166,18 @@ export function tune(gear) {
   }));
 }
 
+// The level an Ascended tier pays as (Rob, after step 5): the level at which the typical hero clears the tier as often
+// as the run itself was set to be cleared (its target). No zone pays more past 60, so 60 at most. A tier whose odds cannot
+// reach the target however strong the hero (the Ashen Crypt's deeper tiers, held under 95% by the 99% cap on each roll)
+// is matched to a point under the best it can reach.
+export function matchLevel(gear, base, t) {
+  const d = ascend(base, t), at = (L) => odds(d, typicalPower(gear, L), typicalAnswers(d, L));
+  const want = Math.min(runTarget(base), odds(d, 1e9, typicalAnswers(d, 60)) - 0.01);
+  for (let L = base.level; L < 60; L++) if (at(L) >= want) return L;
+  return 60;
+}
+export const tunePays = (gear) => Object.fromEntries(RUNS.filter(canAscend).map((d) => [d.id, [1, 2, 3].map((t) => matchLevel(gear, d, t))]));
+
 // The approaches (doc, The approach setting): "the three settings pay about the same per hour once rest time for
 // injuries is counted". What a run pays an hour, worked out from the rules for the typical hero at its level, going in
 // again and again: each run's XP (the Fight rooms' shares as they are reached, the boss's on a clear) over its time
@@ -490,15 +502,17 @@ function report() {
       `${pct(typicalOdds(gear, d, L, { q: 0.1 }))} to ${pct(typicalOdds(gear, d, L, { q: 0.9 }))}, 10 levels on ${pct(odds(d, typicalPower(gear, L + 10), typicalAnswers(d, L + 10)))}, 40 levels on (level 100) ${pct(odds(d, typicalPower(gear, L + 40), typicalAnswers(d, L + 40)))}.`, '');
   }
 
-  // ----- Ascended tiers: reported, not targeted (Rob's Phase 3 decisions)
+  // ----- Ascended tiers: reported, not targeted (Rob's Phase 3 decisions); paid as the level they match (Rob, after step 5)
   {
     say('### Ascended tiers (Real game code, reported)', '',
       'A dungeon or raid the hero has cleared can be played again at Ascended I, then II, then III (step 5), each opened by clearing the one',
-      'before: Realmwalker\'s numbers, 1.4, 2 and 2.8 times as hard; 2, 4 and 8 times the XP and gold; 1.5, 2 and 3 times the renown;',
-      'finds one to three tiers better; 1.25 to 1.8 times as likely to wound; a room more for each tier (and a second trait for the Ashen',
-      'Crypt). Rob chose these numbers to be reported, not targeted. For each run and tier: the level at which the typical hero clears it as',
-      'often as the run itself was set to be cleared (its target), and what it pays an hour there (failures and rest counted, Steady)',
-      'against questing in the best zone open at that level and against the newest run of its kind open at that level (Steady).', '');
+      "before: Realmwalker's numbers, 1.4, 2 and 2.8 times as hard; 1.5, 2 and 3 times the renown; finds one to three tiers better; 1.25 to",
+      '1.8 times as likely to wound; a room more for each tier (and a second trait for the Ashen Crypt). Rob chose these numbers to be',
+      "reported, not targeted. The pay is not Realmwalker's 2, 4 and 8 times: after step 5 Rob chose to pay each tier XP and gold as a run of",
+      'its kind would at the level its difficulty matches, for its own length (`paysLike` in `data/dungeons.js`, set by `tune`): the level at',
+      'which the typical hero clears the tier as often as the run itself was set to be cleared, 60 at most, since no zone pays more past it.',
+      'For each run and tier: that level (searched to 100), what the tier pays an hour there (failures and rest counted, Steady) against',
+      'questing in the best zone open at that level and against the newest run of its kind open at that level (Steady).', '');
     const rows = [];
     let most = { ratio: 0 };
     for (const base of RUNS.filter(canAscend)) for (const t of [1, 2, 3]) {
@@ -510,12 +524,14 @@ function report() {
       const quest = bestZone(L).xpPerHour;
       const peer = RUNS.filter((x) => x.type === base.type && x.level <= L).at(-1);
       const ph = hourly(peer, typicalPower(gear, L), typicalAnswers(peer, L)).perHour;
-      if (reached && h / ph > most.ratio) most = { ratio: h / ph, what: `${d.name} at level ${L}` };
-      rows.push([base.name, ASCENDED[t].name, reached ? L : 'past 100', pct(odds(d, typicalPower(gear, L), typicalAnswers(d, L))),
+      if (reached && h / ph > most.ratio) most = { ratio: h / ph, what: `${d.name} at level ${L}`, peer, quest: h / quest };
+      rows.push([base.name, ASCENDED[t].name, reached ? L : 'past 100', d.payLevel, fmt(runPay(d).xp), pct(odds(d, typicalPower(gear, L), typicalAnswers(d, L))),
         `${(h / quest).toFixed(1)} times`, `${(h / ph).toFixed(1)} times (${peer.name})`]);
     }
-    table(['Run', 'Tier', 'Level as hard as the run', 'Chance there', 'XP an hour against questing', 'XP an hour against the newest run of its kind'], rows);
-    say(`The richest: ${most.what}, ${most.ratio.toFixed(1)} times what the newest run of its kind pays an hour at that level.`, '');
+    table(['Run', 'Tier', 'Level as hard as the run', 'Pays as level', 'XP a clear', 'Chance there', 'XP an hour against questing', 'XP an hour against the newest run of its kind'], rows);
+    say(`The richest: ${most.what}, ${most.ratio.toFixed(1)} times what ${most.peer.name} (level ${most.peer.level}), the newest ${most.peer.type} open there, pays an hour`,
+      `(${most.quest.toFixed(1)} times questing). Both sides count the rest that injuries bring, so a tier at about 1 pays an hour as going on does;`,
+      'it is played for its better finds and its renown. A tier that matches a level past 60 pays as a level-60 run of its kind for its own length.', '');
   }
 
   // ----- the campaign: Phase 3's done-when
@@ -590,6 +606,8 @@ function main() {
       const h = Object.fromEntries(APPROACH_IDS.map((id) => [id, hourly(d, typicalPower(gear, d.level), typicalAnswers(d, d.level), id)]));
       console.log(`  ${d.id}: loot ${JSON.stringify(loot[d.id])} (now ${JSON.stringify(d.loot ?? {})}); hurt a run ${APPROACH_IDS.map((id) => h[id].q.toFixed(3)).join(' / ')}; rest share of the hour ${APPROACH_IDS.map((id) => (h[id].rest / (h[id].t + h[id].rest)).toFixed(2)).join(' / ')}`);
     }
+    const pays = tunePays(gear);
+    for (const [id, levels] of Object.entries(pays)) console.log(`  ${id}: paysLike ${JSON.stringify(levels)} (now ${JSON.stringify(RUN_BY_ID[id].paysLike ?? [])})`);
     return;
   }
   if (cmd === 'replay') {

@@ -66,17 +66,21 @@ export const isEndless = (d) => d.type === 'beyond';
 export const roomsOf = (d) => (isEndless(d) ? d.rooms : [...d.rooms, { kind: 'boss', name: d.boss.room }]);
 
 // ----- Ascended tiers ------------------------------------------------------------------------------------------
+// Realmwalker's numbers, but for the pay: an Ascended tier pays XP and gold as a run of its kind would at the level its
+// difficulty matches (`paysLike` in data/dungeons.js, set by the simulator), not 2, 4 and 8 times the run's own pay,
+// which let the old runs' upper tiers pay far more than going on (Rob, after step 5).
 export const ASCENDED = [
   null,
-  { name: 'Ascended I', difficulty: 1.4, reward: 2, renown: 1.5, tier: 1, injury: 1.25 },
-  { name: 'Ascended II', difficulty: 2, reward: 4, renown: 2, tier: 2, injury: 1.5 },
-  { name: 'Ascended III', difficulty: 2.8, reward: 8, renown: 3, tier: 3, injury: 1.8 },
+  { name: 'Ascended I', difficulty: 1.4, renown: 1.5, tier: 1, injury: 1.25 },
+  { name: 'Ascended II', difficulty: 2, renown: 2, tier: 2, injury: 1.5 },
+  { name: 'Ascended III', difficulty: 2.8, renown: 3, tier: 3, injury: 1.8 },
 ];
 export const TIERS = [0, 1, 2, 3];
 const DEEPER_KINDS = ['fight', 'trap', 'fight'];
 export const canAscend = (d) => d.type === 'dungeon' || d.type === 'raid';
 const ascended = new Map();
-// The run at an Ascended tier (0: as it is): harder, a room longer for each tier, richer, its finds better.
+// The run at an Ascended tier (0: as it is): harder, a room longer for each tier, paid as a run of the level it matches,
+// its finds better.
 export function ascend(d, t = 0) {
   if (!t || !d || !canAscend(d)) return d;
   const key = `${d.id}:${t}`;
@@ -88,7 +92,7 @@ export function ascend(d, t = 0) {
       minutes: Math.round((d.minutes * (shares + t)) / shares),
       traits: d.traits.length === 1 && d.ascendTrait ? [...d.traits, d.ascendTrait] : d.traits,
       rooms: [...d.rooms, ...d.deeper.slice(0, t).map((name, i) => ({ kind: DEEPER_KINDS[i], name }))],
-      tier: d.tier + A.tier, reward: A.reward, renownMult: A.renown, injury: A.injury,
+      tier: d.tier + A.tier, payLevel: Math.max(d.level, d.paysLike?.[t - 1] ?? d.level), renownMult: A.renown, injury: A.injury,
     });
   }
   return ascended.get(key);
@@ -223,15 +227,15 @@ export const runSeconds = (d, power, approach = 'steady', places = d.longest) =>
   shareSeconds(d, power, approach) * (isEndless(d) ? places : d.rooms.length + 2);
 
 // The best zone open at a run's level (the Gilded Ossuary aside): what the run's pay and drops are measured against.
-// For every dungeon it is the dungeon's own zone.
-export const payZone = (d) => ZONES.filter((z) => z.moveOn !== false && z.level <= d.level).at(-1);
+// For every dungeon it is the dungeon's own zone. An Ascended tier is paid at the level its difficulty matches.
+export const payZone = (d) => ZONES.filter((z) => z.moveOn !== false && z.level <= (d.payLevel ?? d.level)).at(-1);
 
-// A clear's whole pay before the hero's bonuses: XP, gold, renown; with the approach's share of XP and gold, and an
-// Ascended tier's. For the Forgotten Beyond: what each place pays as it is crossed, and the renown for coming back whole
+// A clear's whole pay before the hero's bonuses: XP, gold, renown; with the approach's share of XP and gold (an Ascended
+// tier paid as a run of the level it matches, for its own length). For the Forgotten Beyond: what each place pays as it is crossed, and the renown for coming back whole
 // from `places` of them.
 export function runPay(d, hero = null, approach = 'steady', places = 1) {
   const minutes = isEndless(d) ? d.roomMinutes : d.minutes;
-  const xp = PAY_RATE[d.type] * payZone(d).xpPerHour * (minutes / 60) * lootOf(d, approach) * (d.reward ?? 1);
+  const xp = PAY_RATE[d.type] * payZone(d).xpPerHour * (minutes / 60) * lootOf(d, approach);
   const b = hero ? bonuses(hero) : { xp: 1, gold: 1 };
   return { xp: Math.round(xp * b.xp), gold: Math.round((xp / 20) * b.gold), renown: renownFor(d, isEndless(d) ? d.roomMinutes * places : d.minutes) };
 }

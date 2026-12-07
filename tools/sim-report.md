@@ -243,73 +243,77 @@ no trait answered 74%, a Halfling 85%, an Elf or Orc 83%, unlucky to lucky gear
 ### Ascended tiers (Real game code, reported)
 
 A dungeon or raid the hero has cleared can be played again at Ascended I, then II, then III (step 5), each opened by clearing the one
-before: Realmwalker's numbers, 1.4, 2 and 2.8 times as hard; 2, 4 and 8 times the XP and gold; 1.5, 2 and 3 times the renown;
-finds one to three tiers better; 1.25 to 1.8 times as likely to wound; a room more for each tier (and a second trait for the Ashen
-Crypt). Rob chose these numbers to be reported, not targeted. For each run and tier: the level at which the typical hero clears it as
-often as the run itself was set to be cleared (its target), and what it pays an hour there (failures and rest counted, Steady)
-against questing in the best zone open at that level and against the newest run of its kind open at that level (Steady).
+before: Realmwalker's numbers, 1.4, 2 and 2.8 times as hard; 1.5, 2 and 3 times the renown; finds one to three tiers better; 1.25 to
+1.8 times as likely to wound; a room more for each tier (and a second trait for the Ashen Crypt). Rob chose these numbers to be
+reported, not targeted. The pay is not Realmwalker's 2, 4 and 8 times: after step 5 Rob chose to pay each tier XP and gold as a run of
+its kind would at the level its difficulty matches, for its own length (`paysLike` in `data/dungeons.js`, set by `tune`): the level at
+which the typical hero clears the tier as often as the run itself was set to be cleared, 60 at most, since no zone pays more past it.
+For each run and tier: that level (searched to 100), what the tier pays an hour there (failures and rest counted, Steady) against
+questing in the best zone open at that level and against the newest run of its kind open at that level (Steady).
 
-| Run | Tier | Level as hard as the run | Chance there | XP an hour against questing | XP an hour against the newest run of its kind |
-| --- | --- | --- | --- | --- | --- |
-| The Ashen Crypt | Ascended I | 4 | 96% | 3.0 times | 1.7 times (The Ashen Crypt) |
-| The Ashen Crypt | Ascended II | 5 | 95% | 1.7 times | 2.9 times (The Ashen Crypt) |
-| The Ashen Crypt | Ascended III | past 100 | 94% | 0.2 times | 0.1 times (The Shattered Throne) |
-| Wolfsbane Hollow | Ascended I | 9 | 76% | 0.5 times | 0.9 times (Wolfsbane Hollow) |
-| Wolfsbane Hollow | Ascended II | 16 | 81% | 0.5 times | 0.4 times (Gallows Hill) |
-| Wolfsbane Hollow | Ascended III | 22 | 76% | 0.6 times | 0.5 times (The Drowned Chapel) |
-| Gallows Hill | Ascended I | 19 | 75% | 1.1 times | 1.1 times (The Drowned Chapel) |
-| Gallows Hill | Ascended II | 27 | 80% | 2.1 times | 1.5 times (Emberfall Catacombs) |
-| Gallows Hill | Ascended III | 34 | 78% | 3.1 times | 2.4 times (The Frostbound Vault) |
-| The Drowned Chapel | Ascended I | 26 | 80% | 1.6 times | 1.2 times (Emberfall Catacombs) |
-| The Drowned Chapel | Ascended II | 33 | 77% | 2.6 times | 1.8 times (The Frostbound Vault) |
-| The Drowned Chapel | Ascended III | 44 | 76% | 3.4 times | 2.8 times (The Inkwell) |
-| Emberfall Catacombs | Ascended I | 31 | 76% | 1.8 times | 1.5 times (The Frostbound Vault) |
-| Emberfall Catacombs | Ascended II | 42 | 75% | 2.3 times | 2.1 times (Kingsbarrow) |
-| Emberfall Catacombs | Ascended III | 56 | 76% | 3.1 times | 2.7 times (The Split Stair) |
-| The Cinder Maw | Ascended I | 36 | 75% | 1.6 times | 1.4 times (The Resin Halls) |
-| The Cinder Maw | Ascended II | 51 | 77% | 2.2 times | 1.7 times (The Mirror Grotto) |
-| The Cinder Maw | Ascended III | 88 | 75% | 2.8 times | 2.3 times (The Shattered Throne) |
-| The Frostbound Vault | Ascended I | 39 | 76% | 1.7 times | 1.5 times (Kingsbarrow) |
-| The Frostbound Vault | Ascended II | 54 | 76% | 2.1 times | 1.7 times (The Split Stair) |
-| The Frostbound Vault | Ascended III | past 100 | 71% | 2.9 times | 2.2 times (The Shattered Throne) |
-| The Resin Halls | Ascended I | 48 | 75% | 1.4 times | 1.2 times (The Mirror Grotto) |
-| The Resin Halls | Ascended II | 82 | 75% | 1.8 times | 1.6 times (The Shattered Throne) |
-| The Resin Halls | Ascended III | past 100 | 34% | 1.4 times | 1.0 times (The Shattered Throne) |
-| Kingsbarrow | Ascended I | 54 | 76% | 1.4 times | 1.2 times (The Split Stair) |
-| Kingsbarrow | Ascended II | past 100 | 68% | 1.8 times | 1.4 times (The Shattered Throne) |
-| Kingsbarrow | Ascended III | past 100 | 10% | 0.7 times | 0.6 times (The Shattered Throne) |
-| The Inkwell | Ascended I | 59 | 77% | 1.5 times | 1.2 times (The Split Stair) |
-| The Inkwell | Ascended II | past 100 | 55% | 1.6 times | 1.2 times (The Shattered Throne) |
-| The Inkwell | Ascended III | past 100 | 2% | 0.4 times | 0.3 times (The Shattered Throne) |
-| The Mirror Grotto | Ascended I | 80 | 75% | 1.5 times | 1.4 times (The Shattered Throne) |
-| The Mirror Grotto | Ascended II | past 100 | 31% | 1.1 times | 0.8 times (The Shattered Throne) |
-| The Mirror Grotto | Ascended III | past 100 | 0% | 0.2 times | 0.1 times (The Shattered Throne) |
-| The Split Stair | Ascended I | past 100 | 73% | 1.6 times | 1.2 times (The Shattered Throne) |
-| The Split Stair | Ascended II | past 100 | 11% | 0.7 times | 0.5 times (The Shattered Throne) |
-| The Split Stair | Ascended III | past 100 | 0% | 0.0 times | 0.0 times (The Shattered Throne) |
-| The Shattered Throne | Ascended I | past 100 | 29% | 0.8 times | 0.6 times (The Shattered Throne) |
-| The Shattered Throne | Ascended II | past 100 | 0% | 0.1 times | 0.0 times (The Shattered Throne) |
-| The Shattered Throne | Ascended III | past 100 | 0% | 0.0 times | 0.0 times (The Shattered Throne) |
-| The Siege of Thornwood Keep | Ascended I | 16 | 68% | 1.2 times | 1.4 times (The Siege of Thornwood Keep) |
-| The Siege of Thornwood Keep | Ascended II | 24 | 71% | 1.5 times | 0.9 times (The Sunken Court) |
-| The Siege of Thornwood Keep | Ascended III | 31 | 74% | 2.9 times | 1.4 times (The Ember Conclave) |
-| The Sunken Court | Ascended I | 27 | 70% | 2.7 times | 1.4 times (The Ember Conclave) |
-| The Sunken Court | Ascended II | 35 | 68% | 4.2 times | 2.2 times (The Ember Conclave) |
-| The Sunken Court | Ascended III | 47 | 67% | 5.4 times | 3.3 times (The Frozen Host) |
-| The Ember Conclave | Ascended I | 34 | 70% | 2.9 times | 1.5 times (The Ember Conclave) |
-| The Ember Conclave | Ascended II | 46 | 67% | 4.2 times | 2.3 times (The Frozen Host) |
-| The Ember Conclave | Ascended III | 65 | 66% | 4.6 times | 2.9 times (The Shattered Vigil) |
-| The Frozen Host | Ascended I | 54 | 66% | 2.3 times | 1.3 times (The Sunless Observatory) |
-| The Frozen Host | Ascended II | past 100 | 58% | 3.1 times | 1.5 times (The Shattered Vigil) |
-| The Frozen Host | Ascended III | past 100 | 3% | 1.6 times | 0.8 times (The Shattered Vigil) |
-| The Sunless Observatory | Ascended I | 88 | 66% | 2.3 times | 1.2 times (The Shattered Vigil) |
-| The Sunless Observatory | Ascended II | past 100 | 13% | 1.7 times | 0.8 times (The Shattered Vigil) |
-| The Sunless Observatory | Ascended III | past 100 | 0% | 0.1 times | 0.0 times (The Shattered Vigil) |
-| The Shattered Vigil | Ascended I | past 100 | 21% | 1.7 times | 0.8 times (The Shattered Vigil) |
-| The Shattered Vigil | Ascended II | past 100 | 0% | 0.1 times | 0.1 times (The Shattered Vigil) |
-| The Shattered Vigil | Ascended III | past 100 | 0% | 0.1 times | 0.1 times (The Shattered Vigil) |
+| Run | Tier | Level as hard as the run | Pays as level | XP a clear | Chance there | XP an hour against questing | XP an hour against the newest run of its kind |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| The Ashen Crypt | Ascended I | 4 | 4 | 360 | 96% | 1.5 times | 0.8 times (The Ashen Crypt) |
+| The Ashen Crypt | Ascended II | 5 | 5 | 1,400 | 95% | 1.4 times | 2.4 times (The Ashen Crypt) |
+| The Ashen Crypt | Ascended III | past 100 | 7 | 1,600 | 94% | 0.1 times | 0.1 times (The Shattered Throne) |
+| Wolfsbane Hollow | Ascended I | 9 | 9 | 4,400 | 76% | 0.7 times | 1.3 times (Wolfsbane Hollow) |
+| Wolfsbane Hollow | Ascended II | 16 | 16 | 13,067 | 81% | 0.8 times | 0.6 times (Gallows Hill) |
+| Wolfsbane Hollow | Ascended III | 22 | 22 | 20,267 | 76% | 0.7 times | 0.5 times (The Drowned Chapel) |
+| Gallows Hill | Ascended I | 19 | 19 | 18,367 | 75% | 0.8 times | 0.8 times (The Drowned Chapel) |
+| Gallows Hill | Ascended II | 27 | 27 | 26,400 | 80% | 0.9 times | 0.6 times (Emberfall Catacombs) |
+| Gallows Hill | Ascended III | 34 | 34 | 38,000 | 78% | 0.8 times | 0.6 times (The Frostbound Vault) |
+| The Drowned Chapel | Ascended I | 26 | 26 | 28,000 | 80% | 1.0 times | 0.8 times (Emberfall Catacombs) |
+| The Drowned Chapel | Ascended II | 33 | 33 | 34,667 | 77% | 0.9 times | 0.6 times (The Frostbound Vault) |
+| The Drowned Chapel | Ascended III | 44 | 44 | 60,000 | 76% | 0.9 times | 0.7 times (The Inkwell) |
+| Emberfall Catacombs | Ascended I | 31 | 31 | 40,733 | 76% | 1.0 times | 0.8 times (The Frostbound Vault) |
+| Emberfall Catacombs | Ascended II | 42 | 42 | 70,667 | 75% | 1.0 times | 0.9 times (Kingsbarrow) |
+| Emberfall Catacombs | Ascended III | 56 | 56 | 123,000 | 76% | 1.0 times | 0.9 times (The Split Stair) |
+| The Cinder Maw | Ascended I | 36 | 36 | 53,000 | 75% | 1.0 times | 0.9 times (The Resin Halls) |
+| The Cinder Maw | Ascended II | 51 | 51 | 93,000 | 77% | 1.1 times | 0.8 times (The Mirror Grotto) |
+| The Cinder Maw | Ascended III | 88 | 60 | 162,067 | 75% | 1.0 times | 0.9 times (The Shattered Throne) |
+| The Frostbound Vault | Ascended I | 39 | 39 | 66,700 | 76% | 1.1 times | 1.0 times (Kingsbarrow) |
+| The Frostbound Vault | Ascended II | 54 | 54 | 119,483 | 76% | 1.1 times | 0.9 times (The Split Stair) |
+| The Frostbound Vault | Ascended III | past 100 | 60 | 178,750 | 71% | 1.0 times | 0.7 times (The Shattered Throne) |
+| The Resin Halls | Ascended I | 48 | 48 | 89,900 | 75% | 1.1 times | 0.9 times (The Mirror Grotto) |
+| The Resin Halls | Ascended II | 82 | 60 | 159,683 | 75% | 1.1 times | 0.9 times (The Shattered Throne) |
+| The Resin Halls | Ascended III | past 100 | 60 | 178,750 | 34% | 0.4 times | 0.3 times (The Shattered Throne) |
+| Kingsbarrow | Ascended I | 54 | 54 | 114,133 | 76% | 1.1 times | 0.9 times (The Split Stair) |
+| Kingsbarrow | Ascended II | past 100 | 60 | 173,983 | 68% | 0.9 times | 0.7 times (The Shattered Throne) |
+| Kingsbarrow | Ascended III | past 100 | 60 | 197,817 | 10% | 0.2 times | 0.1 times (The Shattered Throne) |
+| The Inkwell | Ascended I | 59 | 59 | 131,200 | 77% | 1.2 times | 0.9 times (The Split Stair) |
+| The Inkwell | Ascended II | past 100 | 60 | 173,983 | 55% | 0.7 times | 0.5 times (The Shattered Throne) |
+| The Inkwell | Ascended III | past 100 | 60 | 197,817 | 2% | 0.1 times | 0.1 times (The Shattered Throne) |
+| The Mirror Grotto | Ascended I | 80 | 60 | 166,833 | 75% | 1.1 times | 1.0 times (The Shattered Throne) |
+| The Mirror Grotto | Ascended II | past 100 | 60 | 190,667 | 31% | 0.4 times | 0.3 times (The Shattered Throne) |
+| The Mirror Grotto | Ascended III | past 100 | 60 | 214,500 | 0% | 0.0 times | 0.0 times (The Shattered Throne) |
+| The Split Stair | Ascended I | past 100 | 60 | 166,833 | 73% | 1.1 times | 0.8 times (The Shattered Throne) |
+| The Split Stair | Ascended II | past 100 | 60 | 190,667 | 11% | 0.2 times | 0.2 times (The Shattered Throne) |
+| The Split Stair | Ascended III | past 100 | 60 | 214,500 | 0% | 0.0 times | 0.0 times (The Shattered Throne) |
+| The Shattered Throne | Ascended I | past 100 | 60 | 166,833 | 29% | 0.4 times | 0.3 times (The Shattered Throne) |
+| The Shattered Throne | Ascended II | past 100 | 60 | 190,667 | 0% | 0.0 times | 0.0 times (The Shattered Throne) |
+| The Shattered Throne | Ascended III | past 100 | 60 | 214,500 | 0% | 0.0 times | 0.0 times (The Shattered Throne) |
+| The Siege of Thornwood Keep | Ascended I | 16 | 16 | 79,917 | 68% | 1.6 times | 1.7 times (The Siege of Thornwood Keep) |
+| The Siege of Thornwood Keep | Ascended II | 24 | 24 | 154,000 | 71% | 1.6 times | 1.0 times (The Sunken Court) |
+| The Siege of Thornwood Keep | Ascended III | 31 | 31 | 185,250 | 74% | 1.7 times | 0.8 times (The Ember Conclave) |
+| The Sunken Court | Ascended I | 27 | 27 | 169,000 | 70% | 1.7 times | 0.9 times (The Ember Conclave) |
+| The Sunken Court | Ascended II | 35 | 35 | 235,000 | 68% | 1.7 times | 0.9 times (The Ember Conclave) |
+| The Sunken Court | Ascended III | 47 | 47 | 399,125 | 67% | 1.6 times | 1.0 times (The Frozen Host) |
+| The Ember Conclave | Ascended I | 34 | 34 | 281,250 | 70% | 1.8 times | 1.0 times (The Ember Conclave) |
+| The Ember Conclave | Ascended II | 46 | 46 | 416,667 | 67% | 1.7 times | 0.9 times (The Frozen Host) |
+| The Ember Conclave | Ascended III | 65 | 60 | 819,271 | 66% | 1.7 times | 1.1 times (The Shattered Vigil) |
+| The Frozen Host | Ascended I | 54 | 54 | 526,083 | 66% | 1.8 times | 1.0 times (The Sunless Observatory) |
+| The Frozen Host | Ascended II | past 100 | 60 | 783,521 | 58% | 1.6 times | 0.8 times (The Shattered Vigil) |
+| The Frozen Host | Ascended III | past 100 | 60 | 860,979 | 3% | 0.4 times | 0.2 times (The Shattered Vigil) |
+| The Sunless Observatory | Ascended I | 88 | 60 | 753,729 | 66% | 1.8 times | 0.9 times (The Shattered Vigil) |
+| The Sunless Observatory | Ascended II | past 100 | 60 | 837,146 | 13% | 0.7 times | 0.3 times (The Shattered Vigil) |
+| The Sunless Observatory | Ascended III | past 100 | 60 | 920,563 | 0% | 0.0 times | 0.0 times (The Shattered Vigil) |
+| The Shattered Vigil | Ascended I | past 100 | 60 | 804,375 | 21% | 0.9 times | 0.4 times (The Shattered Vigil) |
+| The Shattered Vigil | Ascended II | past 100 | 60 | 893,750 | 0% | 0.0 times | 0.0 times (The Shattered Vigil) |
+| The Shattered Vigil | Ascended III | past 100 | 60 | 983,125 | 0% | 0.0 times | 0.0 times (The Shattered Vigil) |
 
-The richest: The Sunken Court, Ascended III at level 47, 3.3 times what the newest run of its kind pays an hour at that level.
+The richest: The Ashen Crypt, Ascended II at level 5, 2.4 times what The Ashen Crypt (level 1), the newest dungeon open there, pays an hour
+(1.4 times questing). Both sides count the rest that injuries bring, so a tier at about 1 pays an hour as going on does;
+it is played for its better finds and its renown. A tier that matches a level past 60 pays as a level-60 run of its kind for its own length.
 
 ## The campaign (Real game code)
 
@@ -531,4 +535,4 @@ bonuses were balanced for one roll a run. Phase 4 sets each class's bonuses agai
 | not yet (Phase 4) | fork Archmage or Warlock: within 3% in mixed and run play at every gold value (widest -8.9%; model) |
 | not yet (Phase 4) | fork Cleric or Necromancer: within 3% in mixed and run play at every gold value (widest -9.5%; model) |
 
-Took 39.7 seconds.
+Took 40.2 seconds.
