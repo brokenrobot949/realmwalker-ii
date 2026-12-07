@@ -379,19 +379,18 @@ export function mountSpriteLab(root) {
 
     evolution() {
       const controls = el('div');
-      const intro = el('div');
       // the tree on show: its starting class and two level-20 classes, then each level-20 class's two level-40 ones
-      // side by side (a fork's two sides), and for the Warlock its two weapons
-      const rows = [lineup(null, 3), lineup(null, 2), lineup(null, 2), lineup(null, 2)];
+      // side by side (a fork's two sides)
+      const rows = [lineup(null, 3), lineup(null, 2), lineup(null, 2)];
       panel.append(
         el('h2', { textContent: 'Evolutions' }),
         help("A tree at a time, in your hero's looks and gear: the starting class at level 1 and the two it can become at 20, then the two each of those can become at 40. Level 20 adds the class emblem (a clasp in the class's colours) and sometimes a new armour style or weapon. Level 40 adds the signature pieces and the glow."),
-        controls, intro, el('div', { className: 'lineups' }, rows.map((r) => r.wrap)));
-      const member = (id, over = {}) => {
+        controls, el('div', { className: 'lineups' }, rows.map((r) => r.wrap)));
+      const member = (id) => {
         const c = CLASSES[id];
         return {
-          look: heroOf({ cls: id, style: null, family: null, ...over }),
-          anim: state.evoAnim === 'attack' ? (over.alt ? c.altAttack ?? c.attack : c.attack) : state.anim,
+          look: heroOf({ cls: id, style: null, family: null }),
+          anim: state.evoAnim === 'attack' ? c.attack : state.anim,
           name: c.name, sub: `level ${c.level}`,
         };
       };
@@ -411,19 +410,6 @@ export function mountSpriteLab(root) {
             rows[i + 1].title(`The ${CLASSES[t].name} at 40`);
             rows[i + 1].set(forty.map((id) => member(id)));
           });
-          // a class with another signature to choose between: both side by side
-          const alt = twenty.flatMap(([, forty]) => forty).find((id) => CLASSES[id].alt);
-          rows[3].wrap.hidden = !alt;
-          if (!alt) rows[3].set([]);
-          if (alt) {
-            const c = CLASSES[alt];
-            rows[3].title(`The ${c.name}: which weapon?`);
-            rows[3].set([
-              { ...member(alt), sub: c.sigName ?? 'signature' },
-              { ...member(alt, { alt: true }), sub: c.altName },
-            ]);
-          }
-          put(intro, alt && help(`The ${CLASSES[alt].name}'s wand is drawn only while it attacks: LPC has no art of it being carried, so walking, standing and resting the hand is empty. The ${CLASSES[alt].altName} beside it is carried everywhere, and casts with an empty hand as the Archmage's crystal staff does (LPC draws only the plain staff casting). Which should the ${CLASSES[alt].name} carry?`));
         },
       };
     },

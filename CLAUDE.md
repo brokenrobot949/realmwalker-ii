@@ -154,10 +154,9 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
 The sprite lab (Phase 0, and Phase 4 step 1), still working: `sprite-lab.html` + `js/ui/sprite-lab.js`. Its state is
 kept in localStorage under `realmwalker2.spriteLab.v1`. Settings links to it. Pages: Hero (race, looks and the class,
 by tree), Gear, Rarities, Races, Halfling, Evolution (a tree at a time: the starting class and its two level-20 classes,
-each level-20 class's two level-40 classes side by side, and the Warlock's wand beside the pact staff), Companions (the
+each level-20 class's two level-40 classes side by side), Companions (the
 eight at bond ranks 1, 3 and 5), Foes, Credits.
-- `js/sprite.js` LPC compositing and animation (from Tavernborn): `heroLook` (with `alt`, a class's other signature
-  for the lab), `companionLook` (a companion at a bond rank), `foeLook`, `animFor` (the
+- `js/sprite.js` LPC compositing and animation (from Tavernborn): `heroLook`, `companionLook` (a companion at a bond rank), `foeLook`, `animFor` (the
   animation really played, so a weapon never vanishes), `SpriteView` (one animated figure on a stage),
   `SpriteGroup` (several figures in columns on one ground line; `lineupColumns` its column widths), `drawStill`, and
   the effects drawn in code: the level-40 glow, the mythic shimmer, and the Beastmaster's wolf at heel (`drawPet`: a
@@ -168,8 +167,8 @@ eight at bond ranks 1, 3 and 5), Foes, Credits.
 - `js/layer-key.js` the key that joins a layer ref to its baked files (shared with the sprite tool).
 - `data/races.js` races, builds, skins, hair, beards, body types. `data/items.js` slots, rarities, armour styles
   and every gear look (five weapon families from Phase 4: the axe). `data/classes.js` all 21 classes (`TREE`, `START_IDS`,
-  `treeOf`): each one's armour style, weapon family and attack, emblem, signature pieces, glow, the Beastmaster's `pet`
-  and the Warlock's `alt`. `data/companions.js` the eight companions of the Guild (`COMPANIONS`, `ROLES`): each one's
+  `treeOf`): each one's armour style, weapon family and attack, emblem, signature pieces, glow, the Beastmaster's `pet`.
+  `data/companions.js` the eight companions of the Guild (`COMPANIONS`, `ROLES`): each one's
   figure, trait, role, armour style, the pieces they always wear (`own`) and the outfit at each bond rank
   (`companionPieces`, Common at rank 1 to Legendary at 5); `companionRefs` gives the sprite tool their layers, each only
   for the body sheet they are drawn on. `data/foes.js` humanoid foes.
@@ -246,8 +245,8 @@ eight at bond ranks 1, 3 and 5), Foes, Credits.
   axe, Phase 4).
 - No book art (the Warlock carries a wand). No red skin (Tieflings are lavender or blue).
 - Found in Phase 4, step 1 (the twelve new classes and the companions): the wand is drawn only slashing (walking,
-  standing, resting and casting the hand is empty), so the lab shows it beside a pact staff for Rob to choose; the
-  pact staff, the crystal staff (Archmage, Sable) and the gnarled staff (Liesl) have no spellcast art, so they cast
+  standing, resting and casting the hand is empty; Rob chose it over a pact staff carried everywhere); the crystal
+  staff (Archmage, Sable) and the gnarled staff (Liesl) have no spellcast art, so they cast
   empty-handed like the other staves; the war axe, mace, scythe, katana and halberd come in one fixed look each (the
   axe's rarities are recoloured); the dragon spear and katana have no hurt art and vanish in a fall; the round
   shield has no hurt or shoot art; the apron has no sit art. LPC has no animal companion, so the Beastmaster's wolf is
@@ -536,8 +535,8 @@ the typical hero, who now has class power, skills and a companion); how far a we
 1. Weapons: the Berserker, Warlord and Raider find axes (LPC's one war axe, its six rarities recoloured by brightness, as
    the dagger's). The other new classes keep their line's weapon for found gear; their signature piece (dragon spear, mace,
    scythe, katana) replaces it from 40.
-2. The Warlock's wand: LPC draws it only attacking, so the lab shows it beside a dark staff in the pact's colours for Rob
-   to choose.
+2. The Warlock's wand: LPC draws it only attacking, so the lab showed it beside a dark staff in the pact's colours for Rob
+   to choose. Rob chose the wand (7 December 2026): the Warlock is empty-handed walking, standing and resting.
 3. A companion's outfit follows bond: rank 1 Common, one rarity a rank, rank 5 Legendary, in their own style.
 4. The evolution waits for the player: the hero keeps their class until it is chosen; skill points wait too.
 5. Class bonuses work only in runs and pay XP and gold alike (power, speed, fewer injuries, shorter rests, more from each
@@ -567,8 +566,8 @@ the typical hero, who now has class power, skills and a companion); how far a we
     temple, all trees, two hours of the best open zone's gold.
 
 ## Status
-- Current phase: 4 (Growth), step 1 built (the looks, in the sprite lab only; nothing in the game changed); waiting for
-  Rob to judge the looks on his phone before step 2. Phase 3 passed Rob's phone test (7 December 2026); its five steps
+- Current phase: 4 (Growth). Step 1 (the looks, in the sprite lab only) approved by Rob on his phone (7 December 2026),
+  with the wand for the Warlock; next, step 2 (evolutions at 20 and 40 in the game). Phase 3 passed Rob's phone test (7 December 2026); its five steps
   and the Ascended pay Rob chose after step 5 are recorded below.
   Phase 2 passed (Rob answered the report's questions). Phase 1 passed Rob's phone test (a hero levelled overnight
   with the tab closed). Phase 0 approved by Rob on his phone.
@@ -583,7 +582,7 @@ Phase 4, step 1, the looks (in the sprite lab):
   (mail, a viking helm, the war axe and a round shield, orange glow), the Dragoon (plate, the dragon spear thrusting, an
   armet with wings, sky-blue glow), the Ranger (a forest clasp), the Beastmaster (a tattered forest cape, a grey wolf at
   heel, green glow), the Sharpshooter (the great bow, pale glow), the Shadowdancer (the katana, a charcoal cape and maroon
-  scarf, pink glow), the Warlock (a maroon hood with short horns, the wand, or the pact staff for Rob to choose, acid-green
+  scarf, pink glow), the Warlock (a maroon hood with short horns, the wand, acid-green
   glow), the Acolyte (a white and gold clasp), the Cleric (the mace and a gold cross, warm white glow), the Necromancer (a
   black hood, the scythe and a spider amulet, green glow). The axe is a fifth weapon family (`WEAPONS.axe`, names from
   Realmwalker).
@@ -598,7 +597,7 @@ Phase 4, step 1, the looks (in the sprite lab):
   the known art gaps found in Phase 4, step 1.
 - Tested at 375 x 812 in the browser: the Evolution page for all three trees (walking, each class's attack, facing every
   way; the wolf on the hero's right facing left, or trailing on the left facing right, the row narrowing to fit it), the
-  Warlock's wand (seen only slashing) beside the pact staff (casting empty-handed), the Companions page at ranks 1, 3 and
+  Warlock's wand (seen only slashing) beside a pact staff (since taken out: Rob chose the wand), the Companions page at ranks 1, 3 and
   5, the Beastmaster on the main stage, the Gear and Rarities pages with the axe, the other pages and the game's
   creation screen unchanged; no console errors. After a first look Sable lost her hood (it hid her horns) and took ash
   hair (black hid them too), and Tamsin's long curls became short ginger ones (they swamped her).

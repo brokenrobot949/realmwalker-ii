@@ -49,9 +49,8 @@ function loadImage(file) {
 //   cls      the class (data/classes.js): its armour style and weapon family, and from level 20 its emblem,
 //            from level 40 its signature pieces, glow and animal at heel
 //   style, family  override the class's armour style and weapon family (the sprite lab's swaps)
-//   alt      draw the class's other signature (data/classes.js `alt`), for the sprite lab
 // The Halfling wears the shortened body (Rob's choice in Phase 0): rows cut out of every layer at bake time.
-export function heroLook({ race, build, skin, hairStyle, hairColor, beard = null, tail = false, cls, gear, style = null, family = null, alt = false }) {
+export function heroLook({ race, build, skin, hairStyle, hairColor, beard = null, tail = false, cls, gear, style = null, family = null }) {
   const r = RACES[race];
   const b = r.builds.find((x) => x.id === build) ?? r.builds[0];
   const c = CLASSES[cls];
@@ -59,7 +58,7 @@ export function heroLook({ race, build, skin, hairStyle, hairColor, beard = null
 
   const worn = [];
   for (const slot of SLOTS) {
-    const sig = c.level >= 40 ? (alt && c.alt?.[slot.id]) || c.signature?.[slot.id] : null;
+    const sig = c.level >= 40 ? c.signature?.[slot.id] : null;
     const g = gear?.[slot.id];
     if (g == null) continue;
     // a slot holds a rarity, or (in the game) { rarity, kind }: a piece keeps the family or style it was found in

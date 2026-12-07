@@ -96,7 +96,7 @@
 .names span { padding: 0 2px; overflow-wrap: anywhere; }
 .names small { display: block; color: var(--muted); }
 .line-title { font-family: var(--display); color: var(--steel); justify-self: start; }
-.line-title[hidden], .lineup-wrap[hidden] { display: none; }
+.line-title[hidden] { display: none; }
 /* a companion: their line-up at three bond ranks, then who they are */
 .companion { display: grid; gap: 2px; justify-items: center; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
 .companion .who { margin: 0; max-width: 36em; }

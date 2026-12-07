@@ -10,7 +10,6 @@
 //   signature from level 40: slots whose look is replaced by the class's signature piece, whatever its rarity
 //   glow      from level 40: the colour of the glow drawn in code behind the hero (js/sprite.js)
 //   pet       from level 40: an animal drawn in code at the hero's heel (js/sprite.js), as a foe shape and colours
-//   alt       another signature for Rob to choose between in the lab (`sigName` and `altName` say what each is)
 // After editing, rerun: node tools/sprites.mjs check, fetch, bake
 
 const L = (def, color, more) => ({ def, color, ...more });
@@ -93,16 +92,12 @@ export const CLASSES = {
   },
   warlock: {
     name: 'Warlock', level: 40, from: 'mage', style: 'cloth', weapon: 'staff', attack: 'slash', emblem: clip('blue', 'gold'),
-    // LPC draws the wand only in its attack: the hero is empty-handed walking, standing and resting. The lab shows
-    // it beside a dark staff in the pact's colours for Rob to choose (Phase 4 plan, choice 2).
+    // LPC draws the wand only in its attack: the hero is empty-handed walking, standing and resting. Rob chose it over
+    // a pact staff carried everywhere (Phase 4, step 1).
     signature: {
       helm: [L('hat_hood_cloth', 'maroon', HIDE_HAIR), L('hat_accessory_horns_short', 'charcoal')],
       weapon: [L('weapon_magic_wand', 'wand')],
     },
-    sigName: 'wand',
-    alt: { weapon: [L('weapon_magic_loop', 'red')] },
-    altName: 'pact staff',
-    altAttack: 'spellcast',
     glow: [175, 240, 60],
   },
   acolyte: { name: 'Acolyte', level: 20, from: 'apprentice', style: 'cloth', weapon: 'staff', attack: 'spellcast', emblem: clip('white', 'gold') },
@@ -144,7 +139,6 @@ export function classRefs() {
   for (const [id, c] of Object.entries(CLASSES)) {
     for (const ref of c.emblem ?? []) out.push([ref, `${id} emblem`]);
     for (const [slot, refs] of Object.entries(c.signature ?? {})) for (const ref of refs) out.push([ref, `${id} signature ${slot}`]);
-    for (const [slot, refs] of Object.entries(c.alt ?? {})) for (const ref of refs) out.push([ref, `${id} ${c.altName} ${slot}`]);
   }
   return out;
 }
