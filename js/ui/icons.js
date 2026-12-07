@@ -10,6 +10,7 @@ const PATHS = {
   lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11 V8 C8 5.5 9.8 4 12 4 C14.2 4 16 5.5 16 8 V11"/>',
   // runs (Phase 3)
   door: '<path d="M6 21 V10 C6 6.1 8.7 3 12 3 C15.3 3 18 6.1 18 10 V21 Z"/><path d="M3.5 21 H20.5"/><path d="M14.5 13.5 V14.5"/>', // a dungeon
+  banner: '<path d="M6 21.5 V3"/><path d="M6 4 H18.5 L15.5 8.5 L18.5 13 H6"/>', // a raid (step 3)
   skull: '<path d="M5 11 C5 6.5 8 4 12 4 C16 4 19 6.5 19 11 C19 13.5 18 15 16.5 15.7 V19.5 H7.5 V15.7 C6 15 5 13.5 5 11 Z"/><circle cx="9.3" cy="11" r="1.5"/><circle cx="14.7" cy="11" r="1.5"/><path d="M10.5 19.5 V17.5 M13.5 19.5 V17.5"/>', // a boss
   fight: '<path d="M4 4 L15 15 M20 4 L9 15 M6.5 17.5 L4 20 M17.5 17.5 L20 20 M5 14.5 L9.5 19 M19 14.5 L14.5 19"/>',
   trap: '<path d="M3 20 L6 10 L9 20 L12 7 L15 20 L18 10 L21 20 Z"/>',

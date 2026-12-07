@@ -1,20 +1,20 @@
-// The world map (js/ui/map.js), drawn in code on a parchment 340 wide and 500 tall, north at the top. The road runs
+// The world map (js/ui/map.js), drawn in code on a parchment 340 wide and 530 tall, north at the top. The road runs
 // from Millbrook in the south up to the Unmade Country, zone by zone in the order of ZONES (data/zones.js); a zone
 // that is not on the road (the Gilded Ossuary) has a short spur from the zone named in `spur`.
 // A spot's name goes below its dot (`label` can say above, left or right instead): the hero stands on the dot of
 // the zone they are in, so a name above it would be hidden.
 
 export const MAP_W = 340;
-export const MAP_H = 500;
+export const MAP_H = 530; // 500 until the dungeons were marked: the Old Realm was drawn 30 units taller to fit them
 
 export const SPOTS = {
-  millbrook: { x: 104, y: 452 },
-  thornwood: { x: 184, y: 466 },
-  wardens_ford: { x: 258, y: 446 },
-  cragside: { x: 294, y: 372 },
-  marsh: { x: 218, y: 392 },
-  emberfall: { x: 146, y: 376 },
-  gilded_ossuary: { x: 66, y: 362, spur: 'emberfall' },
+  millbrook: { x: 104, y: 473 },
+  thornwood: { x: 184, y: 489 },
+  wardens_ford: { x: 258, y: 465 },
+  cragside: { x: 294, y: 377 },
+  marsh: { x: 218, y: 401 },
+  emberfall: { x: 146, y: 382 },
+  gilded_ossuary: { x: 66, y: 365, spur: 'emberfall' },
   pale_road: { x: 82, y: 296 },
   hollowpine: { x: 162, y: 282 },
   rime_barrows: { x: 246, y: 300 },
@@ -25,22 +25,25 @@ export const SPOTS = {
   unmade_country: { x: 272, y: 70 },
 };
 
-// Each dungeon's door, drawn beside its zone's dot (`dx`, `dy` from the dot, inside the zone's 22-unit tap circle, so
-// tapping the door opens the zone's card, which lists its dungeons).
+// Each dungeon's marker: a door of its own near its zone, tied to the zone's dot by a dotted track, with this hero's
+// chance under it (or the level it opens at; `label: 'left'` puts it to the left). Tapping it opens the run card. Like a zone's dot it is a tap target 44
+// units across, so each door stands at least 44 units from every zone, place and other door (tools/check.mjs), off
+// the names and clear of the hero standing on any dot. Placed by a search over the Old Realm for the nearest spots
+// that fit; the Old Realm was drawn taller to make room for them.
 export const RUN_SPOTS = {
-  ashen_crypt: { dx: 15, dy: -12 },
-  wolfsbane_hollow: { dx: 15, dy: -12 },
-  gallows_hill: { dx: -15, dy: -12 },
-  drowned_chapel: { dx: 15, dy: -12 },
-  emberfall_catacombs: { dx: -15, dy: -12 },
-  cinder_maw: { dx: 15, dy: -12 },
+  ashen_crypt: { x: 70, y: 444 },
+  wolfsbane_hollow: { x: 150, y: 460 },
+  gallows_hill: { x: 306, y: 420 },
+  drowned_chapel: { x: 174, y: 420, label: 'left' },
+  emberfall_catacombs: { x: 110, y: 356 },
+  cinder_maw: { x: 182, y: 356 },
 };
 
 // Places that are not zones. They open in later phases; tapping one says what it will hold.
 export const PLACES = [
-  { id: 'town', name: 'Millbrook', x: 32, y: 452,
+  { id: 'town', name: 'Millbrook', x: 32, y: 473,
     text: 'Millbrook is a market town now, under your keep. Its temple will heal the hurts of dungeons and raids; the shop, the blacksmith and the enchanter come after.' },
-  { id: 'keep', name: 'Your keep', x: 34, y: 404,
+  { id: 'keep', name: 'Your keep', x: 34, y: 415,
     text: 'Your keep stands on the rise above Millbrook. It grows as it is built, and the Adventurers\' Guild will open in it, where companions are hired.' },
 ];
 
@@ -65,7 +68,7 @@ export const REGION_MAP = {
   },
   old_realm: {
     color: '#6f9a4a',
-    area: 'M0 346 C40 340 100 346 150 338 C200 330 280 336 340 330 V500 H0 Z',
-    title: { x: 62, y: 493 }, lock: { x: 170, y: 420 },
+    area: 'M0 346 C40 340 100 346 150 338 C200 330 280 336 340 330 V530 H0 Z',
+    title: { x: 62, y: 522 }, lock: { x: 170, y: 434 },
   },
 };

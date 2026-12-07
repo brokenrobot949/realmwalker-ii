@@ -11,7 +11,9 @@
 }
 .now-text { display: grid; min-width: 0; }
 .now-text strong { font-family: var(--display); font-weight: 400; font-size: 1.02rem; color: var(--gold-bright); }
-.now-text span { font-size: 0.82rem; color: var(--text-dim); }
+.now-text strong { display: flex; align-items: center; gap: 7px; }
+.now-text > span { font-size: 0.82rem; color: var(--text-dim); }
+.now-mark { display: flex; flex: none; }
 .now .bar { grid-column: 1 / -1; }
 .now.camp { border-color: var(--gold-dim); }
 
@@ -79,13 +81,22 @@
 .worldmap .locked .dot { fill: #e6dcc6; stroke: #9a8866; stroke-dasharray: 3 2.5; }
 .worldmap .locked .map-name { fill: #8a775a; }
 .worldmap .locked .map-lock { stroke: #8a775a; stroke-width: 2.6; }
-/* a dungeon's door beside its zone (Phase 3): dark in its arch, dimmed until it opens, glowing while the hero is in it */
-.worldmap .door path { fill: #2b2118; stroke: #f6ecd2; stroke-width: 1.4; stroke-linejoin: round; }
-.worldmap .door .step { fill: none; stroke: #2b2118; stroke-width: 1.8; stroke-linecap: round; }
-.worldmap .door.shut path { fill: #b8a888; stroke: #f1e6cf; }
+/* a dungeon (Phase 3): a place of its own, a dark door edged in ember and tied to its zone's dot by a dotted track,
+   with the chance under it; dimmed and dashed until it opens, glowing while the hero is in it */
+.worldmap .site { cursor: pointer; }
+.worldmap .site:focus { outline: none; }
+.worldmap .tie { fill: none; stroke: #9a5a32; stroke-width: 1.6; stroke-dasharray: 1.5 3.5; stroke-linecap: round; opacity: 0.9; }
+.worldmap .tie.shut { stroke: #a8987a; opacity: 0.7; }
+.worldmap .door .arch { fill: #2b2118; stroke: var(--dungeon); stroke-width: 2.2; stroke-linejoin: round; }
+.worldmap .door .step { fill: none; stroke: #2b2118; stroke-width: 2.4; stroke-linecap: round; }
+.worldmap .door-odds { font: 700 9.5px var(--body); text-anchor: middle; fill: #8a3410; pointer-events: none;
+  paint-order: stroke; stroke: #f6ecd2; stroke-width: 3.5px; stroke-linejoin: round; }
+.worldmap .door-odds.left { text-anchor: end; }
+.worldmap .door.shut .arch { fill: #e6dcc6; stroke: #9a8866; stroke-width: 1.8; stroke-dasharray: 3 2.5; }
 .worldmap .door.shut .step { stroke: #9a8866; }
-.worldmap .door.inside path:first-child { fill: #ffb35a; }
-.worldmap .door.chosen path:first-child { stroke: var(--gold); stroke-width: 2; }
+.worldmap .door.shut .door-odds { fill: #8a775a; }
+.worldmap .door.inside .arch { fill: #ffb35a; }
+.worldmap .door:focus-visible .arch { stroke: var(--gold); stroke-width: 3.2; }
 .worldmap .place-art { fill: #e9dcc0; stroke: #4a3520; stroke-width: 1.3; stroke-linejoin: round; }
 .worldmap .place:focus-visible .place-art { stroke: var(--gold); stroke-width: 2.4; }
 .worldmap .region-name { font: 400 8.5px var(--display); letter-spacing: 0.14em; text-anchor: middle; fill: #5a4126; opacity: 0.8; pointer-events: none;
@@ -138,6 +149,16 @@
 .sub.later { color: var(--muted); }
 .locked-note { display: flex; gap: 8px; align-items: center; color: var(--text-dim); font-size: 0.9rem; }
 
+/* a region's card in sections, one kind of adventure each under its own mark: Questing, Dungeons, Raids */
+.card-part { display: grid; gap: 6px; }
+.card-part h3 { display: flex; align-items: center; gap: 8px; margin: 2px 0 0; font: 400 0.76rem var(--body); text-transform: uppercase;
+  letter-spacing: 0.09em; color: var(--steel); }
+.card-part h3 .icon svg { width: 17px; height: 17px; vertical-align: 0; }
+.card-part .sub.later { margin: 0; }
+.qmark { width: 13px; height: 13px; border-radius: 50%; flex: none; background: var(--region, var(--green)); border: 2px solid #e8dcc4; }
+.dmark { color: var(--dungeon); }
+.rmark { color: var(--raid); }
+
 /* a region's zones: a row each, the one picked opened out with its numbers and a button */
 .zone-rows { display: grid; gap: 6px; }
 .zone-row { border: 1px solid var(--line); border-radius: 8px; background: var(--bg-1); }
@@ -145,9 +166,15 @@
 .zone-row.open { border-color: var(--gold); background: linear-gradient(180deg, #2a2314, var(--bg-1)); box-shadow: 0 0 10px rgba(212, 175, 55, 0.18); }
 .zone-head {
   width: 100%; min-height: var(--tap); padding: 8px 12px; border: 0; background: none; text-align: left;
-  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
 }
-.zone-head .name { font-family: var(--display); font-size: 1rem; color: var(--text); }
+.zone-head .name { flex: 1; font-family: var(--display); font-size: 1rem; color: var(--text); }
+/* the zone's round dot, as on the map: its region's colour and the level it opens at, or a padlock */
+.qdot { width: 26px; height: 26px; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--region);
+  border: 2px solid #e8dcc4; color: #fff; font: 700 0.74rem var(--body); text-shadow: 0 0 2px rgba(0, 0, 0, 0.6); }
+.qdot.gilded { background: #c9a032; }
+.qdot.shut { background: #3a3226; border: 2px dashed #8a775a; }
+.qdot svg { width: 14px; height: 14px; fill: none; stroke: #b3a689; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .zone-row.locked .zone-head .name { color: var(--muted); }
 .zone-head .lv { font-size: 0.78rem; color: var(--muted); white-space: nowrap; }
 .zone-head em {

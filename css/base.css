@@ -23,6 +23,10 @@
   --green: #4f9e5c;
   --blue: #4a7fc4;
   --arcane: #a06be0;
+  /* the mark of each kind of adventure (Phase 3): questing is a round dot in its region's colour, a dungeon a door in
+     ember, a raid a banner (step 3) */
+  --dungeon: #e0823f;
+  --raid: #a06be0;
   /* the stages the sprites stand on */
   --sky: #d9e4e4;
   --floor: #b9a77e;

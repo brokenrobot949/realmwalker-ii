@@ -29,7 +29,7 @@ import { awayStory } from '../js/chronicle.js';
 import { RACES } from '../data/races.js';
 import { START_CLASSES } from '../data/heroes.js';
 import { ZONES, ZONE_BY_ID, REGIONS } from '../data/zones.js';
-import { MAP_W, MAP_H, SPOTS, PLACES, REGION_MAP } from '../data/map.js';
+import { MAP_W, MAP_H, SPOTS, PLACES, REGION_MAP, RUN_SPOTS } from '../data/map.js';
 import { SLOTS, RARITIES } from '../data/items.js';
 import { RARITY_WEIGHTS } from '../data/loot.js';
 import { DUNGEONS, DUNGEON_BY_ID } from '../data/dungeons.js';
@@ -233,10 +233,10 @@ console.log('\n7. The road: zones and regions');
   const undrawn = ZONES.filter((z) => !css.includes(`.scene[data-bg='${z.backdrop}'] .bd::before {`)).map((z) => z.name);
   check(!undrawn.length && new Set(ZONES.map((z) => z.backdrop)).size === ZONES.length,
     `every zone has a scene of its own, drawn in css/backdrops.css${undrawn.length ? `: missing ${undrawn.join(', ')}` : ''}`);
-  // The world map (data/map.js, Phase 3): every zone and place has a spot on the parchment, far enough from the
-  // others for a fingertip (44 map units is 45 pixels or more on a 375-pixel phone), and every region its outline.
-  const spots = [...ZONES.map((z) => ({ name: z.name, ...SPOTS[z.id] })), ...PLACES];
-  const missing = ZONES.filter((z) => !SPOTS[z.id]).map((z) => z.name);
+  // The world map (data/map.js, Phase 3): every zone, place and dungeon has a spot on the parchment, far enough from
+  // the others for a fingertip (44 map units is 45 pixels or more on a 375-pixel phone), and every region its outline.
+  const spots = [...ZONES.map((z) => ({ name: z.name, ...SPOTS[z.id] })), ...PLACES, ...DUNGEONS.map((d) => ({ name: d.name, ...RUN_SPOTS[d.id] }))];
+  const missing = [...ZONES.filter((z) => !SPOTS[z.id]), ...DUNGEONS.filter((d) => !RUN_SPOTS[d.id])].map((z) => z.name);
   const outside = spots.filter((s) => !(s.x >= 22 && s.x <= MAP_W - 22 && s.y >= 22 && s.y <= MAP_H - 22)).map((s) => s.name);
   let closest = Infinity, pair = '';
   spots.forEach((a, i) => spots.slice(i + 1).forEach((b) => {
@@ -244,7 +244,7 @@ console.log('\n7. The road: zones and regions');
     if (d < closest) { closest = d; pair = `${a.name} and ${b.name}`; }
   }));
   check(!missing.length && !outside.length && closest >= 44,
-    `every zone, the town and the keep have a spot on the map, inside its edge, at least 44 units apart (closest: ${pair}, ${closest.toFixed(0)})${missing.length ? `; no spot: ${missing.join(', ')}` : ''}${outside.length ? `; too near the edge: ${outside.join(', ')}` : ''}`);
+    `every zone, dungeon, the town and the keep have a spot on the map, inside its edge, at least 44 units apart (closest: ${pair}, ${closest.toFixed(0)})${missing.length ? `; no spot: ${missing.join(', ')}` : ''}${outside.length ? `; too near the edge: ${outside.join(', ')}` : ''}`);
   check(REGIONS.every((r) => REGION_MAP[r.id]?.area && REGION_MAP[r.id].title && REGION_MAP[r.id].lock) &&
     ZONES.every((z) => !SPOTS[z.id]?.spur || (SPOTS[SPOTS[z.id].spur] && !SPOTS[SPOTS[z.id].spur].spur)),
     'every region has its outline, name and padlock on the map, and every spur leaves from a zone on the road');

@@ -67,17 +67,21 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   Threshold, each with its story thread) and their fifteen zones (region, rates, backdrop, tasks, story moments),
   `data/loot.js` gear numbers and names, `data/heroes.js` race bonuses, starting classes, name parts, `data/map.js`
   the world map's layout (a spot for each zone, the town and the keep; each region's outline, colour, name and
-  padlock; the Ossuary's spur off the road; each dungeon's door beside its zone, `RUN_SPOTS`), `data/dungeons.js`
+  padlock; the Ossuary's spur off the road; each dungeon's own marker near its zone, `RUN_SPOTS`; 530 tall since the
+  Old Realm was drawn taller to fit the dungeons), `data/dungeons.js`
   the dungeons (the eight traits; each dungeon's zone, level, length, drops, traits, difficulty set by the simulator,
   interior, rooms in order, boss with its veil, and the foe met in a room of each trait).
 - Screens, `js/ui/`: `create.js` (look, class, name, live sprite; also loads a save string on a new device),
   `map.js` (the Map tab, the home screen, Phase 3: the line on what the hero is doing with "Quest again" at camp;
   the world map drawn in SVG, Tavernborn's way, with the road, fog and a padlock over regions not reached, and the
   hero's 64-pixel sprite standing on their zone's dot and walking the road when the zone changes; under it the scene
-  and the session's numbers. Tapping a zone, a region's fog, the town or the keep slides up a card; a zone's row lists
-  its dungeons with this hero's chance, and one opens the run card (`runCard`: the interior's strip, level, rooms
+  and the session's numbers. Each dungeon is a door marker of its own, tied to its zone's dot by a dotted track, with
+  this hero's chance under it. Tapping a zone, a region's fog, the town or the keep slides up the region's card, in
+  sections (Questing: the zones with their round dots; Dungeons: every dungeon of the region with its chance; Raids);
+  a dungeon's marker or row opens the run card (`runCard`: the interior's strip, level, rooms
   and length, the chance, who answers which trait, the rooms with the boss veiled, the pay, the risk, "Go in", and
-  "Rest" when hurt). In a run the hero stands at the dungeon's door, the line at the top gives the room, the scene is
+  "Rest" when hurt). The line at the top starts with the mark of what the hero is doing (a round dot in the region's
+  colour, or a dungeon's door). In a run the hero stands at the dungeon's door, the line at the top gives the room, the scene is
   the run's, and a box shows the rooms done and the chance to clear from here), `sheet.js` (that card: a strip of the
   zone's backdrop, the region's thread, its zones with "Quest here"), `hero-tab.js` (also the hurt card with its rest,
   power and renown), `bag.js`,
@@ -260,7 +264,8 @@ Approved by Rob before building (6 December 2026), with the target odds and the 
 - Five steps, each playable on the phone and pushed live: 1, the world map replaces the Quest tab and the eight
   newer zones get scenes of their own (no save change); 2, the run engine with the Old Realm's dungeons, injuries,
   rest, renown, save version 2, the hard-rule checks, and the run parts of `tools/model.mjs` retired; 3, raids, the
-  approaches (Cautious, Steady, Bold) and the temple; 4, the campaign (ten chapters, the Footprints North) and the
+  approaches (Cautious, Steady, Bold), the temple and the region zoom (see "Telling questing and runs apart"); 4,
+  the campaign (ten chapters, the Footprints North) and the
   done-when measurement; 5, the far regions' dungeons and raids, the Forgotten Beyond, Ascended tiers, final tuning.
 - Until Phase 4 (companions, evolutions): a Warden escort from level 5 answers a run's first trait; heroes keep
   their starting classes (the Squire answers Swarm, the Scout Beasts, the Apprentice Warded); tuning is rerun in
@@ -326,15 +331,45 @@ Step 2, the Old Realm's dungeons, as built (6 December 2026, within the rules ab
 - The run scene draws the hero and foes 3 times over (the questing scene's 4 left the foes half the hero's height).
   An unbeaten boss is veiled everywhere, the scene's label included (it names the boss's room).
 
+Telling questing and runs apart, decided by Rob after step 2 (6 December 2026). He found zones and dungeons hard
+to tell apart in the region card, and dungeons hard to find on the map. The doc already asks for "dungeon and raid
+sites" as places of their own on the map, and a region card listing questing, dungeons and raids.
+- Built before step 3 (options A and B): the region card in sections (Questing, Dungeons, Raids), every dungeon of
+  the region listed in its own look with this hero's chance (or its level while locked), not hidden inside its
+  zone's row; each dungeon its own marker on the map, a door with the chance beside it, a tap target of its own that
+  opens the run card; one mark for each kind of adventure wherever it shows (a round dot for questing, a door for a
+  dungeon; a banner for a raid from step 3) on the map, in the card, in the line at the top and in the Chronicle.
+- Step 3 must also build option C, the region zoom: tapping a region fills the map with it, so every zone, dungeon
+  and raid has a marker a fingertip can hit; a "World" button goes back. Once its three raids come, the Old Realm
+  holds eighteen places (seven zones, six dungeons, three raids, the town, the keep) in the bottom third of the map.
+
 ## Status
 - Current phase: 3 (Map and runs), step 2 of 5 built and checked: the Old Realm's six dungeons, injuries, rest,
-  renown and save version 2. Step 1 (the world map and the eight newer zones' scenes) was pushed before it.
+  renown and save version 2, then questing and dungeons told apart (Rob's options A and B). Step 1 (the world map and
+  the eight newer zones' scenes) was pushed before it. Step 3 also brings the region zoom (option C).
   Phase 2 passed (Rob answered the report's questions). Phase 1 passed Rob's phone test (a hero levelled overnight
   with the tab closed). Phase 0 approved by Rob on his phone.
 - GitHub: https://github.com/brokenrobot949/realmwalker-ii (public), branch `main`. GitHub Pages serves `main`
   at the repository root: https://brokenrobot949.github.io/realmwalker-ii/ (the game; the lab:
   `sprite-lab.html`). Finished, checked work is committed and pushed live without asking (see Who you're working
   with).
+
+Phase 3, telling questing and dungeons apart (after step 2, Rob's options A and B):
+- The map: each dungeon a door of its own (dark, edged in ember), tied to its zone's dot by a dotted track, with this
+  hero's chance under it, or "Lv 24" while locked, or "Inside" during the run; tapping it opens the run card. The Old
+  Realm was drawn 30 units taller (the map is 340 by 530) so the six doors fit at least 44 units from every other tap
+  target, off the names and clear of the hero's sprite on any dot (placed by a search; `check.mjs` now includes the
+  doors in its spacing check, closest pair Emberfall Ruins and Emberfall Catacombs, 44).
+- The region card in sections: Questing (each zone with its round dot, the level or a padlock, as on the map),
+  Dungeons (every dungeon in the region, dark stone edged in ember, its zone and rooms, the chance or its level) and
+  Raids (open in a later update). The far regions' Dungeons say they open in a later update.
+- One mark for each kind: a round dot for questing and a door for a dungeon, on the map, in the card, in the line at
+  the top, in the Chronicle (a run's lines start with the door; moving on starts with a dot) and in "While you were
+  away". Raids will take a purple banner (`--raid`).
+- Tested at 375 x 812 in the browser: Rob's level-18 hero (doors open and locked, the Drowned Chapel's door opening
+  its run card, back to the region card, a dungeon row opening its card), "Go in" (the door in the top line, the hero
+  at the door, "Inside"), an hour away (the away card's run line with the door, the Chronicle's marks), a level-60
+  hero (every region open, the Frostmarch's card); no console errors. Rob's own hero was put back as it was.
 
 Phase 3, step 2, the dungeons:
 - Each Old Realm zone lists its dungeons with this hero's chance; the run card says the level, rooms, length, the

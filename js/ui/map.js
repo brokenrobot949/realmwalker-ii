@@ -8,9 +8,12 @@
 // walk is only shown, never waited on.
 // The map is redrawn only when something on it changes (the level, the zone, questing or camp, the card picked), so
 // a tap is never lost to the once-a-second update.
-// Runs (Phase 3): each dungeon's door is drawn beside its zone's dot; a zone's card lists its dungeons, and each opens
-// its run card (the odds, who answers which trait, the rooms, the pay, the risk, and "Go in"). During a run the hero
-// stands at the door on the map, the scene below shows the room under way, and the card the rooms cleared so far.
+// Runs (Phase 3): each dungeon is a place of its own on the map, a door tied to its zone's dot by a dotted track, with
+// this hero's chance under it; tapping it opens its run card (the odds, who answers which trait, the rooms, the pay,
+// the risk, and "Go in"). A region's card is in sections, each kind of adventure in its own look: Questing (the zones,
+// each with its round dot as on the map), Dungeons (every dungeon of the region, a door and the chance) and Raids.
+// During a run the hero stands at the door on the map, the scene below shows the room under way, and the card the
+// rooms cleared so far. One mark for each kind wherever it shows: a round dot for questing, a door for a dungeon.
 
 import { ZONES, ZONE_BY_ID, REGIONS } from '../../data/zones.js';
 import { DUNGEONS, DUNGEON_BY_ID } from '../../data/dungeons.js';
@@ -47,9 +50,9 @@ const AREAS = REGIONS.map((r, i) => {
 AREAS.forEach((r, i) => { r.levels = AREAS[i + 1] ? `Levels ${r.opens} to ${AREAS[i + 1].opens - 1}` : `From level ${r.opens}`; });
 const AREA_BY_ID = Object.fromEntries(AREAS.map((r) => [r.id, r]));
 const regionOpen = (hero, r) => hero.level >= r.opens;
-const RUNS_IN = Object.fromEntries(ZONES.map((z) => [z.id, DUNGEONS.filter((d) => d.zone === z.id)]));
-// where a dungeon's door is on the map
-const doorAt = (d) => ({ x: SPOTS[d.zone].x + RUN_SPOTS[d.id].dx, y: SPOTS[d.zone].y + RUN_SPOTS[d.id].dy });
+// each region's dungeons, in the order they open; where a dungeon's door is on the map
+const RUNS_IN = Object.fromEntries(REGIONS.map((r) => [r.id, DUNGEONS.filter((d) => ZONE_BY_ID[d.zone].region === r.id).sort((a, b) => a.level - b.level)]));
+const doorAt = (d) => RUN_SPOTS[d.id];
 const KIND_ICON = { fight: 'fight', trap: 'trap', treasure: 'chest', shrine: 'shrine', boss: 'skull' };
 const KIND_NAME = { fight: 'a fight', trap: 'a trap', treasure: 'treasure', shrine: 'a shrine' };
 
@@ -92,15 +95,15 @@ function terrain() {
     p('wash stone', REGION_MAP.threshold.area, { filter: 'url(#soft)' }),
     // the Old Realm: Millbrook's fields, Thornwood's trees, the river through the Ford, the quarry's cuts, the marsh,
     // Emberfall's ash and broken columns
-    p('fields', 'M62 432l24 -5l2 11l-24 5z M92 426l20 -4l2 10l-20 4z M118 430h18v9h-18z M68 416l18 -4l2 8l-18 4z'),
-    p('trees', 'M150 446l5 -11l5 11z M158 452l5 -11l5 11z M144 456l4 -9l4 9z M204 446l5 -11l5 11z M212 452l5 -11l5 11z M220 444l4 -9l4 9z M226 456l4 -9l4 9z'),
-    p('river', 'M340 414 C316 420 292 430 270 444 C252 456 244 472 238 500'),
-    p('river-glint', 'M326 418 l-8 3 M286 434 l-8 5 M250 470 l-3 7'),
-    p('quarry', 'M258 352h20 M261 358h16 M264 364h12 M267 370h8 M255 348l14 26'),
-    svg('ellipse', { class: 'bog', cx: 222, cy: 404, rx: 28, ry: 10, filter: 'url(#soft)' }),
-    p('reeds', 'M178 400v-7 M181 400v-10 M184 400v-6 M252 404v-7 M255 404v-10 M258 404v-6'),
-    svg('ellipse', { cx: 146, cy: 380, rx: 30, ry: 16, fill: 'url(#ember)' }),
-    p('ruins', 'M112 380v-10 M117 380v-14 M122 380v-6 M108 380h18 M170 380v-8 M175 380v-12 M167 380h12'),
+    p('fields', 'M62 449l24 -5l2 11l-24 5z M92 442l20 -4l2 10l-20 4z M118 446h18v9h-18z M68 430l18 -4l2 8l-18 4z'),
+    p('trees', 'M150 465l5 -11l5 11z M158 473l5 -11l5 11z M144 477l4 -9l4 9z M204 465l5 -11l5 11z M212 473l5 -11l5 11z M220 463l4 -9l4 9z M226 477l4 -9l4 9z'),
+    p('river', 'M340 427 C316 434 292 446 270 463 C252 477 244 497 238 530'),
+    p('river-glint', 'M326 432 l-8 3 M286 451 l-8 5 M250 494 l-3 7'),
+    p('quarry', 'M258 354h20 M261 360h16 M264 366h12 M267 372h8 M255 350l14 26'),
+    svg('ellipse', { class: 'bog', cx: 222, cy: 415, rx: 28, ry: 10, filter: 'url(#soft)' }),
+    p('reeds', 'M178 411v-7 M181 411v-10 M184 411v-6 M252 415v-7 M255 415v-10 M258 415v-6'),
+    svg('ellipse', { cx: 146, cy: 387, rx: 30, ry: 16, fill: 'url(#ember)' }),
+    p('ruins', 'M112 387v-10 M117 387v-14 M122 387v-6 M108 387h18 M170 387v-8 M175 387v-12 M167 387h12'),
     // the Frostmarch: the hills along its north edge, the Frostbound Vault's door, Hollowpine's pines, the barrows
     p('peaks', 'M104 240l14 -22l14 22z M124 242l18 -28l18 28z'),
     p('caps', 'M114 224l4 -6l4 6z M137 220l5 -6l5 6z'),
@@ -151,7 +154,9 @@ function spotLabel(name, where, r) {
 
 export function mountMap(section, app) {
   // the line at the top: what the hero is doing, and "Quest again" at camp
-  const nowTitle = el('strong');
+  const nowMark = el('span', { className: 'now-mark' }); // the kind of adventure: a round dot, or a dungeon's door
+  const nowName = el('span');
+  const nowTitle = el('strong', {}, nowMark, nowName);
   const nowLine = el('span');
   const nowBar = bar('thin');
   const nowAct = el('div', { className: 'now-act' });
@@ -227,6 +232,12 @@ export function mountMap(section, app) {
       tappable(fog, () => openCard({ region: r.id }));
       map.append(fog);
     }
+    // the dotted tracks from each zone to its dungeons, under the dots
+    const runsOpen = AREAS.filter((x) => regionOpen(hero, x)).flatMap((r) => RUNS_IN[r.id]);
+    map.append(svg('g', { 'aria-hidden': 'true' }, runsOpen.map((d) => {
+      const z = SPOTS[d.zone], at = doorAt(d);
+      return svg('path', { class: 'tie' + (hero.level >= d.level ? '' : ' shut'), d: `M${z.x} ${z.y} L${at.x} ${at.y}` });
+    })));
     // the zones of open regions
     for (const r of AREAS.filter((x) => regionOpen(hero, x))) {
       for (const z of r.zones) {
@@ -248,14 +259,24 @@ export function mountMap(section, app) {
           spotLabel(plain(z.name), s.label, 11));
         tappable(node, () => openCard({ region: r.id, zone: z.id }));
         map.append(node);
-        // its dungeons' doors, inside the zone's tap circle
-        for (const d of RUNS_IN[z.id]) {
-          const at = RUN_SPOTS[d.id];
-          const inside = a.kind === 'run' && a.run === d.id;
-          node.append(svg('g', { class: `door${hero.level >= d.level ? '' : ' shut'}${inside ? ' inside' : ''}${picked?.run === d.id ? ' chosen' : ''}`, transform: `translate(${at.dx} ${at.dy})`, 'aria-hidden': 'true' },
-            svg('path', { d: 'M-5 5V-1a5 5 0 0 1 10 0V5z' }), svg('path', { class: 'step', d: 'M-6.5 5h13' })));
-        }
       }
+    }
+    // the dungeons: a door each, tapped to open its run card, with the chance (or the level it opens at) under it
+    for (const d of runsOpen) {
+      const at = doorAt(d), open = hero.level >= d.level;
+      const inside = a.kind === 'run' && a.run === d.id;
+      const chance = Math.round(clearChance(hero, d) * 100);
+      const node = svg('g', {
+        transform: `translate(${at.x} ${at.y})`, class: `site door${open ? '' : ' shut'}${inside ? ' inside' : ''}`, role: 'button', tabindex: 0,
+        'aria-label': `${d.name}, a dungeon, ${open ? `${chance}% to clear` : `opens at level ${d.level}`}${inside ? `, ${hero.name} is inside` : ''}`,
+      },
+        svg('circle', { r: 22, class: 'hit' }),
+        picked?.run === d.id ? svg('circle', { r: 17, cy: -2, class: 'ring' }) : null,
+        svg('path', { class: 'arch', d: 'M-8 7V-3a8 8 0 0 1 16 0V7z' }),
+        svg('path', { class: 'step', d: 'M-10 7h20' }),
+        words('text', at.label === 'left' ? { x: -12, y: 4, class: 'door-odds left' } : { y: 19, class: 'door-odds' }, inside ? 'Inside' : open ? `${chance}%` : `Lv ${d.level}`));
+      tappable(node, () => openCard({ region: ZONE_BY_ID[d.zone].region, zone: d.zone, run: d.id }));
+      map.append(node);
     }
     // the town and the keep
     for (const pl of PLACES) {
@@ -305,8 +326,17 @@ export function mountMap(section, app) {
       return;
     }
     const zone = ZONE_BY_ID[picked.zone] ?? r.zones.find((z) => z.id === a.zone) ?? r.zones[0];
-    put(body, strip(zone.backdrop, zone.name), head, el('div', { className: 'zone-rows' }, r.zones.map((z) => zoneRow(z, z.id === zone.id))));
+    const runs = RUNS_IN[r.id];
+    put(body, strip(zone.backdrop, zone.name), head,
+      part('Questing', el('span', { className: 'qmark' }), el('div', { className: 'zone-rows' }, r.zones.map((z) => zoneRow(z, z.id === zone.id)))),
+      part('Dungeons', icon('door', 'icon dmark'), runs.length ? el('div', { className: 'run-rows' }, runs.map((d) => runRow(d))) : later('The dungeons here open in a later update.')),
+      part('Raids', icon('banner', 'icon rmark'), later('The raids open in a later update.')));
+    body.style.setProperty('--region', r.color);
   }
+
+  // A section of a region's card: one kind of adventure under its own mark.
+  const part = (title, mark, ...content) => el('section', { className: 'card-part' }, el('h3', {}, mark, el('span', { textContent: title })), ...content);
+  const later = (text) => el('p', { className: 'sub later', textContent: text });
 
   function strip(backdrop, caption, fogged = false) {
     return el('div', { className: 'strip' + (fogged ? ' fogged' : '') }, stillScene(backdrop),
@@ -318,10 +348,12 @@ export function mountMap(section, app) {
     const open = zoneOpen(hero, z);
     const here = z.id === a.zone;
     const questing = a.kind === 'quest';
-    const tag = here ? el('em', { textContent: questing ? 'Questing' : 'Camp' }) : open ? el('span', { className: 'lv', textContent: `Level ${z.level}` }) : icon('lock');
+    const tag = here ? el('em', { textContent: questing ? 'Questing' : 'Camp' }) : open ? null : el('span', { className: 'lv', textContent: `Level ${z.level}` });
+    // the zone's round dot, as on the map: the level it opens at, or a padlock
+    const dot = el('span', { className: 'qdot' + (open ? '' : ' shut') + (z.id === 'gilded_ossuary' ? ' gilded' : '') }, open ? String(z.level) : icon('lock', ''));
     const head = el('button', { type: 'button', className: 'zone-head', attrs: { 'aria-expanded': String(chosen) },
       onclick: () => { picked = { region: z.region, zone: z.id }; sheet.refresh(fillCard); redraw(); } },
-    el('span', { className: 'name', textContent: z.name }), tag);
+    dot, el('span', { className: 'name', textContent: z.name }), tag);
     const row = el('div', { className: 'zone-row' + (here ? ' here' : '') + (open ? '' : ' locked') + (chosen ? ' open' : '') }, head);
     if (!chosen) return row;
     const go = () => { sheet.hide(); app.quest(z.id); };
@@ -332,18 +364,23 @@ export function mountMap(section, app) {
       !open ? el('p', { className: 'locked-note' }, icon('lock'), el('span', { textContent: `Opens at level ${z.level}.` }))
         : running ? btn(`${hero.name} is in ${DUNGEON_BY_ID[a.run].name.replace(/^The /, 'the ')}`, null, 'btn wide', { disabled: true })
           : here && questing ? btn(`${hero.name} is questing here`, null, 'btn wide', { disabled: true })
-            : btn(here ? 'Quest again here' : 'Quest here', go, 'btn primary wide'),
-      RUNS_IN[z.id].length ? el('div', { className: 'run-rows' }, RUNS_IN[z.id].map((d) => runRow(d))) : null));
+            : btn(here ? 'Quest again here' : 'Quest here', go, 'btn primary wide')));
     return row;
   }
 
-  // A dungeon's row in its zone's card: its name and the chance to clear it, or the level it opens at.
+  // A dungeon's row in its region's card: its door, its name, where it is and how long, and the chance to clear it
+  // (or the level it opens at). It opens the run card.
   function runRow(d) {
-    const hero = save.hero, open = hero.level >= d.level;
-    return el('button', { type: 'button', className: 'run-row' + (open ? '' : ' locked'),
-      onclick: () => { picked = { ...picked, run: d.id }; sheet.refresh(fillCard); sheet.toTop(); redraw(); } },
-    icon('door'), el('span', { className: 'name', textContent: d.name }),
-    open ? el('span', { className: 'odds-small', textContent: `${Math.round(clearChance(hero, d) * 100)}%` }) : el('span', { className: 'lv', textContent: `Level ${d.level}` }));
+    const hero = save.hero, a = save.activity, open = hero.level >= d.level;
+    const inside = a.kind === 'run' && a.run === d.id;
+    return el('button', { type: 'button', className: 'run-row' + (open ? '' : ' locked') + (inside ? ' inside' : ''),
+      onclick: () => { picked = { region: ZONE_BY_ID[d.zone].region, zone: d.zone, run: d.id }; sheet.refresh(fillCard); sheet.toTop(); redraw(); } },
+    icon('door', 'icon dmark'),
+    el('span', { className: 'run-text' }, el('span', { className: 'name', textContent: d.name }),
+      el('span', { className: 'where', textContent: `${plain(ZONE_BY_ID[d.zone].name)} · ${d.rooms.length} rooms and a boss` })),
+    inside ? el('em', { textContent: 'Inside' })
+      : open ? el('span', { className: 'odds-small', textContent: `${Math.round(clearChance(hero, d) * 100)}%` })
+        : el('span', { className: 'lv' }, icon('lock'), `Level ${d.level}`));
   }
 
   // ----- the run card -----
@@ -485,15 +522,15 @@ export function mountMap(section, app) {
     if (running) {
       const total = a.share * (d.rooms.length + 2);
       const done = rooms.slice(0, a.room).reduce((n, r) => n + roomSeconds(a.share, r), 0) + a.elapsed;
-      setText(nowTitle, d.name);
+      setText(nowName, d.name);
       setText(nowLine, `Room ${a.room + 1} of ${rooms.length}, ${room.kind === 'boss' ? 'the boss' : room.name}. ${shortTime(total - done)} left of the run.`);
       nowBar.set(done / total);
     } else if (resting) {
-      setText(nowTitle, `Resting near ${zone.name.replace(/^The /, 'the ')}`);
+      setText(nowName, `Resting near ${zone.name.replace(/^The /, 'the ')}`);
       setText(nowLine, `${shortTime(a.restFor - a.elapsed)} left, then ${a.restFor >= restSeconds(hero, 2) && hero.injuries >= 2 ? 'both injuries are' : 'one injury is'} healed.`);
       nowBar.set(a.elapsed / a.restFor);
     } else {
-      setText(nowTitle, zone.name);
+      setText(nowName, zone.name);
       setText(nowLine, questing ? `Questing, ${shortTime(SESSION - a.secs)} left of eight hours` : 'At camp. The eight hours are done.');
       nowBar.set(a.secs / SESSION);
     }
@@ -504,6 +541,8 @@ export function mountMap(section, app) {
       const restBtn = hero.injuries && (questing || a.kind === 'camp') ? btn('Rest', () => app.rest(), 'btn') : null;
       put(nowAct, restBtn, a.kind === 'camp' ? btn('Quest again', () => app.quest(zone.id), 'btn primary') : null);
       now.classList.toggle('camp', a.kind === 'camp');
+      put(nowMark, running ? icon('door', 'icon dmark') : el('span', { className: 'qmark' }));
+      now.style.setProperty('--region', AREA_BY_ID[zone.region].color);
     }
 
     // the map

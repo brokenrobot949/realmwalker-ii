@@ -4,6 +4,7 @@
 import { ZONE_BY_ID } from '../../data/zones.js';
 import { awayStory } from '../chronicle.js';
 import { el, btn, num, duration, timeOfLine, rarityColor } from './dom.js';
+import { icon } from './icons.js';
 
 export function showAway(root, { save, seconds, events, written, onQuest }) {
   root.querySelector('.overlay')?.remove();
@@ -18,7 +19,9 @@ export function showAway(root, { save, seconds, events, written, onQuest }) {
       el('h2', { id: 'away-title', textContent: 'While you were away' }),
       el('p', { className: 'sub', textContent: `${hero.name} carried on without you for ${duration(seconds)}.` }),
       el('div', { className: 'moments' }, moments.map((m) => {
-        const row = el('div', { className: 'moment' + (m.hl ? ' hl' : '') }, el('time', { textContent: timeOfLine(m.at) }), el('p', { textContent: m.text }));
+        // a run's line starts with a dungeon's door, the mark it has on the map and in its card
+        const row = el('div', { className: `moment k-${m.k}` + (m.hl ? ' hl' : '') }, el('time', { textContent: timeOfLine(m.at) }),
+          el('p', {}, m.k === 'run' ? icon('door', 'icon kmark') : null, m.text));
         if (m.r != null) row.querySelector('p').style.color = rarityColor(m.r);
         return row;
       })),
