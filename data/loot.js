@@ -24,7 +24,7 @@ export const SELL_VALUE = [1, 3, 10, 30, 100, 300];
 // a fixed power (Realmwalker's starting kit). The other five slots start empty and fill as drops come in.
 export const STARTING_POWER = 5;
 export const STARTING_NAMES = {
-  weapon: { sword: 'Threadbare Sword', bow: 'Threadbare Bow', staff: 'Threadbare Staff', dagger: 'Threadbare Dagger' },
+  weapon: { sword: 'Threadbare Sword', bow: 'Threadbare Bow', staff: 'Threadbare Staff', dagger: 'Threadbare Dagger', axe: 'Threadbare Axe' },
   armour: { mail: 'Threadbare Mail', leather: 'Threadbare Leathers', cloth: 'Threadbare Robes', plate: 'Threadbare Plate' },
 };
 

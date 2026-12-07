@@ -23,6 +23,13 @@ const placesText = (n) => (n === 1 ? 'one place' : `${n} places`);
 const aClass = (id) => a(CLASSES[id].name);
 const either = (ids) => ids.map(aClass).join(' or ');
 const both = (list) => list.join(' and ');
+// What evolving refitted, in words: "plate", "an axe", "plate and an axe".
+const REFIT_STYLE = { plate: 'plate', mail: 'mail', leather: 'leathers', cloth: 'robes' };
+const REFIT_WEAPON = { sword: 'a sword', axe: 'an axe', bow: 'a bow', staff: 'a staff', dagger: 'a dagger' };
+const refitWords = (cls, slots) => both([
+  slots.some((s) => s !== 'weapon') ? REFIT_STYLE[CLASSES[cls].style] : null,
+  slots.includes('weapon') ? REFIT_WEAPON[CLASSES[cls].weapon] : null,
+].filter(Boolean));
 // The two classes a hero of class `cls` may become when they reach `level`: the fork at that level, if it is theirs.
 export function forkAt(cls, level) {
   const next = nextClasses(cls);
@@ -76,7 +83,10 @@ function lineFor(save, e) {
       const fork = forkAt(hero.cls, e.level);
       return fork ? [up, line('level', fill(LINES.paths, { options: either(fork) }), { hl: true })] : up;
     }
-    case 'evolve': return line('level', fill(LINES.evolve, { a: aClass(e.to), answers: both(classAnswers(e.to)) }), { hl: true });
+    case 'evolve': {
+      const became = line('level', fill(LINES.evolve, { a: aClass(e.to), answers: both(classAnswers(e.to)) }), { hl: true });
+      return e.refit?.length ? [became, line('trade', fill(LINES.refit, { a: aClass(e.to), what: refitWords(e.to, e.refit) }))] : became;
+    }
     case 'moveOn': return line('road', LINES.moveOn, { hl: true });
     case 'zoneOpens': return line('road', LINES.zoneOpens, { hl: true });
     case 'sessionEnd': return line('road', LINES.sessionEnd);

@@ -11,13 +11,27 @@ export const SLOT_IDS = SLOTS.map((s) => s.id);
 export const ARMOUR_SLOTS = ['helm', 'armour', 'gloves', 'boots'];
 
 // A piece's look and name come from its kind: the weapon family for a weapon, the armour style for armour, and
-// nothing for a relic or a cloak (they go by rarity alone). The kind is the class's when the piece was found, so a
-// Squire's mail stays mail after they become a Knight in plate.
+// nothing for a relic or a cloak (they go by rarity alone). The kind is the class's when the piece was found; what the
+// hero wears is refitted when they evolve (`refit`), and pieces in the bag keep theirs.
 export function kindFor(cls, slot) {
   if (slot === 'weapon') return CLASSES[cls].weapon;
   if (ARMOUR_SLOTS.includes(slot)) return CLASSES[cls].style;
   return null;
 }
+
+// Evolving refits what the hero wears to the new class's weapon family and armour style at once (Rob, after Phase 4,
+// step 2): a new Knight's mail becomes plate, a new Berserker's sword an axe, a new Thief's bow a dagger. Rarity, power
+// and the piece itself stay; its name takes the same place in the new kind's list ("Riveted Mail", third of the mail,
+// becomes "Kingsguard Plate", third of the plate), and the starting kit stays threadbare.
+export function refit(item, cls) {
+  const kind = kindFor(cls, item.slot);
+  if (!item.kind || !kind || item.kind === kind) return item;
+  if (STARTING_NAMES[item.slot]?.[item.kind] === item.name) return { ...item, kind, name: STARTING_NAMES[item.slot][kind] };
+  const from = NAMES[item.slot][item.kind] ?? [], to = NAMES[item.slot][kind];
+  return { ...item, kind, name: to[Math.max(0, from.indexOf(item.name)) % to.length] };
+}
+// Every worn slot, refitted for `cls` (a slot's piece is the same object when nothing changes).
+export const refitGear = (gear, cls) => Object.fromEntries(Object.entries(gear).map(([slot, item]) => [slot, item ? refit(item, cls) : null]));
 
 // "Rare Riveted Coif"; a relic's name stands alone.
 export const itemName = (item) => (item.slot === 'relic' ? item.name : `${RARITIES[item.rarity].name} ${item.name}`);

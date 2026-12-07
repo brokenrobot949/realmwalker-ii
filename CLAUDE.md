@@ -82,8 +82,9 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   (`bonuses`: the race's, a starting class's perk until the hero evolves, an evolved class's run bonuses: power, speed,
   injury, rest, reward) and the classes (`classAnswers`, `nextClasses`, `evolveOptions`: the fork open to this hero now,
   `lineOf`, `classBonusText`). `js/hero.js` creation, names, levels.
-  `js/loot.js` drops (Realmwalker's rarity weights and power ranges, Mythic never), wearing, selling, the bag, and
-  `mythicWeapon`, the only way a Mythic piece is made (the Forgotten Beyond).
+  `js/loot.js` drops (Realmwalker's rarity weights and power ranges, Mythic never), wearing, selling, the bag,
+  `refit`/`refitGear` (evolving refits what is worn to the new class's family and style), and `mythicWeapon`, the only way
+  a Mythic piece is made (the Forgotten Beyond).
 - Content: `data/zones.js` the four regions (`REGIONS`: the Old Realm, the Frostmarch, the Unmapped Vale, the
   Threshold, each with its story thread) and their fifteen zones (region, rates, backdrop, tasks, story moments),
   `data/loot.js` gear numbers and names, `data/heroes.js` race bonuses, starting classes, the evolved classes in play (`CLASS_PLAY`: each one's answers, run
@@ -104,7 +105,7 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   travels with the hero (`escort`), a blurb, its opening and ending as lines said by one of the cast or told, its
   scenes (rooms) with the line each tells, its climax (the boss, veiled until beaten) and its foes).
 - Screens, `js/ui/`: `create.js` (look, class, name, live sprite; also loads a save string on a new device),
-  `evolve.js` (Phase 4: the evolution card, the fork's two classes side by side, the hero drawn as each, what each answers,
+  `evolve.js` (Phase 4: the evolution card, the fork's two classes side by side, the hero drawn as each in refitted gear, what each answers,
   its bonuses and what it finds from then on; pick one, then confirm; "Not yet" leaves it waiting; a notice under the
   Map's top line and on the Hero tab opens it, "Choose", or says it waits until the run is over),
   `map.js` (the Map tab, the home screen, Phase 3: the line on what the hero is doing with "Quest again" at camp;
@@ -593,10 +594,15 @@ were chosen by Claude and told to Rob):
   the notice says the choice waits until it is over). A hero who reaches 40 without choosing at 20 chooses twice.
 - Choosing changes the class at once: the sprite (the emblem at 20; the signature pieces, glow and the Beastmaster's wolf
   at 40), the answers (only the current class's count), the bonuses (a starting class's perk ends: the Apprentice's XP, the
-  Scout's drops, the Squire's fewer injuries), and finds come in the new class's family and style from then on. What is
-  already found keeps its family and style (Rob's Phase 1 rule), so a new Knight's mail turns to plate, and a new
-  Berserker's sword to an axe, piece by piece as finds come in; the card says so. A hero plays the attack of the weapon
-  they hold (a new Thief still holding a bow shoots it), the class's own with its signature weapon from 40.
+  Scout's drops, the Squire's fewer injuries), and finds come in the new class's family and style from then on.
+- What the hero wears is refitted at once to the new class's family and style (Rob, after step 2, 7 December 2026; it was
+  first built keeping each piece's own, Rob's Phase 1 rule): a new Knight's mail becomes plate, a new Berserker's sword an
+  axe, a new Thief's bow a dagger. Each piece keeps its rarity and power; its name takes the same place in the new kind's
+  list (Riveted Mail, third of the mail, becomes Kingsguard Plate), and the starting kit stays threadbare (Threadbare
+  Mail to Threadbare Plate). Pieces in the bag keep their own kind (put one on and it shows as found). Relics and cloaks
+  have no kind. The card draws each side refitted and says what would be; the Chronicle tells it under the highlight
+  ("What Brynn wore was refitted for a Knight: plate."). A hero plays the attack of the weapon they hold, the class's own
+  with its signature weapon from 40.
 - The wolf: left out of the map's small walker and the chapter scenes; the Hero tab and the run scene widen their stage
   for it (the run scene also moves the hero a little right so it trails behind them); the Hero tab's Turn button moved to
   the portrait's top corner, clear of it. The run cards say a class's injuries ("A Raider is hurt 30% more often") and the
@@ -627,15 +633,19 @@ Phase 4, step 2, evolutions:
   answers on every run card and the bonuses at once, and writes a highlight in the Chronicle. See the step 2 decisions.
 - `check.mjs` section 12 checks the classes against the doc, the fork (never early, never in a run, only its own two
   classes, never again), the perk ending and the new bonuses, only the current class's answers counting, the run bonuses
-  (a Dragoon's shorter run, a Raider's pay and injuries, a Cleric's rest), a new Berserker finding axes while the sword
-  stays a sword, the fork told in the Chronicle and the away story, a Dragoon's run in one call against a second at a time
+  (a Dragoon's shorter run, a Raider's pay and injuries, a Cleric's rest), the refit (a new Berserker's worn Falchion a
+  Battleaxe at once while a sword in the bag stays a sword, then finding axes; a new Knight's Riveted Mail Kingsguard Plate,
+  the starting kit staying threadbare; the Chronicle's line), the fork told in the Chronicle and the away story, a Dragoon's run in one call against a second at a time
   and the save string, and a career evolving at both forks; section 8's floors now cover all 21 classes.
 - Tested at 375 x 812 in the browser: a level-20 Scout (the notice, the card, picking the Thief, the confirm, the class
   in the header, the notice gone, Gallows Hill's card: "Thief answers Elusive", the Hero tab's bonuses and line, the
   Chronicle's highlight); level 20 reached while away (the away card's line); a level-40 Ranger (the card with the
   Beastmaster's wolf and both glows; the Beastmaster questing with the wolf behind, the map's walker without it, the Hero
   tab, the Frostbound Vault's run scene); a fork ready during a run (the notice says it waits); the sprite lab; no console
-  errors. Rob's own hero was put back as it was.
+  errors. After the refit: a level-20 Squire in mail with a Falchion (the card's Knight in plate, its Berserker with an
+  axe; becoming a Knight: the map's walker and the Hero tab in plate, the worn list Sable Visor, Kingsguard Plate and
+  Kingsroad Boots at their old rarity and power, the Falchion kept, the bag's Chainmail still mail, the Chronicle's refit
+  line). Rob's own hero was put back as it was.
 
 Phase 4, step 1, the looks (in the sprite lab):
 - The twelve classes not drawn before, each with its emblem at 20 and its signature pieces and glow at 40 (`data/classes.js`):

@@ -48,6 +48,7 @@ import { ZONES, ZONE_BY_ID, REGIONS } from '../data/zones.js';
 import { MAP_W, MAP_H, SPOTS, PLACES, REGION_MAP, RUN_SPOTS, CLOSE_UPS } from '../data/map.js';
 import { SLOTS, RARITIES } from '../data/items.js';
 import { RARITY_WEIGHTS } from '../data/loot.js';
+import { refitGear } from '../js/loot.js';
 import { RUNS, RUN_BY_ID, CHAPTERS, BEYOND } from '../data/dungeons.js';
 import { CAST, CAMPAIGN } from '../data/campaign.js';
 import { RACE_BONUS, CLASS_PLAY } from '../data/heroes.js';
@@ -947,20 +948,45 @@ console.log('\n12. Phase 4, step 2: evolutions at levels 20 and 40');
     restSeconds({ race: 'dwarf', cls: 'cleric' }, 1) === REST_ONE * 0.75 && restSeconds({ race: 'elf', cls: 'cleric' }, 1) === Math.round(REST_ONE * 0.9 * 0.75) && Math.abs(ratio - 1.3) < 1e-9,
     `the classes' run bonuses work: a Dragoon's run is 20% shorter, a Raider's pays a quarter more XP and gold (${fmt(raiderPay.xp)} XP from Kingsbarrow) and is hurt 30% more often, a Cleric rests a quarter less (an Elf Cleric ${(REST_ONE * 0.675 / 3600).toFixed(1)} hours for one injury)`);
 
-  // Finds come in the new class's family and style; what was found before keeps its own.
+  // Evolving refits what the hero wears to the new class's family and style at once (Rob, after step 2): a new Berserker's
+  // sword becomes an axe, a new Knight's mail plate, each the same piece (rarity, power) with its name in the same place
+  // in the new list; the starting kit stays threadbare; the bag keeps its own; finds come in the new kind from then on.
   {
     const b = fresh('orc', 'squire', 62);
     b.hero.level = 20;
-    act(b, evolve(b, 'berserker'));
+    const sword = { ...b.hero.gear.weapon, id: ++b.hero.nextItem, rarity: 2, power: 41, name: 'Falchion', zone: 'cragside' };
+    b.hero.gear.weapon = sword;
+    const spare = { ...sword, id: ++b.hero.nextItem, name: 'Cutlass' };
+    b.hero.bag.push(spare);
+    const mail = b.hero.gear.armour;
+    const ev = evolve(b, 'berserker');
+    const told = act(b, ev).map((w) => w.line);
+    const axe = b.hero.gear.weapon;
+    const refitted = axe.id === sword.id && axe.kind === 'axe' && axe.name === 'Battleaxe' && axe.rarity === 2 && axe.power === 41 &&
+      b.hero.gear.armour === mail && b.hero.bag.find((i) => i.id === spare.id)?.kind === 'sword' && ev[0].refit.join() === 'weapon';
     const before = new Set([...Object.values(b.hero.gear), ...b.hero.bag].filter(Boolean).map((i) => i.id));
     act(b, startQuest(b, 'cragside'));
     for (let n = 0; n < 6; n++) { catchUp(b, b.clock + SESSION * 1000); act(b, startQuest(b, b.activity.zone)); }
     const all = [...Object.values(b.hero.gear), ...b.hero.bag].filter(Boolean);
     const found = all.filter((i) => !before.has(i.id));
     const weapons = found.filter((i) => i.slot === 'weapon'), armour = found.filter((i) => ['helm', 'armour', 'gloves', 'boots'].includes(i.slot));
-    const kept = all.filter((i) => before.has(i.id));
-    check(weapons.length && weapons.every((i) => i.kind === 'axe') && armour.every((i) => i.kind === 'mail') && kept.every((i) => i.kind !== 'axe') && same(b, importSave(exportSave(b))),
-      `a new Berserker finds axes from then on (${weapons.length} in 48 hours) while the sword already found stays a sword, and the hero comes back identical from the save string`);
+    check(refitted && told[1]?.k === 'trade' && told[1].text.includes('refitted for a Berserker: an axe') &&
+      weapons.length && weapons.every((i) => i.kind === 'axe') && armour.every((i) => i.kind === 'mail') && same(b, importSave(exportSave(b))),
+      `a new Berserker's worn Falchion becomes a Battleaxe at once (the same piece, Rare, 41 power) while a sword in the bag stays a sword; the Chronicle says so; axes are found from then on (${weapons.length} in 48 hours); the hero comes back identical from the save string`);
+
+    const k = fresh('human', 'squire', 65);
+    k.hero.level = 20;
+    k.hero.gear.helm = { ...k.hero.gear.armour, id: ++k.hero.nextItem, slot: 'helm', rarity: 1, power: 22, name: 'Riveted Coif', zone: 'thornwood' };
+    k.hero.gear.armour = { ...k.hero.gear.armour, id: ++k.hero.nextItem, rarity: 3, power: 60, name: 'Riveted Mail', zone: 'cragside' };
+    const kept = k.hero.gear.weapon;
+    const kev = evolve(k, 'knight');
+    const ktold = act(k, kev).map((w) => w.line);
+    const g = k.hero.gear;
+    check(g.armour.kind === 'plate' && g.armour.name === 'Kingsguard Plate' && g.armour.power === 60 && g.helm.kind === 'plate' && g.helm.name === 'Sable Visor' &&
+      g.weapon === kept && kev[0].refit.join() === 'helm,armour' && ktold[1]?.text.includes('refitted for a Knight: plate.') &&
+      refitGear({ armour: { ...g.armour, kind: 'mail', name: 'Threadbare Mail' } }, 'knight').armour.name === 'Threadbare Plate' &&
+      refitGear({ weapon: { ...kept, kind: 'bow', name: 'Threadbare Bow' } }, 'thief').weapon.name === 'Threadbare Dagger',
+      `a new Knight's Riveted Mail becomes Kingsguard Plate and the Riveted Coif a Sable Visor (third and fourth of their lists), the sword and shield untouched; the starting kit stays threadbare (Threadbare Mail to Threadbare Plate, a new Thief's Threadbare Bow to a Threadbare Dagger)`);
   }
 
   // The fork reached while away: the Chronicle tells it, and so does "While you were away", until the choice is made.

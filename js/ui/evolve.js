@@ -1,23 +1,27 @@
 // The evolution card (Phase 4, step 2): at level 20, and again at 40, the hero's class forks in two (design doc, Classes
 // and evolutions). The card shows both classes side by side, each with the hero drawn as they would look the moment they
-// chose it, the traits it answers in runs and its bonuses. The player picks one, then confirms it; "Not yet" leaves the
+// chose it (what they wear refitted to the class's style: js/loot.js refit), the traits it answers in runs and its bonuses. The player picks one, then confirms it; "Not yet" leaves the
 // choice waiting (Rob's Phase 4 choice 4: the hero keeps their class until it is made). The choice is for good.
 
 import { CLASSES } from '../../data/classes.js';
 import { CLASS_PLAY } from '../../data/heroes.js';
 import { SpriteView } from '../sprite.js';
 import { classAnswers, classBonusText, evolveOptions } from '../rules.js';
+import { refitGear } from '../loot.js';
 import { el, btn, lookOf, attackOf, PET_REACH } from './dom.js';
 
 const STYLE_NOUN = { plate: 'plate', mail: 'mail', leather: 'leathers', cloth: 'robes' };
-const FAMILY_NOUN = { sword: 'swords', axe: 'axes', bow: 'bows', staff: 'staves', dagger: 'daggers' };
+const FAMILY_ONE = { sword: 'a sword', axe: 'an axe', bow: 'a bow', staff: 'a staff', dagger: 'a dagger' };
 const an = (name) => (/^[aeiou]/i.test(name) ? 'an ' : 'a ') + name;
 
-// What changes in what the hero finds from now on (pieces already found keep their family and style).
-function findsLine(from, to) {
-  const a = CLASSES[from], b = CLASSES[to];
-  if (a.style === b.style && a.weapon === b.weapon) return null;
-  return `Finds ${STYLE_NOUN[b.style]} and ${FAMILY_NOUN[b.weapon]} from now on; what is already found keeps its look.`;
+// What the class refits at once among the pieces worn, and finds from then on; null when nothing worn changes.
+function refitLine(hero, to) {
+  const now = refitGear(hero.gear, to);
+  const changed = Object.keys(now).filter((slot) => now[slot] !== hero.gear[slot]);
+  if (!changed.length) return null;
+  const b = CLASSES[to];
+  const what = [changed.some((s) => s !== 'weapon') ? STYLE_NOUN[b.style] : null, changed.includes('weapon') ? FAMILY_ONE[b.weapon] : null].filter(Boolean);
+  return `What is worn is refitted as ${what.join(' and ')} at once, and finds come that way from now on. The bag keeps its own.`;
 }
 
 export function showEvolve(root, { save, onChoose, onClose = () => {} }) {
@@ -28,7 +32,8 @@ export function showEvolve(root, { save, onChoose, onClose = () => {} }) {
   const level = CLASSES[options[0]].level;
   const now = CLASSES[hero.cls].name;
   // the wolf at heel needs a wider stage; both sides of a fork get the same one
-  const looks = options.map((id) => lookOf({ ...hero, cls: id }));
+  const refitted = options.map((id) => ({ ...hero, cls: id, gear: refitGear(hero.gear, id) }));
+  const looks = refitted.map((h) => lookOf(h));
   const stageW = looks.some((l) => l.fx?.pet) ? 2 * PET_REACH : 56;
   const views = [];
   let picked = null;
@@ -38,7 +43,7 @@ export function showEvolve(root, { save, onChoose, onClose = () => {} }) {
   const cards = options.map((id, i) => {
     const canvas = el('canvas', { attrs: { 'aria-hidden': 'true' } });
     const view = new SpriteView(canvas, { stageW, stageH: 58, ground: 3, shadow: true, scale: 2 });
-    view.set({ look: looks[i], anim: attackOf(hero, id), facing: 'right' });
+    view.set({ look: looks[i], anim: attackOf(refitted[i]), facing: 'right' });
     views.push(view);
     const c = CLASSES[id];
     const card = el('button', { type: 'button', className: 'evolve-option', attrs: { 'aria-pressed': 'false' }, onclick: () => pick(id) },
@@ -47,7 +52,7 @@ export function showEvolve(root, { save, onChoose, onClose = () => {} }) {
       el('span', { className: 'evolve-blurb', textContent: CLASS_PLAY[id].blurb }),
       el('span', { className: 'evolve-answers' }, 'Answers ', el('strong', { textContent: classAnswers(id).join(' and ') })),
       el('span', { className: 'evolve-bonus', textContent: classBonusText(id) }),
-      findsLine(hero.cls, id) ? el('span', { className: 'evolve-finds', textContent: findsLine(hero.cls, id) }) : null);
+      refitLine(hero, id) ? el('span', { className: 'evolve-finds', textContent: refitLine(hero, id) }) : null);
     card.dataset.cls = id;
     return card;
   });

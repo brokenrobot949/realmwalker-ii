@@ -31,6 +31,7 @@ export const LINES = {
   // the classes (Phase 4, step 2): the fork reached, and the choice made (both highlights)
   paths: 'The road forks at level {level}: {name} may become {options}. The choice waits until you make it.',
   evolve: '{name} became {a}, and answers {answers} in runs from now on.',
+  refit: 'What {name} wore was refitted for {a}: {what}.',
   // what the player does by hand
   wear: '{name} put on {item}.',
   sell: '{name} sold {item} for {gold} gold.',

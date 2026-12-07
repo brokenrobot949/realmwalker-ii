@@ -7,7 +7,7 @@
 import { ZONE_BY_ID, START_ZONE } from '../data/zones.js';
 import { RUN_BY_ID } from '../data/dungeons.js';
 import { createHero } from './hero.js';
-import { wearFromBag, sellFromBag } from './loot.js';
+import { wearFromBag, sellFromBag, refitGear } from './loot.js';
 import { newTask, arrive, beginRest, carryOn } from './sim.js';
 import { pick, randInt } from './rng.js';
 import { bonuses, evolveOptions } from './rules.js';
@@ -85,14 +85,17 @@ export function startRun(save, runId, approach = save.approach, t = 0) {
 
 // The hero becomes one of the two classes of the fork ahead, once they have reached its level (20, then 40). The class
 // changes at once: the look (its emblem at 20; its signature pieces and glow at 40), the traits it answers, its bonuses,
-// and the family and style of what is found from now on (pieces already found keep theirs). Not in a run: the run plays
-// to its end as it began, with the odds its card showed.
+// what the hero wears, refitted to the class's weapon family and armour style (Rob, after step 2; pieces in the bag keep
+// theirs), and what is found from now on. Not in a run: the run plays to its end as it began, with the odds its card
+// showed. The event lists the slots refitted.
 export function evolve(save, cls) {
   const hero = save.hero;
   if (!hero || save.activity.kind === 'run' || !evolveOptions(hero).includes(cls)) return [];
-  const from = hero.cls;
+  const from = hero.cls, worn = hero.gear;
   hero.cls = cls;
-  return [{ type: 'evolve', from, to: cls, at: save.clock }];
+  hero.gear = refitGear(worn, cls);
+  const refit = Object.keys(worn).filter((slot) => hero.gear[slot] !== worn[slot]);
+  return [{ type: 'evolve', from, to: cls, refit, at: save.clock }];
 }
 
 // A rest the player chooses: four hours heal one injury, six heal both; then questing for the rest of the outing.
