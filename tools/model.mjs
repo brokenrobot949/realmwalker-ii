@@ -2,8 +2,8 @@
 // simulator can report on it before it is built. Nothing here is game code and nothing in the game reads it. What is
 // left of it is the class forks (Phase 4): the level-20 and level-40 classes' bonuses, valued per hour in questing,
 // dungeons and raids. Runs themselves are real since Phase 3 (js/runs.js), and the forks are played by the real run
-// rules: the same rolls, trait answers, injuries, rest, surplus and pay. Raids (Phase 3, step 3) are still shaped
-// here from the doc: six rooms and a boss at 66%.
+// rules: the same rolls, trait answers, injuries, rest, surplus and pay. Raids are real since Phase 3, step 3; for
+// the forks a raid is shaped here as the Old Realm's are: about six rooms and a boss at 66%.
 //
 // Its one input from the real game is the gear real heroes wear at each level (gearSurvey in simulate.mjs).
 // Every number below says where it comes from: "doc" (Realmwalker II design document) or "RW" (the first game).
@@ -52,7 +52,7 @@ const rosterPower = (level) => (level < 20 ? 1 : mean(Object.values(CLASSES).fil
 // pay as times questing XP an hour, drops on a clear. Dungeons as built: three rolled rooms and a boss, 75%.
 export const SHAPES = {
   dungeon: { name: 'Dungeon', rooms: 3, target: 0.75, hours: (L) => (15 + 1.1 * L) / 60, pay: PAY_RATE.dungeon, drops: 3 },
-  raid: { name: 'Raid (doc shape, step 3)', rooms: 6, target: 0.66, hours: (L) => (80 + 2.67 * L) / 60, pay: 2.5, drops: 5 },
+  raid: { name: 'Raid', rooms: 6, target: 0.66, hours: (L) => (80 + 2.67 * L) / 60, pay: PAY_RATE.raid, drops: 5 },
 };
 const TWO_TRAIT_SHARE = 0.5; // how many runs carry two traits (five of the six Old Realm dungeons carry two)
 
@@ -187,7 +187,7 @@ export const MODEL_NOTES = {
     'gold value. Questing-only is shown but not judged, since class power does nothing there. Skills, companion roles and bond are left out.',
   ],
   later: [
-    '- Raids, the approach setting (Cautious, Steady, Bold) and the temple: Phase 3, step 3.',
+    '- The forks are valued going in Steady, with no temple (raids, the approaches and the temple are real since Phase 3, step 3).',
     '- The campaign: Phase 3, step 4. The far regions\' dungeons and raids, the Forgotten Beyond and Ascended tiers: step 5.',
     '- Skills, companion roles and bond: no numbers yet (Phase 4).',
     '- Realmwalker\'s last hard rules (Arena gold never paying for healing, only rebirth boons carrying power across rebirths) are listed in',

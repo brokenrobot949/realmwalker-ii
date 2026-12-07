@@ -11,32 +11,35 @@
 //      the Chronicle stay in bounds; drops come in every slot and in the rarities questing gives.
 //   6. Pacing against the design doc: questing hours to levels 12, 25, 40 and 60 with no bonuses, within 10% (the
 //      target Rob agreed for Phase 2).
-//   7. The road: every zone's numbers and scene, regions in order, the hero walking on to each new zone, and the
-//      world map (every zone a spot of its own, far enough apart to tap).
+//   7. The road: every zone's numbers and scene, regions in order, the hero walking on to each new zone, the world
+//      map (every zone a spot of its own, far enough apart to tap) and each region's close-up (every zone, run and
+//      place a marker far enough apart to tap, every name clear of the others and of the hero).
 //   8. Realmwalker's hard rules (design doc, The simulator and checks): those whose systems exist are checked; the
 //      rest are listed with the phase that builds them, so none is forgotten.
-//   9. Runs (Phase 3): each dungeon at its target for the typical hero; a run, a failure, an injury, a rest and
-//      Halfling luck caught up in one call equal the same a second at a time; a save from version 1 loads.
+//   9. Runs (Phase 3): each dungeon and raid at its target for the typical hero; the approaches paying the same an
+//      hour; a run, a raid, a failure, an injury, a rest, a halved rest and Halfling luck caught up in one call equal
+//      the same a second at a time; the temple's prices and what it heals; saves from versions 1 and 2 load.
 // Prints what it found and exits with an error if any check fails. The careers, gold, gear, dungeons and the model of
 // class forks are in tools/simulate.mjs; both use the same player (tools/play.mjs).
 
 import { readFileSync } from 'node:fs';
 import { exportSave, importSave, migrate, unlisted, toStored, SAVE_VERSION } from '../js/save.js';
-import { startQuest, startRun, startRest } from '../js/actions.js';
+import { startQuest, startRun, startRest, tithe, halveRest } from '../js/actions.js';
 import { catchUp, act } from '../js/game.js';
 import { xpToNext, CHRONICLE_MAX, BAG_SIZE, SESSION } from '../js/rules.js';
 import { awayStory } from '../js/chronicle.js';
 import { RACES } from '../data/races.js';
 import { START_CLASSES } from '../data/heroes.js';
 import { ZONES, ZONE_BY_ID, REGIONS } from '../data/zones.js';
-import { MAP_W, MAP_H, SPOTS, PLACES, REGION_MAP, RUN_SPOTS } from '../data/map.js';
+import { MAP_W, MAP_H, SPOTS, PLACES, REGION_MAP, RUN_SPOTS, CLOSE_UPS } from '../data/map.js';
 import { SLOTS, RARITIES } from '../data/items.js';
 import { RARITY_WEIGHTS } from '../data/loot.js';
-import { DUNGEONS, DUNGEON_BY_ID } from '../data/dungeons.js';
+import { RUNS, RUN_BY_ID } from '../data/dungeons.js';
 import { RACE_BONUS } from '../data/heroes.js';
-import { BLESSINGS, FLOOR, REST_ONE, REST_BOTH, injuryMult, restSeconds, bossLabel, runPower, clearChance } from '../js/runs.js';
+import { BLESSINGS, FLOOR, REST_ONE, REST_BOTH, APPROACH_IDS, APPROACHES, TITHE, injuryMult, restSeconds, bossLabel, runPower, clearChance, healPrice, halving,
+  bestZone, runSeconds } from '../js/runs.js';
 import { HOUR, NIGHT, fresh, play, visitsEvery } from './play.mjs';
-import { PACING_MARKS, pacing, gearSurvey, typicalOdds, runTarget, RUN_SLACK, runnerCareer } from './simulate.mjs';
+import { PACING_MARKS, pacing, gearSurvey, typicalOdds, runTarget, RUN_SLACK, runnerCareer, typicalHourly } from './simulate.mjs';
 
 let failures = 0;
 function check(ok, what) {
@@ -233,10 +236,11 @@ console.log('\n7. The road: zones and regions');
   const undrawn = ZONES.filter((z) => !css.includes(`.scene[data-bg='${z.backdrop}'] .bd::before {`)).map((z) => z.name);
   check(!undrawn.length && new Set(ZONES.map((z) => z.backdrop)).size === ZONES.length,
     `every zone has a scene of its own, drawn in css/backdrops.css${undrawn.length ? `: missing ${undrawn.join(', ')}` : ''}`);
-  // The world map (data/map.js, Phase 3): every zone, place and dungeon has a spot on the parchment, far enough from
-  // the others for a fingertip (44 map units is 45 pixels or more on a 375-pixel phone), and every region its outline.
-  const spots = [...ZONES.map((z) => ({ name: z.name, ...SPOTS[z.id] })), ...PLACES, ...DUNGEONS.map((d) => ({ name: d.name, ...RUN_SPOTS[d.id] }))];
-  const missing = [...ZONES.filter((z) => !SPOTS[z.id]), ...DUNGEONS.filter((d) => !RUN_SPOTS[d.id])].map((z) => z.name);
+  // The world map (data/map.js, Phase 3): every zone and place has a spot on the parchment, far enough from the others
+  // for a fingertip (44 map units is 45 pixels or more on a 375-pixel phone), every run its small mark, and every region
+  // its outline.
+  const spots = [...ZONES.map((z) => ({ name: z.name, ...SPOTS[z.id] })), ...PLACES];
+  const missing = [...ZONES.filter((z) => !SPOTS[z.id]), ...RUNS.filter((d) => !RUN_SPOTS[d.id])].map((z) => z.name);
   const outside = spots.filter((s) => !(s.x >= 22 && s.x <= MAP_W - 22 && s.y >= 22 && s.y <= MAP_H - 22)).map((s) => s.name);
   let closest = Infinity, pair = '';
   spots.forEach((a, i) => spots.slice(i + 1).forEach((b) => {
@@ -244,7 +248,53 @@ console.log('\n7. The road: zones and regions');
     if (d < closest) { closest = d; pair = `${a.name} and ${b.name}`; }
   }));
   check(!missing.length && !outside.length && closest >= 44,
-    `every zone, dungeon, the town and the keep have a spot on the map, inside its edge, at least 44 units apart (closest: ${pair}, ${closest.toFixed(0)})${missing.length ? `; no spot: ${missing.join(', ')}` : ''}${outside.length ? `; too near the edge: ${outside.join(', ')}` : ''}`);
+    `every zone, the town and the keep have a spot on the world map, inside its edge, at least 44 units apart (closest: ${pair}, ${closest.toFixed(0)}), and every run its mark${missing.length ? `; no spot: ${missing.join(', ')}` : ''}${outside.length ? `; too near the edge: ${outside.join(', ')}` : ''}`);
+  // Each region's close-up (step 3, Rob's option C): every zone, run and place of the region a marker, inside the edge,
+  // at least 44 units from every other (a fingertip), every name (a run's with its chance) clear of every other name
+  // and marker and of the hero standing on any zone or run. Names are measured roughly: 5.3 units a letter.
+  const CH = 5.3, box = (x0, x1, y0, y1, who) => ({ x0, x1, y0, y1, who });
+  const hit = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+  const plain = (n) => n.replace(/^The /, '');
+  const split = (n) => (n.length <= 14 ? [n] : (() => { const w = n.split(' '); let best = null; for (let i = 1; i < w.length; i++) { const l = [w.slice(0, i).join(' '), w.slice(i).join(' ')]; const m = Math.max(...l.map((x) => x.length)); if (!best || m < best.m) best = { m, l }; } return best.l; })());
+  const closeOut = [];
+  let closeNear = Infinity, closePair = '';
+  for (const r of REGIONS) {
+    const c = CLOSE_UPS[r.id];
+    if (!c) { closeOut.push(`${r.name} has no close-up`); continue; }
+    const marks = [], names = [], heroes = [];
+    for (const z of ZONES.filter((x) => x.region === r.id)) {
+      const s = c.spots[z.id];
+      if (!s) { closeOut.push(`${z.name} not in its close-up`); continue; }
+      const w = plain(z.name).length * CH + 6, side = s.label ?? 'below';
+      marks.push({ name: z.name, x: s.x, y: s.y, b: box(s.x - 12, s.x + 12, s.y - 12, s.y + 12, z.name) });
+      names.push(side === 'below' ? box(s.x - w / 2, s.x + w / 2, s.y + 13, s.y + 25, z.name) : side === 'right' ? box(s.x + 13, s.x + 13 + w, s.y - 6, s.y + 6, z.name) : box(s.x - 13 - w, s.x - 13, s.y - 6, s.y + 6, z.name));
+      heroes.push(box(s.x - 15, s.x + 15, s.y - 58, s.y, `the hero on ${z.name}`));
+    }
+    for (const d of RUNS.filter((x) => ZONE_BY_ID[x.zone].region === r.id && c.spots[x.zone] && Object.keys(c.runs).length)) {
+      const s = c.runs[d.id];
+      if (!s) { closeOut.push(`${d.name} not in its close-up`); continue; }
+      const lines = split(plain(d.name)); lines[lines.length - 1] += ' 00%';
+      const w = Math.max(...lines.map((l) => l.length)) * CH + 6, h = lines.length * 11 + 2, side = s.label ?? 'below';
+      marks.push({ name: d.name, x: s.x, y: s.y, b: box(s.x - 12, s.x + 12, s.y - 15, s.y + 10, d.name) });
+      names.push(side === 'below' ? box(s.x - w / 2, s.x + w / 2, s.y + 12, s.y + 12 + h, d.name) : side === 'right' ? box(s.x + 14, s.x + 14 + w, s.y - h / 2 - 2, s.y + h / 2 - 2, d.name) : box(s.x - 14 - w, s.x - 14, s.y - h / 2 - 2, s.y + h / 2 - 2, d.name));
+      heroes.push(box(s.x - 15, s.x + 15, s.y - 58, s.y, `the hero at ${d.name}`));
+    }
+    for (const pl of PLACES.filter((p) => c.places[p.id])) {
+      const s = c.places[pl.id], w = pl.name.length * CH + 6;
+      marks.push({ name: pl.name, x: s.x, y: s.y, b: box(s.x - 15, s.x + 15, s.y - 15, s.y + 10, pl.name) });
+      names.push(box(s.x - w / 2, s.x + w / 2, s.y + 12, s.y + 24, pl.name));
+    }
+    for (const m of marks) if (!(m.x >= 22 && m.x <= MAP_W - 22 && m.y >= 22 && m.y <= c.h - 16)) closeOut.push(`${m.name} too near the edge`);
+    marks.forEach((a, i) => marks.slice(i + 1).forEach((b) => { const dd = Math.hypot(a.x - b.x, a.y - b.y); if (dd < closeNear) { closeNear = dd; closePair = `${a.name} and ${b.name}`; } }));
+    names.forEach((n, i) => {
+      for (const o of names.slice(i + 1)) if (hit(n, o)) closeOut.push(`the names of ${n.who} and ${o.who} overlap`);
+      for (const m of marks) if (m.name !== n.who && hit(n, m.b)) closeOut.push(`the name of ${n.who} covers ${m.name}`);
+      for (const hh of heroes) if (!hh.who.endsWith(n.who) && hit(n, hh)) closeOut.push(`the name of ${n.who} is under ${hh.who}`);
+      if (n.x0 < 3 || n.x1 > MAP_W - 3 || n.y1 > c.h - 3) closeOut.push(`the name of ${n.who} runs off the edge`);
+    });
+  }
+  check(!closeOut.length && closeNear >= 44,
+    `every region has a close-up with every zone, dungeon, raid and place a marker inside its edge, at least 44 units apart (closest: ${closePair}, ${closeNear.toFixed(0)}), every name clear of the rest and of the hero${closeOut.length ? `; ${closeOut.slice(0, 3).join('; ')}` : ''}`);
   check(REGIONS.every((r) => REGION_MAP[r.id]?.area && REGION_MAP[r.id].title && REGION_MAP[r.id].lock) &&
     ZONES.every((z) => !SPOTS[z.id]?.spur || (SPOTS[SPOTS[z.id].spur] && !SPOTS[SPOTS[z.id].spur].spur)),
     'every region has its outline, name and padlock on the map, and every spur leaves from a zone on the road');
@@ -274,31 +324,40 @@ console.log('\n8. Realmwalker\'s hard rules (design doc, The simulator and check
         const beatenNow = new Set(save.beaten);
         // a boss beaten in this very gap may be named in the lines from its fall on
         const fellAt = Object.fromEntries(r.events.filter((e) => e.type === 'runEnd' && e.first).map((e) => [e.run, e.at]));
-        for (const d of DUNGEONS) {
+        for (const d of RUNS) {
           const ok = (t, at) => !t.includes(d.boss.name) || (beatenNow.has(d.id) && (fellAt[d.id] == null || at >= fellAt[d.id]));
           for (const w of r.written) if (!ok(w.line.text, w.line.at)) early.push(w.line.text);
           if (!r.action) for (const m of awayStory(save, r.events, r.written).moments) if (!ok(m.text, m.at)) early.push(m.text);
           if (!beatenNow.has(d.id) && bossLabel(save, d) !== d.boss.veil) early.push(`label: ${bossLabel(save, d)}`);
         }
         lines += texts.length;
-        named += texts.filter((t) => DUNGEONS.some((d) => t.includes(d.boss.name))).length;
-        veiled += texts.filter((t) => DUNGEONS.some((d) => t.includes(d.boss.veil))).length;
+        named += texts.filter((t) => RUNS.some((d) => t.includes(d.boss.name))).length;
+        veiled += texts.filter((t) => RUNS.some((d) => t.includes(d.boss.veil))).length;
       },
     });
   }
-  check(!early.length && named > 0 && veiled > 0 && DUNGEONS.every((d) => !d.boss.veil.includes(d.boss.name)),
-    `unbeaten bosses are never named: four heroes, a month of dungeons, ${fmt(lines)} lines told, ${named} naming a beaten boss and ${veiled} a veiled one${early.length ? `; named too soon: ${early[0]}` : ''}`);
+  check(!early.length && named > 0 && veiled > 0 && RUNS.every((d) => !d.boss.veil.includes(d.boss.name)),
+    `unbeaten bosses are never named: four heroes, a month of dungeons and raids, ${fmt(lines)} lines told, ${named} naming a beaten boss and ${veiled} a veiled one${early.length ? `; named too soon: ${early[0]}` : ''}`);
 
-  // Reductions stop at half: every race and starting class, every blessing, power from none to a hundred times
-  // what a run needs.
+  // Reductions stop at half: every race and starting class, every blessing and approach, power from none to a hundred
+  // times what a run needs; every rest, as it is and halved by the temple (begun now or part done).
   let lowInjury = Infinity, lowRest = Infinity;
-  for (const race of Object.keys(RACE_BONUS)) for (const cls of Object.keys(START_CLASSES)) for (const d of DUNGEONS) {
+  for (const race of Object.keys(RACE_BONUS)) for (const cls of Object.keys(START_CLASSES)) for (const d of RUNS) {
     const hero = { race, cls, level: 1, gear: {} };
-    for (const power of [1, d.difficulty, d.difficulty * 3, d.difficulty * 100]) for (const b of [null, ...BLESSINGS]) lowInjury = Math.min(lowInjury, injuryMult(hero, d, power, b));
-    lowRest = Math.min(lowRest, restSeconds(hero, 1) / REST_ONE, restSeconds(hero, 2) / REST_BOTH);
+    for (const power of [1, d.difficulty, d.difficulty * 3, d.difficulty * 100]) for (const b of [null, ...BLESSINGS]) for (const ap of APPROACH_IDS) lowInjury = Math.min(lowInjury, injuryMult(hero, d, power, b, ap));
+    for (const injuries of [1, 2]) {
+      const base = injuries === 2 ? REST_BOTH : REST_ONE, h = { ...hero, injuries };
+      lowRest = Math.min(lowRest, restSeconds(h, injuries) / base);
+      for (const done of [0, 0.25, 0.5, 0.75]) {
+        const whole = restSeconds(h, injuries), half = halving(h, { kind: 'rest', restFor: whole, elapsed: Math.round(whole * done) });
+        if (half) lowRest = Math.min(lowRest, half.restFor / base);
+      }
+      const fresh = halving(h, { kind: 'quest' });
+      if (fresh) lowRest = Math.min(lowRest, fresh.restFor / base);
+    }
   }
   check(lowInjury >= FLOOR && lowRest >= FLOOR,
-    `reductions stop at half: the lowest injury chance is ${lowInjury.toFixed(2)} of its base (a Dwarf Squire, far stronger than the run, blessed with mending), the shortest rest ${lowRest.toFixed(2)} of its length (an Elf)`);
+    `reductions stop at half: the lowest injury chance is ${lowInjury.toFixed(2)} of its base (a Dwarf Squire going in Cautious, far stronger than the run, blessed with mending), the shortest rest ${lowRest.toFixed(2)} of its length (halved at the temple)`);
 
   // The rest wait for the systems they guard. Each becomes a check when its phase builds that system.
   for (const [rule, phase] of [
@@ -308,13 +367,29 @@ console.log('\n8. Realmwalker\'s hard rules (design doc, The simulator and check
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-console.log('\n9. Runs (Phase 3): the dungeons, injuries and rest');
+console.log('\n9. Runs (Phase 3): the dungeons and raids, the approaches, injuries, rest and the temple');
 {
-  // Each dungeon at its target for the typical hero at its level (Rob's Phase 3 decisions; tools/simulate.mjs).
+  // Each dungeon and raid at its target for the typical hero at its level (Rob's Phase 3 decisions; tools/simulate.mjs).
   const gear = gearSurvey();
-  for (const d of DUNGEONS) {
+  for (const d of RUNS) {
     const got = typicalOdds(gear, d), want = runTarget(d);
-    check(Math.abs(got - want) <= RUN_SLACK, `${d.name} (level ${d.level}): ${(got * 100).toFixed(1)}% to clear for a typical hero at its level (target ${want * 100}%, within ${RUN_SLACK * 100} points)`);
+    check(Math.abs(got - want) <= RUN_SLACK, `${d.name} (${d.type}, level ${d.level}): ${(got * 100).toFixed(1)}% to clear for a typical hero at its level (target ${Math.round(want * 100)}%, within ${RUN_SLACK * 100} points)`);
+  }
+  // The approaches pay the same an hour, rest included (doc, The approach setting), with less loot going in Cautious
+  // and more going in Bold, as the doc's table has it.
+  {
+    let widest = 0, at = '';
+    const wrong = [];
+    for (const d of RUNS) {
+      const steady = typicalHourly(gear, d, 'steady').perHour;
+      for (const id of ['cautious', 'bold']) {
+        const off = typicalHourly(gear, d, id).perHour / steady - 1;
+        if (Math.abs(off) > Math.abs(widest)) { widest = off; at = `${APPROACHES[id].name} in ${d.name}`; }
+      }
+      if (!(d.loot.cautious < 1 && d.loot.bold > 1)) wrong.push(d.name);
+    }
+    check(Math.abs(widest) <= 0.03 && !wrong.length,
+      `every run pays the same an hour going in Cautious, Steady or Bold once rest is counted, within 3% (widest: ${at}, ${(widest * 100).toFixed(1)}%); Cautious always brings less loot, Bold more${wrong.length ? `; not so in ${wrong.join(', ')}` : ''}`);
   }
 
   // A hero of `level` in plain starting gear, sent into a run. `injuries` already carried.
@@ -365,6 +440,55 @@ console.log('\n9. Runs (Phase 3): the dungeons, injuries and rest');
     const { same: ok, events } = found ? both(found) : { same: false, events: [] };
     check(ok && events.filter((e) => e.type === 'luck').length === 1, 'Halfling luck saves a failed room once a run: one call equals a second at a time');
   }
+  // A raid, gone into Bold: the Sunken Court for a hero at its level, over ten hours.
+  {
+    const save = runner('orc', 'apprentice', 9, 'sunken_court', 20);
+    const bold = fresh('orc', 'apprentice', 9);
+    bold.hero.level = 20;
+    act(bold, startRun(bold, 'sunken_court', 'bold'));
+    const jump = structuredClone(bold), ticks = structuredClone(bold);
+    const r = catchUp(jump, bold.clock + 10 * HOUR);
+    for (let t = 1; t <= 10 * 3600; t++) catchUp(ticks, bold.clock + t * 1000);
+    const end = r.events.find((e) => e.type === 'runEnd');
+    check(same(jump, ticks) && end && bold.activity.approach === 'bold' && bold.approach === 'bold' &&
+      Math.abs(bold.activity.share * (RUN_BY_ID.sunken_court.rooms.length + 2) - runSeconds(RUN_BY_ID.sunken_court, bold.activity.power, 'bold')) < 1 &&
+      runSeconds(RUN_BY_ID.sunken_court, save.activity.power, 'bold') < runSeconds(RUN_BY_ID.sunken_court, save.activity.power),
+      `a raid gone into Bold (the Sunken Court, ${end?.cleared ? 'cleared' : 'failed'}): one call equals a second at a time, it runs shorter, and the next run card starts on Bold`);
+  }
+  // The temple: healing at once costs twice the best open zone's gold over the rest it saves; halving costs the same for
+  // the time it saves; neither is sold during a run or to a hero who cannot pay; a rest halved in the middle comes out
+  // the same in one call as a second at a time.
+  {
+    const save = fresh('human', 'squire', 21);
+    save.hero.level = 20;
+    save.hero.injuries = 1;
+    save.hero.gold = 0;
+    const want = Math.ceil((TITHE * bestZone(save.hero).goldPerHour * REST_ONE) / 3600);
+    const broke = tithe(save);
+    save.hero.gold = 100000;
+    const price = healPrice(save.hero, save.activity);
+    const ev = tithe(save);
+    check(!broke.length && price === want && ev[0]?.type === 'tithe' && ev[0].gold === want && save.hero.injuries === 0 && save.hero.gold === 100000 - want && save.hero.stats.temple === want,
+      `the temple heals at once for twice a four-hour rest's gold in the best zone open (${fmt(want)} gold at level 20), and not for a hero who cannot pay`);
+    const two = fresh('elf', 'apprentice', 22);
+    two.hero.level = 20; two.hero.injuries = 2; two.hero.gold = 100000;
+    act(two, startRest(two));
+    catchUp(two, two.clock + HOUR);
+    const plan = halving(two.hero, two.activity);
+    const left = two.activity.restFor - two.activity.elapsed;
+    const ev2 = halveRest(two);
+    const jump = structuredClone(two), ticks = structuredClone(two);
+    const r = catchUp(jump, two.clock + 6 * HOUR);
+    for (let t = 1; t <= 6 * 3600; t++) catchUp(ticks, two.clock + t * 1000);
+    const healed = r.events.find((e) => e.type === 'healed');
+    check(ev2[0]?.type === 'halve' && plan.saved === Math.round(left / 2) && two.activity.restFor === plan.restFor && same(jump, ticks) && healed?.healed === 2 && jump.hero.injuries === 0 &&
+      (healed.at - two.clock) / 1000 === plan.restFor - two.activity.elapsed,
+      `halving a six-hour rest an hour in saves half of what is left (${(plan.saved / 3600).toFixed(1)} hours, ${fmt(plan.price)} gold), heals both injuries at its end, and one call equals a second at a time`);
+    const inRun = fresh('dwarf', 'squire', 23);
+    inRun.hero.level = 20; inRun.hero.injuries = 1; inRun.hero.gold = 100000;
+    act(inRun, startRun(inRun, 'drowned_chapel'));
+    check(!tithe(inRun).length && !halveRest(inRun).length && inRun.hero.gold === 100000, 'the temple sells nothing while the hero is in a run');
+  }
   // A run under way survives the save string and carries on the same.
   {
     const save = runner('tiefling', 'scout', 5, 'gallows_hill', 22);
@@ -378,7 +502,7 @@ console.log('\n9. Runs (Phase 3): the dungeons, injuries and rest');
   {
     const save = fresh('dwarf', 'squire', 3);
     save.hero.level = 18;
-    const d = DUNGEON_BY_ID.drowned_chapel;
+    const d = RUN_BY_ID.drowned_chapel;
     check(save.hero.injuries === 0 && !startRest(save).length, 'an unhurt hero has nothing to rest for');
     save.hero.injuries = 2;
     check(!startRun(save, d.id).length && save.activity.kind !== 'run', 'a hero with two injuries cannot go into a run until rested');
@@ -402,6 +526,19 @@ console.log('\n9. Runs (Phase 3): the dungeons, injuries and rest');
     check(v1.version === 1 && save.version === SAVE_VERSION && kept && save.hero.injuries === 0 && save.hero.renown === 0 && save.beaten.length === 0 &&
       unlisted(toStored(later)).length === 0,
       `a version-1 save (a level-${v1.hero.level} ${v1.hero.race} ${v1.hero.cls} questing in ${ZONE_BY_ID[v1.activity.zone].name}) loads as version ${SAVE_VERSION}: the same hero, unhurt, carrying on`);
+  }
+  // A save from version 2 (Phase 3, step 2), made in the middle of a dungeon, loads: the run goes on as Steady.
+  {
+    const v2 = JSON.parse(readFileSync(new URL('./fixtures/save-v2.json', import.meta.url), 'utf8'));
+    const save = migrate(v2);
+    const kept = ['name', 'race', 'cls', 'level', 'xp', 'gold', 'injuries', 'renown'].every((k) => save.hero[k] === v2.hero[k]) &&
+      JSON.stringify(save.hero.gear) === JSON.stringify(v2.hero.gear) && JSON.stringify(save.beaten) === JSON.stringify(v2.beaten) &&
+      ['kind', 'zone', 'run', 'room', 'elapsed', 'share', 'power'].every((k) => JSON.stringify(save.activity[k]) === JSON.stringify(v2.activity[k]));
+    const later = structuredClone(save);
+    const r = catchUp(later, later.clock + 10 * HOUR);
+    check(v2.version === 2 && save.version === SAVE_VERSION && kept && save.activity.approach === 'steady' && save.approach === 'steady' && save.hero.stats.temple === 0 &&
+      r.events.some((e) => e.type === 'runEnd') && unlisted(toStored(later)).length === 0,
+      `a version-2 save (a level-${v2.hero.level} ${v2.hero.race} ${v2.hero.cls} in ${RUN_BY_ID[v2.activity.run].name}) loads as version ${SAVE_VERSION}: the run goes on as Steady and ends`);
   }
 }
 

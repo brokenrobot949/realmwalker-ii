@@ -8,6 +8,7 @@ import { RACE_BONUS, START_CLASSES } from '../../data/heroes.js';
 import { SpriteView } from '../sprite.js';
 import { xpToNext, startClassOf } from '../rules.js';
 import { runPower, restSeconds } from '../runs.js';
+import { templeCard } from './temple.js';
 import { itemName } from '../loot.js';
 import { el, put, btn, num, duration, lookOf, gearKey } from './dom.js';
 import { icon } from './icons.js';
@@ -45,7 +46,7 @@ export function mountHero(section, app) {
       const fact = (value, label) => el('div', { className: 'fact' }, el('b', { textContent: value }), el('span', { textContent: label }));
       // injuries, and a rest to heal them
       hurtCard.hidden = !hero.injuries;
-      const hurt = `${hero.name}|${hero.injuries}|${a.kind}|${hero.race}`;
+      const hurt = `${hero.name}|${hero.injuries}|${a.kind}|${hero.race}|${Math.floor(save.clock / 60000)}`;
       if (hero.injuries && hurt !== hurtKey) {
         hurtKey = hurt;
         const busy = a.kind === 'run' || a.kind === 'rest';
@@ -54,7 +55,9 @@ export function mountHero(section, app) {
             ? `${hero.name} cannot go into a run until rested. Six hours heal both.`
             : `${hero.name} can still go into runs; a second injury, and they must rest. Four hours heal it.` }),
           a.kind === 'rest' ? el('p', { className: 'sub', textContent: 'Resting now (see the Map).' })
-            : busy ? null : btn(`Rest ${Math.round(restSeconds(hero, hero.injuries) / 360) / 10} hours`, () => app.rest(), 'btn primary wide'));
+            : busy ? null : btn(`Rest ${Math.round(restSeconds(hero, hero.injuries) / 360) / 10} hours`, () => app.rest(), 'btn primary wide'),
+          a.kind === 'run' ? null : el('p', { className: 'temple-head' }, icon('heart', 'icon tmark'), el('b', { textContent: ' The temple in Millbrook' })),
+          a.kind === 'run' ? null : templeCard(save, app));
       }
       put(facts,
         fact(num(runPower(hero)), 'Power (10 + 5 a level + gear worn)'),

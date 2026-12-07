@@ -86,9 +86,9 @@ node tools/simulate.mjs
 
 Plays 360 careers (six races, three starting classes, four play patterns, five seeds each) to level 60 through
 `catchUp`, plus 90 heroes questing back to back for the gear survey, and writes `sim-report.md`: pacing against
-the agreed target, days to each level by play pattern, gold earned and held, gear worn, the dungeons (Phase 3: each
-one's odds worked out and played, its pay, and careers that run dungeons; all real game code), and the modelled
-class forks. It prints one line per target (`ok`, `FAIL`, or `Ph N` for a target that waits for a later phase) and
+the agreed target, days to each level by play pattern, gold earned and held, gear worn, the dungeons and raids (Phase
+3: each one's odds worked out and played, its pay, the approaches' pay an hour with rest counted, and careers that run
+them; all real game code), and the modelled class forks. It prints one line per target (`ok`, `FAIL`, or `Ph N` for a target that waits for a later phase) and
 exits with an error only if a Phase 2 target is missed. About three seconds.
 
 To watch one career in full (every visit, level and find), give its pattern, race, class and seed:
@@ -99,8 +99,10 @@ node tools/simulate.mjs replay twice halfling scout 3
 
 Every career is seeded, so the same command gives the same career every time.
 
-To set each dungeon's difficulty so a typical hero at its level clears it at its target (75%, the Ashen Crypt 95%),
-then copy the numbers it prints into `data/dungeons.js`:
+To set each run's difficulty so a typical hero at its level clears it at its target (dungeons 75%, the Ashen Crypt
+95%, raids 66%), and each run's loot going in Cautious or Bold so the three approaches pay the same an hour once rest
+is counted, then copy the numbers it prints into `data/dungeons.js` (difficulty first, then run it again for the
+loot):
 
 ```bash
 node tools/simulate.mjs tune
@@ -114,8 +116,9 @@ node tools/simulate.mjs tune
   the real run rules (`js/runs.js`). Its results are marked **Model** in the report; everything else is **Real game
   code**. The runs model retired in Phase 3, step 2, when the simulator began playing real dungeons; the fork model
   retires when Phase 4 builds the forks.
-- `fixtures/save-v1.json` is a save made by version 1 of the game (a level-40 Halfling Scout); `check.mjs` loads
-  it to prove every upgrade step still brings an old hero across.
+- `fixtures/save-v1.json` is a save made by version 1 of the game (a level-40 Halfling Scout), and
+  `fixtures/save-v2.json` one made by version 2 (a level-29 Elf Apprentice halfway through the Drowned Chapel);
+  `check.mjs` loads both to prove every upgrade step still brings an old hero across.
 
 ## serve.py: local test server
 

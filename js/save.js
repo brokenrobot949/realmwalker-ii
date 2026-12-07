@@ -13,12 +13,12 @@ import { RACES, HAIR_STYLES, HAIR_COLORS, BEARDS } from '../data/races.js';
 import { CLASSES } from '../data/classes.js';
 import { SLOTS, RARITIES } from '../data/items.js';
 import { ZONE_BY_ID, START_ZONE } from '../data/zones.js';
-import { DUNGEON_BY_ID, TRAITS } from '../data/dungeons.js';
+import { RUN_BY_ID, TRAITS } from '../data/dungeons.js';
 import { BEAT, SESSION } from './rules.js';
-import { MAX_INJURIES, BLESSINGS } from './runs.js';
+import { MAX_INJURIES, BLESSINGS, APPROACH_IDS } from './runs.js';
 import { newSeed } from './rng.js';
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 const SAVE_KEY = 'realmwalker2.save';
 const EXPORT_PREFIX = 'RW2.';
 
@@ -48,7 +48,7 @@ const rows = (fields, check, max) => {
 };
 
 const SLOT_IDS = SLOTS.map((s) => s.id);
-const RUN_IDS = Object.keys(DUNGEON_BY_ID);
+const RUN_IDS = Object.keys(RUN_BY_ID);
 const BIG = Number.MAX_SAFE_INTEGER;
 const KINDS = ['sword', 'bow', 'staff', 'dagger', 'cloth', 'leather', 'mail', 'plate'];
 
@@ -72,6 +72,7 @@ export const FIELDS = record({
   clock: time(), // the moment (ms) the simulation has been run up to
   rng: whole(0, 0xffffffff, 1), // the seeded generator's state
   beaten: listOf(oneOf(RUN_IDS, null), 100), // runs whose boss has been beaten on this save: only these bosses are named
+  approach: oneOf(APPROACH_IDS, 'steady'), // the approach the player last chose for a run: the run card starts on it
   hero: maybe(record({
     id: text('h0', 40),
     name: text('Nameless', 20),
@@ -107,6 +108,7 @@ export const FIELDS = record({
       runSeconds: whole(0, BIG, 0),
       restSeconds: whole(0, BIG, 0),
       renown: whole(0, BIG, 0),
+      temple: whole(0, BIG, 0), // gold paid to the temple
     }),
   })),
   // An outing: eight hours from the moment the player sends the hero out. A run or a rest comes first, then questing
@@ -129,6 +131,7 @@ export const FIELDS = record({
     traits: listOf(oneOf(['', ...TRAITS], ''), 20), // each room's trait, rolled as the run began ('' for no roll)
     lucky: flag(), // Halfling luck already used on this run
     blessing: maybe(oneOf(BLESSINGS)), // from a Shrine, for the rest of the run
+    approach: oneOf(APPROACH_IDS, 'steady'), // how the run is played: Cautious, Steady or Bold
     bank: record({ xp: whole(0, BIG, 0), gold: whole(0, BIG, 0), finds: whole(0, 50, 0) }), // banked so far
     // a rest under way
     restFor: whole(0, 4 * SESSION), // its length in seconds
@@ -156,6 +159,13 @@ export const UPGRADES = {
       Object.assign(save.hero.stats ?? {}, { runs: 0, clears: 0, hurt: 0, runSeconds: 0, restSeconds: 0, renown: 0 });
     }
     if (save.activity) Object.assign(save.activity, { run: null, room: 0, elapsed: 0, share: 0, power: 0, traits: [], lucky: false, blessing: null, bank: { xp: 0, gold: 0, finds: 0 }, restFor: 0 });
+  },
+  // Version 3 (Phase 3, step 3: raids, the approaches, the temple): the approach the player chose, for the run card and
+  // the run under way (a run already under way goes on as Steady, as it began), and the gold paid to the temple.
+  2(save) {
+    save.approach = 'steady';
+    if (save.hero?.stats) save.hero.stats.temple = 0;
+    if (save.activity) save.activity.approach = 'steady';
   },
 };
 
@@ -200,7 +210,7 @@ function tidyHero(save) {
   if (a.kind === 'quest' && a.secs >= SESSION) a.kind = 'camp';
   // a run that cannot be carried on (no run, or rooms that do not match it) ends, keeping what was banked; so does
   // a rest of no length
-  const run = DUNGEON_BY_ID[a.run];
+  const run = RUN_BY_ID[a.run];
   if (a.kind === 'run' && (!run || a.traits.length !== run.rooms.length + 1 || a.room > run.rooms.length || a.share < 1)) a.kind = 'camp';
   if (a.kind === 'rest' && a.restFor < 1) a.kind = 'camp';
   if (a.kind !== 'run') a.run = null;

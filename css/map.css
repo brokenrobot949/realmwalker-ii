@@ -107,6 +107,48 @@
 .worldmap .compass .needle-n { fill: #8a2f24; }
 .worldmap .compass-n { font: 700 9px var(--display); text-anchor: middle; fill: #5a4126; }
 
+/* a raid (step 3): a purple banner on a pole, tied to its zone by a dotted track */
+.worldmap .tie.raid { stroke: #7a52a8; }
+.worldmap .banner .pole { fill: none; stroke: #2b2118; stroke-width: 2.4; stroke-linecap: round; }
+.worldmap .banner .flag { fill: var(--raid); stroke: #2b2118; stroke-width: 1.6; stroke-linejoin: round; }
+.worldmap .banner .step { fill: none; stroke: #2b2118; stroke-width: 2.4; stroke-linecap: round; }
+.worldmap .banner.shut .flag { fill: #e6dcc6; stroke: #9a8866; stroke-dasharray: 3 2.5; }
+.worldmap .banner.shut .pole, .worldmap .banner.shut .step { stroke: #9a8866; }
+.worldmap .banner.inside .flag { fill: #d8b0ff; }
+.worldmap .banner:focus-visible .flag { stroke: var(--gold); stroke-width: 3; }
+
+/* the world map is an overview: each open region is one tap target, its marks only show where things are */
+.worldmap.world .marks { pointer-events: none; }
+.worldmap .region-hit { fill: transparent; cursor: pointer; }
+.worldmap .region-hit:focus { outline: none; }
+.worldmap .region-hit:focus-visible { fill: rgba(212, 175, 55, 0.15); stroke: var(--gold); stroke-width: 2; }
+/* a region's close-up: a run's name and chance beside its marker, where the road goes at the edges */
+.worldmap.close .tint { opacity: 0.16; }
+.worldmap .run-name { font-size: 9px; }
+.worldmap .map-name.left { text-anchor: end; }
+.worldmap .map-name.right { text-anchor: start; }
+.worldmap .run-name .run-odds { font-family: var(--body); font-size: 9.5px; fill: #8a3410; }
+.worldmap .banner .run-name .run-odds { fill: #5a2f8a; }
+.worldmap .shut .run-name { fill: #8a775a; }
+.worldmap .shut .run-name .run-odds { fill: #8a775a; }
+.worldmap .road-sign { font: italic 9px var(--display); fill: #6f5a3c; pointer-events: none; paint-order: stroke; stroke: #f3e8cf; stroke-width: 3px; }
+.worldmap .gilt { fill: none; stroke: #b8902a; stroke-width: 1.4; stroke-linecap: round; }
+.worldmap .hills { fill: none; stroke: #8a6a3a; stroke-width: 1.2; stroke-linecap: round; opacity: 0.7; }
+/* changing view: the close-up grows out of its region on the world map, and shrinks back into it */
+.worldmap.zoom-in { animation: map-zoom-in 0.28s ease-out; }
+.worldmap.zoom-out { animation: map-zoom-out 0.28s ease-out; }
+@keyframes map-zoom-in { from { transform: scale(0.45); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes map-zoom-out { from { transform: scale(1.8); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .worldmap.zoom-in, .worldmap.zoom-out { animation: none; } }
+/* the bar over the map: "World" and the region shown, or what a tap does on the world map */
+.map-bar { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 2px 10px 2px 4px; position: relative; z-index: 3;
+  background: linear-gradient(180deg, #3a2a18, #2a1e12); border-bottom: 2px solid #c9a46a; color: var(--text); }
+.map-bar .map-world { min-height: var(--tap); padding: 0 14px; }
+.map-bar .map-world::before { content: '‹ '; }
+.map-bar-text { min-width: 0; font-size: 0.8rem; color: var(--text-dim); }
+.map-bar-text b { font-family: var(--display); font-weight: 400; font-size: 0.98rem; color: var(--gold-bright); }
+.map-bar:not(:has(.map-world)) { padding-left: 12px; }
+
 /* the hero on the map: a 64-pixel sprite whose feet stand at its (left, top) */
 .map-walker { position: absolute; left: 0; top: 0; width: 64px; height: 64px; margin: -63px 0 0 -32px; pointer-events: none; z-index: 2; }
 .map-walker canvas { display: block; width: 64px; height: 64px; image-rendering: pixelated; filter: drop-shadow(0 2px 1px rgba(0, 0, 0, 0.45)); }

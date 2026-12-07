@@ -4,8 +4,8 @@
 // written while the player was gone. Nothing here touches the page or the random numbers.
 
 import { ZONE_BY_ID } from '../data/zones.js';
-import { DUNGEON_BY_ID } from '../data/dungeons.js';
-import { LINES, AWAY, RUN, BLESSING_NAMES } from '../data/story.js';
+import { RUN_BY_ID } from '../data/dungeons.js';
+import { LINES, AWAY, RUN, BLESSING_NAMES, APPROACH_HOW } from '../data/story.js';
 import { roomsOf } from './runs.js';
 import { itemName } from './loot.js';
 import { CHRONICLE_MAX, HIGHLIGHTS_KEPT } from './rules.js';
@@ -23,19 +23,26 @@ function lineFor(save, e) {
   const zone = (id) => inLine(ZONE_BY_ID[id]?.name ?? 'the road');
   const v = { name: hero.name, zone: zone(e.zone), from: zone(e.from), level: e.level };
   const line = (k, text, more = {}) => ({ at: e.at, k, text: fill(text, v), ...more });
-  const d = DUNGEON_BY_ID[e.run];
+  const d = RUN_BY_ID[e.run];
   if (d) Object.assign(v, { run: inLine(d.name), room: roomsOf(d)[e.room]?.name, xp: e.xp, gold: e.gold, renown: e.renown });
+  const rk = d?.type ?? 'run'; // a dungeon's lines are marked with its door ('run'), a raid's with its banner ('raid')
   switch (e.type) {
-    case 'runStart': return line('run', RUN.start);
-    case 'room':
-      if (e.kind === 'fight') return line('run', RUN.fight);
-      if (e.kind === 'trap') return line('run', RUN.trap);
-      if (e.kind === 'shrine') return line('run', fill(RUN.shrine, { a: BLESSING_NAMES[e.offered[0]], b: BLESSING_NAMES[e.offered[1]], blessing: BLESSING_NAMES[e.blessing] }));
+    case 'runStart': return line(rk === 'raid' ? 'raid' : 'run', fill(rk === 'raid' ? RUN.raidStart : RUN.start, { how: APPROACH_HOW[e.approach] ?? '' }));
+    case 'room': {
+      const k = rk === 'raid' ? 'raid' : 'run';
+      if (e.kind === 'fight') return line(k, RUN.fight);
+      if (e.kind === 'trap') return line(k, RUN.trap);
+      if (e.kind === 'shrine') return line(k, fill(RUN.shrine, { a: BLESSING_NAMES[e.offered[0]], b: BLESSING_NAMES[e.offered[1]], blessing: BLESSING_NAMES[e.blessing] }));
       return null; // a Treasure room is told by its find
-    case 'luck': return line('run', e.saved ? RUN.luckSaved : RUN.luckFailed);
-    case 'runEnd':
-      if (e.cleared) return line('run', fill(e.first ? RUN.clearedFirst : RUN.cleared, { boss: d.boss.name }), { hl: true });
-      return line('run', e.kind === 'boss' ? fill(RUN.fellBoss, { boss: bossOf(d, e.named) }) : RUN.fellRoom, { hl: true });
+    }
+    case 'luck': return line(rk === 'raid' ? 'raid' : 'run', e.saved ? RUN.luckSaved : RUN.luckFailed);
+    case 'runEnd': {
+      const k = rk === 'raid' ? 'raid' : 'run';
+      if (e.cleared) return line(k, fill(e.first ? RUN.clearedFirst : RUN.cleared, { boss: d.boss.name }), { hl: true });
+      return line(k, e.kind === 'boss' ? fill(RUN.fellBoss, { boss: bossOf(d, e.named) }) : RUN.fellRoom, { hl: true });
+    }
+    case 'tithe': return line('hurt', fill(RUN.tithe, { gold: e.gold }));
+    case 'halve': return line('hurt', fill(RUN.halve, { gold: e.gold, hours: hours(e.saved) }));
     case 'injury': return line('hurt', e.injuries >= 2 ? RUN.hurtTwo : RUN.hurtOne, { hl: true });
     case 'restStart': return line('hurt', fill(e.forced ? RUN.restForced : RUN.rest, { hours: hours(e.secs) }));
     case 'healed': return line('hurt', e.injuries ? RUN.healedOne : RUN.healedAll);
@@ -70,7 +77,7 @@ function lineFor(save, e) {
 // fell to whatever waits in the bell tower." Every room before the one it ended in is named, even those passed before
 // the player went away.
 function runStory(end) {
-  const d = DUNGEON_BY_ID[end.run], rooms = roomsOf(d);
+  const d = RUN_BY_ID[end.run], rooms = roomsOf(d);
   const passed = rooms.slice(0, end.cleared ? rooms.length - 1 : end.room).map((r) => r.name);
   const list = passed.length <= 1 ? passed.join('') : `${passed.slice(0, -1).join(', ')} and ${passed.at(-1)}`;
   const v = { run: d.name, rooms: list, room: rooms[end.room].name, boss: end.cleared ? d.boss.name : bossOf(d, end.named) };
@@ -80,7 +87,7 @@ function runStory(end) {
 }
 // The run under way, told so far: the rooms passed (this gap's or earlier) and the room it is in now.
 function runSoFar(save) {
-  const a = save.activity, d = DUNGEON_BY_ID[a.run], rooms = roomsOf(d);
+  const a = save.activity, d = RUN_BY_ID[a.run], rooms = roomsOf(d);
   const passed = rooms.slice(0, a.room).map((r) => r.name);
   const list = passed.length <= 1 ? passed.join('') : `${passed.slice(0, -1).join(', ')} and ${passed.at(-1)}`;
   return fill(passed.length ? AWAY.runOn : AWAY.runOnFirst, { run: d.name, rooms: list, room: rooms[a.room].name });
@@ -128,7 +135,7 @@ export function awayStory(save, events, written) {
   tally.gold += tally.soldGold;
   const picked = [];
   // each run told in one line, at the moment it ended (before the level or the injury it brought)
-  for (const e of events) if (e.type === 'runEnd') picked.push({ at: e.at, k: 'run', hl: true, text: runStory(e) });
+  for (const e of events) if (e.type === 'runEnd') picked.push({ at: e.at, k: RUN_BY_ID[e.run].type === 'raid' ? 'raid' : 'run', hl: true, text: runStory(e) });
   const levels = written.filter((w) => w.event.type === 'level');
   if (levels.length) {
     const last = levels[levels.length - 1].line;
@@ -138,7 +145,7 @@ export function awayStory(save, events, written) {
   for (const w of written) if (['arrive', 'moveOn', 'zoneOpens', 'sessionEnd', 'injury', 'healed'].includes(w.event.type)) picked.push(w.line);
   // and the run still under way, if it began or moved on while the player was away
   const a = save.activity;
-  if (a.kind === 'run' && events.some((e) => (e.type === 'runStart' || e.type === 'room') && e.run === a.run)) picked.push({ at: save.clock, k: 'run', text: runSoFar(save) });
+  if (a.kind === 'run' && events.some((e) => (e.type === 'runStart' || e.type === 'room') && e.run === a.run)) picked.push({ at: save.clock, k: RUN_BY_ID[a.run].type === 'raid' ? 'raid' : 'run', text: runSoFar(save) });
   // finds: the best piece put on, and every Epic or better
   const finds = written.filter((w) => w.event.type === 'drop' && w.line.k === 'find');
   const rank = (w) => w.event.item.rarity * 1000 + w.event.item.power;

@@ -1,8 +1,8 @@
 // The Chronicle tab: the hero's story, newest first, by day. "Highlights" shows only the lines kept longest.
-// A run's lines start with a dungeon's door, the mark it has on the map and in its card.
+// A run's lines start with its mark, as on the map and in its card: a dungeon's door, a raid's banner.
 
 import { el, put, pressBtn, timeOfLine, dayOf, rarityColor } from './dom.js';
-import { icon } from './icons.js';
+import { icon, KMARK } from './icons.js';
 
 export function mountChronicle(section) {
   let only = false;
@@ -21,7 +21,7 @@ export function mountChronicle(section) {
       const d = dayOf(l.at);
       if (d !== day) { day = d; out.push(el('div', { className: 'day', textContent: d })); }
       const row = el('div', { className: `line k-${l.k}${l.hl ? ' hl' : ''}` }, el('time', { textContent: timeOfLine(l.at) }),
-        el('p', {}, l.k === 'run' ? icon('door', 'icon kmark') : null, l.text));
+        el('p', {}, KMARK[l.k] ? icon(KMARK[l.k], 'icon kmark') : null, l.text));
       if (l.r != null) row.style.setProperty('--r', rarityColor(l.r));
       out.push(row);
     }

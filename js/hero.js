@@ -51,7 +51,7 @@ export function createHero({ name, cls, look, now }) {
     cls, born: now, level: 1, xp: 0, gold: 0, injuries: 0, renown: 0,
     gear: {}, bag: [], nextItem: 0,
     seen: [], recent: [],
-    stats: { xp: 0, gold: 0, found: 0, sold: 0, sessions: 0, questSeconds: 0, runs: 0, clears: 0, hurt: 0, runSeconds: 0, restSeconds: 0, renown: 0 },
+    stats: { xp: 0, gold: 0, found: 0, sold: 0, sessions: 0, questSeconds: 0, runs: 0, clears: 0, hurt: 0, runSeconds: 0, restSeconds: 0, renown: 0, temple: 0 },
   };
   hero.gear = startingGear(hero);
   return hero;

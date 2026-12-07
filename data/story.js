@@ -36,7 +36,8 @@ export const LINES = {
 
 // Runs in stages (Phase 3). An unbeaten boss is only ever told by its veil ("whatever waits in the bell tower").
 export const RUN = {
-  start: '{name} went into {run}.',
+  start: '{name} went into {run}{how}.',
+  raidStart: '{name} set out on a raid: {run}{how}.',
   fight: '{name} fought through {room}.',
   trap: '{name} got past {room}.',
   foundIn: '{name} found {item} in {room} and put {it} on.',
@@ -56,7 +57,12 @@ export const RUN = {
   healedAll: '{name} rested and is whole again.',
   healedOne: '{name} rested, and one injury healed.',
   questOn: '{name} went back to the work in {zone}.',
+  // the temple in Millbrook
+  tithe: '{name} paid the temple {gold} gold, and the priests healed every wound at once.',
+  halve: "{name} paid the temple {gold} gold, and the priests' care cut {hours} from the rest.",
 };
+// How the hero went in, after the run's name: Steady says nothing.
+export const APPROACH_HOW = { cautious: ', taking it carefully', steady: '', bold: ', pressing hard' };
 // What the blessings are called in a line.
 export const BLESSING_NAMES = { mending: 'the blessing of mending', fortune: 'the blessing of fortune', wisdom: 'the blessing of wisdom' };
 // What each blessing does, for the run card and the scene.

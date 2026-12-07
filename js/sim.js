@@ -12,16 +12,17 @@
 // same save: XP and gold are paid in whole numbers with the remainder kept (`xpAcc`, `goldAcc`, in XP-seconds), a
 // level is dated to the second it was reached, and everything random happens at the end of a two-minute step.
 //
-// An outing can begin with a run (Phase 3): the rooms resolve one by one, each at its end, with its dice then; the
-// rules are in js/runs.js. After the run, a hero with two injuries rests (six hours, then they are whole); then the
-// hero quests for whatever is left of the eight hours. A rest the player chooses works the same way.
+// An outing can begin with a run (Phase 3): a dungeon or a raid, played with the approach the player chose. The rooms
+// resolve one by one, each at its end, with its dice then; the rules are in js/runs.js. After the run, a hero with two
+// injuries rests (six hours, then they are whole); then the hero quests for whatever is left of the eight hours. A
+// rest the player chooses works the same way, and so does one the temple halves (js/actions.js).
 
 import { ZONES, ZONE_BY_ID } from '../data/zones.js';
 import { BEAT, SESSION, MOMENT_CHANCE, RECENT_MOMENTS, xpToNext, xpRate, goldRate, dropChance } from './rules.js';
 import { gainXp } from './hero.js';
 import { rollDrop, takeDrop } from './loot.js';
 import { chance, randInt, random } from './rng.js';
-import { DUNGEON_BY_ID } from '../data/dungeons.js';
+import { RUN_BY_ID } from '../data/dungeons.js';
 import { roomsOf, roomSeconds, rollChance, answers, injuryChance, isLucky, shares, bossDrops, restSeconds, BLESSINGS, WISDOM, MAX_INJURIES } from './runs.js';
 
 export function advance(save, seconds) {
@@ -31,7 +32,7 @@ export function advance(save, seconds) {
     const a = save.activity;
     if (!save.hero || a.kind === 'camp') { save.clock += left * 1000; break; } // at camp, nothing happens
     if (a.kind === 'run') {
-      const room = roomsOf(DUNGEON_BY_ID[a.run])[a.room];
+      const room = roomsOf(RUN_BY_ID[a.run])[a.room];
       const step = Math.min(left, roomSeconds(a.share, room) - a.elapsed);
       pass(save, step);
       save.hero.stats.runSeconds += step;
@@ -97,7 +98,7 @@ function runDrop(save, d, events, room) {
 
 // The end of a room: its roll, or its treasure or blessing, and on to the next room, or the end of the run.
 function endRoom(save, events) {
-  const hero = save.hero, a = save.activity, d = DUNGEON_BY_ID[a.run];
+  const hero = save.hero, a = save.activity, d = RUN_BY_ID[a.run];
   const rooms = roomsOf(d), i = a.room, room = rooms[i], at = save.clock;
   const base = { run: d.id, room: i, at };
   a.elapsed = 0;
@@ -122,7 +123,7 @@ function endRoom(save, events) {
       events.push({ type: 'luck', ...base, saved: ok });
     }
     if (!ok) return failRun(save, events, room);
-    const s = shares(d, hero);
+    const s = shares(d, hero, a.approach);
     const wise = a.blessing === 'wisdom' ? WISDOM : 1;
     if (room.kind === 'boss') return clearRun(save, events, s, wise);
     if (room.kind === 'fight') pay(save, Math.round(s.room.xp * wise), s.room.gold, events, d.id);
@@ -132,7 +133,7 @@ function endRoom(save, events) {
 }
 
 function clearRun(save, events, s, wise) {
-  const hero = save.hero, a = save.activity, d = DUNGEON_BY_ID[a.run], at = save.clock;
+  const hero = save.hero, a = save.activity, d = RUN_BY_ID[a.run], at = save.clock;
   const first = !save.beaten.includes(d.id);
   if (first) save.beaten = [...save.beaten, d.id];
   pay(save, Math.round(s.boss.xp * wise), s.boss.gold, events, d.id);
@@ -147,8 +148,8 @@ function clearRun(save, events, s, wise) {
 
 // A failed roll ends the run: the hero keeps what was banked and may be hurt (a failed Trap always wounds).
 function failRun(save, events, room) {
-  const hero = save.hero, a = save.activity, d = DUNGEON_BY_ID[a.run], at = save.clock;
-  const hurt = chance(save, injuryChance(hero, d, a.power, room.kind, a.blessing));
+  const hero = save.hero, a = save.activity, d = RUN_BY_ID[a.run], at = save.clock;
+  const hurt = chance(save, injuryChance(hero, d, a.power, room.kind, a.blessing, a.approach));
   events.push({ type: 'runEnd', run: d.id, cleared: false, named: save.beaten.includes(d.id), room: a.room, kind: room.kind, renown: 0, ...a.bank, at });
   if (hurt && hero.injuries < MAX_INJURIES) {
     hero.injuries += 1;
@@ -161,22 +162,24 @@ function failRun(save, events, room) {
 // After a run: rest if badly hurt, else quest for what is left of the outing, else camp.
 function afterRun(save, events) {
   const hero = save.hero, a = save.activity;
-  Object.assign(a, { run: null, room: 0, elapsed: 0, share: 0, power: 0, traits: [], lucky: false, blessing: null });
+  Object.assign(a, { run: null, room: 0, elapsed: 0, share: 0, power: 0, traits: [], lucky: false, blessing: null, approach: 'steady' });
   if (hero.injuries >= MAX_INJURIES) return beginRest(save, events, true);
   carryOn(save, events);
 }
 
-export function beginRest(save, events, forced = false) {
+// A rest heals every injury the hero has as it begins (four hours for one, six for both); `secs` is shorter when the
+// temple halves it.
+export function beginRest(save, events, forced = false, secs = restSeconds(save.hero, save.hero.injuries)) {
   const hero = save.hero, a = save.activity;
   a.kind = 'rest';
   a.elapsed = 0;
-  a.restFor = restSeconds(hero, hero.injuries);
+  a.restFor = secs;
   events.push({ type: 'restStart', injuries: hero.injuries, secs: a.restFor, forced, at: save.clock });
 }
 
 function endRest(save, events) {
   const hero = save.hero, a = save.activity;
-  const healed = a.restFor >= restSeconds(hero, 2) ? hero.injuries : Math.min(1, hero.injuries);
+  const healed = hero.injuries;
   hero.injuries -= healed;
   a.elapsed = 0;
   a.restFor = 0;
@@ -185,7 +188,7 @@ function endRest(save, events) {
 }
 
 // Quest for the rest of the outing, or make camp if the eight hours are gone.
-function carryOn(save, events) {
+export function carryOn(save, events) {
   const a = save.activity;
   a.bank = { xp: 0, gold: 0, finds: 0 };
   if (a.secs >= SESSION) {

@@ -139,13 +139,15 @@
 .line.k-trade { color: var(--muted); }
 .line.k-story { font-family: var(--display); font-style: italic; }
 .line.k-run { border-left-color: var(--dungeon); }
+.line.k-raid { border-left-color: var(--raid); }
 /* each kind of adventure's mark at the start of its lines: a dungeon's door; a round dot where the hero moves on */
 .kmark { margin-right: 5px; }
 .kmark svg { width: 15px; height: 15px; vertical-align: -2px; }
 .k-run .kmark { color: var(--dungeon); }
+.k-raid .kmark { color: var(--raid); }
 .line.k-road p::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; background: var(--green); border: 1.5px solid #e8dcc4; vertical-align: -1px; }
 .line.k-hurt { border-left-color: #d1477a; color: #e07a9e; }
-.moment.k-run p { color: var(--text); }
+.moment.k-run p, .moment.k-raid p { color: var(--text); }
 .hurt { color: #e07a9e; }
 .hurt-card .hurt { display: flex; align-items: center; gap: 0.3rem; margin: 0; }
 

@@ -1,34 +1,35 @@
 // The Map tab, the game's home screen (doc: "The map is the main screen"). From the top: one line on what the hero
-// is doing (with "Quest again" at camp), the world map drawn in code with the hero standing on it in their own gear,
-// then the hero at work in their zone's scene and the session's numbers.
-// The map: four regions along one road, north at the top (positions in data/map.js). A region the hero has not
-// reached lies under fog with a padlock and its opening level. Tapping a zone, a region or the fog slides up the
-// region's card (js/ui/sheet.js): a strip of the zone's backdrop, the region's thread, and its zones, each with a
-// button to quest there. When the hero changes zone, by themselves or sent, their sprite walks the road to it; the
-// walk is only shown, never waited on.
-// The map is redrawn only when something on it changes (the level, the zone, questing or camp, the card picked), so
-// a tap is never lost to the once-a-second update.
-// Runs (Phase 3): each dungeon is a place of its own on the map, a door tied to its zone's dot by a dotted track, with
-// this hero's chance under it; tapping it opens its run card (the odds, who answers which trait, the rooms, the pay,
-// the risk, and "Go in"). A region's card is in sections, each kind of adventure in its own look: Questing (the zones,
-// each with its round dot as on the map), Dungeons (every dungeon of the region, a door and the chance) and Raids.
-// During a run the hero stands at the door on the map, the scene below shows the room under way, and the card the
-// rooms cleared so far. One mark for each kind wherever it shows: a round dot for questing, a door for a dungeon.
+// is doing (with "Quest again" at camp), the map with the hero standing on it in their own gear, then the hero at work
+// in their zone's scene (or the room of a run) and the session's numbers.
+// The map has two views. The world: four regions along one road, north at the top (positions in data/map.js), each
+// zone's dot and each run's small mark; a region not reached lies under fog with a padlock and its opening level.
+// Tapping an open region fills the map with its close-up (Rob's option C, step 3): every zone, dungeon, raid and place
+// a marker a fingertip can hit, with its name and a run's chance; "World" goes back. The map opens on the close-up of
+// the hero's region and follows the hero from region to region. Tapping a marker in a close-up slides up a card
+// (js/ui/sheet.js): a zone opens its region's card, in sections (Questing: the zones with their round dots; Dungeons
+// and Raids: each with its chance), a dungeon or raid its run card (the odds, who answers which trait, the approach,
+// the rooms, the pay, the risk, and "Go in"), the town its temple.
+// When the hero changes zone, their sprite walks the road to it; the walk is only shown, never waited on.
+// The map is redrawn only when something on it changes (the level, the zone, the view, the card picked), so a tap is
+// never lost to the once-a-second update.
+// One mark for each kind of adventure wherever it shows: a round dot for questing, a door for a dungeon, a banner for
+// a raid.
 
 import { ZONES, ZONE_BY_ID, REGIONS } from '../../data/zones.js';
-import { DUNGEONS, DUNGEON_BY_ID } from '../../data/dungeons.js';
+import { RUNS, RUN_BY_ID } from '../../data/dungeons.js';
 import { CLASSES } from '../../data/classes.js';
 import { BLESSING_TEXT } from '../../data/story.js';
-import { MAP_W, MAP_H, SPOTS, PLACES, REGION_MAP, RUN_SPOTS } from '../../data/map.js';
+import { MAP_W, MAP_H, SPOTS, PLACES, REGION_MAP, RUN_SPOTS, CLOSE_UPS } from '../../data/map.js';
 import { BEAT, SESSION, xpToNext, xpRate, goldRate, dropChance } from '../rules.js';
 import { zoneOpen, runBlocked } from '../actions.js';
-import { roomsOf, roomSeconds, runSeconds, runPower, clearChance, clearFrom, roomChances, answers, isLucky, runPay, bossLabel, isBeaten, restSeconds,
-  INJURY_ON_FAIL, ROOM_SHARE } from '../runs.js';
+import { roomsOf, roomSeconds, runSeconds, runPower, clearChance, clearFrom, roomChances, answers, isLucky, runPay, bossLabel, isBeaten, payZone,
+  INJURY_ON_FAIL, ROOM_SHARE, APPROACHES, APPROACH_IDS, lootOf } from '../runs.js';
 import { SpriteView } from '../sprite.js';
 import { makeScene, stillScene } from './scene.js';
 import { makeRunScene, stillRun } from './run-scene.js';
 import { makeSheet } from './sheet.js';
-import { icon } from './icons.js';
+import { templeCard } from './temple.js';
+import { icon, markOf } from './icons.js';
 import { el, put, btn, bar, num, pct, setText, shortTime, clockTime, lookOf, gearKey } from './dom.js';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -41,6 +42,7 @@ const svg = (tag, attrs = {}, ...kids) => {
 const words = (tag, attrs, text) => { const t = svg(tag, attrs); t.textContent = text; return t; };
 
 const plain = (name) => name.replace(/^The /, '');
+const inLine = (name) => name.replace(/^The /, 'the ');
 
 // The regions in order, each with its zones and the levels it covers.
 const AREAS = REGIONS.map((r, i) => {
@@ -50,46 +52,67 @@ const AREAS = REGIONS.map((r, i) => {
 AREAS.forEach((r, i) => { r.levels = AREAS[i + 1] ? `Levels ${r.opens} to ${AREAS[i + 1].opens - 1}` : `From level ${r.opens}`; });
 const AREA_BY_ID = Object.fromEntries(AREAS.map((r) => [r.id, r]));
 const regionOpen = (hero, r) => hero.level >= r.opens;
-// each region's dungeons, in the order they open; where a dungeon's door is on the map
-const RUNS_IN = Object.fromEntries(REGIONS.map((r) => [r.id, DUNGEONS.filter((d) => ZONE_BY_ID[d.zone].region === r.id).sort((a, b) => a.level - b.level)]));
-const doorAt = (d) => RUN_SPOTS[d.id];
+// each region's dungeons and raids, in the order they open
+const RUNS_IN = Object.fromEntries(REGIONS.map((r) => [r.id, RUNS.filter((d) => ZONE_BY_ID[d.zone].region === r.id).sort((a, b) => a.level - b.level)]));
 const KIND_ICON = { fight: 'fight', trap: 'trap', treasure: 'chest', shrine: 'shrine', boss: 'skull' };
 const KIND_NAME = { fight: 'a fight', trap: 'a trap', treasure: 'treasure', shrine: 'a shrine' };
+const TYPE_NAME = { dungeon: 'a dungeon', raid: 'a raid' };
 
-// The road: the zones on it in order, as smooth legs through every spot (a Catmull-Rom curve written as cubic
-// segments, as in Tavernborn), and a short spur to each zone off it.
-const ROAD = ZONES.filter((z) => !SPOTS[z.id].spur).map((z) => z.id);
-const ROAD_INDEX = Object.fromEntries(ROAD.map((id, i) => [id, i]));
-function roadLeg(i) {
-  const at = (j) => SPOTS[ROAD[Math.max(0, Math.min(ROAD.length - 1, j))]];
-  const p0 = at(i - 1), p1 = at(i), p2 = at(i + 1), p3 = at(i + 2);
-  const c1 = [p1.x + (p2.x - p0.x) / 6, p1.y + (p2.y - p0.y) / 6];
-  const c2 = [p2.x - (p3.x - p1.x) / 6, p2.y - (p3.y - p1.y) / 6];
-  return `M${p1.x} ${p1.y} C${c1[0].toFixed(1)} ${c1[1].toFixed(1)} ${c2[0].toFixed(1)} ${c2[1].toFixed(1)} ${p2.x} ${p2.y}`;
+// The road through a list of points, as smooth legs from each point to the next (a Catmull-Rom curve written as cubic
+// segments, as in Tavernborn).
+function curve(pts) {
+  const at = (j) => pts[Math.max(0, Math.min(pts.length - 1, j))];
+  return pts.slice(1).map((_, i) => {
+    const p0 = at(i - 1), p1 = at(i), p2 = at(i + 1), p3 = at(i + 2);
+    const c1 = [p1.x + (p2.x - p0.x) / 6, p1.y + (p2.y - p0.y) / 6];
+    const c2 = [p2.x - (p3.x - p1.x) / 6, p2.y - (p3.y - p1.y) / 6];
+    return `M${p1.x} ${p1.y} C${c1[0].toFixed(1)} ${c1[1].toFixed(1)} ${c2[0].toFixed(1)} ${c2[1].toFixed(1)} ${p2.x} ${p2.y}`;
+  });
 }
-const LEGS = ROAD.slice(1).map((_, i) => roadLeg(i));
-const SPURS = Object.fromEntries(ZONES.filter((z) => SPOTS[z.id].spur).map((z) => {
-  const s = SPOTS[z.id], f = SPOTS[s.spur];
-  return [z.id, `M${f.x} ${f.y} Q${((f.x + s.x) / 2).toFixed(1)} ${(Math.max(f.y, s.y) + 14).toFixed(1)} ${s.x} ${s.y}`];
-}));
+const spurPath = (f, s) => `M${f.x} ${f.y} Q${((f.x + s.x) / 2).toFixed(1)} ${(Math.max(f.y, s.y) + 14).toFixed(1)} ${s.x} ${s.y}`;
 
-// The land, drawn under the road: each region's own marks, whether it is open or not (fog covers a locked one).
-function terrain() {
+// A view's layout: its size, where each zone, run and place is, and its road (the legs between the zones on it, in
+// the order of ZONES; the spurs to zones off it; in a close-up, the road coming in and going on at the edges).
+const ON_ROAD = ZONES.filter((z) => !SPOTS[z.id].spur).map((z) => z.id);
+function layout(id) {
+  if (id === 'world') {
+    return { id, w: MAP_W, h: MAP_H, spots: SPOTS, runs: RUN_SPOTS, places: PLACES, road: ON_ROAD, legs: curve(ON_ROAD.map((z) => SPOTS[z])), ends: [],
+      spurs: Object.fromEntries(ZONES.filter((z) => SPOTS[z.id].spur).map((z) => [z.id, spurPath(SPOTS[SPOTS[z.id].spur], SPOTS[z.id])])) };
+  }
+  const c = CLOSE_UPS[id];
+  const road = ON_ROAD.filter((z) => c.spots[z]);
+  const pts = [c.entry, ...road.map((z) => c.spots[z]), c.exit].filter(Boolean);
+  const all = curve(pts);
+  const legs = all.slice(c.entry ? 1 : 0, (c.entry ? 1 : 0) + road.length - 1);
+  const ends = [c.entry ? all[0] : null, c.exit ? all.at(-1) : null];
+  const places = PLACES.filter((p) => c.places[p.id]).map((p) => ({ ...p, ...c.places[p.id] }));
+  return { id, w: MAP_W, h: c.h, region: id, spots: c.spots, runs: c.runs, places, road, legs, ends, art: c.art, entry: c.entry, exit: c.exit,
+    spurs: Object.fromEntries(Object.keys(c.spots).filter((z) => SPOTS[z].spur && c.spots[SPOTS[z].spur]).map((z) => [z, spurPath(c.spots[SPOTS[z].spur], c.spots[z])])) };
+}
+const LAYOUTS = Object.fromEntries(['world', ...REGIONS.map((r) => r.id)].map((id) => [id, layout(id)]));
+
+const p = (cls, d, more = {}) => svg('path', { class: cls, d, ...more });
+// The gradients and blurs both views draw with.
+function defs() {
   const stop = (offset, color, opacity) => svg('stop', { offset, 'stop-color': color, 'stop-opacity': opacity });
-  const p = (cls, d, more = {}) => svg('path', { class: cls, d, ...more });
+  return svg('defs', {},
+    svg('filter', { id: 'fog', x: '-20%', y: '-20%', width: '140%', height: '140%' }, svg('feGaussianBlur', { stdDeviation: 6 })),
+    svg('filter', { id: 'soft', x: '-20%', y: '-20%', width: '140%', height: '140%' }, svg('feGaussianBlur', { stdDeviation: 3 })),
+    svg('radialGradient', { id: 'burn', r: '75%' }, stop('0.7', '#8a6a3a', '0'), stop('1', '#5a3c18', '0.45')),
+    svg('radialGradient', { id: 'seal' }, stop('0', '#ffb35a', '0.85'), stop('1', '#ffb35a', '0')),
+    svg('radialGradient', { id: 'ember' }, stop('0', '#c0603a', '0.45'), stop('1', '#8a6a5a', '0')),
+    svg('radialGradient', { id: 'unmade', cx: '1', cy: '0', r: '0.9' }, stop('0', '#ffffff', '0.95'), stop('0.6', '#ffffff', '0.4'), stop('1', '#ffffff', '0')),
+    svg('clipPath', { id: 'vale-clip' }, svg('path', { d: REGION_MAP.vale.area })));
+}
+
+// The world's land, drawn under the road: each region's own marks, whether it is open or not (fog covers a locked one).
+function terrain() {
   // the Unmapped Vale's survey grid, every 16 units, kept inside the Vale
   let grid = '';
   for (let x = 160; x <= MAP_W; x += 16) grid += `M${x} 130V275`;
   for (let y = 140; y <= 275; y += 16) grid += `M150 ${y}H${MAP_W}`;
   return svg('g', { class: 'terrain', 'aria-hidden': 'true' },
-    svg('defs', {},
-      svg('filter', { id: 'fog', x: '-20%', y: '-20%', width: '140%', height: '140%' }, svg('feGaussianBlur', { stdDeviation: 6 })),
-      svg('filter', { id: 'soft', x: '-20%', y: '-20%', width: '140%', height: '140%' }, svg('feGaussianBlur', { stdDeviation: 3 })),
-      svg('radialGradient', { id: 'burn', r: '75%' }, stop('0.7', '#8a6a3a', '0'), stop('1', '#5a3c18', '0.45')),
-      svg('radialGradient', { id: 'seal' }, stop('0', '#ffb35a', '0.85'), stop('1', '#ffb35a', '0')),
-      svg('radialGradient', { id: 'ember' }, stop('0', '#c0603a', '0.45'), stop('1', '#8a6a5a', '0')),
-      svg('radialGradient', { id: 'unmade', cx: '1', cy: '0', r: '0.9' }, stop('0', '#ffffff', '0.95'), stop('0.6', '#ffffff', '0.4'), stop('1', '#ffffff', '0')),
-      svg('clipPath', { id: 'vale-clip' }, svg('path', { d: REGION_MAP.vale.area }))),
+    defs(),
     // the Frostmarch's snow and the Threshold's grey stone, as washes of colour
     p('wash snow', REGION_MAP.frostmarch.area, { filter: 'url(#soft)' }),
     p('wash stone', REGION_MAP.threshold.area, { filter: 'url(#soft)' }),
@@ -129,6 +152,46 @@ function terrain() {
     svg('rect', { x: 0, y: 0, width: MAP_W, height: MAP_H, fill: 'url(#burn)' }));
 }
 
+// A close-up's land, in the same hand as the world's, each kind drawn where data/map.js puts it (x, y), larger.
+const tri = (cls, pts, x, y) => p(cls, pts.map(([dx, dy, s = 1]) => `M${x + dx - 5 * s} ${y + dy}l${5 * s} ${-12 * s}l${5 * s} ${12 * s}z`).join(' '));
+const ART = {
+  fields: (x, y) => p('fields', `M${x - 22} ${y - 4}l22 -5l2 11l-22 5z M${x + 6} ${y - 10}l20 -4l2 10l-20 4z M${x - 12} ${y + 10}h18v9h-18z`),
+  trees: (x, y) => tri('trees', [[0, 0], [10, 6], [-9, 9], [19, -3], [3, 14, 0.8]], x, y),
+  pines: (x, y) => tri('pines', [[0, 0], [9, 7], [-8, 9], [17, -2, 0.9], [2, 15, 0.8]], x, y),
+  river: (x, y, c) => svg('g', {}, p('river', `M340 296 C318 314 300 334 292 356 C284 380 298 420 324 ${c.h}`),
+    p('river-glint', 'M326 306l-6 5 M296 344l-3 7 M300 410l3 7')),
+  quarry: (x, y) => p('quarry', `M${x} ${y}h22 M${x + 3} ${y + 6}h17 M${x + 6} ${y + 12}h12 M${x + 9} ${y + 18}h7 M${x - 3} ${y - 4}l16 28`),
+  bog: (x, y) => svg('ellipse', { class: 'bog', cx: x, cy: y, rx: 34, ry: 12, filter: 'url(#soft)' }),
+  reeds: (x, y) => p('reeds', `M${x} ${y}v-8 M${x + 3} ${y}v-11 M${x + 6} ${y}v-7 M${x + 30} ${y + 4}v-8 M${x + 33} ${y + 4}v-11 M${x + 36} ${y + 4}v-7`),
+  ash: (x, y) => svg('ellipse', { cx: x, cy: y, rx: 46, ry: 22, fill: 'url(#ember)' }),
+  ruins: (x, y) => p('ruins', `M${x} ${y}v-11 M${x + 6} ${y}v-15 M${x + 12} ${y}v-7 M${x - 4} ${y}h20 M${x + 58} ${y + 6}v-9 M${x + 64} ${y + 6}v-13 M${x + 55} ${y + 6}h13`),
+  gilt: (x, y) => p('gilt', `M${x - 22} ${y - 6}h6 M${x - 19} ${y - 9}v6 M${x + 18} ${y + 2}h6 M${x + 21} ${y - 1}v6`),
+  hills: (x, y) => p('hills', `M${x - 20} ${y}q10 -12 20 0q10 -14 22 0`),
+  snow: (x, y, c) => svg('rect', { class: 'wash snow', x: 0, y: 0, width: MAP_W, height: c.h, filter: 'url(#soft)' }),
+  vault: (x, y) => svg('g', {}, p('vault', `M${x - 26} ${y}q26 -36 52 0z`), p('vault-door', `M${x - 5} ${y}v-10a5 5 0 0 1 10 0v10z`)),
+  mounds: (x, y) => p('mounds', `M${x - 24} ${y}q11 -15 22 0z M${x} ${y - 8}q10 -13 20 0z M${x + 22} ${y}q9 -12 18 0z`),
+  peaks: (x, y) => svg('g', {}, p('peaks', `M${x} ${y}l16 -26l7 7l12 -28l11 15l6 -5l14 30z`), p('caps', `M${x + 28} ${y - 40}l5 -7l4 4z`)),
+  grid: (x, y, c) => {
+    let d = '';
+    for (let gx = 8; gx <= MAP_W; gx += 20) d += `M${gx} 0V${c.h}`;
+    for (let gy = 10; gy <= c.h; gy += 20) d += `M0 ${gy}H${MAP_W}`;
+    return p('grid', d);
+  },
+  lake: (x, y) => svg('ellipse', { class: 'lake', cx: x, cy: y, rx: 24, ry: 9 }),
+  stake: (x, y) => svg('g', {}, p('stake', `M${x} ${y}v-20`), p('flag', `M${x} ${y - 20}l11 4l-11 4z`)),
+  contour: (x, y) => p('contour', `M${x - 60} ${y}q30 -16 58 -7q20 6 40 -2`),
+  seal: (x, y) => svg('ellipse', { cx: x, cy: y, rx: 40, ry: 12, fill: 'url(#seal)' }),
+  unmade: (x, y, c) => svg('rect', { x: 120, y: 0, width: MAP_W - 120, height: c.h * 0.55, fill: 'url(#unmade)' }),
+  unfinished: (x, y) => svg('g', {}, p('unfinished', `M${x - 40} ${y + 10}q20 -28 40 0 M${x + 20} ${y - 6}q14 -20 28 0`), p('unfinished half', `M${x - 22} ${y + 2}q9 -12 18 6`)),
+};
+function closeLand(L) {
+  const r = AREA_BY_ID[L.region];
+  return svg('g', { class: 'terrain', 'aria-hidden': 'true' }, defs(),
+    svg('rect', { class: 'tint', x: 0, y: 0, width: MAP_W, height: L.h, fill: r.color }),
+    L.art.map(([kind, x, y]) => ART[kind](x, y, L)),
+    svg('rect', { x: 0, y: 0, width: MAP_W, height: L.h, fill: 'url(#burn)' }));
+}
+
 // A compass rose in the top left corner.
 const compass = () => svg('g', { class: 'compass', transform: 'translate(24 34)', 'aria-hidden': 'true' },
   svg('circle', { r: 13 }),
@@ -146,15 +209,28 @@ const PLACE_ART = {
   keep: 'M-9 8v-16h4v3h3v-3h4v3h3v-3h4v16z M-2 8v-5a2 2 0 0 1 4 0v5 M0 -8v-7l7 2.5l-7 2.5',
 };
 
+// A name longer than 14 letters on two lines, split where the longer line is shortest ("Emberfall / Catacombs").
+function splitName(name) {
+  if (name.length <= 14) return [name];
+  const w = name.split(' ');
+  let best = null;
+  for (let i = 1; i < w.length; i++) {
+    const lines = [w.slice(0, i).join(' '), w.slice(i).join(' ')];
+    const m = Math.max(...lines.map((l) => l.length));
+    if (!best || m < best.m) best = { m, lines };
+  }
+  return best ? best.lines : [name];
+}
+
 // A spot's name, placed below, above, left or right of its dot.
 function spotLabel(name, where, r) {
-  const at = { below: { x: 0, y: r + 12 }, above: { x: 0, y: -r - 5 }, left: { x: -r - 4, y: 4, 'text-anchor': 'end' }, right: { x: r + 4, y: 4, 'text-anchor': 'start' } }[where ?? 'below'];
-  return words('text', { class: 'map-name', ...at }, name);
+  const at = { below: { x: 0, y: r + 12 }, above: { x: 0, y: -r - 5 }, left: { x: -r - 4, y: 4 }, right: { x: r + 4, y: 4 } }[where ?? 'below'];
+  return words('text', { class: `map-name ${where ?? 'below'}`, ...at }, name);
 }
 
 export function mountMap(section, app) {
   // the line at the top: what the hero is doing, and "Quest again" at camp
-  const nowMark = el('span', { className: 'now-mark' }); // the kind of adventure: a round dot, or a dungeon's door
+  const nowMark = el('span', { className: 'now-mark' }); // the kind of adventure: a round dot, a dungeon's door, a raid's banner
   const nowName = el('span');
   const nowTitle = el('strong', {}, nowMark, nowName);
   const nowLine = el('span');
@@ -162,11 +238,13 @@ export function mountMap(section, app) {
   const nowAct = el('div', { className: 'now-act' });
   const now = el('div', { className: 'now' }, el('div', { className: 'now-text' }, nowTitle, nowLine), nowAct, nowBar);
 
-  // the map, with the hero's sprite laid over it
+  // the map, with a bar over it (the region shown and "World", or the world and what tapping does), and the hero's
+  // sprite laid over it
+  const mapBar = el('div', { className: 'map-bar' });
   const walkCanvas = el('canvas', { attrs: { 'aria-hidden': 'true' } });
   const walker = el('div', { className: 'map-walker', hidden: true }, walkCanvas);
   const walkView = new SpriteView(walkCanvas, { stageW: 64, stageH: 64, ground: 1, scale: 1 });
-  const frame = el('div', { className: 'map-frame' }, walker);
+  const frame = el('div', { className: 'map-frame' }, mapBar, walker);
 
   // the hero at work, and the session's numbers; in a run, the room under way and the rooms in order
   const scene = makeScene({ label: 'The hero at work' });
@@ -184,45 +262,156 @@ export function mountMap(section, app) {
     el('div', { className: 'scene-wrap' }, scene.node, runScene.node, where, el('div', { className: 'scene-task' }, task, beatBar)),
     el('div', { className: 'pad' }, el('div', { className: 'card' }, runBox, levelLine, xpBar, rates, nextRoll)));
 
-  let picked = null; // the card on show: { region, zone } or { place }
+  let picked = null; // the card on show: { region, zone }, { region, zone, run } or { place }
+  let approach = null; // the approach picked on the run card (from the save's last choice when the card opens)
   const sheet = makeSheet({ label: 'Region', onClose: () => { picked = null; redraw(); } });
   let save = null;
   let mapKey = '';
   let sheetKey = '';
   let nowKey = '';
   let svgNow = null;
+  let shown = LAYOUTS.world; // the layout drawn
+  let view = null; // 'world' or a region's id; null until the first update, then the hero's region
+  let follow = true; // the close-up follows the hero from region to region (until the player picks another)
+  let zoom = null; // { origin, dir }: the zoom to play when the view changes by a tap
   let legPaths = []; // the road's legs as unseen paths, for walking the sprite along them
   let spurPaths = {};
 
   function openCard(pick) {
     picked = pick;
+    if (pick.run) approach = save.approach;
     sheetKey = '';
     sheet.show((body) => fillCard(body));
     redraw();
   }
+  // Into a region's close-up, or out to the world, zooming from or to the region on the world map.
+  function setView(next) {
+    if (next === view) return;
+    const r = AREA_BY_ID[next === 'world' ? view : next];
+    const box = r ? regionBox(r) : null;
+    zoom = box ? { origin: `${(box.x / MAP_W) * 100}% ${(box.y / MAP_H) * 100}%`, dir: next === 'world' ? 'out' : 'in' } : null;
+    view = next;
+    follow = next !== 'world' && next === heroRegion(save);
+    redraw();
+  }
+  // the middle of a region on the world map, from its zones' dots
+  const regionBox = (r) => {
+    const pts = r.zones.map((z) => SPOTS[z.id]);
+    return { x: pts.reduce((n, q) => n + q.x, 0) / pts.length, y: pts.reduce((n, q) => n + q.y, 0) / pts.length };
+  };
+  // where the hero is on the map: their zone, or a run's marker while in it
+  const mapZone = (a) => (a.kind === 'run' ? RUN_BY_ID[a.run].zone : a.zone);
+  const heroRegion = (sv) => ZONE_BY_ID[mapZone(sv.activity)].region;
 
   // ----- the map -----
   function draw(hero, a) {
-    const map = svg('svg', { viewBox: `0 0 ${MAP_W} ${MAP_H}`, class: 'worldmap', role: 'group', 'aria-label': 'World map' });
-    map.append(terrain());
-    // open regions are washed in their colour
-    for (const r of AREAS) if (regionOpen(hero, r)) map.append(svg('path', { class: 'tint', d: r.area, fill: r.color, filter: 'url(#soft)' }));
-    // the road, solid as far as it is open
-    const lastOpen = ROAD.reduce((n, id, i) => (zoneOpen(hero, ZONE_BY_ID[id]) ? i : n), 0);
-    const roadD = LEGS.join(' ');
-    map.append(
-      svg('rect', { x: 3, y: 3, width: MAP_W - 6, height: MAP_H - 6, rx: 10, class: 'map-edge' }),
-      svg('path', { d: roadD, class: 'road-bed' }),
-      ...Object.values(SPURS).map((d) => svg('path', { d, class: 'road-bed' })),
-      svg('path', { d: roadD, class: 'road' }),
-      ...Object.values(SPURS).map((d) => svg('path', { d, class: 'road spur' })),
-      svg('path', { d: LEGS.slice(0, lastOpen).join(' '), class: 'road-done' }),
-      ...Object.entries(SPURS).filter(([id]) => zoneOpen(hero, ZONE_BY_ID[id])).map(([, d]) => svg('path', { d, class: 'road-done' })));
-    legPaths = LEGS.map((d) => svg('path', { d, fill: 'none', stroke: 'none' }));
-    spurPaths = Object.fromEntries(Object.entries(SPURS).map(([id, d]) => [id, svg('path', { d, fill: 'none', stroke: 'none' })]));
-    map.append(svg('g', { 'aria-hidden': 'true' }, legPaths, Object.values(spurPaths)));
+    const L = shown = LAYOUTS[view];
+    const map = svg('svg', { viewBox: `0 0 ${L.w} ${L.h}`, class: 'worldmap' + (view === 'world' ? ' world' : ' close'), role: 'group',
+      'aria-label': view === 'world' ? 'World map' : `Map of ${AREA_BY_ID[view].name}` });
+    if (view === 'world') drawWorld(map, L, hero, a); else drawClose(map, L, hero, a);
+    if (zoom) {
+      map.classList.add(`zoom-${zoom.dir}`);
+      map.style.transformOrigin = zoom.origin;
+      walker.hidden = true;
+      map.addEventListener('animationend', () => { map.classList.remove(`zoom-${zoom?.dir}`); zoom = null; placeWalker(); }, { once: true });
+    }
+    return map;
+  }
 
-    // fog over the regions not reached yet, each with a padlock and the level it opens at
+  // the road: a pale bed, a dashed track, and a solid line as far as it is open; unseen copies of each leg to walk on
+  function drawRoad(map, L, hero, extra = []) {
+    const lastOpen = L.road.reduce((n, id, i) => (zoneOpen(hero, ZONE_BY_ID[id]) ? i : n), 0);
+    const roadD = [...L.legs, ...extra.map((e) => e.d)].join(' ');
+    map.append(
+      svg('path', { d: roadD, class: 'road-bed' }),
+      ...Object.values(L.spurs).map((d) => svg('path', { d, class: 'road-bed' })),
+      svg('path', { d: roadD, class: 'road' }),
+      ...Object.values(L.spurs).map((d) => svg('path', { d, class: 'road spur' })),
+      svg('path', { d: [...L.legs.slice(0, lastOpen), ...extra.filter((e) => e.done).map((e) => e.d)].join(' '), class: 'road-done' }),
+      ...Object.entries(L.spurs).filter(([id]) => zoneOpen(hero, ZONE_BY_ID[id])).map(([, d]) => svg('path', { d, class: 'road-done' })));
+    legPaths = L.legs.map((d) => svg('path', { d, fill: 'none', stroke: 'none' }));
+    spurPaths = Object.fromEntries(Object.entries(L.spurs).map(([id, d]) => [id, svg('path', { d, fill: 'none', stroke: 'none' })]));
+    map.append(svg('g', { 'aria-hidden': 'true' }, legPaths, Object.values(spurPaths)));
+  }
+
+  // the dotted tracks from each zone to its runs, under the dots
+  const ties = (L, hero, runs) => svg('g', { 'aria-hidden': 'true' }, runs.map((d) => {
+    const z = L.spots[d.zone], at = L.runs[d.id];
+    return svg('path', { class: 'tie' + (hero.level >= d.level ? '' : ' shut') + (d.type === 'raid' ? ' raid' : ''), d: `M${z.x} ${z.y} L${at.x} ${at.y}` });
+  }));
+
+  // A zone's dot: in the region's colour with the level it opens at, a pulse where the hero is, its name below.
+  function zoneMark(L, z, hero, a, live) {
+    const s = L.spots[z.id], r = AREA_BY_ID[z.region];
+    const open = zoneOpen(hero, z);
+    const here = z.id === a.zone;
+    const state = here ? 'here' : open ? 'open' : 'locked';
+    const node = svg('g', { transform: `translate(${s.x} ${s.y})`, class: `spot ${state}${z.id === 'gilded_ossuary' ? ' gilded' : ''}`, style: `--region: ${r.color}`,
+      ...(live ? { role: 'button', tabindex: 0, 'aria-label': `${z.name}, from level ${z.level}${here ? (a.kind === 'quest' ? ', questing here' : ', at camp here') : open ? '' : ', locked'}` } : {}) },
+      live ? svg('circle', { r: 22, class: 'hit' }) : null,
+      here ? svg('circle', { r: 11, class: 'pulse' }) : null,
+      svg('circle', { r: 11, class: 'dot' }),
+      live && picked?.zone === z.id && !picked?.run ? svg('circle', { r: 16, class: 'ring' }) : null,
+      open ? words('text', { y: 3.6, class: 'map-num' }, String(z.level)) : mapLock('translate(-6.6 -7.2) scale(0.55)'),
+      spotLabel(plain(z.name), s.label, 11));
+    if (live) tappable(node, () => openCard({ region: r.id, zone: z.id }));
+    return node;
+  }
+
+  // A run's marker: a dark door edged in ember for a dungeon, a purple banner for a raid; dimmed and dashed until it
+  // opens, glowing while the hero is in it. In a close-up it is tapped to open the run card, with its name and the
+  // chance (or the level it opens at, or "Inside") beside it; on the world map it is a small mark.
+  function runMark(L, d, hero, a, live) {
+    const at = L.runs[d.id], open = hero.level >= d.level;
+    const inside = a.kind === 'run' && a.run === d.id;
+    const raid = d.type === 'raid';
+    const chance = Math.round(clearChance(hero, d) * 100);
+    const state = inside ? 'Inside' : open ? `${chance}%` : `Lv ${d.level}`;
+    const shape = raid
+      ? [svg('path', { class: 'pole', d: 'M-5 10V-14' }), svg('path', { class: 'flag', d: 'M-5 -13H10L5.5 -6.5L10 0H-5Z' }), svg('path', { class: 'step', d: 'M-9 10h8' })]
+      : [svg('path', { class: 'arch', d: 'M-8 7V-3a8 8 0 0 1 16 0V7z' }), svg('path', { class: 'step', d: 'M-10 7h20' })];
+    const node = svg('g', { transform: `translate(${at.x} ${at.y})${live ? '' : ' scale(0.7)'}`, class: `site ${raid ? 'banner' : 'door'}${open ? '' : ' shut'}${inside ? ' inside' : ''}`,
+      ...(live ? { role: 'button', tabindex: 0, 'aria-label': `${d.name}, ${TYPE_NAME[d.type]}, ${open ? `${chance}% to clear` : `opens at level ${d.level}`}${inside ? `, ${hero.name} is inside` : ''}` } : {}) },
+      live ? svg('circle', { r: 22, class: 'hit' }) : null,
+      live && picked?.run === d.id ? svg('circle', { r: 17, cy: -2, class: 'ring' }) : null,
+      ...shape,
+      live ? runLabel(plain(d.name), state, at.label) : null);
+    if (live) tappable(node, () => openCard({ region: ZONE_BY_ID[d.zone].region, zone: d.zone, run: d.id }));
+    return node;
+  }
+  // A run's name (on two lines when long) with the chance after it, below the marker, or to its left or right.
+  function runLabel(name, state, side = 'below') {
+    const lines = splitName(name);
+    const lh = 11;
+    const anchor = side === 'left' ? { x: -14 } : side === 'right' ? { x: 14 } : { x: 0 };
+    const top = side === 'below' ? 21 : 2 - ((lines.length - 1) * lh) / 2;
+    return svg('text', { class: `map-name run-name ${side}`, ...anchor },
+      lines.map((line, i) => svg('tspan', { x: anchor.x, y: top + i * lh }, line, i === lines.length - 1 ? svg('tspan', { class: 'run-odds' }, ` ${state}`) : null)));
+  }
+
+  function placeMark(pl, live) {
+    const node = svg('g', { transform: `translate(${pl.x} ${pl.y})`, class: 'spot place', ...(live ? { role: 'button', tabindex: 0, 'aria-label': pl.id === 'town' ? 'Millbrook, the town and its temple' : pl.name } : {}) },
+      live ? svg('circle', { r: 22, class: 'hit' }) : null,
+      svg('path', { d: PLACE_ART[pl.id], class: 'place-art' }),
+      live && picked?.place === pl.id ? svg('circle', { r: 17, class: 'ring' }) : null,
+      spotLabel(pl.name, pl.label, 10));
+    if (live) tappable(node, () => openCard({ place: pl.id }));
+    return node;
+  }
+
+  // The world: the regions along the road; an open region is tapped to see its close-up, a fogged one opens its card.
+  function drawWorld(map, L, hero, a) {
+    map.append(terrain());
+    for (const r of AREAS) if (regionOpen(hero, r)) map.append(svg('path', { class: 'tint', d: r.area, fill: r.color, filter: 'url(#soft)' }));
+    map.append(svg('rect', { x: 3, y: 3, width: MAP_W - 6, height: MAP_H - 6, rx: 10, class: 'map-edge' }));
+    drawRoad(map, L, hero);
+    const opened = AREAS.filter((x) => regionOpen(hero, x));
+    // each open region is one tap target, under its marks
+    for (const r of opened) {
+      const hit = svg('path', { class: 'region-hit', d: r.area, role: 'button', tabindex: 0, 'aria-label': `${r.name}: look closer` });
+      tappable(hit, () => setView(r.id));
+      map.append(hit);
+    }
     for (const r of AREAS.filter((x) => !regionOpen(hero, x))) {
       const fog = svg('g', { class: 'fogged', role: 'button', tabindex: 0, 'aria-label': `${r.name}, opens at level ${r.opens}` },
         svg('path', { class: 'fog', d: r.area, filter: 'url(#fog)' }),
@@ -232,63 +421,13 @@ export function mountMap(section, app) {
       tappable(fog, () => openCard({ region: r.id }));
       map.append(fog);
     }
-    // the dotted tracks from each zone to its dungeons, under the dots
-    const runsOpen = AREAS.filter((x) => regionOpen(hero, x)).flatMap((r) => RUNS_IN[r.id]);
-    map.append(svg('g', { 'aria-hidden': 'true' }, runsOpen.map((d) => {
-      const z = SPOTS[d.zone], at = doorAt(d);
-      return svg('path', { class: 'tie' + (hero.level >= d.level ? '' : ' shut'), d: `M${z.x} ${z.y} L${at.x} ${at.y}` });
-    })));
-    // the zones of open regions
-    for (const r of AREAS.filter((x) => regionOpen(hero, x))) {
-      for (const z of r.zones) {
-        const s = SPOTS[z.id];
-        const open = zoneOpen(hero, z);
-        const here = z.id === a.zone;
-        const chosen = picked?.zone === z.id;
-        const state = here ? 'here' : open ? 'open' : 'locked';
-        const node = svg('g', {
-          transform: `translate(${s.x} ${s.y})`, class: `spot ${state}${z.id === 'gilded_ossuary' ? ' gilded' : ''}`,
-          role: 'button', tabindex: 0, style: `--region: ${r.color}`,
-          'aria-label': `${z.name}, from level ${z.level}${here ? (a.kind === 'quest' ? ', questing here' : ', at camp here') : open ? '' : ', locked'}`,
-        },
-          svg('circle', { r: 22, class: 'hit' }),
-          here ? svg('circle', { r: 11, class: 'pulse' }) : null,
-          svg('circle', { r: 11, class: 'dot' }),
-          chosen ? svg('circle', { r: 16, class: 'ring' }) : null,
-          open ? words('text', { y: 3.6, class: 'map-num' }, String(z.level)) : mapLock('translate(-6.6 -7.2) scale(0.55)'),
-          spotLabel(plain(z.name), s.label, 11));
-        tappable(node, () => openCard({ region: r.id, zone: z.id }));
-        map.append(node);
-      }
-    }
-    // the dungeons: a door each, tapped to open its run card, with the chance (or the level it opens at) under it
-    for (const d of runsOpen) {
-      const at = doorAt(d), open = hero.level >= d.level;
-      const inside = a.kind === 'run' && a.run === d.id;
-      const chance = Math.round(clearChance(hero, d) * 100);
-      const node = svg('g', {
-        transform: `translate(${at.x} ${at.y})`, class: `site door${open ? '' : ' shut'}${inside ? ' inside' : ''}`, role: 'button', tabindex: 0,
-        'aria-label': `${d.name}, a dungeon, ${open ? `${chance}% to clear` : `opens at level ${d.level}`}${inside ? `, ${hero.name} is inside` : ''}`,
-      },
-        svg('circle', { r: 22, class: 'hit' }),
-        picked?.run === d.id ? svg('circle', { r: 17, cy: -2, class: 'ring' }) : null,
-        svg('path', { class: 'arch', d: 'M-8 7V-3a8 8 0 0 1 16 0V7z' }),
-        svg('path', { class: 'step', d: 'M-10 7h20' }),
-        words('text', at.label === 'left' ? { x: -12, y: 4, class: 'door-odds left' } : { y: 19, class: 'door-odds' }, inside ? 'Inside' : open ? `${chance}%` : `Lv ${d.level}`));
-      tappable(node, () => openCard({ region: ZONE_BY_ID[d.zone].region, zone: d.zone, run: d.id }));
-      map.append(node);
-    }
-    // the town and the keep
-    for (const pl of PLACES) {
-      const node = svg('g', { transform: `translate(${pl.x} ${pl.y})`, class: 'spot place', role: 'button', tabindex: 0, 'aria-label': pl.name },
-        svg('circle', { r: 22, class: 'hit' }),
-        svg('path', { d: PLACE_ART[pl.id], class: 'place-art' }),
-        picked?.place === pl.id ? svg('circle', { r: 17, class: 'ring' }) : null,
-        spotLabel(pl.name, pl.label, 10));
-      tappable(node, () => openCard({ place: pl.id }));
-      map.append(node);
-    }
-    // the regions' names, then the compass
+    const marks = svg('g', { class: 'marks' });
+    const runs = opened.flatMap((r) => RUNS_IN[r.id]);
+    marks.append(ties(L, hero, runs));
+    for (const r of opened) for (const z of r.zones) marks.append(zoneMark(L, z, hero, a, false));
+    for (const d of runs) marks.append(runMark(L, d, hero, a, false));
+    for (const pl of PLACES) marks.append(placeMark(pl, false));
+    map.append(marks);
     for (const r of AREAS) {
       const name = r.name.toUpperCase(), cut = name.lastIndexOf(' ');
       const lines = r.title.wrap ? [name.slice(0, cut), name.slice(cut + 1)] : [name];
@@ -296,7 +435,24 @@ export function mountMap(section, app) {
         lines.map((line, i) => words('tspan', { x: r.title.x, y: r.title.y + i * 11 }, line))));
     }
     map.append(compass());
-    return map;
+  }
+
+  // A region's close-up: its land, the road coming in and going on, every zone, run and place a marker of its own.
+  function drawClose(map, L, hero, a) {
+    const r = AREA_BY_ID[L.region], next = AREAS[r.index + 1], before = AREAS[r.index - 1];
+    map.append(closeLand(L), svg('rect', { x: 3, y: 3, width: MAP_W - 6, height: L.h - 6, rx: 10, class: 'map-edge' }));
+    const ends = [];
+    if (L.ends[0]) ends.push({ d: L.ends[0], done: true });
+    if (L.ends[1]) ends.push({ d: L.ends[1], done: regionOpen(hero, next) });
+    drawRoad(map, L, hero, ends);
+    // where the road goes: a signpost at each edge
+    if (L.exit && next) map.append(words('text', { class: 'road-sign', x: L.exit.x + (L.exit.x > MAP_W / 2 ? -8 : 8), y: L.exit.y + 16, 'text-anchor': L.exit.x > MAP_W / 2 ? 'end' : 'start' }, `↑ ${plain(next.name)}`));
+    if (L.entry && before) map.append(words('text', { class: 'road-sign', x: L.entry.x + (L.entry.x > MAP_W / 2 ? -8 : 8), y: L.entry.y - 8, 'text-anchor': L.entry.x > MAP_W / 2 ? 'end' : 'start' }, `↓ ${plain(before.name)}`));
+    const runs = RUNS_IN[r.id].filter((d) => L.runs[d.id]);
+    map.append(ties(L, hero, runs));
+    for (const z of r.zones) map.append(zoneMark(L, z, hero, a, true));
+    for (const d of runs) map.append(runMark(L, d, hero, a, true));
+    for (const pl of L.places) map.append(placeMark(pl, true));
   }
 
   function tappable(node, go) {
@@ -304,18 +460,36 @@ export function mountMap(section, app) {
     node.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
   }
 
+  // the bar over the map: in a close-up, "World" and the region's name; on the world map, what a tap does
+  let barKey = '';
+  function drawBar(hero) {
+    const k = `${view}|${hero.level}`;
+    if (k === barKey) return;
+    barKey = k;
+    if (view === 'world') {
+      put(mapBar, el('span', { className: 'map-bar-text' }, el('b', { textContent: 'The world' }), el('span', { textContent: ' · tap a region to look closer' })));
+      return;
+    }
+    const r = AREA_BY_ID[view];
+    put(mapBar, btn('World', () => setView('world'), 'btn small map-world'),
+      el('span', { className: 'map-bar-text' }, el('b', { textContent: r.name }), el('span', { textContent: ` · ${r.levels}` })));
+    mapBar.style.setProperty('--region', r.color);
+  }
+
   // ----- the region card -----
   function fillCard(body) {
     const hero = save.hero, a = save.activity;
     if (picked?.place) {
       const pl = PLACES.find((x) => x.id === picked.place);
+      const town = pl.id === 'town';
       put(body,
-        pl.id === 'town' ? strip('fields', 'Millbrook') : null,
+        town ? strip('fields', 'Millbrook') : null,
         el('div', { className: 'card-head' }, el('h2', { textContent: pl.name }), el('p', { className: 'thread', textContent: pl.text })),
-        el('p', { className: 'sub later', textContent: 'Opens in a later update.' }));
+        town ? part('The temple', icon('heart', 'icon tmark'), templeCard(save, { tithe: () => { sheet.hide(); app.tithe(); }, halve: () => { sheet.hide(); app.halve(); } })) : null,
+        later(town ? 'The shop, the blacksmith and the enchanter open in later updates.' : 'Opens in a later update.'));
       return;
     }
-    if (picked?.run) return runCard(body, DUNGEON_BY_ID[picked.run]);
+    if (picked?.run) return runCard(body, RUN_BY_ID[picked.run]);
     const r = AREA_BY_ID[picked.region];
     const open = regionOpen(hero, r);
     const head = el('div', { className: 'card-head' },
@@ -326,11 +500,11 @@ export function mountMap(section, app) {
       return;
     }
     const zone = ZONE_BY_ID[picked.zone] ?? r.zones.find((z) => z.id === a.zone) ?? r.zones[0];
-    const runs = RUNS_IN[r.id];
+    const dungeons = RUNS_IN[r.id].filter((d) => d.type === 'dungeon'), raids = RUNS_IN[r.id].filter((d) => d.type === 'raid');
     put(body, strip(zone.backdrop, zone.name), head,
       part('Questing', el('span', { className: 'qmark' }), el('div', { className: 'zone-rows' }, r.zones.map((z) => zoneRow(z, z.id === zone.id)))),
-      part('Dungeons', icon('door', 'icon dmark'), runs.length ? el('div', { className: 'run-rows' }, runs.map((d) => runRow(d))) : later('The dungeons here open in a later update.')),
-      part('Raids', icon('banner', 'icon rmark'), later('The raids open in a later update.')));
+      part('Dungeons', icon('door', 'icon dmark'), dungeons.length ? el('div', { className: 'run-rows' }, dungeons.map((d) => runRow(d))) : later('The dungeons here open in a later update.')),
+      part('Raids', icon('banner', 'icon rmark'), raids.length ? el('div', { className: 'run-rows' }, raids.map((d) => runRow(d))) : later('The raids here open in a later update.')));
     body.style.setProperty('--region', r.color);
   }
 
@@ -362,20 +536,20 @@ export function mountMap(section, app) {
       el('p', { className: 'blurb', textContent: z.blurb }),
       open ? el('p', { className: 'sub', textContent: `${num(xpRate(hero, z))} XP and ${num(goldRate(hero, z))} gold an hour; about ${Math.round(dropChance(hero, z) * 30 * 10) / 10} finds an hour.` }) : null,
       !open ? el('p', { className: 'locked-note' }, icon('lock'), el('span', { textContent: `Opens at level ${z.level}.` }))
-        : running ? btn(`${hero.name} is in ${DUNGEON_BY_ID[a.run].name.replace(/^The /, 'the ')}`, null, 'btn wide', { disabled: true })
+        : running ? btn(`${hero.name} is in ${RUN_BY_ID[a.run].name.replace(/^The /, 'the ')}`, null, 'btn wide', { disabled: true })
           : here && questing ? btn(`${hero.name} is questing here`, null, 'btn wide', { disabled: true })
             : btn(here ? 'Quest again here' : 'Quest here', go, 'btn primary wide')));
     return row;
   }
 
-  // A dungeon's row in its region's card: its door, its name, where it is and how long, and the chance to clear it
-  // (or the level it opens at). It opens the run card.
+  // A run's row in its region's card: its mark (a door, a banner), its name, where it is and how big, and the chance to
+  // clear it (or the level it opens at). It opens the run card.
   function runRow(d) {
     const hero = save.hero, a = save.activity, open = hero.level >= d.level;
     const inside = a.kind === 'run' && a.run === d.id;
-    return el('button', { type: 'button', className: 'run-row' + (open ? '' : ' locked') + (inside ? ' inside' : ''),
-      onclick: () => { picked = { region: ZONE_BY_ID[d.zone].region, zone: d.zone, run: d.id }; sheet.refresh(fillCard); sheet.toTop(); redraw(); } },
-    icon('door', 'icon dmark'),
+    return el('button', { type: 'button', className: 'run-row' + (d.type === 'raid' ? ' raid' : '') + (open ? '' : ' locked') + (inside ? ' inside' : ''),
+      onclick: () => { picked = { region: ZONE_BY_ID[d.zone].region, zone: d.zone, run: d.id }; approach = save.approach; sheet.refresh(fillCard); sheet.toTop(); redraw(); } },
+    icon(markOf(d), d.type === 'raid' ? 'icon rmark' : 'icon dmark'),
     el('span', { className: 'run-text' }, el('span', { className: 'name', textContent: d.name }),
       el('span', { className: 'where', textContent: `${plain(ZONE_BY_ID[d.zone].name)} · ${d.rooms.length} rooms and a boss` })),
     inside ? el('em', { textContent: 'Inside' })
@@ -384,42 +558,59 @@ export function mountMap(section, app) {
   }
 
   // ----- the run card -----
+  // What each approach does to this run, from its numbers (js/runs.js, data/dungeons.js): its length, its XP and gold,
+  // its injuries.
+  function approachText(d, id) {
+    const ap = APPROACHES[id], loot = lootOf(d, id);
+    if (id === 'steady') return 'The run as planned. Each way pays about the same an hour once resting from injuries is counted.';
+    const parts = [];
+    parts.push(ap.length < 1 ? `${Math.round((1 - ap.length) * 100)}% faster` : `${Math.round((ap.length - 1) * 100)}% slower`);
+    parts.push(loot > 1 ? `${Math.round((loot - 1) * 100)}% more XP and gold` : `${Math.round((1 - loot) * 100)}% less XP and gold`);
+    parts.push(ap.injury === 0.5 ? 'half as likely to be hurt' : ap.injury < 1 ? `${Math.round((1 - ap.injury) * 100)}% less likely to be hurt` : `${ap.injury} times as likely to be hurt`);
+    return `${parts.join(', ')}. The odds stay the same.`.replace(/^./, (c) => c.toUpperCase());
+  }
+
   function runCard(body, d) {
     const hero = save.hero, a = save.activity, zone = ZONE_BY_ID[d.zone];
+    const choice = APPROACHES[approach] ? approach : 'steady';
     const power = runPower(hero);
     const chance = clearChance(hero, d, power);
     const blocked = runBlocked(save, d);
-    const rooms = roomsOf(d);
-    const pay = runPay(d, hero);
+    const pay = runPay(d, hero, choice);
     const who = answers(hero, d);
     const cls = CLASSES[hero.cls].name;
     const matchup = d.traits.map((t) => (who[t] === 'class' ? `${cls} answers ${t}` : who[t] === 'escort' ? `the Warden escort answers ${t}` : `nobody answers ${t}`));
     const sentence = (list) => (list.length === 1 ? list[0] : `${list.slice(0, -1).join(', ')}; ${list.at(-1)}`);
     const lucky = isLucky(hero) ? ' (with Halfling luck)' : '';
-    const minutes = Math.round(runSeconds(d, power) / 60);
+    const minutes = Math.round(runSeconds(d, power, choice) / 60);
+    const length = minutes >= 90 ? `${Math.round(minutes / 6) / 10} hours` : `${minutes} minutes`;
     const inside = a.kind === 'run' && a.run === d.id;
-    const back = btn(`‹ ${ZONE_BY_ID[d.zone].name}`, () => { picked = { region: zone.region, zone: zone.id }; sheet.refresh(fillCard); sheet.toTop(); redraw(); }, 'btn small back');
-    const go = () => { sheet.hide(); app.run(d.id); };
+    const back = btn(`‹ ${zone.name}`, () => { picked = { region: zone.region, zone: zone.id }; sheet.refresh(fillCard); sheet.toTop(); redraw(); }, 'btn small back');
+    const go = () => { sheet.hide(); app.run(d.id, choice); };
     const injuries = hero.injuries;
-    const risk = `A failed fight or boss hurts the hero ${Math.round(INJURY_ON_FAIL * 100)}% of the time, a failed trap always (less with surplus power, a Dwarf or a Squire, never below half). ` +
+    const risk = `A failed fight or boss hurts the hero ${Math.round(INJURY_ON_FAIL * 100)}% of the time, a failed trap always (less with surplus power, a Dwarf, a Squire or going in Cautious, more going in Bold; never below half). ` +
       (injuries ? `${hero.name} has ${injuries === 1 ? 'one injury' : 'two injuries'}; two, and the hero must rest six hours.` : `${hero.name} is unhurt; two injuries, and the hero must rest six hours.`);
+    const pick = el('div', { className: 'approach', attrs: { role: 'radiogroup', 'aria-label': 'Approach' } },
+      APPROACH_IDS.map((id) => el('button', { type: 'button', className: 'appr' + (id === choice ? ' on' : ''), attrs: { role: 'radio', 'aria-checked': String(id === choice) },
+        onclick: () => { approach = id; sheet.refresh(fillCard); } }, APPROACHES[id].name)));
     put(body,
-      el('div', { className: 'strip' }, stillRun(d), el('span', { className: 'strip-name', textContent: d.name })),
+      el('div', { className: 'strip' }, stillRun(d), el('span', { className: 'strip-name' }, icon(markOf(d), d.type === 'raid' ? 'icon rmark' : 'icon dmark'), ` ${d.name}`)),
       el('div', { className: 'card-head' }, back,
         el('h2', { textContent: d.name }),
-        el('p', { className: 'levels', textContent: `Level ${d.level} · ${d.rooms.length} rooms and a boss · about ${minutes} minutes${isBeaten(save, d) ? ' · beaten' : ''}` }),
+        el('p', { className: 'levels', textContent: `Level ${d.level} · ${TYPE_NAME[d.type]} · ${d.rooms.length} rooms and a boss · about ${length}${isBeaten(save, d) ? ' · beaten' : ''}` }),
         el('p', { className: 'thread', textContent: d.blurb })),
-      hero.level >= d.level ? el('p', { className: 'odds' }, `${Math.round(chance * 100)}%`, el('small', { textContent: `to clear${lucky}` })) : null,
+      hero.level >= d.level ? el('p', { className: 'odds' + (d.type === 'raid' ? ' raid' : '') }, `${Math.round(chance * 100)}%`, el('small', { textContent: `to clear${lucky}` })) : null,
       el('p', { className: 'matchup', textContent: `Traits: ${d.traits.join(' and ')}. ${sentence(matchup).replace(/^./, (c) => c.toUpperCase())}.` }),
       el('ol', { className: 'room-list' },
         d.rooms.map((room) => el('li', {}, `${room.name[0].toUpperCase()}${room.name.slice(1)} `, el('span', { textContent: `(${KIND_NAME[room.kind]})` }))),
         el('li', { className: 'boss' }, icon('skull'), ` The boss: ${bossLabel(save, d)}`)),
-      el('p', { className: 'sub', textContent: `A clear pays ${num(pay.xp)} XP, ${num(pay.gold)} gold, ${d.drops} finds (a tier better than questing in ${zone.name.replace(/^The /, 'the ')}) and ${pay.renown} renown. ` +
-        `The fights bank ${Math.round(ROOM_SHARE * 100)}% of the XP and gold as they go, and a failed run keeps what was banked. Afterwards ${hero.name} quests in ${ZONE_BY_ID[a.zone].name.replace(/^The /, 'the ')} for the rest of the eight hours.` }),
+      el('div', { className: 'card-part approach-part' }, el('h3', {}, el('span', { textContent: 'How to go in' })), pick, el('p', { className: 'sub', textContent: approachText(d, choice) })),
+      el('p', { className: 'sub', textContent: `A clear pays ${num(pay.xp)} XP, ${num(pay.gold)} gold, ${d.drops} finds (a tier better than questing in ${inLine(payZone(d).name)}) and ${pay.renown} renown. ` +
+        `The fights bank ${Math.round(ROOM_SHARE * 100)}% of the XP and gold as they go, and a failed run keeps what was banked. Afterwards ${hero.name} quests in ${inLine(ZONE_BY_ID[a.zone].name)} for the rest of the eight hours.` }),
       el('p', { className: 'sub' + (injuries ? ' hurt' : ''), textContent: risk }),
       inside ? btn(`${hero.name} is in there now`, null, 'btn wide', { disabled: true })
         : blocked ? btn(blocked, null, 'btn wide', { disabled: true })
-          : btn(a.kind === 'quest' ? 'Go in (the eight hours start again)' : 'Go in', go, 'btn primary wide'),
+          : btn(`Go in, ${APPROACHES[choice].name}${a.kind === 'quest' ? ' (the eight hours start again)' : ''}`, go, 'btn primary wide'),
       injuries && a.kind !== 'run' && a.kind !== 'rest' ? btn(`Rest ${injuries >= 2 ? 'six' : 'four'} hours first`, () => { sheet.hide(); app.rest(); }, 'btn wide') : null);
   }
 
@@ -436,17 +627,19 @@ export function mountMap(section, app) {
   }
   function toPixels(pt) {
     const box = svgNow.getBoundingClientRect(), f = frame.getBoundingClientRect();
-    return [box.left - f.left + (pt.x / MAP_W) * box.width, box.top - f.top + (pt.y / MAP_H) * box.height];
+    return [box.left - f.left + (pt.x / shown.w) * box.width, box.top - f.top + (pt.y / shown.h) * box.height];
   }
   function stand(at) {
     const [x, y] = toPixels(at);
     walker.style.left = `${x}px`;
     walker.style.top = `${y}px`;
   }
-  // the road from one zone to another: along the spur to the road if starting off it, along the road, out along a spur
+  // the road from one zone to another in the view drawn: along the spur to the road if starting off it, along the
+  // road, out along a spur
   function route(from, to) {
     const legs = [];
-    const onRoad = (id) => ROAD_INDEX[id] ?? ROAD_INDEX[SPOTS[id].spur];
+    const index = (id) => shown.road.indexOf(id);
+    const onRoad = (id) => (index(id) >= 0 ? index(id) : index(SPOTS[id].spur));
     if (SPOTS[from].spur) legs.push({ path: spurPaths[from], rev: true });
     const i = onRoad(from), j = onRoad(to);
     for (let k = i; k !== j; k += j > i ? 1 : -1) legs.push({ path: legPaths[Math.min(k, k + (j > i ? 1 : -1))], rev: j < i });
@@ -482,25 +675,29 @@ export function mountMap(section, app) {
     stand(pt);
     requestAnimationFrame(stepTrip);
   }
-  // where the hero is on the map: their zone, or a dungeon's door while in a run
-  const mapZone = (a) => (a.kind === 'run' ? DUNGEON_BY_ID[a.run].zone : a.zone);
+  // where the hero stands in the view drawn: on their zone's dot, or at a run's marker while in it; nowhere when that is
+  // in another region's close-up
+  const standAt = (a) => (a.kind === 'run' ? shown.runs[a.run] : shown.spots[a.zone]);
   function rest() {
-    const a = save.activity;
-    const at = a.kind === 'run' ? doorAt(DUNGEON_BY_ID[a.run]) : SPOTS[a.zone];
+    const at = standAt(save.activity);
+    if (!at) { walker.hidden = true; return; }
     setPose(save.hero, 'down', true);
     stand({ x: at.x, y: at.y + 7 });
   }
+  let shownView = null;
   function placeWalker() {
     const a = save.activity, zone = mapZone(a);
-    const visible = !section.hidden && svgNow && svgNow.getBoundingClientRect().width > 0;
+    const visible = !section.hidden && !zoom && svgNow && svgNow.getBoundingClientRect().width > 0 && !!standAt(a);
     walker.hidden = !visible;
-    if (!visible) { trip = null; shownZone = zone; return; }
+    if (!visible) { trip = null; shownZone = zone; shownView = view; return; }
     if (zone !== shownZone) {
       const from = shownZone;
       shownZone = zone;
-      if (from && !document.hidden) { walkTo(from, zone); return; }
+      // walked only along the road drawn, and only when the view has not changed under it
+      if (from && shownView === view && !document.hidden && shown.spots[from] && shown.spots[zone]) { walkTo(from, zone); return; }
       trip = null;
     }
+    shownView = view;
     if (!trip) rest();
   }
   new ResizeObserver(() => { if (save && !trip) placeWalker(); }).observe(frame);
@@ -514,8 +711,11 @@ export function mountMap(section, app) {
   function update(next) {
     save = next;
     const hero = save.hero, a = save.activity, zone = ZONE_BY_ID[a.zone];
+    // the view: the close-up of the hero's region, unless the player picked another (or the world)
+    if (view === null || (follow && view !== heroRegion(save))) { view = heroRegion(save); follow = true; }
+    drawBar(hero);
     const questing = a.kind === 'quest', running = a.kind === 'run', resting = a.kind === 'rest';
-    const d = running ? DUNGEON_BY_ID[a.run] : null;
+    const d = running ? RUN_BY_ID[a.run] : null;
     const rooms = d ? roomsOf(d) : [], room = rooms[a.room];
 
     // the line at the top
@@ -527,7 +727,7 @@ export function mountMap(section, app) {
       nowBar.set(done / total);
     } else if (resting) {
       setText(nowName, `Resting near ${zone.name.replace(/^The /, 'the ')}`);
-      setText(nowLine, `${shortTime(a.restFor - a.elapsed)} left, then ${a.restFor >= restSeconds(hero, 2) && hero.injuries >= 2 ? 'both injuries are' : 'one injury is'} healed.`);
+      setText(nowLine, `${shortTime(a.restFor - a.elapsed)} left, then ${hero.injuries >= 2 ? 'both injuries are' : 'the injury is'} healed.`);
       nowBar.set(a.elapsed / a.restFor);
     } else {
       setText(nowName, zone.name);
@@ -535,28 +735,30 @@ export function mountMap(section, app) {
       nowBar.set(a.secs / SESSION);
     }
     nowBar.hidden = a.kind === 'camp';
-    const nk = `${a.kind}|${a.zone}|${hero.injuries}`;
+    const nk = `${a.kind}|${a.zone}|${hero.injuries}|${a.run}`;
     if (nk !== nowKey) {
       nowKey = nk;
       const restBtn = hero.injuries && (questing || a.kind === 'camp') ? btn('Rest', () => app.rest(), 'btn') : null;
       put(nowAct, restBtn, a.kind === 'camp' ? btn('Quest again', () => app.quest(zone.id), 'btn primary') : null);
       now.classList.toggle('camp', a.kind === 'camp');
-      put(nowMark, running ? icon('door', 'icon dmark') : el('span', { className: 'qmark' }));
+      put(nowMark, running ? icon(markOf(d), d.type === 'raid' ? 'icon rmark' : 'icon dmark') : el('span', { className: 'qmark' }));
       now.style.setProperty('--region', AREA_BY_ID[zone.region].color);
     }
 
     // the map
-    const key = `${hero.level}|${a.zone}|${a.kind}|${a.run ?? ''}|${hero.injuries}|${picked?.region ?? ''}|${picked?.zone ?? ''}|${picked?.place ?? ''}|${picked?.run ?? ''}`;
+    const key = `${view}|${hero.level}|${a.zone}|${a.kind}|${a.run ?? ''}|${hero.injuries}|${picked?.region ?? ''}|${picked?.zone ?? ''}|${picked?.place ?? ''}|${picked?.run ?? ''}`;
     if (key !== mapKey) {
       mapKey = key;
       svgNow?.remove();
       svgNow = draw(hero, a);
-      frame.prepend(svgNow);
+      mapBar.after(svgNow);
     }
     placeWalker();
 
     // the card, while it is open
-    if (sheet.open && key !== sheetKey) { sheetKey = key; sheet.refresh(fillCard); }
+    // (the town's card also once a minute: the temple's price falls as a rest goes on)
+    const ck = picked?.place === 'town' ? `${key}|${Math.floor(save.clock / 60000)}` : key;
+    if (sheet.open && ck !== sheetKey) { sheetKey = ck; sheet.refresh(fillCard); }
 
     // the scene and the numbers
     scene.node.hidden = running;
@@ -586,7 +788,7 @@ export function mountMap(section, app) {
       setText(rates, `Banked so far: ${num(b.xp)} XP, ${num(b.gold)} gold, ${b.finds} ${b.finds === 1 ? 'find' : 'finds'}. A failed room keeps it.`);
       setText(nextRoll, a.blessing ? `Blessed: ${BLESSING_TEXT[a.blessing]} for the rest of the run.` : `Then questing in ${zone.name.replace(/^The /, 'the ')} for the rest of the eight hours.`);
     } else if (resting) {
-      setText(rates, `Resting heals: four hours for one injury, six for both. Then questing in ${zone.name.replace(/^The /, 'the ')} for whatever is left of the eight hours.`);
+      setText(rates, `Resting heals: four hours for one injury, six for both (the temple in Millbrook heals sooner, for gold). Then questing in ${inLine(zone.name)} for whatever is left of the eight hours.`);
       setText(nextRoll, `${hero.injuries === 1 ? 'One injury' : `${hero.injuries} injuries`} now.`);
     } else {
       setText(rates, `${num(xpRate(hero, zone))} XP and ${num(goldRate(hero, zone))} gold an hour, a ${pct(dropChance(hero, zone))} chance of a find every two minutes.`);

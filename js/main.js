@@ -5,7 +5,7 @@
 
 import { loadSave, newSave, storeSave, clearSave, importSave } from './save.js';
 import { catchUp, act } from './game.js';
-import { beginHero, startQuest, startRun, startRest, wear, sell } from './actions.js';
+import { beginHero, startQuest, startRun, startRest, tithe, halveRest, wear, sell } from './actions.js';
 import { AWAY_SECONDS } from './rules.js';
 import { CLASSES } from '../data/classes.js';
 import { el, put, num } from './ui/dom.js';
@@ -34,8 +34,10 @@ const app = {
   lastCatchUp: () => lastAway,
   store: () => storeSave(save),
   quest(zoneId) { perform(() => startQuest(save, zoneId)); showTab('map'); },
-  run(runId) { perform(() => startRun(save, runId)); showTab('map'); },
+  run(runId, approach) { perform(() => startRun(save, runId, approach)); showTab('map'); },
   rest() { perform(() => startRest(save)); showTab('map'); },
+  tithe() { perform(() => tithe(save)); },
+  halve() { perform(() => halveRest(save)); },
   wear(id) { perform(() => wear(save, id)); },
   sell(ids) { perform(() => sell(save, ids)); },
   load(text) { const next = importSave(text); save = next; storeSave(save); start(); },

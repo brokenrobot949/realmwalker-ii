@@ -46,20 +46,26 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   run or a rest comes first, then questing for whatever is left of them (`activity.secs` counts the whole outing).
   A run walks its rooms in order, each a set length, with its dice at the room's end (`endRoom`: the roll, Halfling
   luck, an injury, a drop, a blessing); the boss pays at the end (`clearRun`, `failRun`); two injuries start a rest
-  on their own (`beginRest`); a rest heals at its end (`endRest`). So a run in one call equals it a second at a time.
-- `js/actions.js` the player's actions (begin a hero, quest in a zone, go into a run, rest, wear, sell), returning
-  events like `advance`; `runBlocked` says why a run cannot start.
+  on their own (`beginRest`); a rest heals every injury at its end (`endRest`). The run's approach (Cautious, Steady,
+  Bold, kept in `activity.approach`) sets its rooms' length and its injuries. So a run in one call equals it a second
+  at a time.
+- `js/actions.js` the player's actions (begin a hero, quest in a zone, go into a run with an approach, rest, wear,
+  sell, and the temple: `tithe` heals at once, `halveRest` halves a rest), returning events like `advance`;
+  `runBlocked` says why a run cannot start.
 - `js/runs.js` the rules of runs, shared by the simulation, the run card, the checks and the simulator (no page, no
   clock, no dice): power, who answers which trait, each room's chance and the run's (`clearChance`, exact, with
   Halfling luck), surplus (speed, safety), injury chance and its floor, rest length, the run's length and pay,
-  renown, and the boss as the game may tell it (`bossLabel`: veiled until beaten on this save).
+  renown, and the boss as the game may tell it (`bossLabel`: veiled until beaten on this save); the approaches
+  (`APPROACHES`: length and injury; a run's loot under each, `lootOf`); the temple's prices (`TITHE`, `bestZone`,
+  `healPrice`, `halving`).
 - `js/chronicle.js` events to Chronicle lines (`record`, trimmed to 250, highlights kept longest) and the
   "While you were away" story (`awayStory`: moments and totals; each run in one line, and a run still under way).
   `data/story.js` holds the lines' wording.
 - `js/save.js` the save: `FIELDS` lists every saved field (nothing else survives a load); `SAVE_VERSION` and the
-  `UPGRADES` chain (version 2: `UPGRADES[1]` brings a version-1 save across, Phase 3; `tools/fixtures/save-v1.json`
-  is a real version-1 save, a level-40 Halfling Scout, that the checks load); `migrate` cleans any loaded save; `exportSave`/`importSave` the save
-  string (`RW2.` + base64 JSON). Stored in localStorage under `realmwalker2.save`.
+  `UPGRADES` chain (version 3: `UPGRADES[1]` brings a version-1 save across, Phase 3 step 2: injuries, renown, bosses
+  beaten; `UPGRADES[2]` a version-2 save, step 3: the approach, the temple's takings; `tools/fixtures/save-v1.json` and
+  `save-v2.json` are real saves of each that the checks load); `migrate` cleans any loaded save;
+  `exportSave`/`importSave` the save string (`RW2.` + base64 JSON). Stored in localStorage under `realmwalker2.save`.
 - `js/rng.js` the seeded dice (mulberry32), state in `save.rng`. `js/rules.js` the numbers (XP curve
   `100 x level^1.9`, each level past 60 costing more as in Realmwalker, step, session, bag, Chronicle sizes) and the bonuses. `js/hero.js` creation, names, levels.
   `js/loot.js` drops (Realmwalker's rarity weights and power ranges), wearing, selling, the bag.
@@ -67,33 +73,42 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   Threshold, each with its story thread) and their fifteen zones (region, rates, backdrop, tasks, story moments),
   `data/loot.js` gear numbers and names, `data/heroes.js` race bonuses, starting classes, name parts, `data/map.js`
   the world map's layout (a spot for each zone, the town and the keep; each region's outline, colour, name and
-  padlock; the Ossuary's spur off the road; each dungeon's own marker near its zone, `RUN_SPOTS`; 530 tall since the
-  Old Realm was drawn taller to fit the dungeons), `data/dungeons.js`
-  the dungeons (the eight traits; each dungeon's zone, level, length, drops, traits, difficulty set by the simulator,
-  interior, rooms in order, boss with its veil, and the foe met in a room of each trait).
+  padlock; the Ossuary's spur off the road; each run's small mark near its zone, `RUN_SPOTS`; 530 tall since the
+  Old Realm was drawn taller to fit the dungeons) and each region's close-up (`CLOSE_UPS`: its height, a spot for each
+  zone, run and place with the side its name goes, where the road comes in and goes out, and what is drawn on its land),
+  `data/dungeons.js` the dungeons and raids (`DUNGEONS`, `RAIDS`, `RUNS`; the eight traits; each run's zone, level,
+  length, drops, traits, difficulty and loot under Cautious and Bold set by the simulator, interior, rooms in order,
+  boss with its veil, and the foe met in a room of each trait).
 - Screens, `js/ui/`: `create.js` (look, class, name, live sprite; also loads a save string on a new device),
   `map.js` (the Map tab, the home screen, Phase 3: the line on what the hero is doing with "Quest again" at camp;
-  the world map drawn in SVG, Tavernborn's way, with the road, fog and a padlock over regions not reached, and the
-  hero's 64-pixel sprite standing on their zone's dot and walking the road when the zone changes; under it the scene
-  and the session's numbers. Each dungeon is a door marker of its own, tied to its zone's dot by a dotted track, with
-  this hero's chance under it. Tapping a zone, a region's fog, the town or the keep slides up the region's card, in
-  sections (Questing: the zones with their round dots; Dungeons: every dungeon of the region with its chance; Raids);
-  a dungeon's marker or row opens the run card (`runCard`: the interior's strip, level, rooms
-  and length, the chance, who answers which trait, the rooms with the boss veiled, the pay, the risk, "Go in", and
-  "Rest" when hurt). The line at the top starts with the mark of what the hero is doing (a round dot in the region's
-  colour, or a dungeon's door). In a run the hero stands at the dungeon's door, the line at the top gives the room, the scene is
-  the run's, and a box shows the rooms done and the chance to clear from here), `sheet.js` (that card: a strip of the
-  zone's backdrop, the region's thread, its zones with "Quest here"), `hero-tab.js` (also the hurt card with its rest,
-  power and renown), `bag.js`,
+  the map drawn in SVG, Tavernborn's way, in two views, then the scene and the session's numbers. The world: the four
+  regions along the road, fog and a padlock over regions not reached, each zone's dot and each run's small mark; an
+  open region is one tap target that zooms into its close-up (Rob's option C), a fogged one opens its locked card. A
+  close-up fills the map with one region (`CLOSE_UPS`): every zone, dungeon (a door), raid (a purple banner), the town
+  and the keep a marker a fingertip can hit, with its name and a run's chance, each run tied to its zone by a dotted
+  track; a bar above the map says the region and has "World". The map opens on the hero's region and follows them
+  from region to region until the player picks another. The hero's 64-pixel sprite stands on their zone's dot (or at a
+  run's door) and walks the road when the zone changes. Tapping a zone slides up the region's card, in sections
+  (Questing: the zones with their round dots; Dungeons and Raids: each with its chance); a run's marker or row opens
+  the run card (`runCard`: the interior's strip, level, rooms and length, the chance, who answers which trait, the
+  approach to pick, the rooms with the boss veiled, the pay, the risk, "Go in", and "Rest" when hurt); the town's card
+  holds the temple. The line at the top starts with the mark of what the hero is doing (a round dot in the region's
+  colour, a door or a banner). In a run the line at the top gives the room, the scene is the run's, and a box shows
+  the rooms done and the chance to clear from here), `sheet.js` (that card: a strip of the zone's backdrop, the
+  region's thread, its zones with "Quest here"), `temple.js` (the temple's offers, in the town's card and the hurt
+  card: heal now, or rest half as long, each with its price), `hero-tab.js` (also the hurt card with its rest, the
+  temple, power and renown), `bag.js`,
   `chronicle-tab.js`, `settings.js` (save now, save string out and in, the last catch-up's time, start over),
   `away.js` (While you were away), `scene.js` (the backdrop, day and night from the device's clock, the hero walking
   or at camp, or sitting by the fire to rest; `stillScene` for the card's strip), `run-scene.js` (a run's interior
   with the hero facing the room's foe, both drawn 3 times over; a trap, a chest or a shrine in rooms without one;
   `stillRun` for the run card's strip), `foes.js` (Tavernborn's twelve pixel-art foe shapes, in any colours and
-  size), `dom.js` (also `gearKey`), `icons.js`.
-- `css/runs.css` the run interiors (templates crypt, cave, fortress, chapel and fire, each dungeon in its own
-  colours with one feature of its own), the trap, chest and shrine, and the run card's pieces.
-- `css/game.css` the game's layout, `css/map.css` the map and its cards, `css/backdrops.css` the zone backdrops drawn
+  size), `dom.js` (also `gearKey`), `icons.js` (also each kind's mark: `markOf`, `KMARK`).
+- `css/runs.css` the run interiors (templates crypt, cave, fortress, chapel and fire, each run in its own colours
+  with one feature of its own; the raids' banners, chandelier and altar), the trap, chest and shrine, the run card's
+  pieces, the approach picker and the temple.
+- `css/game.css` the game's layout, `css/map.css` the map, its two views, the zoom between them and its cards,
+  `css/backdrops.css` the zone backdrops drawn
   in CSS gradients (Tavernborn's way: three tiles sliding, nothing to download) and the campfire. Every zone has its
   own drawing (the eight past the Old Realm were drawn in Phase 3: the Pale Road's Vault door and waymarkers,
   Hollowpine's close pines and needle floor, the Rime Barrows' frosted mounds, the Margins coloured on one side and
@@ -122,8 +137,9 @@ localStorage under `realmwalker2.spriteLab.v1`. Settings links to it.
   Scenes stay bright (the questing backdrop, the hero's stage, the lab's stage; later the world map).
 - `tools/` dev only (see `tools/README.md`): `check.mjs` (the checks: run `node tools/check.mjs` after any change
   to the simulation, saves or content), `simulate.mjs` (the simulator, Phase 2: 360 careers through `catchUp`,
-  writes `sim-report.md`; `replay` plays one career again; from Phase 3 it plays real runs: each dungeon's odds
-  worked out and played, its pay, careers that run dungeons; `tune` sets each dungeon's difficulty to its target),
+  writes `sim-report.md`; `replay` plays one career again; from Phase 3 it plays real runs: each dungeon's and raid's
+  odds worked out and played, its pay, the approaches' pay an hour with rest counted, careers that run them; `tune`
+  sets each run's difficulty to its target and its loot under Cautious and Bold),
   `play.mjs` (the player both use: a hero made as the creation screen makes one, visits at set times, the play
   patterns), `model.mjs` (what is not built yet: the class forks, modelled from the doc and Realmwalker on the real
   run rules; reported apart from the real results), `fixtures/` (saves made by older versions, for the checks),
@@ -219,7 +235,7 @@ Stand-ins until later phases (told to Rob):
 - When the bag is full (30), the weakest piece is sold to make room; salvage and dust come with the enchanter.
 - Gear power is shown and decides what is better (from Phase 3, step 2, runs set their odds by it).
   Relics and weapons have no effects of their own.
-- Nothing to spend gold on yet (Phase 5): gold piles up.
+- Nothing to spend gold on but the temple (from Phase 3, step 3) until Phase 5: gold piles up.
 - Race and class bonuses for systems not built yet (Dwarf injuries, Elf rest, Orc Arena, Halfling luck, the
   Tiefling's discount, the Squire's fewer injuries) show their text and do nothing yet. The Human's XP, the
   Tiefling's gold, the Apprentice's XP and the Scout's drops work; Elf and Orc power counts in the power shown.
@@ -343,16 +359,66 @@ sites" as places of their own on the map, and a region card listing questing, du
   and raid has a marker a fingertip can hit; a "World" button goes back. Once its three raids come, the Old Realm
   holds eighteen places (seven zones, six dungeons, three raids, the town, the keep) in the bottom third of the map.
 
+Step 3, raids, the approaches, the temple and the region zoom, as built (6 December 2026, within the rules above; the
+numbers not in the doc were chosen by Claude and told to Rob):
+- The Old Realm's three raids (`data/dungeons.js`), Realmwalker's names, each with a banner of its own on the map:
+  the Siege of Thornwood Keep (Thornwood Edge, level 10, 2 hours, 5 rooms, Armoured and Swarm, 4 drops, a fortress
+  with red banners, the Warlord of Thornwood), the Sunken Court (the Sunken Marsh, 20, 2.5 hours, 6 rooms, Undead and
+  Warded, 5 drops, a drowned chapel with a chandelier, the Drowned Duchess), the Ember Conclave (Emberfall Ruins, 26,
+  3 hours 20 minutes, 6 rooms, Infernal and Warded, 5 drops, a fire hall with an altar, the Hollow Cantor). Rooms
+  work as a dungeon's; difficulties 69.34, 125.15, 174.2 set by `tune` for 66%. A raid pays 2.5 times questing's XP
+  while clearing (about 2.2 times an hour with failures counted) and more renown than a dungeon.
+- The approaches change a run's length and its injuries, never its odds: Cautious 10% slower and half the injury
+  chance on a failed roll, Bold 10% faster and 1.6 times it (Cautious counts with the other reductions toward the
+  half floor, so nothing together brings it below half; a failed Trap wounds a Cautious hero half the time). Cautious brings less loot, Bold more (XP and gold only; the finds are
+  the same): each run's own numbers (`loot` in `data/dungeons.js`, Cautious 0.72 to 0.98, Bold 1.01 to 1.22) set by
+  `tune` so the three pay the same an hour within 3%, for the typical hero going into that run again and again, the
+  six-hour rests a second injury forces counted. Rest weighs more on a short dungeon than a long raid, so a short run's
+  numbers spread further. The run card remembers the last approach chosen (`save.approach`).
+- The temple (in Millbrook's card on the map and in the Hero tab's hurt card, never during a run): "Heal now" heals
+  every injury at once; "Rest half as long" halves the rest (or what is left of one under way), never below half the
+  base rest. Each is priced at twice the gold the hero's best open zone pays (no bonuses) for the hours it saves, so
+  healing one injury at level 20 costs 7,600 gold. The Tiefling's discount is the shop's and does not apply here. The
+  gold spent is kept (`hero.stats.temple`) for the gold sink measures of Phase 5. Any rest now heals every injury at
+  its end (a halved rest included).
+- The region zoom (option C): see Architecture, `js/ui/map.js` and `CLOSE_UPS`. The world view shows the runs as small
+  marks that are not tapped; each close-up's markers are at least 44 units apart, inside the edge, their names not
+  overlapping one another, and clear of the hero's sprite on any dot (`check.mjs` holds all four). The far regions'
+  close-ups show their zones until step 5 brings their dungeons and raids. The zoom is a quick slide (CSS), shown,
+  never waited on.
+
 ## Status
-- Current phase: 3 (Map and runs), step 2 of 5 built and checked: the Old Realm's six dungeons, injuries, rest,
-  renown and save version 2, then questing and dungeons told apart (Rob's options A and B). Step 1 (the world map and
-  the eight newer zones' scenes) was pushed before it. Step 3 also brings the region zoom (option C).
+- Current phase: 3 (Map and runs), step 3 of 5 built and checked: the Old Realm's three raids, the approaches,
+  the temple and the region zoom (Rob's option C), save version 3. Steps 1 (the world map) and 2 (the dungeons, then
+  Rob's options A and B) were pushed before it. Next, step 4: the campaign and the done-when measurement.
   Phase 2 passed (Rob answered the report's questions). Phase 1 passed Rob's phone test (a hero levelled overnight
   with the tab closed). Phase 0 approved by Rob on his phone.
 - GitHub: https://github.com/brokenrobot949/realmwalker-ii (public), branch `main`. GitHub Pages serves `main`
   at the repository root: https://brokenrobot949.github.io/realmwalker-ii/ (the game; the lab:
   `sprite-lab.html`). Finished, checked work is committed and pushed live without asking (see Who you're working
   with).
+
+Phase 3, step 3, raids, the approaches, the temple and the region zoom:
+- The map opens on the close-up of the hero's region: every zone, dungeon (a door), raid (a purple banner), the town
+  and the keep big enough to tap, with names and this hero's chances; "World" goes back to the four regions, and
+  tapping one zooms in. The map follows the hero into a new region. The run card has the approach picker (Cautious,
+  Steady, Bold, each saying what it changes) and "Go in, Bold". Millbrook's card is the temple; so is the hurt card.
+- Results (`node tools/simulate.mjs`): each raid worked out at 66% for a typical hero at its level, 2,000 played runs
+  each 65% to 66%; no trait answered 62%, both 68%, a Halfling 79%, an Elf or Orc 76% to 77%, unlucky to lucky gear
+  50% to 81%, 5 levels on 89% to 91%. A raid hurts 17% to 19% of the time going Steady. The approaches pay 99% to 100%
+  of Steady an hour in every run. A morning-and-evening player running the newest dungeon or raid each visit reaches 60
+  in 9.2 days (9.6 questing only), clears 88%, 145 renown.
+- `check.mjs` section 7 checks the close-ups (spacing, edges, names, the hero's sprite); section 8 checks the half
+  floor with every approach and a halved rest; section 9 checks the raids' odds, the approaches' pay and loot, a raid
+  gone into Bold in one call against a second at a time, the temple's price, its refusals, a halved six-hour rest,
+  and that the version-2 save (`tools/fixtures/save-v2.json`, a hero halfway through the Drowned Chapel) loads as
+  version 3.
+- Tested at 375 x 812 in the browser: the Old Realm's close-up and the World view, zooming in and out; the Sunken
+  Court's card and the approach picker; going into the Siege (the banner in the top line, the hero at the banner,
+  "Inside", the keep with red banners), the Sunken Court's and the Ember Conclave's interiors; the temple in the town's
+  card (heal now, halve a rest) and in the Hero tab; the Chronicle's temple lines; "Quest here" and the hero walking
+  the close-up's road from Emberfall to Millbrook; the map following a hero from the Old Realm into the Frostmarch;
+  the other three close-ups; no console errors. Rob's own hero was put back as it was (now saved as version 3).
 
 Phase 3, telling questing and dungeons apart (after step 2, Rob's options A and B):
 - The map: each dungeon a door of its own (dark, edged in ember), tied to its zone's dot by a dotted track, with this

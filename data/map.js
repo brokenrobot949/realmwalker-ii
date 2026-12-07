@@ -25,24 +25,25 @@ export const SPOTS = {
   unmade_country: { x: 272, y: 70 },
 };
 
-// Each dungeon's marker: a door of its own near its zone, tied to the zone's dot by a dotted track, with this hero's
-// chance under it (or the level it opens at; `label: 'left'` puts it to the left). Tapping it opens the run card. Like a zone's dot it is a tap target 44
-// units across, so each door stands at least 44 units from every zone, place and other door (tools/check.mjs), off
-// the names and clear of the hero standing on any dot. Placed by a search over the Old Realm for the nearest spots
-// that fit; the Old Realm was drawn taller to make room for them.
+// Each run's small mark on the world map, near its zone and tied to its dot by a dotted track: a door for a dungeon,
+// a banner for a raid. On the world map they only show where the runs are; the region's close-up is where they are
+// tapped.
 export const RUN_SPOTS = {
   ashen_crypt: { x: 70, y: 444 },
   wolfsbane_hollow: { x: 150, y: 460 },
   gallows_hill: { x: 306, y: 420 },
-  drowned_chapel: { x: 174, y: 420, label: 'left' },
+  drowned_chapel: { x: 174, y: 420 },
   emberfall_catacombs: { x: 110, y: 356 },
   cinder_maw: { x: 182, y: 356 },
+  siege_of_thornwood: { x: 120, y: 513 },
+  sunken_court: { x: 248, y: 432 },
+  ember_conclave: { x: 126, y: 424 },
 };
 
 // Places that are not zones. They open in later phases; tapping one says what it will hold.
 export const PLACES = [
   { id: 'town', name: 'Millbrook', x: 32, y: 473,
-    text: 'Millbrook is a market town now, under your keep. Its temple will heal the hurts of dungeons and raids; the shop, the blacksmith and the enchanter come after.' },
+    text: 'Millbrook is a market town now, under your keep, and its temple has opened its doors.' },
   { id: 'keep', name: 'Your keep', x: 34, y: 415,
     text: 'Your keep stands on the rise above Millbrook. It grows as it is built, and the Adventurers\' Guild will open in it, where companions are hired.' },
 ];
@@ -70,5 +71,59 @@ export const REGION_MAP = {
     color: '#6f9a4a',
     area: 'M0 346 C40 340 100 346 150 338 C200 330 280 336 340 330 V530 H0 Z',
     title: { x: 62, y: 522 }, lock: { x: 170, y: 434 },
+  },
+};
+
+// The close-ups (Phase 3, step 3, Rob's option C): tapping a region on the world map fills the map with it, so every
+// zone, dungeon, raid and place has a marker a fingertip can hit (44 units across, each at least 46 from the next),
+// with its name, and a run's chance after it. The map opens on the close-up of the hero's region; "World" goes back.
+// Each close-up is 340 wide and `h` tall. `spots` are the zones, `runs` the dungeons and raids, `places` the town and
+// the keep, each with its name below unless `label` says otherwise; the road comes in at `entry` (from the region
+// before) and leaves at `exit` (towards the next), and `art` is the land drawn under it all (js/ui/map.js draws each
+// kind). The runs were placed by a search for the nearest spots to their zones that keep every name clear of every
+// marker, every other name and the hero standing on any zone or run (tools/check.mjs checks the spacing).
+export const CLOSE_UPS = {
+  old_realm: {
+    h: 480,
+    spots: {
+      millbrook: { x: 100, y: 360 }, thornwood: { x: 196, y: 414 }, wardens_ford: { x: 290, y: 352 }, cragside: { x: 290, y: 110 },
+      marsh: { x: 232, y: 236 }, emberfall: { x: 150, y: 120 }, gilded_ossuary: { x: 50, y: 70 },
+    },
+    runs: {
+      ashen_crypt: { x: 140, y: 336, label: 'right' }, wolfsbane_hollow: { x: 136, y: 448, label: 'left' },
+      siege_of_thornwood: { x: 256, y: 440 }, gallows_hill: { x: 296, y: 40, label: 'left' },
+      drowned_chapel: { x: 184, y: 236, label: 'left' }, sunken_court: { x: 284, y: 252 },
+      emberfall_catacombs: { x: 88, y: 156 }, cinder_maw: { x: 144, y: 208, label: 'left' }, ember_conclave: { x: 212, y: 136 },
+    },
+    places: { town: { x: 36, y: 420 }, keep: { x: 40, y: 240 } },
+    exit: { x: 112, y: 0 },
+    art: [
+      ['fields', 52, 386], ['fields', 130, 392], ['trees', 236, 392], ['trees', 158, 410], ['river', 0, 0], ['quarry', 268, 150],
+      ['bog', 262, 210], ['reeds', 214, 270], ['ash', 120, 104], ['ruins', 118, 92], ['gilt', 50, 70], ['hills', 60, 300],
+    ],
+  },
+  frostmarch: {
+    h: 300,
+    spots: { pale_road: { x: 70, y: 196 }, hollowpine: { x: 168, y: 140 }, rime_barrows: { x: 270, y: 196 } },
+    runs: {},
+    places: {},
+    entry: { x: 112, y: 300 }, exit: { x: 300, y: 0 },
+    art: [['snow', 0, 0], ['vault', 34, 252], ['pines', 136, 94], ['pines', 206, 104], ['mounds', 262, 254], ['peaks', 40, 70]],
+  },
+  vale: {
+    h: 270,
+    spots: { margins: { x: 254, y: 170 }, stillwater: { x: 106, y: 112 } },
+    runs: {},
+    places: {},
+    entry: { x: 290, y: 270 }, exit: { x: 60, y: 0 },
+    art: [['grid', 0, 0], ['lake', 150, 150], ['lake', 70, 172], ['stake', 300, 120], ['contour', 160, 230]],
+  },
+  threshold: {
+    h: 330,
+    spots: { shattered_peaks: { x: 84, y: 236 }, threshold_watch: { x: 172, y: 152 }, unmade_country: { x: 268, y: 74 } },
+    runs: {},
+    places: {},
+    entry: { x: 220, y: 330 },
+    art: [['peaks', 30, 180], ['peaks', 120, 290], ['seal', 172, 176], ['unmade', 0, 0], ['unfinished', 250, 40]],
   },
 };

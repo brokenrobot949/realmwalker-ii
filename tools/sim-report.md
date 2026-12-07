@@ -89,16 +89,16 @@ From level 25 on, real heroes wear far more than Realmwalker's table, which assu
 hero has found about 60 pieces a slot and wears the best of them, usually Legendary. Realmwalker learned the same (its v7 re-anchor);
 Phase 3 should set run difficulty against real gear like this, as the model below does.
 
-## Dungeons (Real game code)
+## Dungeons and raids (Real game code)
 
-The Old Realm's six dungeons (Phase 3, step 2), each set against the typical hero at its own level: the middle of the real gear
+The Old Realm's six dungeons (Phase 3, step 2) and three raids (step 3), each set against the typical hero at its own level: the middle of the real gear
 above, no race bonus to power, one trait answered (the Warden escort's, from level 5). "Worked out" is the exact chance from the
 rules in `js/runs.js`; "Played" is 2,000 runs through `catchUp` with fresh dice (a Dwarf Squire, who answers none of these traits
 but Cinder Maw's Swarm). The other columns are worked out: no trait answered, both answered, a Halfling (one failed room rolled
 again at half its chance), an Elf or Orc (10% more power), unlucky to lucky gear (the 10th to 90th percentile), and the same hero
 5 and 10 levels later.
 
-| Dungeon | Level | Rooms | Traits | Target | Worked out | Played | No trait | Both traits | Halfling | Elf or Orc | Unlucky to lucky gear | 5 levels on | 10 levels on |
+| Run | Level | Rooms | Traits | Target | Worked out | Played | No trait | Both traits | Halfling | Elf or Orc | Unlucky to lucky gear | 5 levels on | 10 levels on |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | The Ashen Crypt | 1 | 3 rooms and a boss | Undead | 95% | 95% | 95% | 95% | - | 97% | 96% | 89% to 97% | 97% | 97% |
 | Wolfsbane Hollow | 6 | 3 rooms and a boss | Beasts, Venomous | 75% | 75% | 76% | 72% | 76% | 85% | 83% | 58% to 88% | 96% | 96% |
@@ -106,14 +106,18 @@ again at half its chance), an Elf or Orc (10% more power), unlucky to lucky gear
 | The Drowned Chapel | 18 | 4 rooms and a boss | Undead, Venomous | 75% | 75% | 76% | 72% | 76% | 85% | 83% | 63% to 83% | 92% | 96% |
 | Emberfall Catacombs | 24 | 4 rooms and a boss | Armoured, Warded | 75% | 75% | 75% | 72% | 76% | 85% | 83% | 65% to 86% | 92% | 96% |
 | The Cinder Maw | 28 | 4 rooms and a boss | Infernal, Swarm | 75% | 75% | 74% | 72% | 76% | 85% | 83% | 61% to 86% | 92% | 96% |
+| The Siege of Thornwood Keep | 10 | 5 rooms and a boss | Armoured, Swarm | 66% | 66% | 66% | 62% | 68% | 79% | 76% | 54% to 81% | 91% | 95% |
+| The Sunken Court | 20 | 6 rooms and a boss | Undead, Warded | 66% | 66% | 65% | 62% | 68% | 79% | 77% | 55% to 77% | 89% | 95% |
+| The Ember Conclave | 26 | 6 rooms and a boss | Infernal, Warded | 66% | 66% | 65% | 62% | 68% | 79% | 77% | 50% to 81% | 89% | 95% |
 
 The Ashen Crypt opens at level 1, before the escort joins at 5, so its 95% is set with no trait answered.
 
-What a dungeon pays, for the typical hero at its level. XP and gold are for a clear (the Fight rooms bank 40% of it as they go;
+What a run pays, for the typical hero at its level. XP and gold are for a clear (the Fight rooms bank 40% of it as they go;
 a failed run keeps that). "Per hour" counts failures and the time they save: the average a run pays for an hour inside, against
-questing in the dungeon's own zone. Renown comes only with a clear, paid by the run's level and length. Injuries are per run.
+questing in the best zone open at its level (a dungeon pays twice that zone's XP an hour while clearing, a raid two and a half times).
+Renown comes only with a clear, paid by the run's level and length. Injuries are per run.
 
-| Dungeon | Minutes | XP | Gold | Drops | Renown | Renown an hour (cleared) | XP an hour against questing | Injured after a run |
+| Run | Minutes | XP | Gold | Drops | Renown | Renown an hour (cleared) | XP an hour against questing | Injured after a run |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | The Ashen Crypt | 15 | 300 | 15 | 2 | 2 | 8.0 | 1.96 times | 3% |
 | Wolfsbane Hollow | 20 | 1,333 | 67 | 2 | 3 | 9.0 | 1.77 times | 12% |
@@ -121,18 +125,42 @@ questing in the dungeon's own zone. Renown comes only with a clear, paid by the 
 | The Drowned Chapel | 30 | 19,000 | 950 | 3 | 5 | 10.0 | 1.83 times | 13% |
 | Emberfall Catacombs | 40 | 32,000 | 1,600 | 3 | 8 | 12.0 | 1.76 times | 14% |
 | The Cinder Maw | 45 | 36,000 | 1,800 | 4 | 10 | 13.3 | 1.79 times | 13% |
+| The Siege of Thornwood Keep | 120 | 27,500 | 1,375 | 4 | 17 | 8.5 | 2.12 times | 17% |
+| The Sunken Court | 150 | 118,750 | 5,938 | 5 | 28 | 11.2 | 2.23 times | 19% |
+| The Ember Conclave | 200 | 200,000 | 10,000 | 5 | 42 | 12.6 | 2.18 times | 17% |
 
-Careers that run dungeons (the morning-and-evening player): on each look the hero goes into the newest dungeon open to them, then
+### The approaches (Real game code)
+
+Cautious is a tenth slower and half as likely to wound on a failed roll; Bold a tenth faster and 1.6 times as likely; neither changes
+the odds (`js/runs.js`). Each run's XP and gold under each (its loot) is set by `node tools/simulate.mjs tune` so that the three pay
+the same an hour for the typical hero at its level, going in again and again, once the six-hour rests that a second injury forces are
+counted (doc: "the three settings pay about the same per hour once rest time for injuries is counted"). Rest weighs more on a short
+dungeon than a long raid, so each run has its own loot. Worked out from the rules; "Played" is 1,000 real runs of each through
+`catchUp`, for the injuries.
+
+| Run | Loot (Cautious, Bold) | Hurt a run (C, S, B) | Rest share of the hour (C, S, B) | Pay an hour against Steady (C, B) | Played: hurt a run (C, S, B) |
+| --- | --- | --- | --- | --- | --- |
+| The Ashen Crypt | 0.92, 1.05 | 0.02, 0.04, 0.05 | 16%, 30%, 40% | 100%, 100% | 0.02, 0.04, 0.05 |
+| Wolfsbane Hollow | 0.72, 1.22 | 0.09, 0.17, 0.24 | 44%, 63%, 73% | 100%, 100% | 0.08, 0.16, 0.23 |
+| Gallows Hill | 0.75, 1.19 | 0.09, 0.17, 0.24 | 38%, 58%, 68% | 99%, 100% | 0.08, 0.17, 0.24 |
+| The Drowned Chapel | 0.78, 1.18 | 0.09, 0.17, 0.24 | 34%, 53%, 64% | 100%, 100% | 0.09, 0.17, 0.23 |
+| Emberfall Catacombs | 0.82, 1.13 | 0.09, 0.17, 0.24 | 28%, 46%, 57% | 100%, 100% | 0.09, 0.18, 0.23 |
+| The Cinder Maw | 0.84, 1.12 | 0.09, 0.17, 0.24 | 26%, 43%, 55% | 100%, 100% | 0.09, 0.17, 0.26 |
+| The Siege of Thornwood Keep | 0.93, 1.05 | 0.11, 0.23, 0.33 | 16%, 29%, 39% | 100%, 100% | 0.11, 0.24, 0.34 |
+| The Sunken Court | 0.95, 1.03 | 0.11, 0.23, 0.33 | 13%, 25%, 34% | 100%, 100% | 0.12, 0.23, 0.32 |
+| The Ember Conclave | 0.98, 1.01 | 0.11, 0.23, 0.33 | 10%, 20%, 28% | 100%, 100% | 0.11, 0.22, 0.32 |
+
+Careers that run dungeons and raids (the morning-and-evening player): on each look the hero goes into the newest run open to them, then
 quests for the rest of the eight hours; a hero with two injuries rests six hours first (on their own, as the game does). Against the same
 player questing only. 90 careers, middle values.
 
 | Play | Days to 12 | Days to 25 | Days to 40 | Days to 60 | Runs to 60 | Cleared | Injuries a run | Hours resting | Renown at 60 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Questing only | 1.0 | 2.1 | 5.0 | 9.6 | - | - | - | - | - |
-| Dungeons, then questing | 0.9 | 2.1 | 4.8 | 9.2 | 18 | 89% | 0.06 | 0.0 | 137 |
+| Runs, then questing | 0.9 | 2.1 | 4.7 | 9.2 | 18 | 88% | 0.06 | 0.0 | 145 |
 
-Every dungeon here is in the Old Realm (levels 1 to 29); past level 28 the runner keeps going into the Cinder Maw, which pays
-little by then. The far regions' dungeons and raids come in Phase 3, steps 3 and 5.
+Every run here is in the Old Realm (levels 1 to 29); past level 28 the runner keeps going into the Cinder Maw, which pays
+little by then. The far regions' dungeons and raids come in Phase 3, step 5.
 
 ## Class forks (Model)
 
@@ -164,7 +192,7 @@ bonuses were balanced for one roll a run. Phase 4 sets each class's bonuses agai
 
 ## Not measured yet
 
-- Raids, the approach setting (Cautious, Steady, Bold) and the temple: Phase 3, step 3.
+- The forks are valued going in Steady, with no temple (raids, the approaches and the temple are real since Phase 3, step 3).
 - The campaign: Phase 3, step 4. The far regions' dungeons and raids, the Forgotten Beyond and Ascended tiers: step 5.
 - Skills, companion roles and bond: no numbers yet (Phase 4).
 - Realmwalker's last hard rules (Arena gold never paying for healing, only rebirth boons carrying power across rebirths) are listed in
@@ -191,6 +219,30 @@ bonuses were balanced for one roll a run. Phase 4 sets each class's bonuses agai
 | met | Emberfall Catacombs: 2,000 real runs cleared 75% (worked out 75%) |
 | met | The Cinder Maw: 75% to clear for a typical hero at level 28 (target 75%, within 3 points) |
 | met | The Cinder Maw: 2,000 real runs cleared 74% (worked out 75%) |
+| met | The Siege of Thornwood Keep: 66% to clear for a typical hero at level 10 (target 66%, within 3 points) |
+| met | The Siege of Thornwood Keep: 2,000 real runs cleared 66% (worked out 66%) |
+| met | The Sunken Court: 66% to clear for a typical hero at level 20 (target 66%, within 3 points) |
+| met | The Sunken Court: 2,000 real runs cleared 65% (worked out 66%) |
+| met | The Ember Conclave: 66% to clear for a typical hero at level 26 (target 66%, within 3 points) |
+| met | The Ember Conclave: 2,000 real runs cleared 65% (worked out 66%) |
+| met | The Ashen Crypt: Cautious pays 100% of Steady an hour, rest included (within 3%) |
+| met | The Ashen Crypt: Bold pays 100% of Steady an hour, rest included (within 3%) |
+| met | Wolfsbane Hollow: Cautious pays 100% of Steady an hour, rest included (within 3%) |
+| met | Wolfsbane Hollow: Bold pays 100% of Steady an hour, rest included (within 3%) |
+| met | Gallows Hill: Cautious pays 99% of Steady an hour, rest included (within 3%) |
+| met | Gallows Hill: Bold pays 100% of Steady an hour, rest included (within 3%) |
+| met | The Drowned Chapel: Cautious pays 100% of Steady an hour, rest included (within 3%) |
+| met | The Drowned Chapel: Bold pays 100% of Steady an hour, rest included (within 3%) |
+| met | Emberfall Catacombs: Cautious pays 100% of Steady an hour, rest included (within 3%) |
+| met | Emberfall Catacombs: Bold pays 100% of Steady an hour, rest included (within 3%) |
+| met | The Cinder Maw: Cautious pays 100% of Steady an hour, rest included (within 3%) |
+| met | The Cinder Maw: Bold pays 100% of Steady an hour, rest included (within 3%) |
+| met | The Siege of Thornwood Keep: Cautious pays 100% of Steady an hour, rest included (within 3%) |
+| met | The Siege of Thornwood Keep: Bold pays 100% of Steady an hour, rest included (within 3%) |
+| met | The Sunken Court: Cautious pays 100% of Steady an hour, rest included (within 3%) |
+| met | The Sunken Court: Bold pays 100% of Steady an hour, rest included (within 3%) |
+| met | The Ember Conclave: Cautious pays 100% of Steady an hour, rest included (within 3%) |
+| met | The Ember Conclave: Bold pays 100% of Steady an hour, rest included (within 3%) |
 | met | fork Knight or Berserker: within 3% in mixed and run play at every gold value (widest -2.4%; model) |
 | not yet (Phase 4) | fork Ranger or Thief: within 3% in mixed and run play at every gold value (widest -14.0%; model) |
 | not yet (Phase 4) | fork Mage or Acolyte: within 3% in mixed and run play at every gold value (widest +4.6%; model) |
@@ -201,4 +253,4 @@ bonuses were balanced for one roll a run. Phase 4 sets each class's bonuses agai
 | not yet (Phase 4) | fork Archmage or Warlock: within 3% in mixed and run play at every gold value (widest -8.9%; model) |
 | not yet (Phase 4) | fork Cleric or Necromancer: within 3% in mixed and run play at every gold value (widest -9.5%; model) |
 
-Took 3.9 seconds.
+Took 5.8 seconds.

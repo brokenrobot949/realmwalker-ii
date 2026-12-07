@@ -21,8 +21,9 @@ import { RACES } from '../data/races.js';
 import { START_CLASSES } from '../data/heroes.js';
 import { ZONES, ZONE_BY_ID } from '../data/zones.js';
 import { RARITIES } from '../data/items.js';
-import { DUNGEONS, DUNGEON_BY_ID } from '../data/dungeons.js';
-import { roomChances, clearFrom, runSeconds, runPay, renownFor, surplus, speedOf, ESCORT_LEVEL } from '../js/runs.js';
+import { RUNS, RUN_BY_ID } from '../data/dungeons.js';
+import { roomChances, clearFrom, runSeconds, runPay, renownFor, surplus, speedOf, roomsOf, roomSeconds, shareSeconds, injuryChance, payZone,
+  ESCORT_LEVEL, ROOM_SHARE, REST_BOTH, APPROACHES, APPROACH_IDS } from '../js/runs.js';
 import { HOUR, DAY, fresh, visit, schedule, PATTERNS, MISSED } from './play.mjs';
 import { forksModel, MODEL_NOTES } from './model.mjs';
 
@@ -134,11 +135,12 @@ export function gearSurvey(upTo = 60) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// Runs (Phase 3). Each dungeon is set against the typical hero at its own level (Rob's Phase 3 decisions): the middle
-// of the real gear above, no race bonus to power, and one trait answered (the Warden escort's, from level 5).
-// Targets: 75% to clear, the Ashen Crypt about 95%. tools/check.mjs holds each within RUN_SLACK.
+// Runs (Phase 3). Each dungeon and raid is set against the typical hero at its own level (Rob's Phase 3 decisions):
+// the middle of the real gear above, no race bonus to power, and one trait answered (the Warden escort's, from level
+// 5). Targets: dungeons 75% to clear (the Ashen Crypt about 95%), raids 66%. tools/check.mjs holds each within
+// RUN_SLACK.
 export const RUN_TARGET = { ashen_crypt: 0.95 };
-export const runTarget = (d) => RUN_TARGET[d.id] ?? 0.75;
+export const runTarget = (d) => RUN_TARGET[d.id] ?? (d.type === 'raid' ? 0.66 : 0.75);
 export const RUN_SLACK = 0.03;
 const middleGear = (gear, L, q = 0.5) => quantile(gear[Math.min(60, Math.max(2, L))].map((g) => g.power), q);
 export const typicalPower = (gear, L, q = 0.5, mult = 1) => Math.round((10 + 5 * L + middleGear(gear, L, q)) * mult);
@@ -148,9 +150,9 @@ export const odds = (d, power, answered, lucky = false) => clearFrom(roomChances
 export const typicalOdds = (gear, d, L = d.level, more = {}) =>
   odds(d, typicalPower(gear, L, more.q ?? 0.5, more.mult ?? 1), more.none ? {} : typicalAnswers(d, L, more.both), more.lucky);
 
-// The difficulty that sets a dungeon at its target for the typical hero at its level.
+// The difficulty that sets a run at its target for the typical hero at its level.
 export function tune(gear) {
-  return Object.fromEntries(DUNGEONS.map((d) => {
+  return Object.fromEntries(RUNS.map((d) => {
     const p = typicalPower(gear, d.level), ans = typicalAnswers(d, d.level);
     let lo = p / 10, hi = p * 2;
     for (let i = 0; i < 100; i++) {
@@ -161,19 +163,59 @@ export function tune(gear) {
   }));
 }
 
+// The approaches (doc, The approach setting): "the three settings pay about the same per hour once rest time for
+// injuries is counted". What a run pays an hour, worked out from the rules for the typical hero at its level, going in
+// again and again: each run's XP (the Fight rooms' shares as they are reached, the boss's on a clear) over its time
+// (each room played until the first failure) and the rest it brings. Each run adds at most one injury, and a second
+// forces six hours of rest that heals both, so a run that hurts with chance q brings q / 2 rests: half the runs begin
+// with one injury already. Gold is one twentieth of the XP, so it pays the same against Steady.
+const TYPICAL = { race: 'human', cls: 'apprentice' }; // no race or class change to injuries
+export function hourly(d, power, answered, approach = 'steady') {
+  const chances = roomChances(d, power, answered);
+  const share = shareSeconds(d, power, approach);
+  const pay = runPay(d, null, approach);
+  const fights = d.rooms.filter((r) => r.kind === 'fight').length;
+  const room = Math.floor((pay.xp * ROOM_SHARE) / Math.max(1, fights));
+  let alive = 1, t = 0, xp = 0, q = 0;
+  roomsOf(d).forEach((r, i) => {
+    t += alive * roomSeconds(share, r);
+    if (chances[i]) {
+      q += alive * (1 - chances[i].mean) * injuryChance(TYPICAL, d, power, r.kind, null, approach);
+      alive *= chances[i].mean;
+    }
+    if (r.kind === 'fight') xp += alive * room;
+    if (r.kind === 'boss') xp += alive * (pay.xp - room * fights);
+  });
+  const rest = (q / 2) * REST_BOTH;
+  return { xp, t, q, rest, perHour: xp / ((t + rest) / 3600) };
+}
+export const typicalHourly = (gear, d, approach) => hourly(d, typicalPower(gear, d.level), typicalAnswers(d, d.level), approach);
+// Each run's loot under Cautious and Bold (its XP and gold, times this), so that each pays what Steady does an hour.
+export function tuneLoot(gear) {
+  return Object.fromEntries(RUNS.map((d) => {
+    const steady = typicalHourly(gear, d, 'steady').perHour;
+    const loot = {};
+    for (const id of APPROACH_IDS.filter((x) => x !== 'steady')) {
+      const plain = typicalHourly(gear, { ...d, loot: { ...d.loot, [id]: 1 } }, id).perHour;
+      loot[id] = Math.round((steady / plain) * 100) / 100;
+    }
+    return [d.id, loot];
+  }));
+}
+
 // Real runs through catchUp: a hero at the dungeon's level with the typical power (worn as one weapon of that power),
 // sent into the run again and again with fresh dice. Measures the game's own engine against the odds worked out.
-export function playRuns(gear, d, times = 2000, { race = 'dwarf', cls = 'squire', level = d.level } = {}) {
+export function playRuns(gear, d, times = 2000, { race = 'dwarf', cls = 'squire', level = d.level, approach = 'steady' } = {}) {
   let cleared = 0, hurt = 0, seconds = 0, renown = 0;
   const gearPower = middleGear(gear, level);
   for (let n = 0; n < times; n++) {
-    const save = fresh(race, cls, 100000 * (DUNGEONS.indexOf(d) + 1) + n); // each dungeon its own dice
+    const save = fresh(race, cls, 100000 * (RUNS.indexOf(d) + 1) + n); // each run its own dice
     const h = save.hero;
     h.level = level;
     h.gear = { ...Object.fromEntries(Object.keys(h.gear).map((k) => [k, null])), weapon: { ...h.gear.weapon, power: Math.round(gearPower) } };
     const before = save.clock;
-    act(save, startRun(save, d.id));
-    const { events } = catchUp(save, save.clock + runSeconds(d, save.activity.power) * 1000 + 1000);
+    act(save, startRun(save, d.id, approach));
+    const { events } = catchUp(save, save.clock + runSeconds(d, save.activity.power, approach) * 1000 + 1000);
     const end = events.find((e) => e.type === 'runEnd');
     if (end.cleared) cleared += 1;
     if (h.injuries) hurt += 1;
@@ -183,8 +225,9 @@ export function playRuns(gear, d, times = 2000, { race = 'dwarf', cls = 'squire'
   return { cleared: cleared / times, hurt: hurt / times, hours: seconds / times / 3600, renown: renown / times };
 }
 
-// Careers that run dungeons: the morning-and-evening player, who on each look sends the hero into the newest dungeon
-// open to them (the run first, then questing for the rest of the eight hours) unless badly hurt, else quests.
+// Careers that run dungeons and raids: the morning-and-evening player, who on each look sends the hero into the newest
+// run open to them, dungeon or raid (the run first, then questing for the rest of the eight hours), unless badly hurt,
+// else quests.
 export function runnerCareer(race, cls, s, { days = CAREER_DAYS, onVisit } = {}) {
   const seed = 7000 + 100 * RACE_IDS.indexOf(race) + 10 * CLASS_IDS.indexOf(cls) + s;
   const visits = schedule('twice', NIGHT_MONDAY, days + 7, seed);
@@ -197,7 +240,7 @@ export function runnerCareer(race, cls, s, { days = CAREER_DAYS, onVisit } = {})
     for (const e of r.events) if (e.type === 'level' && out.day[e.level] == null) out.day[e.level] = (e.at - start) / DAY;
     onVisit?.(save, r);
     const h = save.hero;
-    const open = DUNGEONS.filter((d) => !runBlocked(save, d)).at(-1);
+    const open = RUNS.filter((d) => !runBlocked(save, d)).sort((a, b) => a.level - b.level).at(-1);
     if (open && save.activity.kind !== 'run') {
       const ev = startRun(save, open.id);
       const w = act(save, ev);
@@ -310,15 +353,15 @@ function report() {
 
   // ----- dungeons
   const pct = (x) => `${Math.round(x * 100)}%`;
-  say('## Dungeons (Real game code)', '',
-    'The Old Realm\'s six dungeons (Phase 3, step 2), each set against the typical hero at its own level: the middle of the real gear',
+  say('## Dungeons and raids (Real game code)', '',
+    'The Old Realm\'s six dungeons (Phase 3, step 2) and three raids (step 3), each set against the typical hero at its own level: the middle of the real gear',
     'above, no race bonus to power, one trait answered (the Warden escort\'s, from level 5). "Worked out" is the exact chance from the',
     'rules in `js/runs.js`; "Played" is 2,000 runs through `catchUp` with fresh dice (a Dwarf Squire, who answers none of these traits',
     'but Cinder Maw\'s Swarm). The other columns are worked out: no trait answered, both answered, a Halfling (one failed room rolled',
     'again at half its chance), an Elf or Orc (10% more power), unlucky to lucky gear (the 10th to 90th percentile), and the same hero',
     '5 and 10 levels later.', '');
   const drows = [];
-  for (const d of DUNGEONS) {
+  for (const d of RUNS) {
     const L = d.level, target = runTarget(d), got = typicalOdds(gear, d);
     const played = playRuns(gear, d, 2000, { cls: d.traits.includes('Swarm') ? 'scout' : 'squire' });
     check(Math.abs(got - target) <= RUN_SLACK, `${d.name}: ${pct(got)} to clear for a typical hero at level ${L} (target ${pct(target)}, within ${RUN_SLACK * 100} points)`, 3);
@@ -330,15 +373,16 @@ function report() {
       `${pct(typicalOdds(gear, d, L, { q: 0.1 }))} to ${pct(typicalOdds(gear, d, L, { q: 0.9 }))}`,
       pct(odds(d, typicalPower(gear, L + 5), typicalAnswers(d, L + 5))), pct(odds(d, typicalPower(gear, L + 10), typicalAnswers(d, L + 10)))]);
   }
-  table(['Dungeon', 'Level', 'Rooms', 'Traits', 'Target', 'Worked out', 'Played', 'No trait', 'Both traits', 'Halfling', 'Elf or Orc', 'Unlucky to lucky gear', '5 levels on', '10 levels on'], drows);
+  table(['Run', 'Level', 'Rooms', 'Traits', 'Target', 'Worked out', 'Played', 'No trait', 'Both traits', 'Halfling', 'Elf or Orc', 'Unlucky to lucky gear', '5 levels on', '10 levels on'], drows);
   say('The Ashen Crypt opens at level 1, before the escort joins at 5, so its 95% is set with no trait answered.', '');
 
-  say('What a dungeon pays, for the typical hero at its level. XP and gold are for a clear (the Fight rooms bank 40% of it as they go;',
+  say('What a run pays, for the typical hero at its level. XP and gold are for a clear (the Fight rooms bank 40% of it as they go;',
     'a failed run keeps that). "Per hour" counts failures and the time they save: the average a run pays for an hour inside, against',
-    'questing in the dungeon\'s own zone. Renown comes only with a clear, paid by the run\'s level and length. Injuries are per run.', '');
-  table(['Dungeon', 'Minutes', 'XP', 'Gold', 'Drops', 'Renown', 'Renown an hour (cleared)', 'XP an hour against questing', 'Injured after a run'], DUNGEONS.map((d) => {
+    'questing in the best zone open at its level (a dungeon pays twice that zone\'s XP an hour while clearing, a raid two and a half times).',
+    'Renown comes only with a clear, paid by the run\'s level and length. Injuries are per run.', '');
+  table(['Run', 'Minutes', 'XP', 'Gold', 'Drops', 'Renown', 'Renown an hour (cleared)', 'XP an hour against questing', 'Injured after a run'], RUNS.map((d) => {
     const pay = runPay(d), played = playRuns(gear, d, 1000, { cls: 'squire' });
-    const zone = ZONE_BY_ID[d.zone];
+    const zone = payZone(d);
     const p = typicalPower(gear, d.level);
     const chances = roomChances(d, p, typicalAnswers(d, d.level)).filter(Boolean).map((c) => c.mean);
     // expected XP: each Fight room's share as it is reached, the boss's on a clear
@@ -354,21 +398,39 @@ function report() {
       `${(perHour / zone.xpPerHour).toFixed(2)} times`, pct(played.hurt)];
   }));
 
-  // careers that run dungeons
+  // the approaches
+  say('### The approaches (Real game code)', '',
+    'Cautious is a tenth slower and half as likely to wound on a failed roll; Bold a tenth faster and 1.6 times as likely; neither changes',
+    'the odds (`js/runs.js`). Each run\'s XP and gold under each (its loot) is set by `node tools/simulate.mjs tune` so that the three pay',
+    'the same an hour for the typical hero at its level, going in again and again, once the six-hour rests that a second injury forces are',
+    'counted (doc: "the three settings pay about the same per hour once rest time for injuries is counted"). Rest weighs more on a short',
+    'dungeon than a long raid, so each run has its own loot. Worked out from the rules; "Played" is 1,000 real runs of each through',
+    '`catchUp`, for the injuries.', '');
+  table(['Run', 'Loot (Cautious, Bold)', 'Hurt a run (C, S, B)', 'Rest share of the hour (C, S, B)', 'Pay an hour against Steady (C, B)', 'Played: hurt a run (C, S, B)'], RUNS.map((d) => {
+    const h = Object.fromEntries(APPROACH_IDS.map((id) => [id, typicalHourly(gear, d, id)]));
+    const vs = (id) => h[id].perHour / h.steady.perHour;
+    for (const id of ['cautious', 'bold']) check(Math.abs(vs(id) - 1) <= 0.03, `${d.name}: ${APPROACHES[id].name} pays ${pct(vs(id))} of Steady an hour, rest included (within 3%)`, 3);
+    const played = Object.fromEntries(APPROACH_IDS.map((id) => [id, playRuns(gear, d, 1000, { race: 'human', cls: 'apprentice', approach: id })]));
+    return [d.name, `${d.loot.cautious}, ${d.loot.bold}`, APPROACH_IDS.map((id) => h[id].q.toFixed(2)).join(', '),
+      APPROACH_IDS.map((id) => pct(h[id].rest / (h[id].t + h[id].rest))).join(', '), `${pct(vs('cautious'))}, ${pct(vs('bold'))}`,
+      APPROACH_IDS.map((id) => played[id].hurt.toFixed(2)).join(', ')];
+  }));
+
+  // careers that run dungeons and raids
   const runners = [];
   for (const race of RACE_IDS) for (const cls of CLASS_IDS) for (let s = 1; s <= SEEDS; s++) runners.push(runnerCareer(race, cls, s));
   const questers = all.filter((c) => c.pattern === 'twice');
-  say('Careers that run dungeons (the morning-and-evening player): on each look the hero goes into the newest dungeon open to them, then',
+  say('Careers that run dungeons and raids (the morning-and-evening player): on each look the hero goes into the newest run open to them, then',
     'quests for the rest of the eight hours; a hero with two injuries rests six hours first (on their own, as the game does). Against the same',
     `player questing only. ${runners.length} careers, middle values.`, '');
   table(['Play', 'Days to 12', 'Days to 25', 'Days to 40', 'Days to 60', 'Runs to 60', 'Cleared', 'Injuries a run', 'Hours resting', 'Renown at 60'], [
     ['Questing only', ...[12, 25, 40, 60].map((L) => one(median(questers.map((c) => c.day[L])))), '-', '-', '-', '-', '-'],
-    ['Dungeons, then questing', ...[12, 25, 40, 60].map((L) => one(median(runners.map((c) => c.day[L])))),
+    ['Runs, then questing', ...[12, 25, 40, 60].map((L) => one(median(runners.map((c) => c.day[L])))),
       fmt(median(runners.map((c) => c.runs))), pct(median(runners.map((c) => c.clears / c.runs))), (median(runners.map((c) => c.hurt / c.runs))).toFixed(2),
       one(median(runners.map((c) => c.restHours))), fmt(median(runners.map((c) => c.renown)))],
   ]);
-  say('Every dungeon here is in the Old Realm (levels 1 to 29); past level 28 the runner keeps going into the Cinder Maw, which pays',
-    'little by then. The far regions\' dungeons and raids come in Phase 3, steps 3 and 5.', '');
+  say('Every run here is in the Old Realm (levels 1 to 29); past level 28 the runner keeps going into the Cinder Maw, which pays',
+    'little by then. The far regions\' dungeons and raids come in Phase 3, step 5.', '');
 
   // ----- model
 
@@ -391,7 +453,13 @@ function main() {
   if (cmd === 'tune') {
     const gear = gearSurvey();
     const t = tune(gear);
-    for (const d of DUNGEONS) console.log(`  ${d.id}: difficulty ${t[d.id]} (now ${d.difficulty}; typical power ${typicalPower(gear, d.level)} at level ${d.level})`);
+    for (const d of RUNS) console.log(`  ${d.id}: difficulty ${t[d.id]} (now ${d.difficulty}; typical power ${typicalPower(gear, d.level)} at level ${d.level})`);
+    const tuned = RUNS.map((d) => ({ ...d, difficulty: t[d.id] }));
+    const loot = tuneLoot(gear);
+    for (const d of tuned) {
+      const h = Object.fromEntries(APPROACH_IDS.map((id) => [id, hourly(d, typicalPower(gear, d.level), typicalAnswers(d, d.level), id)]));
+      console.log(`  ${d.id}: loot ${JSON.stringify(loot[d.id])} (now ${JSON.stringify(d.loot ?? {})}); hurt a run ${APPROACH_IDS.map((id) => h[id].q.toFixed(3)).join(' / ')}; rest share of the hour ${APPROACH_IDS.map((id) => (h[id].rest / (h[id].t + h[id].rest)).toFixed(2)).join(' / ')}`);
+    }
     return;
   }
   if (cmd === 'replay') {

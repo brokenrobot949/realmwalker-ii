@@ -1,15 +1,15 @@
-// What the player does: start a hero, send them questing, into a run or to rest, wear or sell a piece from the bag.
-// Each action changes
+// What the player does: start a hero, send them questing, into a run (with an approach) or to rest, pay the temple to
+// heal or to halve a rest, wear or sell a piece from the bag. Each action changes
 // the save and returns events, as `advance` does, so the Chronicle tells them the same way. Nothing here touches
 // the page. The game runs the simulation up to the present before any action.
 
 import { ZONE_BY_ID, START_ZONE } from '../data/zones.js';
-import { DUNGEON_BY_ID } from '../data/dungeons.js';
+import { RUN_BY_ID } from '../data/dungeons.js';
 import { createHero } from './hero.js';
 import { wearFromBag, sellFromBag } from './loot.js';
-import { newTask, arrive, beginRest } from './sim.js';
+import { newTask, arrive, beginRest, carryOn } from './sim.js';
 import { pick } from './rng.js';
-import { roomsOf, isRolled, traitsFor, runPower, shareSeconds, canRun, clearChance, MAX_INJURIES } from './runs.js';
+import { roomsOf, isRolled, traitsFor, runPower, shareSeconds, canRun, clearChance, healPrice, halving, MAX_INJURIES, APPROACHES } from './runs.js';
 
 export const zoneOpen = (hero, zone) => hero.level >= zone.level;
 
@@ -25,7 +25,7 @@ export function beginHero(save, { name, cls, look }) {
 // An activity with nothing under way (the parts of a run and a rest cleared).
 const idle = () => ({
   kind: 'camp', zone: START_ZONE, secs: 0, beat: 0, task: 0, xpAcc: 0, goldAcc: 0, opened: null,
-  run: null, room: 0, elapsed: 0, share: 0, power: 0, traits: [], lucky: false, blessing: null, bank: { xp: 0, gold: 0, finds: 0 }, restFor: 0,
+  run: null, room: 0, elapsed: 0, share: 0, power: 0, traits: [], lucky: false, blessing: null, approach: 'steady', bank: { xp: 0, gold: 0, finds: 0 }, restFor: 0,
 });
 // A new outing keeps where the hero quests, the part-XP and part-gold, and a zone they are about to walk to.
 const outing = (was, more) => ({ ...idle(), zone: was.zone, task: was.task, xpAcc: was.xpAcc, goldAcc: was.goldAcc, opened: was.opened, ...more });
@@ -55,17 +55,19 @@ export function runBlocked(save, d) {
   return null;
 }
 
-// Into a run: a new outing, the run first and then questing for the rest of the eight hours. Each room's trait is
-// rolled now, and the hero's power is taken as they go in.
-export function startRun(save, runId) {
-  const hero = save.hero, d = DUNGEON_BY_ID[runId];
-  if (runBlocked(save, d)) return [];
+// Into a run: a new outing, the run first and then questing for the rest of the eight hours, played with the approach
+// chosen (remembered for the next run card). Each room's trait is rolled now, and the hero's power is taken as they
+// go in.
+export function startRun(save, runId, approach = save.approach) {
+  const hero = save.hero, d = RUN_BY_ID[runId];
+  if (runBlocked(save, d) || !APPROACHES[approach]) return [];
   const power = runPower(hero);
   const chance = clearChance(hero, d, power);
   const traits = roomsOf(d).map((room) => (isRolled(room) ? pick(save, traitsFor(d, room)) : ''));
-  save.activity = outing(save.activity, { kind: 'run', run: d.id, power, share: shareSeconds(d, power), traits });
+  save.approach = approach;
+  save.activity = outing(save.activity, { kind: 'run', run: d.id, power, share: shareSeconds(d, power, approach), traits, approach });
   hero.stats.runs += 1;
-  return [{ type: 'runStart', run: d.id, chance, at: save.clock }];
+  return [{ type: 'runStart', run: d.id, chance, approach, at: save.clock }];
 }
 
 // A rest the player chooses: four hours heal one injury, six heal both; then questing for the rest of the outing.
@@ -77,6 +79,45 @@ export function startRest(save) {
   beginRest(save, events, false);
   return events;
 }
+
+// The temple in Millbrook heals a hurt hero at once for a tithe (js/runs.js prices it on the rest it saves). A rest
+// under way ends, and the hero quests for whatever is left of the outing.
+export function tithe(save) {
+  const hero = save.hero, a = save.activity;
+  if (!hero || hero.injuries < 1 || a.kind === 'run') return [];
+  const price = healPrice(hero, a);
+  if (hero.gold < price) return [];
+  pay(hero, price);
+  const events = [{ type: 'tithe', gold: price, healed: hero.injuries, at: save.clock }];
+  hero.injuries = 0;
+  if (a.kind === 'rest') {
+    a.elapsed = 0;
+    a.restFor = 0;
+    carryOn(save, events);
+  }
+  return events;
+}
+
+// Or the temple halves a rest: what is left of the one under way, or a new one begun now (a new outing, as resting
+// is), never below half its base length. Priced on the time it saves.
+export function halveRest(save) {
+  const hero = save.hero, a = save.activity;
+  if (!hero || hero.injuries < 1 || a.kind === 'run') return [];
+  const plan = halving(hero, a);
+  if (!plan || hero.gold < plan.price) return [];
+  pay(hero, plan.price);
+  const events = [{ type: 'halve', gold: plan.price, saved: plan.saved, at: save.clock }];
+  if (a.kind === 'rest') a.restFor = plan.restFor;
+  else {
+    save.activity = outing(a, {});
+    beginRest(save, events, false, plan.restFor);
+  }
+  return events;
+}
+const pay = (hero, gold) => {
+  hero.gold -= gold;
+  hero.stats.temple += gold;
+};
 
 export function wear(save, id) {
   const done = wearFromBag(save.hero, id);
