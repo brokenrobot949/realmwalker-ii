@@ -7,7 +7,7 @@
 import { CAST, CAMPAIGN, CHAPTERS } from '../../data/campaign.js';
 import { SpriteView, heroLook } from '../sprite.js';
 import { stillScene } from './scene.js';
-import { el, btn, put, lookOf } from './dom.js';
+import { el, btn, put, lookOf, noPet } from './dom.js';
 import { icon } from './icons.js';
 
 const STAGE_H = 60; // sprite pixels, drawn 3 times over: two figures side by side on a phone
@@ -40,7 +40,7 @@ export function showTale(root, { save, d, part = 'intro', onDone = () => {} }) {
   stage.style.height = `${STAGE_H * FIGURE}px`;
   const speakerView = new SpriteView(speakerCanvas, { stageW: STAGE_W, stageH: STAGE_H, ground: GROUND, shadow: true, scale: FIGURE });
   const heroView = new SpriteView(heroCanvas, { stageW: STAGE_W, stageH: STAGE_H, ground: GROUND, shadow: true, scale: FIGURE });
-  heroView.set({ look: lookOf(hero), anim: 'walk', facing: 'left', still: true });
+  heroView.set({ look: noPet(lookOf(hero)), anim: 'walk', facing: 'left', still: true }); // two people talking: no wolf
 
   const who = el('p', { className: 'tale-name' });
   const said = el('p', { className: 'tale-line', attrs: { 'aria-live': 'polite' } });

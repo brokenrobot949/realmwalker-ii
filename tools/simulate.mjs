@@ -15,11 +15,12 @@
 
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { startQuest, startRun, runBlocked } from '../js/actions.js';
+import { startQuest, startRun, runBlocked, evolve } from '../js/actions.js';
 import { catchUp, act } from '../js/game.js';
-import { SESSION, goldRate, xpToNext } from '../js/rules.js';
+import { SESSION, goldRate, xpToNext, evolveOptions } from '../js/rules.js';
 import { RACES } from '../data/races.js';
-import { START_CLASSES } from '../data/heroes.js';
+import { START_CLASSES, CLASS_PLAY } from '../data/heroes.js';
+import { CLASSES } from '../data/classes.js';
 import { ZONES, ZONE_BY_ID } from '../data/zones.js';
 import { RARITIES } from '../data/items.js';
 import { RUNS, RUN_BY_ID, CHAPTERS, BEYOND } from '../data/dungeons.js';
@@ -42,6 +43,9 @@ const SEEDS = 5;
 const CAREER_DAYS = 120;
 const MILESTONES = [5, 12, 20, 25, 30, 40, 50, 60];
 const WALK_ZONES = ZONES.filter((z) => z.moveOn !== false);
+// Which class a career's player picks at each fork (Phase 4, step 2): the seed decides, so the five careers of a starting
+// class cover all four of its lines (seeds 1 to 5: the second fork and then the second, the first and the second, ...).
+const chooser = (s) => (options) => options[(CLASSES[options[0]].level >= 40 ? Math.floor(s / 2) : s) % 2];
 
 const fmt = (n) => Math.round(n).toLocaleString('en-GB');
 const one = (n) => (n == null ? '-' : n.toFixed(1));
@@ -83,7 +87,7 @@ export function career(pattern, race, cls, s, { log = false } = {}) {
   for (let i = 0; i < rest.length && save.hero.level < 60; i++) {
     const before = { clock: save.clock, quest: save.hero.stats.questSeconds };
     let zone = save.activity.zone; // where the hero is as each event happens (they move on during a catch-up)
-    const r = visit(save, rest[i], rest[i + 1] ?? null);
+    const r = visit(save, rest[i], rest[i + 1] ?? null, undefined, chooser(s));
     const h = save.hero;
     for (const e of r.events) {
       if (e.type === 'moveOn') zone = e.zone;
@@ -124,6 +128,8 @@ export function gearSurvey(upTo = 60) {
     let seen = 1;
     while (save.hero.level < upTo) {
       catchUp(save, save.clock + HOUR);
+      const options = evolveOptions(save.hero);
+      if (options.length) act(save, evolve(save, chooser(s)(options)));
       if (save.activity.kind === 'camp') act(save, startQuest(save, save.activity.zone));
       const h = save.hero;
       while (seen < h.level) {
@@ -138,15 +144,21 @@ export function gearSurvey(upTo = 60) {
 
 // ---------------------------------------------------------------------------------------------------------------
 // Runs (Phase 3). Each dungeon and raid is set against the typical hero at its own level (Rob's Phase 3 decisions):
-// the middle of the real gear above, no race bonus to power, and one trait answered (the Warden escort's, from level
-// 5). Targets: dungeons 75% to clear (the Ashen Crypt about 95%, the Shattered Throne 60%), raids 66% (the Shattered
+// the middle of the real gear above, no race bonus to power, the average class power of the classes a hero is at that
+// level (Phase 4, step 2: the six level-20 classes' from 20, the twelve level-40 classes' from 40, as Realmwalker
+// anchored its content), and one trait answered (the Warden escort's, from level 5). Targets: dungeons 75% to clear (the Ashen Crypt about 95%, the Shattered Throne 60%), raids 66% (the Shattered
 // Vigil 52%), campaign chapters 82% (chapter 1 about 95%), the Forgotten Beyond 75% to come back whole, averaged over
 // every length. tools/check.mjs holds each within RUN_SLACK. Ascended tiers are reported, not targeted.
 export const RUN_TARGET = { ashen_crypt: 0.95, ch1: 0.95, shattered_throne: 0.6, shattered_vigil: 0.52, forgotten_beyond: 0.75 };
 export const runTarget = (d) => RUN_TARGET[d.id] ?? (d.type === 'raid' ? 0.66 : d.type === 'chapter' ? 0.82 : 0.75);
 export const RUN_SLACK = 0.03;
 const middleGear = (gear, L, q = 0.5) => quantile(gear[Math.min(60, Math.max(2, L))].map((g) => g.power), q);
-export const typicalPower = (gear, L, q = 0.5, mult = 1) => Math.round((10 + 5 * L + middleGear(gear, L, q)) * mult);
+const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
+export const rosterPower = (L) => {
+  const tier = L >= 40 ? 40 : L >= 20 ? 20 : 1;
+  return tier === 1 ? 1 : mean(Object.keys(CLASS_PLAY).filter((id) => CLASSES[id].level === tier).map((id) => CLASS_PLAY[id].bonus.power ?? 1));
+};
+export const typicalPower = (gear, L, q = 0.5, mult = 1) => Math.round((10 + 5 * L + middleGear(gear, L, q)) * rosterPower(L) * mult);
 // The escort answers the run's first trait from level 5; `extra` answers the second as well (a class that answers it).
 export const typicalAnswers = (d, L, extra = false) => (L >= ESCORT_LEVEL ? Object.fromEntries(d.traits.slice(0, extra ? 2 : 1).map((t) => [t, 'escort'])) : {});
 export const odds = (d, power, answered, lucky = false, places = null) => oddsOf(d, power, answered, lucky, places);
@@ -221,12 +233,13 @@ export function tuneLoot(gear) {
   }));
 }
 
-// Real runs through catchUp: a hero at the dungeon's level with the typical power (worn as one weapon of that power),
-// sent into the run again and again with fresh dice. Measures the game's own engine against the odds worked out.
+// Real runs through catchUp: a hero at the dungeon's level with the typical power (the middle gear, and the average
+// class power of that level, worn as one weapon of that power; the hero keeps their starting class), sent into the run
+// again and again with fresh dice. Measures the game's own engine against the odds worked out.
 // An Ascended copy (`d.base`) is played at its tier, its tier opened first; the Forgotten Beyond rolls its own length.
 export function playRuns(gear, d, times = 2000, { race = 'dwarf', cls = 'squire', level = d.level, approach = 'steady' } = {}) {
   let cleared = 0, hurt = 0, seconds = 0, renown = 0, mythic = 0, places = 0, xp = 0;
-  const gearPower = middleGear(gear, level);
+  const gearPower = typicalPower(gear, level) - (10 + 5 * level);
   const base = d.base ?? d, tier = d.ascended ?? 0;
   for (let n = 0; n < times; n++) {
     const save = fresh(race, cls, 100000 * (RUNS.indexOf(base) + 1) + 10000000 * tier + n); // each run its own dice
@@ -262,7 +275,7 @@ export function runnerCareer(race, cls, s, { days = CAREER_DAYS, onVisit, campai
   const out = { race, cls, seed, day: {}, runs: 0, clears: 0, hurt: 0, restHours: 0, tries: {}, firstClear: {}, told: {}, level: {} };
   for (const t of visits.slice(1).filter((x) => x <= start + days * DAY)) {
     if (campaign ? campaignDone(save.hero) : save.hero.level >= 60) break;
-    const r = visit(save, t, null, (sv, at) => catchUp(sv, at));
+    const r = visit(save, t, null, (sv, at) => catchUp(sv, at), chooser(s));
     for (const e of r.events) {
       if (e.type === 'level' && out.day[e.level] == null) out.day[e.level] = (e.at - start) / DAY;
       if (e.type === 'runEnd' && RUN_BY_ID[e.run].type === 'chapter') {

@@ -52,8 +52,8 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   (`activity.until`, 2 to 24 places, never shown), then comes back (`comeBack`: renown, and if whole the roll for a
   Mythic weapon). So a run in one call equals it a second at a time.
 - `js/actions.js` the player's actions (begin a hero, quest in a zone, go into a run with an approach and a tier, rest, wear,
-  sell, and the temple: `tithe` heals at once, `halveRest` halves a rest), returning events like `advance`;
-  `runBlocked` says why a run cannot start.
+  sell, the temple: `tithe` heals at once, `halveRest` halves a rest, and from Phase 4 `evolve`: one of the two classes
+  of the fork the hero has reached, never in a run), returning events like `advance`; `runBlocked` says why a run cannot start.
 - `js/runs.js` the rules of runs, shared by the simulation, the run card, the checks and the simulator (no page, no
   clock, no dice): power, who answers which trait, each room's chance and the run's (`clearChance`, exact, with
   Halfling luck), surplus (speed, safety), injury chance and its floor, rest length, the run's length and pay,
@@ -64,7 +64,8 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   deeper rooms and the level it pays as, `payLevel`; `runFor` and `playing` the run an event or the activity names, at its tier; `ascentsOf`, `tierOpen`,
   `canAscend`); the Forgotten Beyond (`isEndless`; `clearChance` averages its odds over every length; `mythicChance`).
 - `js/chronicle.js` events to Chronicle lines (`record`, trimmed to 250, highlights kept longest) and the
-  "While you were away" story (`awayStory`: moments and totals; each run in one line, and a run still under way).
+  "While you were away" story (`awayStory`: moments and totals; each run in one line, a run still under way, and a fork
+  reached and not yet chosen). Reaching a fork (`forkAt`) and evolving are highlights.
   A chapter's lines (`chapterLine`) tell its scenes as written and end with its last word. `data/story.js` holds the
   lines' wording.
 - `js/save.js` the save: `FIELDS` lists every saved field (nothing else survives a load); `SAVE_VERSION` and the
@@ -77,12 +78,16 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   `migrate` cleans any loaded save;
   `exportSave`/`importSave` the save string (`RW2.` + base64 JSON). Stored in localStorage under `realmwalker2.save`.
 - `js/rng.js` the seeded dice (mulberry32), state in `save.rng`. `js/rules.js` the numbers (XP curve
-  `100 x level^1.9`, each level past 60 costing more as in Realmwalker, step, session, bag, Chronicle sizes) and the bonuses. `js/hero.js` creation, names, levels.
+  `100 x level^1.9`, each level past 60 costing more as in Realmwalker, step, session, bag, Chronicle sizes), the bonuses
+  (`bonuses`: the race's, a starting class's perk until the hero evolves, an evolved class's run bonuses: power, speed,
+  injury, rest, reward) and the classes (`classAnswers`, `nextClasses`, `evolveOptions`: the fork open to this hero now,
+  `lineOf`, `classBonusText`). `js/hero.js` creation, names, levels.
   `js/loot.js` drops (Realmwalker's rarity weights and power ranges, Mythic never), wearing, selling, the bag, and
   `mythicWeapon`, the only way a Mythic piece is made (the Forgotten Beyond).
 - Content: `data/zones.js` the four regions (`REGIONS`: the Old Realm, the Frostmarch, the Unmapped Vale, the
   Threshold, each with its story thread) and their fifteen zones (region, rates, backdrop, tasks, story moments),
-  `data/loot.js` gear numbers and names, `data/heroes.js` race bonuses, starting classes, name parts, `data/map.js`
+  `data/loot.js` gear numbers and names, `data/heroes.js` race bonuses, starting classes, the evolved classes in play (`CLASS_PLAY`: each one's answers, run
+  bonuses and blurb), name parts, `data/map.js`
   the world map's layout (a spot for each zone, the town and the keep; each region's outline, colour, name and
   padlock; the Ossuary's spur off the road; each run's small mark near its zone, `RUN_SPOTS`; 530 tall since the
   Old Realm was drawn taller to fit the dungeons) and each region's close-up (`CLOSE_UPS`: its height, a spot for each
@@ -99,6 +104,9 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   travels with the hero (`escort`), a blurb, its opening and ending as lines said by one of the cast or told, its
   scenes (rooms) with the line each tells, its climax (the boss, veiled until beaten) and its foes).
 - Screens, `js/ui/`: `create.js` (look, class, name, live sprite; also loads a save string on a new device),
+  `evolve.js` (Phase 4: the evolution card, the fork's two classes side by side, the hero drawn as each, what each answers,
+  its bonuses and what it finds from then on; pick one, then confirm; "Not yet" leaves it waiting; a notice under the
+  Map's top line and on the Hero tab opens it, "Choose", or says it waits until the run is over),
   `map.js` (the Map tab, the home screen, Phase 3: the line on what the hero is doing with "Quest again" at camp;
   the map drawn in SVG, Tavernborn's way, in two views, then the scene and the session's numbers. The world: the four
   regions along the road, fog and a padlock over regions not reached, each zone's dot and each run's small mark; an
@@ -125,7 +133,7 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   region's thread, its zones with "Quest here"), `temple.js` (the temple's offers, in the town's card and the hurt
   card: heal now, or rest half as long, each with its price), `hero-tab.js` (also the hurt card with its rest, the
   temple, power and renown, and the story card: chapters told, the next one, each told chapter to read again),
-  `tale.js` (a chapter's scenes over the game: the speaker's sprite facing the hero's in the zone's backdrop, the line
+  `tale.js` (a chapter's scenes over the game, the wolf left out: the speaker's sprite facing the hero's in the zone's backdrop, the line
   beneath; its opening when the hero sets out, its ending the next time the player looks after it is told, the whole
   chapter when read again), `bag.js`,
   `chronicle-tab.js`, `settings.js` (save now, save string out and in, the last catch-up's time, start over),
@@ -134,7 +142,8 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   with the hero facing the room's foe, both drawn 3 times over; a trap, a chest or a shrine in rooms without one; a
   chapter and the Forgotten Beyond are played outdoors, in their zone's own backdrop; `stillRun` for the run card's
   strip), `foes.js` (Tavernborn's twelve pixel-art foe shapes, in any colours and
-  size; `foeBitmap` the same drawing for an animal beside an LPC figure, the Beastmaster's wolf), `dom.js` (also `gearKey`), `icons.js` (also each kind's mark: `markOf`, `KMARK`, the chapter's scroll, the Beyond's rift).
+  size; `foeBitmap` the same drawing for an animal beside an LPC figure, the Beastmaster's wolf), `dom.js` (also `gearKey`; `attackOf`, the attack the weapon held plays, the class's own with its signature weapon;
+  `noPet`, a look without the wolf, for the map's walker; `PET_REACH`, the stage the wolf needs: the Hero tab and a run widen theirs), `icons.js` (also each kind's mark: `markOf`, `KMARK`, the chapter's scroll, the Beyond's rift).
 - `css/runs.css` the run interiors (six templates: crypt, cave, fortress, chapel, fire and, from step 5, the ice vault;
   each run in its own colours with one feature of its own: the raids' banners, chandelier and altar, and from step 5
   the Vault's cells, the resin, the frost, the ink, the mirror, the crag, the throne, the aurora, the orrery and the
@@ -182,9 +191,11 @@ eight at bond ranks 1, 3 and 5), Foes, Credits.
   writes `sim-report.md`; `replay` plays one career again; from Phase 3 it plays real runs: each dungeon's and raid's
   odds worked out and played, its pay, the approaches' pay an hour with rest counted, careers that run them; from step 5 the
   Forgotten Beyond's lengths and Mythic odds, and every dungeon's and raid's Ascended tiers, reported; `tune`
-  sets each run's difficulty to its target, its loot under Cautious and Bold, and the level each Ascended tier pays as),
-  `play.mjs` (the player both use: a hero made as the creation screen makes one, visits at set times, the play
-  patterns), `model.mjs` (what is not built yet: the class forks, modelled from the doc and Realmwalker on the real
+  sets each run's difficulty to its target, its loot under Cautious and Bold, and the level each Ascended tier pays as;
+  from Phase 4 runs are set against the average class power of a hero's level, `rosterPower`, and careers evolve, the
+  seed picking each side, `chooser`),
+  `play.mjs` (the player both use: a hero made as the creation screen makes one, visits at set times, evolving as soon as
+  a fork opens, the play patterns), `model.mjs` (what is not built yet: the class forks, modelled from the doc and Realmwalker on the real
   run rules; reported apart from the real results), `fixtures/` (saves made by older versions, for the checks),
   `sprites.mjs`, `png.mjs`, `serve.py`.
 
@@ -565,9 +576,43 @@ the typical hero, who now has class power, skills and a companion); how far a we
     each class's own; the run card's chance counts them exactly. 20. No active skills in Phase 4. 21. Respec at the
     temple, all trees, two hours of the best open zone's gold.
 
+Step 2, evolutions at 20 and 40, as built (7 December 2026, within the choices above; the numbers and words not in the doc
+were chosen by Claude and told to Rob):
+- The classes in play (`CLASS_PLAY` in `data/heroes.js`): the doc's answers (each level-20 class one trait, each level-40
+  class two, every trait answered by three level-40 classes); bonuses that work only in runs, for now Realmwalker's numbers
+  with the questing bonuses (XP, gold, drops) taken out (the Ranger's XP became 8% more from each run; step 5 sets them
+  all again). Knight power 1.08, injuries 0.92; Berserker power 1.11; Ranger reward 1.08; Thief reward 1.12; Mage power
+  1.06; Acolyte power 1.02, rests 0.9; Paladin 1.18, injuries 0.85, rests 0.95; Dragoon 1.08, runs 0.8 as long; Warlord
+  1.15, reward 1.1; Raider 1.1, injuries 1.3, reward 1.25; Beastmaster 1.13, reward 1.1; Sharpshooter 1.22, injuries 0.95;
+  Assassin 1.13, reward 1.14; Shadowdancer 1.12, injuries 0.78, reward 1.06; Archmage 1.22; Warlock 1.11, injuries 1.1,
+  reward 1.15; Cleric 1.05, injuries 0.8, rests 0.75; Necromancer 1.15. Reward is the XP and gold a run pays (not renown);
+  speed shortens a run with Bold and surplus, never below half, and never the Forgotten Beyond. Every floor still holds.
+- The fork opens at 20 and at 40 (the two classes of the hero's line) and waits: a notice under the Map's top line, on the
+  Hero tab, in the Chronicle (a highlight when it is reached) and in "While you were away" until it is chosen. The card
+  shows both sides; the player picks one, then confirms. Not in a run (the run plays out with the odds its card showed;
+  the notice says the choice waits until it is over). A hero who reaches 40 without choosing at 20 chooses twice.
+- Choosing changes the class at once: the sprite (the emblem at 20; the signature pieces, glow and the Beastmaster's wolf
+  at 40), the answers (only the current class's count), the bonuses (a starting class's perk ends: the Apprentice's XP, the
+  Scout's drops, the Squire's fewer injuries), and finds come in the new class's family and style from then on. What is
+  already found keeps its family and style (Rob's Phase 1 rule), so a new Knight's mail turns to plate, and a new
+  Berserker's sword to an axe, piece by piece as finds come in; the card says so. A hero plays the attack of the weapon
+  they hold (a new Thief still holding a bow shoots it), the class's own with its signature weapon from 40.
+- The wolf: left out of the map's small walker and the chapter scenes; the Hero tab and the run scene widen their stage
+  for it (the run scene also moves the hero a little right so it trails behind them); the Hero tab's Turn button moved to
+  the portrait's top corner, clear of it. The run cards say a class's injuries ("A Raider is hurt 30% more often") and the
+  rest button the hero's own rest length.
+- Retuned with the simulator (`node tools/simulate.mjs tune`): the typical hero now has the average class power of the
+  classes at their level (1 below 20, 1.045 from 20, 1.137 from 40), so every run from level 20 on is harder by that
+  much: dungeons 154.09 (Emberfall Catacombs) to 641.09 (the Shattered Throne), raids 130.23 (the Sunken Court) to 649.15
+  (the Shattered Vigil), chapters 4 to 10 206.97 to 524.48, the Forgotten Beyond 454.15; the runs below 20 are unchanged.
+  The approaches' loot and the Ascended pay levels were set again (the Drowned Chapel's tiers now pay as levels 25, 32 and
+  40). Every run is at its target worked out and played (2,000 each); the campaign is told on day 8.7, 88% of chapters at
+  the first try.
+
 ## Status
-- Current phase: 4 (Growth). Step 1 (the looks, in the sprite lab only) approved by Rob on his phone (7 December 2026),
-  with the wand for the Warlock; next, step 2 (evolutions at 20 and 40 in the game). Phase 3 passed Rob's phone test (7 December 2026); its five steps
+- Current phase: 4 (Growth). Step 2 (evolutions at 20 and 40 in the game) built and pushed (7 December 2026), waiting for
+  Rob's phone test; next, step 3 (the Adventurers' Guild and its eight companions). Step 1 (the looks, in the sprite lab
+  only) approved by Rob on his phone (7 December 2026), with the wand for the Warlock. Phase 3 passed Rob's phone test (7 December 2026); its five steps
   and the Ascended pay Rob chose after step 5 are recorded below.
   Phase 2 passed (Rob answered the report's questions). Phase 1 passed Rob's phone test (a hero levelled overnight
   with the tab closed). Phase 0 approved by Rob on his phone.
@@ -575,6 +620,22 @@ the typical hero, who now has class power, skills and a companion); how far a we
   at the repository root: https://brokenrobot949.github.io/realmwalker-ii/ (the game; the lab:
   `sprite-lab.html`). Finished, checked work is committed and pushed live without asking (see Who you're working
   with).
+
+Phase 4, step 2, evolutions:
+- At level 20, and again at 40, a notice on the Map and the Hero tab opens the evolution card: the two classes side by side,
+  the hero drawn as each, what each answers, its bonuses, what it finds from then on. Choosing changes the sprite, the
+  answers on every run card and the bonuses at once, and writes a highlight in the Chronicle. See the step 2 decisions.
+- `check.mjs` section 12 checks the classes against the doc, the fork (never early, never in a run, only its own two
+  classes, never again), the perk ending and the new bonuses, only the current class's answers counting, the run bonuses
+  (a Dragoon's shorter run, a Raider's pay and injuries, a Cleric's rest), a new Berserker finding axes while the sword
+  stays a sword, the fork told in the Chronicle and the away story, a Dragoon's run in one call against a second at a time
+  and the save string, and a career evolving at both forks; section 8's floors now cover all 21 classes.
+- Tested at 375 x 812 in the browser: a level-20 Scout (the notice, the card, picking the Thief, the confirm, the class
+  in the header, the notice gone, Gallows Hill's card: "Thief answers Elusive", the Hero tab's bonuses and line, the
+  Chronicle's highlight); level 20 reached while away (the away card's line); a level-40 Ranger (the card with the
+  Beastmaster's wolf and both glows; the Beastmaster questing with the wolf behind, the map's walker without it, the Hero
+  tab, the Frostbound Vault's run scene); a fork ready during a run (the notice says it waits); the sprite lab; no console
+  errors. Rob's own hero was put back as it was.
 
 Phase 4, step 1, the looks (in the sprite lab):
 - The twelve classes not drawn before, each with its emblem at 20 and its signature pieces and glow at 40 (`data/classes.js`):

@@ -5,7 +5,7 @@
 
 import { loadSave, newSave, storeSave, clearSave, importSave } from './save.js';
 import { catchUp, act } from './game.js';
-import { beginHero, startQuest, startRun, startRest, tithe, halveRest, seenEnding, wear, sell } from './actions.js';
+import { beginHero, startQuest, startRun, startRest, tithe, halveRest, seenEnding, wear, sell, evolve } from './actions.js';
 import { RUN_BY_ID } from '../data/dungeons.js';
 import { CHAPTERS } from '../data/campaign.js';
 import { AWAY_SECONDS } from './rules.js';
@@ -20,6 +20,7 @@ import { mountChronicle } from './ui/chronicle-tab.js';
 import { mountSettings } from './ui/settings.js';
 import { showAway } from './ui/away.js';
 import { showTale } from './ui/tale.js';
+import { showEvolve } from './ui/evolve.js';
 
 const SAVE_EVERY = 10; // seconds between automatic saves
 const TABS = [['map', 'Map', 'map'], ['hero', 'Hero', 'hero'], ['bag', 'Bag', 'bag'], ['chronicle', 'Chronicle', 'book'], ['settings', 'Settings', 'cog']];
@@ -45,6 +46,8 @@ const app = {
     if (d.type === 'chapter' && save.activity.run === runId) showTale(root, { save, d, part: 'intro', onDone: () => showEnding() });
   },
   read(runId) { showTale(root, { save, d: RUN_BY_ID[runId], part: 'all' }); },
+  // the evolution card: the two classes of the fork the hero has reached; choosing one evolves them
+  choose() { showEvolve(root, { save, onChoose: (cls) => perform(() => evolve(save, cls)) }); },
   rest() { perform(() => startRest(save)); showTab('map'); },
   tithe() { perform(() => tithe(save)); },
   halve() { perform(() => halveRest(save)); },

@@ -31,10 +31,10 @@ range of the middle 80% of careers in brackets.
 
 | Play pattern | Questing a day | Days to 12 | Days to 25 | Days to 40 | Days to 60 | Level after a week | After two weeks |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Morning and evening | 14.5 h | 1.0 (0.9 to 1.6) | 2.1 (2.0 to 3.1) | 5.0 (4.2 to 5.9) | 9.6 (8.6 to 10.9) | 49 | 60 |
-| Once a day | 7.4 h | 2.0 (1.3 to 3.0) | 4.1 (3.9 to 5.1) | 9.3 (8.3 to 11.1) | 19.0 (17.1 to 21.3) | 33 | 49 |
-| Weekends only | 4.6 h | 1.0 (0.8 to 1.3) | 7.1 (7.0 to 7.6) | 14.8 (14.3 to 15.6) | 29.8 (28.6 to 35.5) | 23 | 35 |
-| Keen (every 3 hours, 7 am to 10 pm) | 22.5 h | 0.7 (0.6 to 0.7) | 1.5 (1.4 to 1.6) | 3.2 (2.9 to 3.4) | 6.3 (5.8 to 6.5) | 60 | 60 |
+| Morning and evening | 14.5 h | 1.0 (0.9 to 1.6) | 2.1 (2.0 to 3.1) | 5.1 (4.6 to 6.1) | 9.8 (8.7 to 10.9) | 49 | 60 |
+| Once a day | 7.4 h | 2.0 (1.3 to 3.0) | 4.1 (3.9 to 5.1) | 10.0 (9.0 to 11.1) | 19.1 (17.3 to 21.3) | 33 | 49 |
+| Weekends only | 4.8 h | 1.0 (0.8 to 1.3) | 7.1 (7.0 to 7.6) | 15.0 (14.5 to 15.6) | 29.8 (28.7 to 35.7) | 23 | 34 |
+| Keen (every 3 hours, 7 am to 10 pm) | 22.5 h | 0.7 (0.6 to 0.7) | 1.5 (1.4 to 1.6) | 3.2 (3.0 to 3.4) | 6.3 (5.8 to 6.6) | 60 | 60 |
 
 Every career reached level 60 within 120 days. A career ends at 60, where rebirth will open. Past 60 the hero keeps levelling in the Unmade Country, each level costing a little more (doc, Pacing): a month of morning-and-evening play reaches about level 100 (`tools/check.mjs` holds it there).
 
@@ -42,12 +42,12 @@ Questing hours to level 60, by race and starting class (all patterns; only quest
 
 | Race | Squire | Scout | Apprentice |
 | --- | --- | --- | --- |
-| Human | 130.5 | 130.5 | 124.3 |
-| Dwarf | 143.5 | 143.5 | 136.7 |
-| Elf | 143.5 | 143.5 | 136.7 |
-| Orc | 143.5 | 143.5 | 136.7 |
-| Halfling | 143.5 | 143.5 | 136.7 |
-| Tiefling | 143.5 | 143.5 | 136.7 |
+| Human | 130.5 | 130.5 | 129.3 |
+| Dwarf | 143.5 | 143.5 | 142.0 |
+| Elf | 143.5 | 143.5 | 142.0 |
+| Orc | 143.5 | 143.5 | 142.0 |
+| Halfling | 143.5 | 143.5 | 142.0 |
+| Tiefling | 143.5 | 143.5 | 142.0 |
 
 ## Gold (Real game code)
 
@@ -59,15 +59,15 @@ earned is still held, apart from pieces sold. "Hours of income" is the gold held
 | 5 | 487 | 487 | 4.9 |
 | 12 | 7,210 | 7,271 | 10.4 |
 | 20 | 15,473 | 15,570 | 16.4 |
-| 25 | 24,848 | 25,010 | 20.8 |
-| 30 | 34,688 | 34,987 | 26.9 |
-| 40 | 79,231 | 79,773 | 46.2 |
-| 50 | 152,221 | 153,200 | 65.9 |
-| 60 | 242,966 | 245,260 | 68.6 |
+| 25 | 24,848 | 25,003 | 20.8 |
+| 30 | 34,688 | 35,042 | 27.0 |
+| 40 | 83,656 | 84,242 | 48.8 |
+| 50 | 152,221 | 153,455 | 66.0 |
+| 60 | 242,966 | 245,469 | 68.7 |
 
-The doc's rule, read as at most 3 hours of best-zone income held: **not met yet** (a typical hero's gold peaks at 73.2 hours of income, just before a new zone raises the hourly rate). This is expected: Phase 5 brings the shop, blacksmith, enchanter, temple and Stronghold. It is reported, not counted as a failure, until then.
+The doc's rule, read as at most 3 hours of best-zone income held: **not met yet** (a typical hero's gold peaks at 73.1 hours of income, just before a new zone raises the hourly rate). This is expected: Phase 5 brings the shop, blacksmith, enchanter, temple and Stronghold. It is reported, not counted as a failure, until then.
 
-Selling pays little: a typical career finds 405 pieces by level 60 and sells 398.
+Selling pays little: a typical career finds 400 pieces by level 60 and sells 393.
 
 ## Gear worn (Real game code)
 
@@ -79,11 +79,11 @@ Realmwalker's column is its own expected gear (best of four drops a slot, six sl
 | 5 | Thornwood Edge | 34 (22 to 46) | 5.5 | Uncommon | 66 |
 | 12 | Cragside Quarry | 75 (62 to 90) | 7.0 | Rare | 88 |
 | 20 | The Sunken Marsh | 112 (95 to 135) | 7.0 | Rare | 120 |
-| 25 | Emberfall Ruins | 155 (134 to 196) | 7.0 | Epic | 120 |
-| 30 | The Pale Road | 215 (185 to 278) | 7.0 | Epic | 160 |
-| 40 | The Rime Barrows | 350 (285 to 416) | 7.0 | Legendary | 160 |
-| 50 | Stillwater Hollow | 473 (409 to 555) | 7.0 | Legendary | 208 |
-| 60 | The Unmade Country | 613 (540 to 693) | 7.0 | Legendary | 263 |
+| 25 | Emberfall Ruins | 156 (135 to 204) | 7.0 | Epic | 120 |
+| 30 | The Pale Road | 216 (181 to 284) | 7.0 | Epic | 160 |
+| 40 | The Rime Barrows | 346 (274 to 417) | 7.0 | Legendary | 160 |
+| 50 | Stillwater Hollow | 479 (402 to 555) | 7.0 | Legendary | 208 |
+| 60 | The Unmade Country | 611 (538 to 693) | 7.0 | Legendary | 263 |
 
 From level 25 on, real heroes wear far more than Realmwalker's table, which assumed the best of four drops a slot: by level 60 a
 hero has found about 60 pieces a slot and wears the best of them, usually Legendary. Realmwalker learned the same (its v7 re-anchor);
@@ -104,22 +104,22 @@ again at half its chance), an Elf or Orc (10% more power), unlucky to lucky gear
 | The Ashen Crypt | 1 | 3 rooms and a boss | Undead | 95% | 95% | 95% | 95% | - | 97% | 96% | 89% to 97% | 97% | 97% |
 | Wolfsbane Hollow | 6 | 3 rooms and a boss | Beasts, Venomous | 75% | 75% | 76% | 72% | 76% | 85% | 83% | 58% to 88% | 96% | 96% |
 | Gallows Hill | 12 | 4 rooms and a boss | Undead, Elusive | 75% | 75% | 75% | 72% | 76% | 85% | 83% | 64% to 83% | 92% | 96% |
-| The Drowned Chapel | 18 | 4 rooms and a boss | Undead, Venomous | 75% | 75% | 76% | 72% | 76% | 85% | 83% | 63% to 83% | 92% | 96% |
-| Emberfall Catacombs | 24 | 4 rooms and a boss | Armoured, Warded | 75% | 75% | 75% | 72% | 76% | 85% | 83% | 65% to 86% | 92% | 96% |
-| The Cinder Maw | 28 | 4 rooms and a boss | Infernal, Swarm | 75% | 75% | 74% | 72% | 76% | 85% | 83% | 61% to 86% | 92% | 96% |
-| The Frostbound Vault | 30 | 4 rooms and a boss | Armoured, Warded | 75% | 75% | 75% | 72% | 76% | 85% | 83% | 65% to 87% | 91% | 95% |
-| The Resin Halls | 35 | 4 rooms and a boss | Venomous, Swarm | 75% | 75% | 75% | 72% | 76% | 85% | 83% | 55% to 86% | 87% | 93% |
-| Kingsbarrow | 39 | 4 rooms and a boss | Undead, Armoured | 75% | 75% | 76% | 72% | 76% | 85% | 83% | 55% to 84% | 85% | 91% |
-| The Inkwell | 43 | 4 rooms and a boss | Elusive, Warded | 75% | 75% | 75% | 72% | 76% | 85% | 83% | 56% to 84% | 86% | 92% |
-| The Mirror Grotto | 48 | 4 rooms and a boss | Beasts, Warded | 75% | 75% | 75% | 72% | 76% | 85% | 83% | 62% to 84% | 85% | 91% |
-| The Split Stair | 53 | 4 rooms and a boss | Beasts, Elusive | 75% | 75% | 76% | 72% | 76% | 85% | 83% | 61% to 84% | 84% | 88% |
+| The Drowned Chapel | 18 | 4 rooms and a boss | Undead, Venomous | 75% | 75% | 76% | 72% | 76% | 85% | 83% | 63% to 83% | 93% | 96% |
+| Emberfall Catacombs | 24 | 4 rooms and a boss | Armoured, Warded | 75% | 75% | 75% | 72% | 76% | 85% | 83% | 66% to 86% | 92% | 96% |
+| The Cinder Maw | 28 | 4 rooms and a boss | Infernal, Swarm | 75% | 75% | 74% | 72% | 76% | 85% | 83% | 61% to 86% | 91% | 96% |
+| The Frostbound Vault | 30 | 4 rooms and a boss | Armoured, Warded | 75% | 75% | 75% | 72% | 76% | 85% | 83% | 63% to 87% | 91% | 96% |
+| The Resin Halls | 35 | 4 rooms and a boss | Venomous, Swarm | 75% | 75% | 75% | 72% | 76% | 85% | 83% | 55% to 86% | 91% | 95% |
+| Kingsbarrow | 39 | 4 rooms and a boss | Undead, Armoured | 75% | 75% | 76% | 72% | 76% | 85% | 83% | 56% to 85% | 90% | 94% |
+| The Inkwell | 43 | 4 rooms and a boss | Elusive, Warded | 75% | 75% | 75% | 72% | 76% | 85% | 83% | 58% to 84% | 86% | 91% |
+| The Mirror Grotto | 48 | 4 rooms and a boss | Beasts, Warded | 75% | 75% | 75% | 72% | 76% | 85% | 83% | 60% to 84% | 85% | 91% |
+| The Split Stair | 53 | 4 rooms and a boss | Beasts, Elusive | 75% | 75% | 76% | 72% | 76% | 85% | 83% | 62% to 85% | 85% | 88% |
 | The Shattered Throne | 60 | 4 rooms and a boss | Armoured, Infernal | 60% | 60% | 61% | 55% | 62% | 74% | 72% | 46% to 71% | 64% | 67% |
 | The Siege of Thornwood Keep | 10 | 5 rooms and a boss | Armoured, Swarm | 66% | 66% | 65% | 62% | 68% | 79% | 76% | 54% to 81% | 91% | 95% |
 | The Sunken Court | 20 | 6 rooms and a boss | Undead, Warded | 66% | 66% | 65% | 62% | 68% | 79% | 77% | 55% to 77% | 89% | 95% |
-| The Ember Conclave | 26 | 6 rooms and a boss | Infernal, Warded | 66% | 66% | 66% | 62% | 68% | 79% | 77% | 50% to 81% | 89% | 95% |
-| The Frozen Host | 40 | 6 rooms and a boss | Undead, Swarm | 66% | 66% | 66% | 62% | 68% | 79% | 76% | 47% to 78% | 81% | 89% |
-| The Sunless Observatory | 50 | 6 rooms and a boss | Undead, Elusive | 66% | 66% | 67% | 62% | 68% | 79% | 77% | 53% to 78% | 80% | 87% |
-| The Shattered Vigil | 60 | 6 rooms and a boss | Undead, Armoured | 52% | 52% | 49% | 47% | 55% | 68% | 66% | 37% to 64% | 56% | 60% |
+| The Ember Conclave | 26 | 6 rooms and a boss | Infernal, Warded | 66% | 66% | 66% | 62% | 68% | 79% | 77% | 51% to 81% | 88% | 95% |
+| The Frozen Host | 40 | 6 rooms and a boss | Undead, Swarm | 66% | 66% | 66% | 62% | 68% | 79% | 77% | 44% to 79% | 82% | 89% |
+| The Sunless Observatory | 50 | 6 rooms and a boss | Undead, Elusive | 66% | 66% | 67% | 62% | 68% | 79% | 77% | 50% to 77% | 80% | 86% |
+| The Shattered Vigil | 60 | 6 rooms and a boss | Undead, Armoured | 52% | 52% | 49% | 47% | 55% | 68% | 66% | 37% to 65% | 56% | 60% |
 
 The Ashen Crypt opens at level 1, before the escort joins at 5, so its 95% is set with no trait answered. The Shattered Throne and
 the Shattered Vigil are the Threshold's level-60 finale, set harder: 60% and 52%.
@@ -209,8 +209,8 @@ player questing only. 90 careers, middle values.
 
 | Play | Days to 12 | Days to 25 | Days to 40 | Days to 60 | Runs to 60 | Cleared | Injuries a run | Hours resting | Renown at 60 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Questing only | 1.0 | 2.1 | 5.0 | 9.6 | - | - | - | - | - |
-| Runs, then questing | 0.9 | 2.1 | 4.7 | 8.6 | 16 | 79% | 0.07 | 0.0 | 254 |
+| Questing only | 1.0 | 2.1 | 5.1 | 9.8 | - | - | - | - | - |
+| Runs, then questing | 0.9 | 2.1 | 4.8 | 8.7 | 16 | 76% | 0.11 | 5.1 | 246 |
 
 The runner goes into the newest dungeon or raid of any region, so from level 30 the far regions' runs (step 5). These careers leave
 the campaign and the Forgotten Beyond alone (see below).
@@ -258,54 +258,54 @@ questing in the best zone open at that level and against the newest run of its k
 | The Ashen Crypt | Ascended III | past 100 | 7 | 1,600 | 94% | 0.1 times | 0.1 times (The Shattered Throne) |
 | Wolfsbane Hollow | Ascended I | 9 | 9 | 4,400 | 76% | 0.7 times | 1.3 times (Wolfsbane Hollow) |
 | Wolfsbane Hollow | Ascended II | 16 | 16 | 13,067 | 81% | 0.8 times | 0.6 times (Gallows Hill) |
-| Wolfsbane Hollow | Ascended III | 22 | 22 | 20,267 | 76% | 0.7 times | 0.5 times (The Drowned Chapel) |
+| Wolfsbane Hollow | Ascended III | 21 | 21 | 20,267 | 76% | 0.7 times | 0.5 times (The Drowned Chapel) |
 | Gallows Hill | Ascended I | 19 | 19 | 18,367 | 75% | 0.8 times | 0.8 times (The Drowned Chapel) |
-| Gallows Hill | Ascended II | 27 | 27 | 26,400 | 80% | 0.9 times | 0.6 times (Emberfall Catacombs) |
-| Gallows Hill | Ascended III | 34 | 34 | 38,000 | 78% | 0.8 times | 0.6 times (The Frostbound Vault) |
-| The Drowned Chapel | Ascended I | 26 | 26 | 28,000 | 80% | 1.0 times | 0.8 times (Emberfall Catacombs) |
-| The Drowned Chapel | Ascended II | 33 | 33 | 34,667 | 77% | 0.9 times | 0.6 times (The Frostbound Vault) |
-| The Drowned Chapel | Ascended III | 44 | 44 | 60,000 | 76% | 0.9 times | 0.7 times (The Inkwell) |
-| Emberfall Catacombs | Ascended I | 31 | 31 | 40,733 | 76% | 1.0 times | 0.8 times (The Frostbound Vault) |
-| Emberfall Catacombs | Ascended II | 42 | 42 | 70,667 | 75% | 1.0 times | 0.9 times (Kingsbarrow) |
-| Emberfall Catacombs | Ascended III | 56 | 56 | 123,000 | 76% | 1.0 times | 0.9 times (The Split Stair) |
-| The Cinder Maw | Ascended I | 36 | 36 | 53,000 | 75% | 1.0 times | 0.9 times (The Resin Halls) |
-| The Cinder Maw | Ascended II | 51 | 51 | 93,000 | 77% | 1.1 times | 0.8 times (The Mirror Grotto) |
-| The Cinder Maw | Ascended III | 88 | 60 | 162,067 | 75% | 1.0 times | 0.9 times (The Shattered Throne) |
+| Gallows Hill | Ascended II | 26 | 26 | 26,400 | 78% | 0.8 times | 0.7 times (Emberfall Catacombs) |
+| Gallows Hill | Ascended III | 33 | 33 | 32,933 | 77% | 0.8 times | 0.6 times (The Frostbound Vault) |
+| The Drowned Chapel | Ascended I | 25 | 25 | 28,000 | 79% | 0.9 times | 0.8 times (Emberfall Catacombs) |
+| The Drowned Chapel | Ascended II | 32 | 32 | 34,667 | 77% | 0.9 times | 0.7 times (The Frostbound Vault) |
+| The Drowned Chapel | Ascended III | 40 | 40 | 51,750 | 77% | 0.9 times | 0.7 times (Kingsbarrow) |
+| Emberfall Catacombs | Ascended I | 31 | 31 | 40,733 | 77% | 1.0 times | 0.8 times (The Frostbound Vault) |
+| Emberfall Catacombs | Ascended II | 40 | 40 | 60,950 | 78% | 1.0 times | 0.8 times (Kingsbarrow) |
+| Emberfall Catacombs | Ascended III | 53 | 53 | 107,000 | 77% | 1.0 times | 0.9 times (The Split Stair) |
+| The Cinder Maw | Ascended I | 37 | 37 | 53,000 | 77% | 1.1 times | 0.9 times (The Resin Halls) |
+| The Cinder Maw | Ascended II | 48 | 48 | 93,000 | 77% | 1.1 times | 0.9 times (The Mirror Grotto) |
+| The Cinder Maw | Ascended III | 74 | 60 | 162,067 | 75% | 1.0 times | 1.0 times (The Shattered Throne) |
 | The Frostbound Vault | Ascended I | 39 | 39 | 66,700 | 76% | 1.1 times | 1.0 times (Kingsbarrow) |
-| The Frostbound Vault | Ascended II | 54 | 54 | 119,483 | 76% | 1.1 times | 0.9 times (The Split Stair) |
-| The Frostbound Vault | Ascended III | past 100 | 60 | 178,750 | 71% | 1.0 times | 0.7 times (The Shattered Throne) |
-| The Resin Halls | Ascended I | 48 | 48 | 89,900 | 75% | 1.1 times | 0.9 times (The Mirror Grotto) |
-| The Resin Halls | Ascended II | 82 | 60 | 159,683 | 75% | 1.1 times | 0.9 times (The Shattered Throne) |
-| The Resin Halls | Ascended III | past 100 | 60 | 178,750 | 34% | 0.4 times | 0.3 times (The Shattered Throne) |
-| Kingsbarrow | Ascended I | 54 | 54 | 114,133 | 76% | 1.1 times | 0.9 times (The Split Stair) |
-| Kingsbarrow | Ascended II | past 100 | 60 | 173,983 | 68% | 0.9 times | 0.7 times (The Shattered Throne) |
-| Kingsbarrow | Ascended III | past 100 | 60 | 197,817 | 10% | 0.2 times | 0.1 times (The Shattered Throne) |
+| The Frostbound Vault | Ascended II | 51 | 51 | 103,850 | 76% | 1.1 times | 0.8 times (The Mirror Grotto) |
+| The Frostbound Vault | Ascended III | 91 | 60 | 178,750 | 75% | 1.1 times | 0.9 times (The Shattered Throne) |
+| The Resin Halls | Ascended I | 45 | 45 | 77,333 | 77% | 1.1 times | 0.9 times (The Inkwell) |
+| The Resin Halls | Ascended II | 65 | 60 | 159,683 | 75% | 1.1 times | 1.2 times (The Shattered Throne) |
+| The Resin Halls | Ascended III | past 100 | 60 | 178,750 | 49% | 0.6 times | 0.5 times (The Shattered Throne) |
+| Kingsbarrow | Ascended I | 51 | 51 | 99,200 | 77% | 1.1 times | 0.9 times (The Mirror Grotto) |
+| Kingsbarrow | Ascended II | 95 | 60 | 173,983 | 75% | 1.1 times | 0.9 times (The Shattered Throne) |
+| Kingsbarrow | Ascended III | past 100 | 60 | 197,817 | 23% | 0.3 times | 0.2 times (The Shattered Throne) |
 | The Inkwell | Ascended I | 59 | 59 | 131,200 | 77% | 1.2 times | 0.9 times (The Split Stair) |
-| The Inkwell | Ascended II | past 100 | 60 | 173,983 | 55% | 0.7 times | 0.5 times (The Shattered Throne) |
+| The Inkwell | Ascended II | past 100 | 60 | 173,983 | 54% | 0.7 times | 0.5 times (The Shattered Throne) |
 | The Inkwell | Ascended III | past 100 | 60 | 197,817 | 2% | 0.1 times | 0.1 times (The Shattered Throne) |
-| The Mirror Grotto | Ascended I | 80 | 60 | 166,833 | 75% | 1.1 times | 1.0 times (The Shattered Throne) |
-| The Mirror Grotto | Ascended II | past 100 | 60 | 190,667 | 31% | 0.4 times | 0.3 times (The Shattered Throne) |
+| The Mirror Grotto | Ascended I | 81 | 60 | 166,833 | 75% | 1.1 times | 1.0 times (The Shattered Throne) |
+| The Mirror Grotto | Ascended II | past 100 | 60 | 190,667 | 30% | 0.4 times | 0.3 times (The Shattered Throne) |
 | The Mirror Grotto | Ascended III | past 100 | 60 | 214,500 | 0% | 0.0 times | 0.0 times (The Shattered Throne) |
-| The Split Stair | Ascended I | past 100 | 60 | 166,833 | 73% | 1.1 times | 0.8 times (The Shattered Throne) |
+| The Split Stair | Ascended I | past 100 | 60 | 166,833 | 72% | 1.1 times | 0.8 times (The Shattered Throne) |
 | The Split Stair | Ascended II | past 100 | 60 | 190,667 | 11% | 0.2 times | 0.2 times (The Shattered Throne) |
 | The Split Stair | Ascended III | past 100 | 60 | 214,500 | 0% | 0.0 times | 0.0 times (The Shattered Throne) |
 | The Shattered Throne | Ascended I | past 100 | 60 | 166,833 | 29% | 0.4 times | 0.3 times (The Shattered Throne) |
 | The Shattered Throne | Ascended II | past 100 | 60 | 190,667 | 0% | 0.0 times | 0.0 times (The Shattered Throne) |
 | The Shattered Throne | Ascended III | past 100 | 60 | 214,500 | 0% | 0.0 times | 0.0 times (The Shattered Throne) |
 | The Siege of Thornwood Keep | Ascended I | 16 | 16 | 79,917 | 68% | 1.6 times | 1.7 times (The Siege of Thornwood Keep) |
-| The Siege of Thornwood Keep | Ascended II | 24 | 24 | 154,000 | 71% | 1.6 times | 1.0 times (The Sunken Court) |
-| The Siege of Thornwood Keep | Ascended III | 31 | 31 | 185,250 | 74% | 1.7 times | 0.8 times (The Ember Conclave) |
-| The Sunken Court | Ascended I | 27 | 27 | 169,000 | 70% | 1.7 times | 0.9 times (The Ember Conclave) |
+| The Siege of Thornwood Keep | Ascended II | 23 | 23 | 121,917 | 71% | 1.6 times | 0.8 times (The Sunken Court) |
+| The Siege of Thornwood Keep | Ascended III | 30 | 30 | 185,250 | 71% | 1.6 times | 0.8 times (The Ember Conclave) |
+| The Sunken Court | Ascended I | 27 | 27 | 169,000 | 71% | 1.7 times | 0.9 times (The Ember Conclave) |
 | The Sunken Court | Ascended II | 35 | 35 | 235,000 | 68% | 1.7 times | 0.9 times (The Ember Conclave) |
-| The Sunken Court | Ascended III | 47 | 47 | 399,125 | 67% | 1.6 times | 1.0 times (The Frozen Host) |
-| The Ember Conclave | Ascended I | 34 | 34 | 281,250 | 70% | 1.8 times | 1.0 times (The Ember Conclave) |
-| The Ember Conclave | Ascended II | 46 | 46 | 416,667 | 67% | 1.7 times | 0.9 times (The Frozen Host) |
-| The Ember Conclave | Ascended III | 65 | 60 | 819,271 | 66% | 1.7 times | 1.1 times (The Shattered Vigil) |
-| The Frozen Host | Ascended I | 54 | 54 | 526,083 | 66% | 1.8 times | 1.0 times (The Sunless Observatory) |
+| The Sunken Court | Ascended III | 44 | 44 | 343,333 | 68% | 1.6 times | 0.9 times (The Frozen Host) |
+| The Ember Conclave | Ascended I | 34 | 34 | 281,250 | 68% | 1.8 times | 0.9 times (The Ember Conclave) |
+| The Ember Conclave | Ascended II | 43 | 43 | 416,667 | 67% | 1.7 times | 1.0 times (The Frozen Host) |
+| The Ember Conclave | Ascended III | 58 | 58 | 704,688 | 68% | 1.8 times | 1.1 times (The Sunless Observatory) |
+| The Frozen Host | Ascended I | 54 | 54 | 526,083 | 67% | 1.8 times | 1.0 times (The Sunless Observatory) |
 | The Frozen Host | Ascended II | past 100 | 60 | 783,521 | 58% | 1.6 times | 0.8 times (The Shattered Vigil) |
-| The Frozen Host | Ascended III | past 100 | 60 | 860,979 | 3% | 0.4 times | 0.2 times (The Shattered Vigil) |
-| The Sunless Observatory | Ascended I | 88 | 60 | 753,729 | 66% | 1.8 times | 0.9 times (The Shattered Vigil) |
-| The Sunless Observatory | Ascended II | past 100 | 60 | 837,146 | 13% | 0.7 times | 0.3 times (The Shattered Vigil) |
+| The Frozen Host | Ascended III | past 100 | 60 | 860,979 | 4% | 0.4 times | 0.2 times (The Shattered Vigil) |
+| The Sunless Observatory | Ascended I | 90 | 60 | 753,729 | 66% | 1.8 times | 0.9 times (The Shattered Vigil) |
+| The Sunless Observatory | Ascended II | past 100 | 60 | 837,146 | 11% | 0.6 times | 0.3 times (The Shattered Vigil) |
 | The Sunless Observatory | Ascended III | past 100 | 60 | 920,563 | 0% | 0.0 times | 0.0 times (The Shattered Vigil) |
 | The Shattered Vigil | Ascended I | past 100 | 60 | 804,375 | 21% | 0.9 times | 0.4 times (The Shattered Vigil) |
 | The Shattered Vigil | Ascended II | past 100 | 60 | 893,750 | 0% | 0.0 times | 0.0 times (The Shattered Vigil) |
@@ -328,13 +328,13 @@ of a starting class that answers none of the chapter's traits.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1. The Cart on the North Road | 1 | Millbrook Fields | 20 | 2 and the climax | Beasts | 95% | 95% | 95% | 95% | 95% | 97% | 96% | 89% to 97% | 97% |
 | 2. In Step | 8 | Thornwood Edge | 25 | 3 and the climax | Elusive, Beasts | 82% | 82% | 80% | 79% | 83% | 90% | 88% | 71% to 90% | 96% |
-| 3. The Stride in the Archive | 16 | Cragside Quarry | 30 | 3 and the climax | Warded, Swarm | 82% | 82% | 82% | 79% | 83% | 90% | 88% | 74% to 88% | 94% |
-| 4. The Open Vault | 30 | The Pale Road | 35 | 3 and the climax | Undead, Armoured | 82% | 82% | 81% | 79% | 83% | 90% | 88% | 75% to 91% | 94% |
-| 5. Names in the Pines | 34 | Hollowpine Reach | 45 | 3 and the climax | Beasts, Elusive | 82% | 82% | 83% | 79% | 83% | 90% | 88% | 67% to 91% | 92% |
-| 6. The Gathering at the Barrows | 38 | The Rime Barrows | 50 | 4 and the climax | Undead, Warded | 82% | 82% | 81% | 79% | 83% | 90% | 88% | 66% to 89% | 90% |
-| 7. The Land That Moves | 42 | The Margins | 60 | 3 and the climax | Elusive, Warded | 82% | 82% | 83% | 79% | 83% | 90% | 88% | 68% to 88% | 91% |
-| 8. What the Water Shows | 47 | Stillwater Hollow | 70 | 4 and the climax | Elusive, Venomous | 82% | 82% | 82% | 79% | 83% | 90% | 88% | 69% to 89% | 89% |
-| 9. Past the Seal | 56 | The Threshold Watch | 80 | 4 and the climax | Armoured, Infernal | 82% | 82% | 82% | 79% | 83% | 90% | 88% | 76% to 88% | 87% |
+| 3. The Stride in the Archive | 16 | Cragside Quarry | 30 | 3 and the climax | Warded, Swarm | 82% | 82% | 82% | 79% | 83% | 90% | 88% | 74% to 88% | 96% |
+| 4. The Open Vault | 30 | The Pale Road | 35 | 3 and the climax | Undead, Armoured | 82% | 82% | 81% | 79% | 83% | 90% | 88% | 73% to 91% | 94% |
+| 5. Names in the Pines | 34 | Hollowpine Reach | 45 | 3 and the climax | Beasts, Elusive | 82% | 82% | 83% | 79% | 83% | 90% | 88% | 69% to 91% | 92% |
+| 6. The Gathering at the Barrows | 38 | The Rime Barrows | 50 | 4 and the climax | Undead, Warded | 82% | 82% | 81% | 79% | 83% | 90% | 88% | 66% to 88% | 93% |
+| 7. The Land That Moves | 42 | The Margins | 60 | 3 and the climax | Elusive, Warded | 82% | 82% | 83% | 79% | 83% | 90% | 88% | 69% to 89% | 91% |
+| 8. What the Water Shows | 47 | Stillwater Hollow | 70 | 4 and the climax | Elusive, Venomous | 82% | 82% | 82% | 79% | 83% | 90% | 88% | 71% to 88% | 89% |
+| 9. Past the Seal | 56 | The Threshold Watch | 80 | 4 and the climax | Armoured, Infernal | 82% | 82% | 82% | 79% | 83% | 90% | 88% | 75% to 88% | 87% |
 | 10. The Unmade Country | 60 | The Unmade Country | 90 | 4 and the climax | Swarm, Warded | 82% | 82% | 83% | 79% | 83% | 90% | 88% | 75% to 87% | 84% |
 
 Careers that follow the story (the morning-and-evening player): on each look the hero sets out on the next chapter if it is open,
@@ -348,17 +348,17 @@ the chapter at the first attempt.
 | 1. The Cart on the North Road | 1 | 95% | 98% | 1, 2 | 7 | 0.6 |
 | 2. In Step | 8 | 82% | 97% | 1, 2 | 12 | 1.0 |
 | 3. The Stride in the Archive | 16 | 82% | 94% | 1, 3 | 18 | 1.6 |
-| 4. The Open Vault | 30 | 82% | 92% | 1, 2 | 32 | 3.6 |
-| 5. Names in the Pines | 34 | 82% | 83% | 1, 3 | 35 | 4.0 |
-| 6. The Gathering at the Barrows | 38 | 82% | 82% | 1, 3 | 39 | 4.7 |
-| 7. The Land That Moves | 42 | 82% | 91% | 1, 3 | 43 | 5.6 |
-| 8. What the Water Shows | 47 | 82% | 86% | 1, 3 | 48 | 6.1 |
-| 9. Past the Seal | 56 | 82% | 88% | 1, 3 | 57 | 8.0 |
-| 10. The Unmade Country | 60 | 82% | 83% | 1, 3 | 61 | 8.7 |
+| 4. The Open Vault | 30 | 82% | 88% | 1, 3 | 32 | 3.6 |
+| 5. Names in the Pines | 34 | 82% | 83% | 1, 2 | 35 | 4.0 |
+| 6. The Gathering at the Barrows | 38 | 82% | 81% | 1, 3 | 39 | 4.7 |
+| 7. The Land That Moves | 42 | 82% | 80% | 1, 3 | 44 | 5.6 |
+| 8. What the Water Shows | 47 | 82% | 90% | 1, 3 | 48 | 6.1 |
+| 9. Past the Seal | 56 | 82% | 78% | 1, 5 | 57 | 8.0 |
+| 10. The Unmade Country | 60 | 82% | 89% | 1, 2 | 61 | 8.7 |
 
-The whole campaign: told in 11 tries (middle; 10 to 16), 89% of chapters finished at the first
-try, the tenth chapter told on day 8.7 (middle; 7.7 to 10.0 for the 10th to 90th percentile). Renown at the end:
-252 (middle).
+The whole campaign: told in 11 tries (middle; 10 to 15), 88% of chapters finished at the first
+try, the tenth chapter told on day 8.7 (middle; 7.7 to 10.1 for the 10th to 90th percentile). Renown at the end:
+246 (middle).
 
 ## Class forks (Model)
 
@@ -405,7 +405,7 @@ bonuses were balanced for one roll a run. Phase 4 sets each class's bonuses agai
 | met | pacing: level 25 after 34.6 questing hours (target 35) |
 | met | pacing: level 40 after 74.1 questing hours (target 74) |
 | met | pacing: level 60 after 143.5 questing hours (target 143) |
-| not yet (Phase 5) | gold: at most 3 hours of income held with nothing to buy (a typical hero peaks at 73.2 hours; nothing to buy until Phase 5) |
+| not yet (Phase 5) | gold: at most 3 hours of income held with nothing to buy (a typical hero peaks at 73.1 hours; nothing to buy until Phase 5) |
 | met | The Ashen Crypt: 95% to clear for a typical hero at level 1 (target 95%, within 3 points) |
 | met | The Ashen Crypt: 2,000 real runs cleared 95% (worked out 95%) |
 | met | Wolfsbane Hollow: 75% to clear for a typical hero at level 6 (target 75%, within 3 points) |
@@ -535,4 +535,4 @@ bonuses were balanced for one roll a run. Phase 4 sets each class's bonuses agai
 | not yet (Phase 4) | fork Archmage or Warlock: within 3% in mixed and run play at every gold value (widest -8.9%; model) |
 | not yet (Phase 4) | fork Cleric or Necromancer: within 3% in mixed and run play at every gold value (widest -9.5%; model) |
 
-Took 40.2 seconds.
+Took 41.7 seconds.

@@ -3,17 +3,17 @@
 // js/game.js, the one function the phone calls, so what the tools report is what happens on the phone.
 //
 //   fresh(race, cls, seed, at)     a new hero, begun at `at` (ms) with the game's dice seeded by `seed`
-//   visit(save, at, next)          open the game at `at`: catch up, quest again if needed, tidy the bag
+//   visit(save, at, next)          open the game at `at`: catch up, quest again if needed, evolve, tidy the bag
 //   play(save, visits, opts)       a visit at each time in `visits`
 //   schedule(pattern, from, days, seed)   visit times for a play pattern, with a person's unevenness
 //   PATTERNS                       the play patterns the simulator plays
 
 import { newSave } from '../js/save.js';
-import { beginHero, startQuest, wear, sell } from '../js/actions.js';
+import { beginHero, startQuest, wear, sell, evolve } from '../js/actions.js';
 import { catchUp, act } from '../js/game.js';
 import { defaultLook } from '../js/hero.js';
 import { outclassed } from '../js/loot.js';
-import { SESSION } from '../js/rules.js';
+import { SESSION, evolveOptions } from '../js/rules.js';
 
 export const HOUR = 3600e3;
 export const DAY = 24 * HOUR;
@@ -27,10 +27,14 @@ export function fresh(race, cls, seed = 7, at = NIGHT) {
 
 // One visit: run the game up to `at`, then do what a player does on opening. They send the hero questing again if
 // the hero is at camp, or (when `next` is given, the time they mean to look in again) if the session would end
-// before then, as anyone does before bed. They sell what they won't wear once the bag passes 20, and put on any
-// piece in the bag that is better than what is worn. Returns catchUp's result.
-export function visit(save, at, next = null, step = (s, t) => catchUp(s, t)) {
+// before then, as anyone does before bed. Once the hero reaches a fork (level 20, then 40) they choose at once (`choose`
+// picks one of the two; the first by default), unless the hero is in a run. They sell what they won't wear once the bag
+// passes 20, and put on any piece in the bag that is better than what is worn. Returns catchUp's result.
+export const FIRST = (options) => options[0];
+export function visit(save, at, next = null, step = (s, t) => catchUp(s, t), choose = FIRST) {
   const out = step(save, at);
+  const options = evolveOptions(save.hero);
+  if (options.length) act(save, evolve(save, choose(options, save)));
   const a = save.activity;
   const ending = a.kind === 'quest' && next != null && (SESSION - a.secs) * 1000 < next - at;
   if (a.kind === 'camp' || ending) act(save, startQuest(save, a.zone));
@@ -43,10 +47,10 @@ export function visit(save, at, next = null, step = (s, t) => catchUp(s, t)) {
 
 // A visit at each time in `visits`. `step` runs each gap: one call (as on opening) or many (as while open).
 // `planned` tells the player when they mean to come back (off: they only restart a session at camp).
-export function play(save, visits, { step, planned = false, onVisit } = {}) {
+export function play(save, visits, { step, planned = false, onVisit, choose } = {}) {
   visits.forEach((t, i) => {
     const before = { clock: save.clock, quest: save.hero.stats.questSeconds };
-    const out = visit(save, t, planned ? visits[i + 1] ?? null : null, step);
+    const out = visit(save, t, planned ? visits[i + 1] ?? null : null, step, choose);
     onVisit?.(out, before, save);
   });
 }

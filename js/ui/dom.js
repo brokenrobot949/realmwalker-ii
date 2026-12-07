@@ -2,6 +2,7 @@
 
 import { heroLook } from '../sprite.js';
 import { RARITIES } from '../../data/items.js';
+import { CLASSES } from '../../data/classes.js';
 
 // el('div', { className: 'x', attrs: { role: 'tab' } }, child, 'text', ...)
 export function el(tag, props = {}, ...kids) {
@@ -102,6 +103,21 @@ export const rarityColor = (r) => RARITIES[r]?.color ?? '#b8b8b8';
 export function lookOf(hero, gear = hero.gear) {
   const g = Object.fromEntries(Object.entries(gear).map(([slot, item]) => [slot, item ? { rarity: item.rarity, kind: item.kind } : null]));
   return heroLook({ race: hero.race, build: hero.build, skin: hero.skin, hairStyle: hero.hairStyle, hairColor: hero.hairColor, beard: hero.beard, tail: hero.tail, cls: hero.cls, gear: g });
+}
+
+// A look without the animal at heel (the Beastmaster's wolf), for stages too small for it: the map's walker and the
+// chapter scenes, where two people face each other.
+export const noPet = (look) => (look.fx?.pet ? { ...look, fx: look.fx.glow ? { ...look.fx, pet: null } : null } : look);
+// Sprite pixels from the hero's middle to the far edge of the animal at heel, for a stage wide enough to hold it.
+export const PET_REACH = 40;
+
+// The attack the hero plays: the class's own with its signature weapon (from 40), else the one the weapon worn is made
+// for, so a new Thief still holding a bow shoots it and a new Berserker swings the sword they have until an axe turns up.
+const ATTACK = { sword: 'slash', axe: 'slash', dagger: 'slash', bow: 'shoot', staff: 'spellcast' };
+export function attackOf(hero, cls = hero.cls) {
+  const c = CLASSES[cls];
+  if (c.level >= 40 && c.signature?.weapon) return c.attack;
+  return ATTACK[hero.gear.weapon?.kind] ?? c.attack;
 }
 
 // What the hero wears, as a short key: a sprite is redrawn only when it changes.

@@ -29,14 +29,18 @@
 //      the same a second at a time and through the save string); the Forgotten Beyond (its hidden length, no approach,
 //      nothing shortening it, Mythic only on coming back whole, one call against a second at a time through the save
 //      string); a save from version 4 loads.
+//  12. Phase 4, step 2: the classes' answers as the doc has them and their bonuses of the kinds that work only in runs;
+//      the fork at 20 and 40 waits for the player and never opens early, in a run or twice; evolving changes the answers,
+//      the bonuses (a starting class's perk ends), the finds, the Chronicle and the away story; an evolved hero's run in
+//      one call equals the same a second at a time and survives the save string; careers evolve at both forks.
 // Prints what it found and exits with an error if any check fails. The careers, gold, gear, dungeons and the model of
 // class forks are in tools/simulate.mjs; both use the same player (tools/play.mjs).
 
 import { readFileSync } from 'node:fs';
 import { exportSave, importSave, migrate, unlisted, toStored, SAVE_VERSION } from '../js/save.js';
-import { startQuest, startRun, startRest, tithe, halveRest, runBlocked, seenEnding } from '../js/actions.js';
+import { startQuest, startRun, startRest, tithe, halveRest, runBlocked, seenEnding, evolve } from '../js/actions.js';
 import { catchUp, act } from '../js/game.js';
-import { xpToNext, CHRONICLE_MAX, BAG_SIZE, SESSION } from '../js/rules.js';
+import { xpToNext, CHRONICLE_MAX, BAG_SIZE, SESSION, bonuses, evolveOptions, classAnswers, nextClasses } from '../js/rules.js';
 import { awayStory } from '../js/chronicle.js';
 import { RACES } from '../data/races.js';
 import { START_CLASSES } from '../data/heroes.js';
@@ -46,9 +50,10 @@ import { SLOTS, RARITIES } from '../data/items.js';
 import { RARITY_WEIGHTS } from '../data/loot.js';
 import { RUNS, RUN_BY_ID, CHAPTERS, BEYOND } from '../data/dungeons.js';
 import { CAST, CAMPAIGN } from '../data/campaign.js';
-import { RACE_BONUS } from '../data/heroes.js';
+import { RACE_BONUS, CLASS_PLAY } from '../data/heroes.js';
+import { CLASSES } from '../data/classes.js';
 import { BLESSINGS, FLOOR, REST_ONE, REST_BOTH, APPROACH_IDS, APPROACHES, TITHE, injuryMult, restSeconds, bossLabel, runPower, clearChance, healPrice, halving,
-  bestZone, runSeconds, chapterState, campaignDone, nextChapter, ascend, canAscend, isEndless, tierOpen, ASCENDED, TIERS, runPay, mythicChance, MYTHIC_LOW,
+  bestZone, runSeconds, answers, chapterState, campaignDone, nextChapter, ascend, canAscend, isEndless, tierOpen, ASCENDED, TIERS, runPay, mythicChance, MYTHIC_LOW,
   MYTHIC_HIGH, shareSeconds, renownFor, PAY_RATE } from '../js/runs.js';
 import { HOUR, NIGHT, fresh, play, visitsEvery } from './play.mjs';
 import { PACING_MARKS, pacing, gearSurvey, typicalOdds, runTarget, RUN_SLACK, runnerCareer, typicalHourly, tunePays } from './simulate.mjs';
@@ -60,6 +65,7 @@ function check(ok, what) {
 }
 const same = (a, b) => JSON.stringify(toStored(a)) === JSON.stringify(toStored(b));
 const fmt = (n) => n.toLocaleString('en-GB');
+const an = (name) => (/^[aeiou]/i.test(name) ? 'an ' : 'a ') + name;
 const pad = (s, n) => String(s).padEnd(n);
 const lpad = (s, n) => String(s).padStart(n);
 const median = (xs) => { const s = [...xs].sort((a, b) => a - b); return s[Math.floor(s.length / 2)]; };
@@ -377,12 +383,12 @@ console.log('\n8. Realmwalker\'s hard rules (design doc, The simulator and check
   check(!early.length && named > 0 && veiled > 0 && BOSSED.every((d) => !d.boss.veil.includes(d.boss.name)),
     `unbeaten bosses are never named: four heroes, a month of dungeons, raids and (two of them) the campaign, ${fmt(lines)} lines told, ${named} naming a beaten boss and ${veiled} a veiled one${early.length ? `; named too soon: ${early[0]}` : ''}`);
 
-  // Reductions stop at half: every race and starting class, every run at every Ascended tier, every blessing and
+  // Reductions stop at half: every race and class (the starting classes' perks and the evolved classes' bonuses), every run at every Ascended tier, every blessing and
   // approach, power from none to a hundred times what a run needs; every rest, as it is and halved by the temple (begun
   // now or part done).
   let lowInjury = Infinity, lowRest = Infinity;
   const ALL = RUNS.flatMap((d) => (canAscend(d) ? TIERS.map((t) => ascend(d, t)) : [d]));
-  for (const race of Object.keys(RACE_BONUS)) for (const cls of Object.keys(START_CLASSES)) for (const d of ALL) {
+  for (const race of Object.keys(RACE_BONUS)) for (const cls of Object.keys(CLASSES)) for (const d of ALL) {
     const hero = { race, cls, level: 1, gear: {} };
     for (const power of [1, d.difficulty, d.difficulty * 3, d.difficulty * 100]) for (const b of [null, ...BLESSINGS]) for (const ap of APPROACH_IDS) lowInjury = Math.min(lowInjury, injuryMult(hero, d, power, b, ap));
     for (const injuries of [1, 2]) {
@@ -397,7 +403,7 @@ console.log('\n8. Realmwalker\'s hard rules (design doc, The simulator and check
     }
   }
   check(lowInjury >= FLOOR && lowRest >= FLOOR,
-    `reductions stop at half: the lowest injury chance is ${lowInjury.toFixed(2)} of its base (a Dwarf Squire going in Cautious, far stronger than the run, blessed with mending), the shortest rest ${lowRest.toFixed(2)} of its length (halved at the temple)`);
+    `reductions stop at half: over every race and all ${Object.keys(CLASSES).length} classes, the lowest injury chance is ${lowInjury.toFixed(2)} of its base (a Dwarf Shadowdancer going in Cautious, far stronger than the run, blessed with mending), the shortest rest ${lowRest.toFixed(2)} of its length (an Elf Cleric's, halved at the temple)`);
 
   // Mythic weapons come from the Forgotten Beyond alone (doc), and only from an expedition that comes back whole: none
   // in the month of runs above (dungeons, raids and the campaign; the far regions' and Ascended tiers' finds included);
@@ -873,6 +879,126 @@ console.log('\n11. Step 5: the far regions\' dungeons and raids, the Ascended ti
     check(v4.version === 4 && up.version === SAVE_VERSION && kept && ascents && up.activity.tier === 0 && up.activity.until === 0 &&
       r.events.some((e) => e.type === 'runEnd') && unlisted(toStored(later)).length === 0,
       `a version-4 save (a level-${v4.hero.level} ${v4.hero.race} ${v4.hero.cls} in ${RUN_BY_ID[v4.activity.run].name}, going ${APPROACHES[v4.activity.approach].name}) loads as version ${SAVE_VERSION}: the ${v4.beaten.filter((id) => canAscend(RUN_BY_ID[id])).length} dungeons and raids it had beaten open their Ascended I, the chapter goes on`);
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+console.log('\n12. Phase 4, step 2: evolutions at levels 20 and 40');
+{
+  // The classes as the doc has them: each level-20 class answers one trait, each level-40 class two; every trait is
+  // answered by three level-40 classes; the two sides of a fork answer something different; bonuses only of the kinds
+  // that work in runs (Rob's Phase 4 choice 5: no XP, gold or drop bonuses).
+  const TRAITS = ['Undead', 'Infernal', 'Armoured', 'Swarm', 'Warded', 'Elusive', 'Beasts', 'Venomous'];
+  const twenty = Object.keys(CLASSES).filter((id) => CLASSES[id].level === 20), forty = Object.keys(CLASSES).filter((id) => CLASSES[id].level === 40);
+  const DOC20 = { knight: 'Armoured', berserker: 'Swarm', ranger: 'Beasts', thief: 'Elusive', mage: 'Warded', acolyte: 'Undead' };
+  const RUN_ONLY = ['power', 'speed', 'injury', 'rest', 'reward'];
+  const forks = Object.keys(CLASSES).map(nextClasses).filter((f) => f.length);
+  check(twenty.length === 6 && forty.length === 12 && twenty.every((id) => classAnswers(id).join() === DOC20[id]) &&
+    forty.every((id) => classAnswers(id).length === 2 && classAnswers(id).every((t) => TRAITS.includes(t))) &&
+    TRAITS.every((t) => forty.filter((id) => classAnswers(id).includes(t)).length === 3) &&
+    forks.length === 9 && forks.every(([x, y]) => classAnswers(x).join() !== classAnswers(y).join()) &&
+    [...twenty, ...forty].every((id) => CLASS_PLAY[id] && Object.keys(CLASS_PLAY[id].bonus).length && Object.keys(CLASS_PLAY[id].bonus).every((k) => RUN_ONLY.includes(k))),
+    'the classes as the doc has them: six at 20 answering one trait each, twelve at 40 answering two, every trait answered by three level-40 classes, the sides of all nine forks answering something different; every bonus works only in runs');
+
+  // The fork waits for the player: nothing below 20, the two at 20 (only those, never in a run), nothing more until 40,
+  // the two at 40, then nothing ever.
+  const save = fresh('human', 'apprentice', 61);
+  const h = save.hero;
+  h.level = 19;
+  const early = evolveOptions(h).length + evolve(save, 'mage').length;
+  h.level = 20;
+  const at20 = evolveOptions(h).join();
+  const stray = evolve(save, 'archmage').length + evolve(save, 'knight').length;
+  const inRun = structuredClone(save);
+  act(inRun, startRun(inRun, 'ashen_crypt'));
+  const blocked = evolve(inRun, 'mage').length === 0 && inRun.hero.cls === 'apprentice';
+  const xpBefore = bonuses(h).xp;
+  const ev = evolve(save, 'mage');
+  const lines = act(save, ev);
+  h.level = 39;
+  const between = evolveOptions(h).length + evolve(save, 'archmage').length;
+  h.level = 40;
+  const at40 = evolveOptions(h).join();
+  act(save, evolve(save, 'archmage'));
+  h.level = 100;
+  check(!early && at20 === 'mage,acolyte' && !stray && blocked && ev[0]?.from === 'apprentice' && ev[0]?.to === 'mage' && !between && at40 === 'archmage,warlock' &&
+    h.cls === 'archmage' && !evolveOptions(h).length && lines[0]?.line.k === 'level' && lines[0].line.hl && lines[0].line.text.includes('became a Mage') && lines[0].line.text.includes('Warded'),
+    'the fork opens at 20 (a Mage or an Acolyte) and at 40 (an Archmage or a Warlock), never early, never in a run, only to its own two classes, and never again; choosing writes a highlight in the Chronicle');
+  check(Math.abs(xpBefore - 1.1 * 1.05) < 1e-9 && bonuses(h).xp === 1.1 && bonuses(h).power === 1.22 && bonuses(fresh('elf', 'scout', 1).hero).drop === 1.05 &&
+    bonuses({ race: 'elf', cls: 'ranger' }).drop === 1 && bonuses({ race: 'elf', cls: 'mage' }).power === 1.1 * 1.06,
+    'a starting class keeps its perk until the hero evolves (an Apprentice\'s XP, a Scout\'s drops), then only the new class\'s bonuses count; questing pays the same for every evolved class; race and class power multiply');
+
+  // Only the current class's answers count: a Squire answers Swarm, a Knight Armoured, a Paladin Undead and Infernal
+  // (no longer Armoured); the escort answers the first trait the class does not.
+  const catacombs = RUN_BY_ID.emberfall_catacombs, barrow = RUN_BY_ID.kingsbarrow;
+  const who = (cls, d, level = d.level) => JSON.stringify(answers({ race: 'human', cls, level }, d));
+  check(who('squire', catacombs) === '{"Armoured":"escort"}' && who('knight', catacombs) === '{"Armoured":"class","Warded":"escort"}' &&
+    who('paladin', barrow, 40) === '{"Undead":"class","Armoured":"escort"}' && who('paladin', catacombs, 40) === '{"Armoured":"escort"}' &&
+    who('dragoon', catacombs, 40) === '{"Armoured":"class","Warded":"escort"}',
+    `only the current class's answers count: in Emberfall Catacombs (Armoured, Warded) a Squire has the escort's answer, a Knight answers Armoured and the escort Warded; a Paladin answers Undead in Kingsbarrow but no longer Armoured`);
+
+  // The run bonuses: a Dragoon's runs are 20% shorter, a Raider's pay a quarter more, a Cleric rests a quarter less, a
+  // Raider is hurt 30% more often (all never past half, section 8).
+  const low = { race: 'human', level: 40, gear: {} };
+  const share = (cls) => shareSeconds(barrow, 100, 'steady', bonuses({ ...low, cls }).speed);
+  const plainPay = runPay(barrow, { race: 'dwarf', cls: 'paladin' }), raiderPay = runPay(barrow, { race: 'dwarf', cls: 'raider' });
+  const ratio = injuryMult({ ...low, cls: 'raider' }, barrow, 100) / injuryMult({ ...low, cls: 'archmage' }, barrow, 100);
+  check(Math.abs(share('dragoon') / share('paladin') - 0.8) < 0.01 && Math.abs(raiderPay.xp / plainPay.xp - 1.25) < 0.001 && Math.abs(raiderPay.gold / plainPay.gold - 1.25) < 0.01 &&
+    restSeconds({ race: 'dwarf', cls: 'cleric' }, 1) === REST_ONE * 0.75 && restSeconds({ race: 'elf', cls: 'cleric' }, 1) === Math.round(REST_ONE * 0.9 * 0.75) && Math.abs(ratio - 1.3) < 1e-9,
+    `the classes' run bonuses work: a Dragoon's run is 20% shorter, a Raider's pays a quarter more XP and gold (${fmt(raiderPay.xp)} XP from Kingsbarrow) and is hurt 30% more often, a Cleric rests a quarter less (an Elf Cleric ${(REST_ONE * 0.675 / 3600).toFixed(1)} hours for one injury)`);
+
+  // Finds come in the new class's family and style; what was found before keeps its own.
+  {
+    const b = fresh('orc', 'squire', 62);
+    b.hero.level = 20;
+    act(b, evolve(b, 'berserker'));
+    const before = new Set([...Object.values(b.hero.gear), ...b.hero.bag].filter(Boolean).map((i) => i.id));
+    act(b, startQuest(b, 'cragside'));
+    for (let n = 0; n < 6; n++) { catchUp(b, b.clock + SESSION * 1000); act(b, startQuest(b, b.activity.zone)); }
+    const all = [...Object.values(b.hero.gear), ...b.hero.bag].filter(Boolean);
+    const found = all.filter((i) => !before.has(i.id));
+    const weapons = found.filter((i) => i.slot === 'weapon'), armour = found.filter((i) => ['helm', 'armour', 'gloves', 'boots'].includes(i.slot));
+    const kept = all.filter((i) => before.has(i.id));
+    check(weapons.length && weapons.every((i) => i.kind === 'axe') && armour.every((i) => i.kind === 'mail') && kept.every((i) => i.kind !== 'axe') && same(b, importSave(exportSave(b))),
+      `a new Berserker finds axes from then on (${weapons.length} in 48 hours) while the sword already found stays a sword, and the hero comes back identical from the save string`);
+  }
+
+  // The fork reached while away: the Chronicle tells it, and so does "While you were away", until the choice is made.
+  {
+    const s2 = fresh('dwarf', 'scout', 63);
+    s2.hero.level = 19;
+    s2.hero.xp = xpToNext(19) - 50;
+    const r = catchUp(s2, s2.clock + HOUR);
+    const told = s2.chronicle.some((l) => l.hl && l.text.includes('The road forks at level 20') && l.text.includes('a Ranger or a Thief'));
+    const away = awayStory(s2, r.events, r.written).moments.some((m) => m.text.includes('may become a Ranger or a Thief'));
+    act(s2, evolve(s2, 'thief'));
+    const after = awayStory(s2, r.events, r.written).moments.some((m) => m.text.includes('may become'));
+    check(s2.hero.level >= 20 && told && away && !after,
+      'reaching level 20 while away writes the fork in the Chronicle and tells it in "While you were away" until the choice is made');
+  }
+
+  // An evolved hero in a run: a Dragoon going in Bold, one call against a second at a time, and through the save string.
+  {
+    const s3 = fresh('human', 'squire', 64);
+    s3.hero.level = 20; act(s3, evolve(s3, 'knight'));
+    s3.hero.level = 40; act(s3, evolve(s3, 'dragoon'));
+    act(s3, startRun(s3, 'kingsbarrow', 'bold'));
+    const jump = structuredClone(s3), ticks = structuredClone(s3);
+    const r = catchUp(jump, s3.clock + 3 * HOUR);
+    for (let t = 1; t <= 3 * 3600; t++) catchUp(ticks, s3.clock + t * 1000);
+    const back = importSave(exportSave(s3));
+    catchUp(back, s3.clock + 3 * HOUR);
+    const end = r.events.find((e) => e.type === 'runEnd');
+    check(end && same(jump, ticks) && same(jump, back) && Math.abs(s3.activity.share - shareSeconds(barrow, s3.activity.power, 'bold', 0.8)) < 1,
+      `a Dragoon going into Kingsbarrow Bold (${end?.cleared ? 'cleared' : 'failed'}, the run a fifth shorter as well): one call equals a second at a time and the save string`);
+  }
+
+  // Careers evolve at both forks (tools/play.mjs: the player chooses as soon as the fork opens).
+  {
+    const c = runnerCareer('human', 'scout', 3, { days: 30 });
+    const cls = c.save.hero.cls;
+    check(c.reached >= 40 && CLASSES[cls].level === 40 && CLASSES[CLASSES[cls].from].from === 'scout',
+      `a morning-and-evening career evolves at both forks (a Scout became ${an(CLASSES[CLASSES[cls].from].name)}, then ${an(CLASSES[cls].name)}, by level ${c.reached})`);
   }
 }
 

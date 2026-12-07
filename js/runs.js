@@ -7,7 +7,8 @@
 //   A roll fails with chance (difficulty / power)^4.5: failure halves for about 17% more power. The boss fails twice
 //   as often as a room. An answered trait makes a room's failure 0.81 times as likely, about 5 points on a run.
 //   Every roll succeeds between 5% and 99% of the time.
-//   Power is 10 + 5 x level + everything worn, times the race's bonus (Elf magical, Orc martial: 1.1).
+//   Power is 10 + 5 x level + everything worn, times the race's bonus (Elf magical, Orc martial: 1.1) and the class's
+//   (an evolved class, Phase 4).
 //   Power past what the hardest roll needs for 99% (surplus) makes the run faster and injuries less likely.
 // Pay: for the run's length, twice (a dungeon), two and a half times (a raid) or three times (a campaign chapter) the
 // questing XP an hour of the best zone open at the run's level, gold one twentieth of the XP. The Fight rooms bank 40% between them; the boss pays the
@@ -27,8 +28,8 @@
 
 import { RUN_BY_ID, CHAPTERS } from '../data/dungeons.js';
 import { ZONES } from '../data/zones.js';
-import { RACE_BONUS, START_CLASSES } from '../data/heroes.js';
-import { bonuses, startClassOf } from './rules.js';
+import { RACE_BONUS } from '../data/heroes.js';
+import { bonuses, classAnswers } from './rules.js';
 
 export const STEEP = 4.5;
 export const ROLL_MIN = 0.05;
@@ -113,12 +114,12 @@ export function gearPower(hero) {
 }
 export const runPower = (hero) => Math.round((10 + 5 * hero.level + gearPower(hero)) * bonuses(hero).power);
 
-// The traits the hero answers, and who answers each of a run's traits: the hero's class, then the Warden escort
-// (from level 5) for the first trait the class does not answer.
+// The traits the hero answers, and who answers each of a run's traits: the hero's class (its current class only: one
+// trait, two from level 40), then the Warden escort (from level 5) for the first trait the class does not answer.
 export function answers(hero, d) {
   const out = {};
-  const own = START_CLASSES[startClassOf(hero.cls)]?.answers;
-  for (const t of d.traits) if (t === own) out[t] = 'class';
+  const own = classAnswers(hero.cls);
+  for (const t of d.traits) if (own.includes(t)) out[t] = 'class';
   if (hero.level >= ESCORT_LEVEL) {
     const left = d.traits.find((t) => !out[t]);
     if (left) out[left] = 'escort';
@@ -194,50 +195,51 @@ export const surplus = (d, power) => Math.max(1, power / d.difficulty / capRatio
 export const speedOf = (s) => Math.max(0.5, 1 - 0.2 * Math.log2(s)); // Realmwalker's: 20% faster for each doubling
 export const safetyOf = (s) => Math.max(0.25, 1 - 0.25 * Math.log2(s)); // 25% fewer wounds for each doubling
 
-// Everything that changes how likely injuries are, together, never below half (Dwarf, Squire, surplus, a blessing,
-// the approach: Cautious lowers it, Bold raises it; an Ascended tier raises it).
+// Everything that changes how likely injuries are, together, never below half (Dwarf, the Squire until they evolve, an
+// evolved class, surplus, a blessing, the approach: Cautious lowers it, Bold raises it; an Ascended tier raises it).
 export function injuryMult(hero, d, power, blessing = null, approach = 'steady') {
   const race = RACE_BONUS[hero.race]?.injury ?? 1;
-  const perk = START_CLASSES[startClassOf(hero.cls)]?.perk?.injury ?? 1;
+  const cls = bonuses(hero).injury;
   const bless = blessing === 'mending' ? 0.5 : 1;
-  return Math.max(FLOOR, race * perk * safetyOf(surplus(d, power)) * bless * approachOf(approach).injury * (d.injury ?? 1));
+  return Math.max(FLOOR, race * cls * safetyOf(surplus(d, power)) * bless * approachOf(approach).injury * (d.injury ?? 1));
 }
 export const injuryChance = (hero, d, power, kind, blessing = null, approach = 'steady') =>
   Math.min(1, (kind === 'trap' ? INJURY_ON_TRAP : INJURY_ON_FAIL) * injuryMult(hero, d, power, blessing, approach));
 
-// How long a rest takes to heal `injuries` (one: four hours, two: six), shortened by the Elf, never below half.
+// How long a rest takes to heal `injuries` (one: four hours, two: six), shortened by the Elf and by a class that mends
+// quickly (the Acolyte, the Cleric, the Paladin), never below half.
 export function restSeconds(hero, injuries) {
   const base = injuries >= 2 ? REST_BOTH : REST_ONE;
-  const mult = Math.max(FLOOR, RACE_BONUS[hero.race]?.rest ?? 1);
+  const mult = Math.max(FLOOR, (RACE_BONUS[hero.race]?.rest ?? 1) * bonuses(hero).rest);
   return Math.round(base * mult);
 }
 
 // ----- length and pay --------------------------------------------------------------------------------------------
-// Seconds in one share of the run: each room takes one share, the boss two. Surplus makes them shorter, and so does
-// Bold (never below half the length together); Cautious makes them longer.
-export function shareSeconds(d, power, approach = 'steady') {
+// Seconds in one share of the run: each room takes one share, the boss two. Surplus makes them shorter, and so do
+// Bold and a fast class (`classSpeed`, the Dragoon's; never below half the length together); Cautious makes them longer.
+export function shareSeconds(d, power, approach = 'steady', classSpeed = 1) {
   if (isEndless(d)) return d.roomMinutes * 60; // nothing shortens the Forgotten Beyond
   const shares = d.rooms.length + 2;
-  const speed = Math.max(0.5, speedOf(surplus(d, power)) * approachOf(approach).length);
+  const speed = Math.max(0.5, speedOf(surplus(d, power)) * approachOf(approach).length * classSpeed);
   return Math.max(1, Math.round((d.minutes * 60 * speed) / shares));
 }
 export const roomSeconds = (share, room) => share * (room.kind === 'boss' ? 2 : 1);
 // The run's whole length; for the Forgotten Beyond, an expedition of `places` places (by default the longest).
-export const runSeconds = (d, power, approach = 'steady', places = d.longest) =>
-  shareSeconds(d, power, approach) * (isEndless(d) ? places : d.rooms.length + 2);
+export const runSeconds = (d, power, approach = 'steady', places = d.longest, classSpeed = 1) =>
+  shareSeconds(d, power, approach, classSpeed) * (isEndless(d) ? places : d.rooms.length + 2);
 
 // The best zone open at a run's level (the Gilded Ossuary aside): what the run's pay and drops are measured against.
 // For every dungeon it is the dungeon's own zone. An Ascended tier is paid at the level its difficulty matches.
 export const payZone = (d) => ZONES.filter((z) => z.moveOn !== false && z.level <= (d.payLevel ?? d.level)).at(-1);
 
-// A clear's whole pay before the hero's bonuses: XP, gold, renown; with the approach's share of XP and gold (an Ascended
-// tier paid as a run of the level it matches, for its own length). For the Forgotten Beyond: what each place pays as it is crossed, and the renown for coming back whole
-// from `places` of them.
+// A clear's whole pay with the hero's bonuses (none when `hero` is null): XP, gold, renown; with the approach's share of
+// XP and gold and a class's reward (an Ascended tier paid as a run of the level it matches, for its own length). For the
+// Forgotten Beyond: what each place pays as it is crossed, and the renown for coming back whole from `places` of them.
 export function runPay(d, hero = null, approach = 'steady', places = 1) {
   const minutes = isEndless(d) ? d.roomMinutes : d.minutes;
   const xp = PAY_RATE[d.type] * payZone(d).xpPerHour * (minutes / 60) * lootOf(d, approach);
-  const b = hero ? bonuses(hero) : { xp: 1, gold: 1 };
-  return { xp: Math.round(xp * b.xp), gold: Math.round((xp / 20) * b.gold), renown: renownFor(d, isEndless(d) ? d.roomMinutes * places : d.minutes) };
+  const b = hero ? bonuses(hero) : { xp: 1, gold: 1, reward: 1 };
+  return { xp: Math.round(xp * b.xp * b.reward), gold: Math.round((xp / 20) * b.gold * b.reward), renown: renownFor(d, isEndless(d) ? d.roomMinutes * places : d.minutes) };
 }
 // Renown grows with the run: paid by its level and its length (doc, Economy), 6 an hour at level 0 and a quarter
 // more for each level (times an Ascended tier's).

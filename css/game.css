@@ -97,7 +97,7 @@
 /* ----- the Hero tab: the hero on a bright stage, then their gear ----- */
 .portrait { display: grid; justify-items: center; background: linear-gradient(var(--sky) 0 78%, var(--floor) 78%); border-bottom: 1px solid var(--gold-dim); position: relative; }
 .portrait canvas { image-rendering: pixelated; display: block; }
-.portrait .turn { position: absolute; right: 10px; bottom: 10px; }
+.portrait .turn { position: absolute; right: 10px; top: 10px; } /* up in the sky, clear of the wolf at heel */
 .slots { display: grid; gap: 6px; }
 .slot {
   display: grid; grid-template-columns: 70px 1fr auto; gap: 8px; align-items: center; padding: 8px 10px; min-height: 48px;
@@ -251,3 +251,32 @@ select.pick:focus, input.text-input:focus { outline: none; border-color: var(--s
 .story-card .sub { margin: 4px 0 0; }
 .reread { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .reread .btn { min-width: var(--tap); min-height: var(--tap); }
+
+/* ----- evolutions (Phase 4, step 2): the fork's notice on the Map and the Hero tab, and the card that chooses ----- */
+.fork-note {
+  display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; margin: 8px 0;
+  padding: 8px 10px 8px 12px; border: 1px solid var(--gold); border-radius: 10px;
+  background: linear-gradient(180deg, #2a2314, var(--bg-1)); box-shadow: 0 0 10px rgba(212, 175, 55, 0.18);
+}
+.fork-note[hidden] { display: none; }
+.fork-note p { margin: 0; font-size: 0.86rem; color: var(--text); }
+.fork-note b { font-family: var(--display); font-weight: 400; color: var(--gold-bright); }
+.fork-note .btn { min-height: var(--tap); }
+.overlay .card.evolve { display: flex; flex-direction: column; gap: 8px; }
+.evolve h2 { margin: 0; font-size: 1.3rem; text-align: center; }
+.evolve > .sub { margin: 0; text-align: center; font-size: 0.84rem; }
+.evolve-kicker { margin: 0; text-align: center; font-size: 0.76rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--gold); }
+.evolve-options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.evolve-option {
+  display: flex; flex-direction: column; gap: 4px; padding: 8px; border-radius: 8px; text-align: left; white-space: normal;
+  border: 1px solid var(--line); background: var(--panel); color: var(--text); font: inherit; cursor: pointer; min-width: 0;
+}
+.evolve-option[aria-pressed='true'] { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold), 0 0 14px rgba(212, 175, 55, 0.3); background: linear-gradient(180deg, #2a2314, var(--panel)); }
+.evolve-stage { display: grid; justify-items: center; border-radius: 6px; overflow: hidden; background: linear-gradient(var(--sky) 0 80%, var(--floor) 80%); }
+.evolve-stage canvas { display: block; max-width: 100%; height: auto; image-rendering: pixelated; }
+.evolve-name { font-family: var(--display); font-weight: 400; font-size: 1.1rem; color: var(--gold-bright); }
+.evolve-blurb { font-size: 0.8rem; color: var(--text-dim); }
+.evolve-answers { font-size: 0.82rem; color: var(--steel); }
+.evolve-answers strong { color: var(--text); font-weight: 600; }
+.evolve-bonus { font-size: 0.82rem; color: var(--gold); }
+.evolve-finds { font-size: 0.76rem; color: var(--muted); }

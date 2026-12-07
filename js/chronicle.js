@@ -8,7 +8,8 @@ import { CAST, CAMPAIGN } from '../data/campaign.js';
 import { LINES, AWAY, RUN, CHAPTER, BEYOND_LINES, BLESSING_NAMES, APPROACH_HOW } from '../data/story.js';
 import { roomsOf, runFor, playing, isEndless, ASCENDED } from './runs.js';
 import { itemName } from './loot.js';
-import { CHRONICLE_MAX, HIGHLIGHTS_KEPT } from './rules.js';
+import { CHRONICLE_MAX, HIGHLIGHTS_KEPT, nextClasses, classAnswers } from './rules.js';
+import { CLASSES } from '../data/classes.js';
 
 const fill = (text, vals) => text.replace(/\{(\w+)\}/g, (m, k) => (vals[k] ?? m));
 const a = (noun) => (/^[aeiou]/i.test(noun) ? 'an ' : 'a ') + noun;
@@ -18,6 +19,15 @@ const hours = (secs) => { const h = Math.round((secs / 3600) * 10) / 10; return 
 // "2 hours 15 minutes", "45 minutes"
 const span = (minutes) => { const h = Math.floor(minutes / 60), m = minutes % 60; return h ? `${h} hour${h > 1 ? 's' : ''}${m ? ` ${m} minutes` : ''}` : `${m} minutes`; };
 const placesText = (n) => (n === 1 ? 'one place' : `${n} places`);
+// "a Knight or a Berserker"; "Undead and Infernal"
+const aClass = (id) => a(CLASSES[id].name);
+const either = (ids) => ids.map(aClass).join(' or ');
+const both = (list) => list.join(' and ');
+// The two classes a hero of class `cls` may become when they reach `level`: the fork at that level, if it is theirs.
+export function forkAt(cls, level) {
+  const next = nextClasses(cls);
+  return next.length && CLASSES[next[0]].level === level ? next : null;
+}
 // A run inside a sentence: "the Drowned Chapel", or at an Ascended tier "the Drowned Chapel at Ascended II".
 const runInLine = (d) => (d.ascended ? `${inLine(d.base.name)} at ${ASCENDED[d.ascended].name}` : inLine(d.name));
 // The boss as a line may tell it: named once beaten on this save (`named`), veiled until then.
@@ -61,7 +71,12 @@ function lineFor(save, e) {
     case 'questStart': return line('road', e.again ? LINES.questAgain : LINES.questStart);
     case 'arrive': return line('story', ZONE_BY_ID[e.zone].arrive, { hl: true });
     case 'moment': return line('story', ZONE_BY_ID[e.zone].moments[e.index]);
-    case 'level': return line('level', LINES.levelUp[e.level % LINES.levelUp.length], { hl: true });
+    case 'level': {
+      const up = line('level', LINES.levelUp[e.level % LINES.levelUp.length], { hl: true });
+      const fork = forkAt(hero.cls, e.level);
+      return fork ? [up, line('level', fill(LINES.paths, { options: either(fork) }), { hl: true })] : up;
+    }
+    case 'evolve': return line('level', fill(LINES.evolve, { a: aClass(e.to), answers: both(classAnswers(e.to)) }), { hl: true });
     case 'moveOn': return line('road', LINES.moveOn, { hl: true });
     case 'zoneOpens': return line('road', LINES.zoneOpens, { hl: true });
     case 'sessionEnd': return line('road', LINES.sessionEnd);
@@ -205,6 +220,9 @@ export function awayStory(save, events, written) {
     picked.push({ ...last, text });
   }
   for (const w of written) if (['arrive', 'moveOn', 'zoneOpens', 'sessionEnd', 'injury', 'healed', 'campaignDone'].includes(w.event.type)) picked.push(w.line);
+  // a fork reached while away: the choice waits for the player
+  const fork = events.findLast((e) => e.type === 'level' && forkAt(hero.cls, e.level));
+  if (fork) picked.push({ at: fork.at, k: 'level', hl: true, text: fill(AWAY.choice, { name: hero.name, level: fork.level, options: either(forkAt(hero.cls, fork.level)) }) });
   // and the run still under way, if it began or moved on while the player was away
   const a = save.activity;
   if (a.kind === 'run' && events.some((e) => (e.type === 'runStart' || e.type === 'room') && e.run === a.run)) picked.push({ at: save.clock, k: kindOf(runFor(a.run)), text: runSoFar(save) });

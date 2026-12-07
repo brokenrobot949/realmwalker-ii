@@ -1,4 +1,4 @@
-// What races and starting classes do in play (design doc, The hero: Races, Classes and evolutions). Their looks
+// What races and classes do in play (design doc, The hero: Races, Classes and evolutions). Their looks
 // are in data/races.js and data/classes.js. A bonus marked `later` belongs to something not built yet (the Arena, the
 // shop) and does nothing until then; creation says so. `injury` and `rest` multiply a hero's injury chance and rest
 // time in runs (js/runs.js), never below half however they stack.
@@ -13,7 +13,8 @@ export const RACE_BONUS = {
 };
 
 // The three starting classes. `type` is martial or magical (the Elf's and Orc's power bonus, the name generator's
-// surnames). `perk` is Realmwalker's starting-class bonus; `answers` the enemy trait the class answers in runs.
+// surnames). `perk` is Realmwalker's starting-class bonus, kept until the hero evolves; `answers` the enemy trait the
+// class answers in runs.
 export const START_CLASSES = {
   squire: {
     type: 'martial', answers: 'Swarm', gear: 'Mail, a sword and a shield',
@@ -33,6 +34,34 @@ export const START_CLASSES = {
     perk: { text: '+5% XP', xp: 1.05 },
     paths: 'Mage or Acolyte at level 20',
   },
+};
+
+// The classes a hero evolves into, six at level 20 and twelve at 40 (Phase 4, step 2; the tree and the looks are in
+// data/classes.js). `answers` is the doc's table: every trait answered by three level-40 classes, the two sides of a fork
+// never the same. `bonus` works only in runs and pays XP and gold alike (Rob's Phase 4 choice 5): power, `speed` (the
+// run's length, times this), `injury` (the injury chance, times this), `rest` (rest time, times this) and `reward`
+// (the XP and gold a run pays, times this). These are Realmwalker's numbers with the questing bonuses (XP, gold, drops)
+// taken out; the Ranger's XP became more from each run. Step 5 sets them again with the simulator, each fork within 3%.
+// A starting class keeps its perk until the hero evolves; after that only the current class's bonuses count.
+export const CLASS_PLAY = {
+  knight: { answers: ['Armoured'], bonus: { power: 1.08, injury: 0.92 }, blurb: 'A sworn sword in plate, who holds the line and comes home whole.' },
+  berserker: { answers: ['Swarm'], bonus: { power: 1.11 }, blurb: 'Mail, an axe and no patience: the hardest hitter of the Squire\'s line.' },
+  ranger: { answers: ['Beasts'], bonus: { reward: 1.08 }, blurb: 'At home in the wild places, and paid well for what they bring back.' },
+  thief: { answers: ['Elusive'], bonus: { reward: 1.12 }, blurb: 'Quick fingers in dark places: more out of every run.' },
+  mage: { answers: ['Warded'], bonus: { power: 1.06 }, blurb: 'A trained mind behind the staff: steadier power than any apprentice.' },
+  acolyte: { answers: ['Undead'], bonus: { power: 1.02, rest: 0.9 }, blurb: 'Sworn to the temple: a little stronger, and quicker to mend.' },
+  paladin: { answers: ['Undead', 'Infernal'], bonus: { power: 1.18, injury: 0.85, rest: 0.95 }, blurb: 'Plate, a crusader\'s shield and a longsword: strong, and hard to bring down.' },
+  dragoon: { answers: ['Armoured', 'Beasts'], bonus: { power: 1.08, speed: 0.8 }, blurb: 'A dragon spear and a winged helm: through a run faster than anyone.' },
+  warlord: { answers: ['Armoured', 'Swarm'], bonus: { power: 1.15, reward: 1.1 }, blurb: 'A horned helm at the head of the fight, and more from every victory.' },
+  raider: { answers: ['Swarm', 'Beasts'], bonus: { power: 1.1, injury: 1.3, reward: 1.25 }, blurb: 'Rich from every run, and often hurt for it.' },
+  beastmaster: { answers: ['Beasts', 'Elusive'], bonus: { power: 1.13, reward: 1.1 }, blurb: 'A wolf at heel and the wild on their side.' },
+  sharpshooter: { answers: ['Elusive', 'Armoured'], bonus: { power: 1.22, injury: 0.95 }, blurb: 'A great bow and a sure eye: the strongest of the Scout\'s line.' },
+  assassin: { answers: ['Elusive', 'Warded'], bonus: { power: 1.13, reward: 1.14 }, blurb: 'Hood and mask: in, done, and out again with more.' },
+  shadowdancer: { answers: ['Venomous', 'Warded'], bonus: { power: 1.12, injury: 0.78, reward: 1.06 }, blurb: 'A katana in the dark, and almost never touched.' },
+  archmage: { answers: ['Swarm', 'Warded'], bonus: { power: 1.22 }, blurb: 'The celestial hat and the crystal staff: the most power of any caster.' },
+  warlock: { answers: ['Infernal', 'Venomous'], bonus: { power: 1.11, injury: 1.1, reward: 1.15 }, blurb: 'A pact for power and riches, paid for in wounds.' },
+  cleric: { answers: ['Undead', 'Venomous'], bonus: { power: 1.05, injury: 0.8, rest: 0.75 }, blurb: 'A mace and a gold cross: hardy, and quick to mend.' },
+  necromancer: { answers: ['Undead', 'Infernal'], bonus: { power: 1.15 }, blurb: 'A scythe and a spider amulet: power over the dead.' },
 };
 
 // Realmwalker's race-styled name generator: a given name and, where the race takes one, a surname (human surnames

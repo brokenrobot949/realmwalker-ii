@@ -133,7 +133,7 @@ const CHAPTER_LIST = [
   },
   {
     id: 'ch4', chapter: 4, title: 'The Open Vault', zone: 'pale_road', level: 30, minutes: 35, drops: 3, tier: 6.5,
-    traits: ['Undead', 'Armoured'], difficulty: 197.49, loot: { cautious: 0.85, bold: 1.1 }, escort: 'ilse',
+    traits: ['Undead', 'Armoured'], difficulty: 206.97, loot: { cautious: 0.85, bold: 1.1 }, escort: 'ilse',
     blurb: 'The Frostbound Vault stands open on the Pale Road. Fresh prints pass its door; old ones, frozen into its floor, lead out of it.',
     intro: [
       ['ilse', 'Sergeant Ilse Haldane, Pale Road post. What\'s left of it. Mira\'s bird said you\'d come.'],
@@ -158,7 +158,7 @@ const CHAPTER_LIST = [
   },
   {
     id: 'ch5', chapter: 5, title: 'Names in the Pines', zone: 'hollowpine', level: 34, minutes: 45, drops: 3, tier: 6.5,
-    traits: ['Beasts', 'Elusive'], difficulty: 243.83, loot: { cautious: 0.89, bold: 1.07 }, escort: 'ilse',
+    traits: ['Beasts', 'Elusive'], difficulty: 251.73, loot: { cautious: 0.89, bold: 1.07 }, escort: 'ilse',
     blurb: 'Hollowpine\'s villages are emptying. Doors stand open, food is on the tables, and every pine on the north path has a name cut into it.',
     intro: [
       ['ilse', 'Six villages in the Reach. Two are empty. The rest are packing, and none of them can tell you why.'],
@@ -182,7 +182,7 @@ const CHAPTER_LIST = [
   },
   {
     id: 'ch6', chapter: 6, title: 'The Gathering at the Barrows', zone: 'rime_barrows', level: 38, minutes: 50, drops: 3, tier: 6.5,
-    traits: ['Undead', 'Warded'], difficulty: 268.5, loot: { cautious: 0.91, bold: 1.07 }, escort: 'mira',
+    traits: ['Undead', 'Warded'], difficulty: 283.03, loot: { cautious: 0.91, bold: 1.07 }, escort: 'mira',
     blurb: 'Hundreds of the missing stand among the Rime Barrows, facing north, waiting. Something has been gathering them, and Mira has come north to take them home.',
     intro: [
       ['mira', 'I came myself. Half of Millbrook has a name on one of those trees.'],
@@ -208,7 +208,7 @@ const CHAPTER_LIST = [
   },
   {
     id: 'ch7', chapter: 7, title: 'The Land That Moves', zone: 'margins', level: 42, minutes: 60, drops: 3, tier: 7.5,
-    traits: ['Elusive', 'Warded'], difficulty: 311.24, loot: { cautious: 0.95, bold: 1.08 }, escort: 'corwen',
+    traits: ['Elusive', 'Warded'], difficulty: 350.74, loot: { cautious: 0.95, bold: 1.08 }, escort: 'corwen',
     blurb: 'Past the Barrows the trail walks into the Unmapped Vale. Liesl maps as they go; when she looks back, the land has changed.',
     intro: [
       ['corwen', 'Corwen Tallis. I came in here to survey it six years ago, and the Vale kept me.'],
@@ -234,7 +234,7 @@ const CHAPTER_LIST = [
   },
   {
     id: 'ch8', chapter: 8, title: 'What the Water Shows', zone: 'stillwater', level: 47, minutes: 70, drops: 4, tier: 7.5,
-    traits: ['Elusive', 'Venomous'], difficulty: 343.64, loot: { cautious: 0.95, bold: 1.03 }, escort: 'corwen',
+    traits: ['Elusive', 'Venomous'], difficulty: 390.73, loot: { cautious: 0.95, bold: 1.03 }, escort: 'corwen',
     blurb: 'Stillwater shows the land as it is meant to be. In its reflection the missing walk a road that isn\'t there yet, and someone walks ahead of them.',
     intro: [
       ['corwen', 'The lake shows things as they\'re meant to be. Don\'t stare too long. You start agreeing with it.'],
@@ -260,7 +260,7 @@ const CHAPTER_LIST = [
   },
   {
     id: 'ch9', chapter: 9, title: 'Past the Seal', zone: 'threshold_watch', level: 56, minutes: 80, drops: 4, tier: 8.5,
-    traits: ['Armoured', 'Infernal'], difficulty: 428.3, loot: { cautious: 0.96, bold: 1.02 }, escort: 'mira',
+    traits: ['Armoured', 'Infernal'], difficulty: 488.41, loot: { cautious: 0.96, bold: 1.02 }, escort: 'mira',
     blurb: 'The seal beneath the Shattered Peaks still holds, but the walkers have found a way past it, and the Hollow Choir means to keep that way open.',
     intro: [
       ['mira', 'I said I\'d meet you at the seal. The Watch says the walkers go through the old gate at night, singing.'],
@@ -286,7 +286,7 @@ const CHAPTER_LIST = [
   },
   {
     id: 'ch10', chapter: 10, title: 'The Unmade Country', zone: 'unmade_country', level: 60, minutes: 90, drops: 4, tier: 8.5,
-    traits: ['Swarm', 'Warded'], difficulty: 462.37, loot: { cautious: 0.97, bold: 1.01 }, escort: 'mira',
+    traits: ['Swarm', 'Warded'], difficulty: 524.48, loot: { cautious: 0.97, bold: 1.01 }, escort: 'mira',
     blurb: 'Beyond the seal the land is half drawn. The missing are building what the Draughtsman draws, and he has nearly finished.',
     intro: [
       ['liesl', 'Look at it. Hills in outline. A river that\'s only a line. And the walkers, filling it in by hand.'],

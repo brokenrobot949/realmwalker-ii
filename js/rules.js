@@ -1,7 +1,7 @@
 // The numbers every system shares: the XP curve, questing's clock, and a hero's bonuses. Nothing here touches the
 // page or changes the save.
 
-import { RACE_BONUS, START_CLASSES } from '../data/heroes.js';
+import { RACE_BONUS, START_CLASSES, CLASS_PLAY } from '../data/heroes.js';
 import { CLASSES } from '../data/classes.js';
 
 // XP to go from `level` to the next: Realmwalker's curve, 100 x level^1.9 (doc, Pacing: pacing matches Realmwalker).
@@ -31,17 +31,55 @@ export function startClassOf(cls) {
 }
 export const classType = (cls) => START_CLASSES[startClassOf(cls)]?.type ?? 'martial';
 
-// A hero's multipliers. Only bonuses that touch questing apply in Phase 1: the Human's XP, the Tiefling's gold, the
-// Apprentice's XP and the Scout's drops. Power bonuses (Elf, Orc) count toward the power shown on the Hero tab.
+// A hero's multipliers. The race's always count. A starting class's perk counts until the hero evolves (the Apprentice's
+// XP, the Scout's drops, the Squire's fewer injuries); an evolved class's bonuses work only in runs (`power`, `speed`,
+// `injury`, `rest`, `reward`: data/heroes.js CLASS_PLAY). Power bonuses also count toward the power the Hero tab shows.
 export function bonuses(hero) {
   const race = RACE_BONUS[hero.race] ?? {};
-  const perk = START_CLASSES[startClassOf(hero.cls)]?.perk ?? {};
+  const perk = START_CLASSES[hero.cls]?.perk ?? {};
+  const cls = CLASS_PLAY[hero.cls]?.bonus ?? {};
   return {
     xp: (race.xp ?? 1) * (perk.xp ?? 1),
     gold: race.gold ?? 1,
     drop: perk.drop ?? 1,
-    power: race.power?.[classType(hero.cls)] ?? 1,
+    power: (race.power?.[classType(hero.cls)] ?? 1) * (cls.power ?? 1),
+    injury: (perk.injury ?? 1) * (cls.injury ?? 1),
+    rest: cls.rest ?? 1,
+    speed: cls.speed ?? 1,
+    reward: cls.reward ?? 1,
   };
+}
+
+// ----- classes and evolutions (Phase 4, step 2) ----------------------------------------------------------------------
+// The traits a class answers in runs: one for a starting or a level-20 class, two for a level-40 one. Only the current
+// class's count (doc, Classes and evolutions).
+export const classAnswers = (cls) => CLASS_PLAY[cls]?.answers ?? (START_CLASSES[cls] ? [START_CLASSES[cls].answers] : []);
+// The classes a class can become (two, or none past 40), and the ones this hero may choose now: once they reach the
+// level of the fork ahead. The choice waits for the player (Rob's Phase 4 choice 4): the hero keeps their class until then.
+export const nextClasses = (cls) => Object.keys(CLASSES).filter((id) => CLASSES[id].from === cls);
+export function evolveOptions(hero) {
+  const next = nextClasses(hero.cls);
+  return next.length && hero.level >= CLASSES[next[0]].level ? next : [];
+}
+// The classes a hero has been, from the starting class to the one they are now.
+export function lineOf(cls) {
+  const out = [cls];
+  while (CLASSES[out[0]]?.from) out.unshift(CLASSES[out[0]].from);
+  return out;
+}
+// A class's bonuses in words: a starting class's perk, or an evolved class's run bonuses ("+8% power in runs, 8% fewer
+// injuries").
+const pct = (x) => Math.round(Math.abs(x - 1) * 100);
+export function classBonusText(cls) {
+  if (START_CLASSES[cls]) return START_CLASSES[cls].perk.text;
+  const b = CLASS_PLAY[cls]?.bonus ?? {};
+  const out = [];
+  if (b.power) out.push(`+${pct(b.power)}% power in runs`);
+  if (b.speed) out.push(`runs ${pct(b.speed)}% shorter`);
+  if (b.reward) out.push(`+${pct(b.reward)}% XP and gold from runs`);
+  if (b.injury) out.push(`${pct(b.injury)}% ${b.injury < 1 ? 'fewer' : 'more'} injuries`);
+  if (b.rest) out.push(`rests ${pct(b.rest)}% shorter`);
+  return out.join(', ');
 }
 
 // XP and gold an hour in a zone, bonuses included, rounded to whole numbers so that pay adds up exactly the same

@@ -10,10 +10,9 @@
 
 import { SpriteView, foeLook } from '../sprite.js';
 import { FOES } from '../../data/foes.js';
-import { CLASSES } from '../../data/classes.js';
 import { foeCanvas } from './foes.js';
 import { stillScene } from './scene.js';
-import { el, put } from './dom.js';
+import { el, put, attackOf, PET_REACH } from './dom.js';
 
 const STAGE_H = 70; // the interior is as tall as the questing scene (js/ui/scene.js): 70 x 4 pixels
 const GROUND = 11;
@@ -57,8 +56,10 @@ export function makeRunScene() {
       }
       node.dataset.room = room.kind;
       prop.dataset.prop = ['trap', 'treasure', 'shrine'].includes(room.kind) ? room.kind : '';
-      // the hero
-      const attack = CLASSES[hero.cls]?.attack ?? 'slash';
+      // the hero, on a wider stage a little further in when an animal walks at their heel (it trails behind them, on the left)
+      const wide = look.fx?.pet ? 2 * PET_REACH : 48;
+      if (heroView.stageW !== wide) { heroView.resize(wide); heroCanvas.style.left = `calc(${look.fx?.pet ? 35 : 30}% - ${(wide * FIGURE) / 2}px)`; }
+      const attack = attackOf(hero);
       const pose = room.kind === 'fight' || room.kind === 'boss' ? { anim: attack, still: false }
         : room.kind === 'shrine' ? { anim: 'spellcast', still: false }
           : room.kind === 'trap' ? { anim: 'walk', still: false } : { anim: 'walk', still: true };

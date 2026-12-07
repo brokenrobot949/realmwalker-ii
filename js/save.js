@@ -52,7 +52,7 @@ const RUN_IDS = Object.keys(RUN_BY_ID);
 const ASCENDABLE = RUNS.filter(canAscend).map((d) => d.id); // dungeons and raids
 const MAX_ROOMS = 30; // a run's rooms, the boss and an Ascended tier's rooms, or the Forgotten Beyond's places
 const BIG = Number.MAX_SAFE_INTEGER;
-const KINDS = ['sword', 'bow', 'staff', 'dagger', 'cloth', 'leather', 'mail', 'plate'];
+const KINDS = ['sword', 'bow', 'staff', 'dagger', 'axe', 'cloth', 'leather', 'mail', 'plate'];
 
 // A piece of gear.
 const ITEM = {

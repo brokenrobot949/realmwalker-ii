@@ -77,7 +77,9 @@ about level 100), the road (zones, regions, scenes, the map and its close-ups),
 Realmwalker's hard rules (those whose systems exist; the rest are listed with the phase that brings them), the runs
 (Phase 3: odds, approaches, injuries, rest, the temple), the campaign (its words, its order, chapters caught up in
 one call, careers that tell it all, old saves loading) and step 5 (the far regions' dungeons and raids, the Ascended
-tiers, the Forgotten Beyond and its Mythic weapons, each caught up in one call against a second at a time).
+tiers, the Forgotten Beyond and its Mythic weapons, each caught up in one call against a second at a time) and the
+evolutions (Phase 4, step 2: the classes' answers and bonuses, the fork at 20 and 40 waiting for the player, the new
+answers and finds, the Chronicle and the away story, an evolved hero's run caught up in one call, careers evolving).
 It takes about a second and exits with an error if any check fails. Run it after any change to the simulation,
 the save or the content, and before every commit.
 
@@ -93,7 +95,9 @@ the agreed target, days to each level by play pattern, gold earned and held, gea
 3: each one's odds worked out and played, its pay, the approaches' pay an hour with rest counted, and careers that run
 them; all real game code; from step 5 every region's, with the Forgotten Beyond's lengths and Mythic chances and each
 run's Ascended tiers reported), the campaign (Phase 3's done-when: each chapter's odds worked out and played, and 90
-careers that follow the story), and the modelled class forks. It prints one line per target (`ok`, `FAIL`, or `Ph N` for a target that waits for a later phase) and
+careers that follow the story), and the modelled class forks. From Phase 4, step 2 every career's player evolves the hero at each fork as soon as it
+opens (the seed picks which side, so a starting class's five careers cover all four of its lines), and runs are set
+against the average class power of the classes a hero is at that level. It prints one line per target (`ok`, `FAIL`, or `Ph N` for a target that waits for a later phase) and
 exits with an error only if a Phase 2 target is missed. About forty seconds since step 5 (the far regions' runs and the Beyond are played thousands of times each).
 
 To watch one career in full (every visit, level and find), give its pattern, race, class and seed:
@@ -116,14 +120,15 @@ node tools/simulate.mjs tune
 ```
 
 - `play.mjs` is the player both tools use: makes a hero the way the creation screen does, opens the game at set
-  times and does what a player does (quests again, wears better pieces, sells). The play patterns (morning and
+  times and does what a player does (quests again, evolves at 20 and 40, wears better pieces, sells). The play patterns (morning and
   evening, once a day, weekends only, keen) and their unevenness (an hour early or late, one look in ten missed)
   are here.
 - `model.mjs` works out what is not built yet (the class forks) from the design doc and Realmwalker's numbers, on
   the real run rules (`js/runs.js`), in Old Realm-shaped runs at their Normal tier (the Ascended tiers and the Beyond
   are left out of it until Phase 4). Its results are marked **Model** in the report; everything else is **Real game
   code**. The runs model retired in Phase 3, step 2, when the simulator began playing real dungeons; the fork model
-  retires when Phase 4 builds the forks.
+  retires in Phase 4, step 5, when the classes' bonuses are set again (step 2 put the classes in the game with
+  Realmwalker's numbers minus the questing bonuses; the model still works from Realmwalker's own).
 - `fixtures/save-v1.json` is a save made by version 1 of the game (a level-40 Halfling Scout),
   `fixtures/save-v2.json` one made by version 2 (a level-29 Elf Apprentice halfway through the Drowned Chapel), and
   `fixtures/save-v3.json` one made by version 3 (a level-29 Dwarf Squire in the Sunken Court, going Cautious, who has

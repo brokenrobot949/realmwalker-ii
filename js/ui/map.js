@@ -27,9 +27,9 @@ import { CAST, CAMPAIGN } from '../../data/campaign.js';
 import { CLASSES } from '../../data/classes.js';
 import { BLESSING_TEXT } from '../../data/story.js';
 import { MAP_W, MAP_H, SPOTS, PLACES, REGION_MAP, RUN_SPOTS, CLOSE_UPS } from '../../data/map.js';
-import { BEAT, SESSION, xpToNext, xpRate, goldRate, dropChance } from '../rules.js';
+import { BEAT, SESSION, xpToNext, xpRate, goldRate, dropChance, bonuses, evolveOptions } from '../rules.js';
 import { zoneOpen, runBlocked } from '../actions.js';
-import { roomsOf, roomSeconds, runSeconds, runPower, clearChance, clearFrom, roomChances, answers, isLucky, runPay, bossLabel, isBeaten, payZone,
+import { roomsOf, roomSeconds, runSeconds, runPower, restSeconds, clearChance, clearFrom, roomChances, answers, isLucky, runPay, bossLabel, isBeaten, payZone,
   INJURY_ON_FAIL, ROOM_SHARE, APPROACHES, APPROACH_IDS, lootOf, chapterState, nextChapter, ascend, playing, ascentsOf, tierOpen, canAscend,
   isEndless, ASCENDED, TIERS, mythicChance, MYTHIC_LOW, MYTHIC_HIGH } from '../runs.js';
 import { SpriteView } from '../sprite.js';
@@ -38,7 +38,7 @@ import { makeRunScene, stillRun } from './run-scene.js';
 import { makeSheet } from './sheet.js';
 import { templeCard } from './temple.js';
 import { icon, markOf, markClass } from './icons.js';
-import { el, put, btn, bar, num, pct, setText, shortTime, clockTime, lookOf, gearKey } from './dom.js';
+import { el, put, btn, bar, num, pct, setText, shortTime, clockTime, lookOf, noPet, gearKey } from './dom.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const svg = (tag, attrs = {}, ...kids) => {
@@ -48,6 +48,16 @@ const svg = (tag, attrs = {}, ...kids) => {
   return node;
 };
 const words = (tag, attrs, text) => { const t = svg(tag, attrs); t.textContent = text; return t; };
+// "an Archmage", "an 8% chance", "an 11% chance"
+const an = (name) => (/^([aeiou]|8|1[18](?!\d))/i.test(name) ? 'an ' : 'a ') + name;
+// The hero's class and injuries, in words ("A Knight is hurt 8% less often."), or nothing when the class changes nothing.
+function classRisk(hero) {
+  const x = bonuses(hero).injury;
+  return Math.abs(x - 1) < 0.005 ? '' : ` ${an(CLASSES[hero.cls].name).replace(/^a/, 'A')} is hurt ${Math.round(Math.abs(1 - x) * 100)}% ${x < 1 ? 'less' : 'more'} often.`;
+}
+// "Rest 4 hours first", "Rest 5.4 hours first": the rest this hero's injuries need (an Elf or a class that mends quickly
+// rests less).
+const restLabel = (hero) => `Rest ${Math.round(restSeconds(hero, hero.injuries) / 360) / 10} hours first`;
 
 const plain = (name) => name.replace(/^The /, '');
 const inLine = (name) => name.replace(/^The /, 'the ');
@@ -248,6 +258,8 @@ export function mountMap(section, app) {
   const nowBar = bar('thin');
   const nowAct = el('div', { className: 'now-act' });
   const now = el('div', { className: 'now' }, el('div', { className: 'now-text' }, nowTitle, nowLine), nowAct, nowBar);
+  // under it, once the hero reaches a fork (level 20, then 40) and until the player chooses: the choice is ready
+  const forkNote = el('div', { className: 'fork-note', hidden: true });
 
   // the map, with a bar over it (the region shown and "World", or the world and what tapping does), and the hero's
   // sprite laid over it
@@ -269,7 +281,7 @@ export function mountMap(section, app) {
   const xpBar = bar('xp');
   const nextRoll = el('p', { className: 'sub' });
   section.append(
-    el('div', { className: 'pad map-top' }, now, frame),
+    el('div', { className: 'pad map-top' }, now, forkNote, frame),
     el('div', { className: 'scene-wrap' }, scene.node, runScene.node, where, el('div', { className: 'scene-task' }, task, beatBar)),
     el('div', { className: 'pad' }, el('div', { className: 'card' }, runBox, levelLine, xpBar, rates, nextRoll)));
 
@@ -281,6 +293,7 @@ export function mountMap(section, app) {
   let mapKey = '';
   let sheetKey = '';
   let nowKey = '';
+  let forkKey = '';
   let svgNow = null;
   let shown = LAYOUTS.world; // the layout drawn
   let view = null; // 'world' or a region's id; null until the first update, then the hero's region
@@ -667,13 +680,13 @@ export function mountMap(section, app) {
     const matchup = D.traits.map((x) => (who[x] === 'class' ? `${cls} answers ${x}` : who[x] === 'escort' ? `the Warden escort answers ${x}` : `nobody answers ${x}`));
     const sentence = (list) => (list.length === 1 ? list[0] : `${list.slice(0, -1).join(', ')}; ${list.at(-1)}`);
     const lucky = isLucky(hero) ? ' (with Halfling luck)' : '';
-    const length = hours(Math.round(runSeconds(D, power, choice) / 60));
+    const length = hours(Math.round(runSeconds(D, power, choice, undefined, bonuses(hero).speed) / 60));
     const inside = a.kind === 'run' && a.run === d.id;
     const done = t ? (ascentsOf(hero, d) > t ? ' · cleared' : '') : isBeaten(save, d) ? ' · beaten' : '';
     const back = btn(`‹ ${zone.name}`, () => { picked = { region: zone.region, zone: zone.id }; sheet.refresh(fillCard); sheet.toTop(); redraw(); }, 'btn small back');
     const go = () => { sheet.hide(); app.run(d.id, choice, t); };
     const injuries = hero.injuries;
-    const risk = `A failed fight or boss hurts the hero ${Math.round(INJURY_ON_FAIL * 100)}% of the time, a failed trap always (less with surplus power, a Dwarf, a Squire or going in Cautious, more going in Bold${t ? ` or at ${ASCENDED[t].name}` : ''}; never below half). ` +
+    const risk = `A failed fight or boss hurts the hero ${Math.round(INJURY_ON_FAIL * 100)}% of the time, a failed trap always (less with surplus power, a Dwarf or going in Cautious, more going in Bold${t ? ` or at ${ASCENDED[t].name}` : ''}; never below half).${classRisk(hero)} ` +
       (injuries ? `${hero.name} has ${injuries === 1 ? 'one injury' : 'two injuries'}; two, and the hero must rest six hours.` : `${hero.name} is unhurt; two injuries, and the hero must rest six hours.`);
     const pick = el('div', { className: 'approach', attrs: { role: 'radiogroup', 'aria-label': 'Approach' } },
       APPROACH_IDS.map((id) => el('button', { type: 'button', className: 'appr' + (id === choice ? ' on' : ''), attrs: { role: 'radio', 'aria-checked': String(id === choice) },
@@ -704,7 +717,7 @@ export function mountMap(section, app) {
       inside ? btn(`${hero.name} is in there now`, null, 'btn wide', { disabled: true })
         : blocked ? btn(blocked, null, 'btn wide', { disabled: true })
           : btn(`Go in, ${APPROACHES[choice].name}${t ? `, ${ASCENDED[t].name}` : ''}${a.kind === 'quest' ? ' (the eight hours start again)' : ''}`, go, 'btn primary wide'),
-      injuries && a.kind !== 'run' && a.kind !== 'rest' ? btn(`Rest ${injuries >= 2 ? 'six' : 'four'} hours first`, () => { sheet.hide(); app.rest(); }, 'btn wide') : null);
+      injuries && a.kind !== 'run' && a.kind !== 'rest' ? btn(restLabel(hero), () => { sheet.hide(); app.rest(); }, 'btn wide') : null);
   }
 
   // The Forgotten Beyond's card: the chance to come back whole (on average over every length, and for a short, a middling
@@ -741,12 +754,12 @@ export function mountMap(section, app) {
       el('p', { className: 'sub mythic', textContent: `Back whole, ${hero.name} brings a Mythic weapon home ${pc(MYTHIC_LOW)} of the time after the shortest expedition, more for each place crossed, ${pc(MYTHIC_HIGH)} after the longest. An expedition that falls brings nothing Mythic back, and nothing else Mythic is ever found.` }),
       el('p', { className: 'sub', textContent: `Each place crossed pays ${num(pay.xp)} XP and ${num(pay.gold)} gold, kept if the expedition falls; coming back whole pays renown for the time out there (${hourRenown} an hour). ` +
         `Nothing shortens the Beyond: there is no approach to pick, and surplus power does not hurry it. Afterwards ${hero.name} quests in ${inLine(ZONE_BY_ID[a.zone].name)} for the rest of the eight hours.` }),
-      el('p', { className: 'sub' + (injuries ? ' hurt' : ''), textContent: `A place gone wrong hurts the hero ${Math.round(INJURY_ON_FAIL * 100)}% of the time, a trap always (less with surplus power, a Dwarf or a Squire; never below half), and ends the expedition. ` +
+      el('p', { className: 'sub' + (injuries ? ' hurt' : ''), textContent: `A place gone wrong hurts the hero ${Math.round(INJURY_ON_FAIL * 100)}% of the time, a trap always (less with surplus power or a Dwarf; never below half), and ends the expedition.${classRisk(hero)} ` +
         (injuries ? `${hero.name} has ${injuries === 1 ? 'one injury' : 'two injuries'}; two, and the hero must rest six hours.` : `${hero.name} is unhurt.`) }),
       inside ? btn(`${hero.name} is out there now`, null, 'btn wide', { disabled: true })
         : blocked ? btn(blocked, null, 'btn wide', { disabled: true })
           : btn(`Set out${a.kind === 'quest' ? ' (the eight hours start again)' : ''}`, go, 'btn primary wide'),
-      injuries && a.kind !== 'run' && a.kind !== 'rest' ? btn(`Rest ${injuries >= 2 ? 'six' : 'four'} hours first`, () => { sheet.hide(); app.rest(); }, 'btn wide') : null);
+      injuries && a.kind !== 'run' && a.kind !== 'rest' ? btn(restLabel(hero), () => { sheet.hide(); app.rest(); }, 'btn wide') : null);
   }
 
   // A campaign chapter's card: the run card's parts, told as a chapter (scenes and a climax, who travels with the hero),
@@ -764,7 +777,7 @@ export function mountMap(section, app) {
     const matchup = d.traits.map((t) => (who[t] === 'class' ? `${cls} answers ${t}` : who[t] === 'escort' ? `${escort} answers ${t}` : `nobody answers ${t}`));
     const sentence = (list) => (list.length === 1 ? list[0] : `${list.slice(0, -1).join(', ')}; ${list.at(-1)}`);
     const lucky = isLucky(hero) ? ' (with Halfling luck)' : '';
-    const minutes = Math.round(runSeconds(d, power, choice) / 60);
+    const minutes = Math.round(runSeconds(d, power, choice, undefined, bonuses(hero).speed) / 60);
     const inside = a.kind === 'run' && a.run === d.id;
     const back = btn(`‹ ${zone.name}`, () => { picked = { region: zone.region, zone: zone.id }; sheet.refresh(fillCard); sheet.toTop(); redraw(); }, 'btn small back');
     const head = el('div', { className: 'card-head' }, back,
@@ -792,12 +805,12 @@ export function mountMap(section, app) {
       el('div', { className: 'card-part approach-part' }, el('h3', {}, el('span', { textContent: 'How to go' })), pick, el('p', { className: 'sub', textContent: approachText(d, choice) })),
       el('p', { className: 'sub', textContent: `Finishing it pays ${num(pay.xp)} XP, ${num(pay.gold)} gold, ${d.drops} finds and ${pay.renown} renown, and opens ${d.chapter < CHAPTERS.length ? `chapter ${d.chapter + 1}` : 'the end of the story (rebirth comes in a later update)'}. ` +
         `The fights bank ${Math.round(ROOM_SHARE * 100)}% of the XP and gold as they go; a chapter that goes wrong keeps what was banked and can be tried again. Afterwards ${hero.name} quests in ${inLine(ZONE_BY_ID[a.zone].name)} for the rest of the eight hours.` }),
-      el('p', { className: 'sub' + (injuries ? ' hurt' : ''), textContent: `A failed fight or climax hurts the hero ${Math.round(INJURY_ON_FAIL * 100)}% of the time, a failed trap always (less going Cautious, more going Bold; never below half). ` +
+      el('p', { className: 'sub' + (injuries ? ' hurt' : ''), textContent: `A failed fight or climax hurts the hero ${Math.round(INJURY_ON_FAIL * 100)}% of the time, a failed trap always (less going Cautious, more going Bold; never below half).${classRisk(hero)} ` +
         (injuries ? `${hero.name} has ${injuries === 1 ? 'one injury' : 'two injuries'}; two, and the hero must rest six hours.` : `${hero.name} is unhurt.`) }),
       inside ? btn(`${hero.name} is in this chapter now`, null, 'btn wide', { disabled: true })
         : blocked ? btn(blocked, null, 'btn wide', { disabled: true })
           : btn(`Set out, ${APPROACHES[choice].name}${a.kind === 'quest' ? ' (the eight hours start again)' : ''}`, go, 'btn primary wide'),
-      injuries && a.kind !== 'run' && a.kind !== 'rest' ? btn(`Rest ${injuries >= 2 ? 'six' : 'four'} hours first`, () => { sheet.hide(); app.rest(); }, 'btn wide') : null);
+      injuries && a.kind !== 'run' && a.kind !== 'rest' ? btn(restLabel(hero), () => { sheet.hide(); app.rest(); }, 'btn wide') : null);
   }
 
   // ----- the hero on the map -----
@@ -809,7 +822,7 @@ export function mountMap(section, app) {
     const want = `${gearKey(hero)}|${facing}|${still}`;
     if (want === pose) return;
     pose = want;
-    walkView.set({ look: lookOf(hero), anim: 'walk', facing, still });
+    walkView.set({ look: noPet(lookOf(hero)), anim: 'walk', facing, still }); // too small for the wolf at heel
   }
   function toPixels(pt) {
     const box = svgNow.getBoundingClientRect(), f = frame.getBoundingClientRect();
@@ -939,6 +952,19 @@ export function mountMap(section, app) {
       now.style.setProperty('--region', AREA_BY_ID[zone.region].color);
     }
 
+    // the fork ahead, when the hero has reached it: the choice waits for the player (not in a run)
+    const options = evolveOptions(hero);
+    const fk = `${hero.cls}|${options.join()}|${running}`;
+    if (fk !== forkKey) {
+      forkKey = fk;
+      forkNote.hidden = !options.length;
+      if (options.length) {
+        put(forkNote, el('p', {}, el('b', { textContent: `Level ${CLASSES[options[0]].level}: ` }),
+          `${hero.name} can become ${options.map((id) => an(CLASSES[id].name)).join(' or ')}.${running ? ' The choice waits until the run is over.' : ''}`),
+          running ? null : btn('Choose', () => app.choose(), 'btn primary'));
+      }
+    }
+
     // the map
     const key = `${view}|${hero.level}|${hero.chapters}|${a.zone}|${a.kind}|${a.run ?? ''}|${hero.injuries}|${picked?.region ?? ''}|${picked?.zone ?? ''}|${picked?.place ?? ''}|${picked?.run ?? ''}`;
     if (key !== mapKey) {
@@ -989,7 +1015,7 @@ export function mountMap(section, app) {
       setText(rates, `Resting heals: four hours for one injury, six for both (the temple in Millbrook heals sooner, for gold). Then questing in ${inLine(zone.name)} for whatever is left of the eight hours.`);
       setText(nextRoll, `${hero.injuries === 1 ? 'One injury' : `${hero.injuries} injuries`} now.`);
     } else {
-      setText(rates, `${num(xpRate(hero, zone))} XP and ${num(goldRate(hero, zone))} gold an hour, a ${pct(dropChance(hero, zone))} chance of a find every two minutes.`);
+      setText(rates, `${num(xpRate(hero, zone))} XP and ${num(goldRate(hero, zone))} gold an hour, ${an(pct(dropChance(hero, zone)))} chance of a find every two minutes.`); // an 8% chance
       setText(nextRoll, questing ? `Next find roll in ${clockTime(BEAT - a.beat)}.` : 'Nothing is found at camp.');
     }
   }

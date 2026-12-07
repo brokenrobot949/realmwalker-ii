@@ -1,4 +1,4 @@
-// What the player does: start a hero, send them questing, into a run (a dungeon or a raid, at an Ascended tier once
+// What the player does: start a hero, choose the class they evolve into, send them questing, into a run (a dungeon or a raid, at an Ascended tier once
 // cleared, the next campaign chapter, with an approach, or out into the Forgotten Beyond) or to rest, pay the temple to heal or to halve a rest, wear or sell a piece from the bag, and mark a
 // chapter's ending as seen. Each action changes
 // the save and returns events, as `advance` does, so the Chronicle tells them the same way. Nothing here touches
@@ -10,6 +10,7 @@ import { createHero } from './hero.js';
 import { wearFromBag, sellFromBag } from './loot.js';
 import { newTask, arrive, beginRest, carryOn } from './sim.js';
 import { pick, randInt } from './rng.js';
+import { bonuses, evolveOptions } from './rules.js';
 import { roomsOf, isRolled, traitsFor, runPower, shareSeconds, canRun, clearChance, healPrice, halving, chapterState, ascend, canAscend, tierOpen, isEndless,
   MAX_INJURIES, APPROACHES, ASCENDED } from './runs.js';
 
@@ -77,9 +78,21 @@ export function startRun(save, runId, approach = save.approach, t = 0) {
   const rooms = endless ? roomsOf(d).slice(0, until) : roomsOf(d);
   const traits = rooms.map((room) => (isRolled(room) ? pick(save, traitsFor(d, room)) : ''));
   if (!endless) save.approach = approach;
-  save.activity = outing(save.activity, { kind: 'run', run: d.id, tier: t, until, power, share: shareSeconds(d, power, way), traits, approach: way });
+  save.activity = outing(save.activity, { kind: 'run', run: d.id, tier: t, until, power, share: shareSeconds(d, power, way, bonuses(hero).speed), traits, approach: way });
   hero.stats.runs += 1;
   return [{ type: 'runStart', run: d.id, ...(t ? { tier: t } : {}), chance, approach: way, at: save.clock }];
+}
+
+// The hero becomes one of the two classes of the fork ahead, once they have reached its level (20, then 40). The class
+// changes at once: the look (its emblem at 20; its signature pieces and glow at 40), the traits it answers, its bonuses,
+// and the family and style of what is found from now on (pieces already found keep theirs). Not in a run: the run plays
+// to its end as it began, with the odds its card showed.
+export function evolve(save, cls) {
+  const hero = save.hero;
+  if (!hero || save.activity.kind === 'run' || !evolveOptions(hero).includes(cls)) return [];
+  const from = hero.cls;
+  hero.cls = cls;
+  return [{ type: 'evolve', from, to: cls, at: save.clock }];
 }
 
 // A rest the player chooses: four hours heal one injury, six heal both; then questing for the rest of the outing.

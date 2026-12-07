@@ -1,20 +1,21 @@
-// The Hero tab: the hero in their gear, who they are, how far the campaign has come (with its finished chapters to read
+// The Hero tab: the hero in their gear, who they are (with the fork ahead once it is reached), how far the campaign has come (with its finished chapters to read
 // again), their numbers (power, injuries and renown from runs), their bonuses, and the seven slots.
 
 import { RACES } from '../../data/races.js';
 import { CLASSES } from '../../data/classes.js';
 import { SLOTS, RARITIES } from '../../data/items.js';
-import { RACE_BONUS, START_CLASSES } from '../../data/heroes.js';
+import { RACE_BONUS } from '../../data/heroes.js';
 import { SpriteView } from '../sprite.js';
-import { xpToNext, startClassOf } from '../rules.js';
+import { xpToNext, evolveOptions, nextClasses, classAnswers, classBonusText, lineOf } from '../rules.js';
 import { runPower, restSeconds, nextChapter } from '../runs.js';
 import { CHAPTERS, CAMPAIGN } from '../../data/campaign.js';
 import { templeCard } from './temple.js';
 import { itemName } from '../loot.js';
-import { el, put, btn, num, duration, lookOf, gearKey } from './dom.js';
+import { el, put, btn, num, duration, lookOf, gearKey, PET_REACH } from './dom.js';
 import { icon } from './icons.js';
 
 const TURN = ['down', 'left', 'up', 'right'];
+const an = (name) => (/^[aeiou]/i.test(name) ? 'an ' : 'a ') + name;
 
 export function mountHero(section, app) {
   const canvas = el('canvas', { attrs: { 'aria-label': 'The hero in their gear' } });
@@ -23,12 +24,13 @@ export function mountHero(section, app) {
   const turn = btn('Turn', () => { facing = (facing + 1) % 4; view.set({ facing: TURN[facing] }); }, 'btn small turn');
   section.append(el('div', { className: 'portrait' }, canvas, turn));
   const head = el('div', { className: 'card' });
+  const forkNote = el('div', { className: 'fork-note', hidden: true });
   const facts = el('div', { className: 'facts' });
   const hurtCard = el('div', { className: 'card hurt-card' });
   const storyCard = el('div', { className: 'card story-card' });
   const bonusCard = el('div', { className: 'card' });
   const slots = el('div', { className: 'slots' });
-  section.append(el('div', { className: 'pad' }, head, hurtCard, storyCard, facts, el('h2', { className: 'section-title', textContent: 'Worn' }), slots, bonusCard));
+  section.append(el('div', { className: 'pad' }, head, forkNote, hurtCard, storyCard, facts, el('h2', { className: 'section-title', textContent: 'Worn' }), slots, bonusCard));
 
   let lookKey = '';
   let shownKey = '';
@@ -37,7 +39,13 @@ export function mountHero(section, app) {
     update(save) {
       const hero = save.hero;
       const key = gearKey(hero);
-      if (key !== lookKey) { lookKey = key; view.set({ look: lookOf(hero), anim: 'walk', facing: TURN[facing], still: true }); }
+      if (key !== lookKey) {
+        lookKey = key;
+        const look = lookOf(hero);
+        const wide = look.fx?.pet ? 2 * PET_REACH + 4 : 70; // room for the wolf at heel, whichever way the hero faces
+        if (view.stageW !== wide) view.resize(wide);
+        view.set({ look, anim: 'walk', facing: TURN[facing], still: true });
+      }
       // the rest changes slowly: redraw it only when something shown has changed
       const a = save.activity;
       const shown = `${key}|${hero.name}|${hero.level}|${hero.xp}|${hero.gold}|${Math.floor(hero.stats.questSeconds / 60)}|${hero.stats.found}|${hero.injuries}|${hero.renown}|${a.kind}|${hero.stats.runs}|${hero.chapters}`;
@@ -45,6 +53,14 @@ export function mountHero(section, app) {
       shownKey = shown;
       put(head, el('h2', { textContent: hero.name }),
         el('p', { className: 'sub', textContent: `${RACES[hero.race].name} ${CLASSES[hero.cls].name}, level ${hero.level}` }));
+      // the fork ahead, once reached: the choice waits for the player (not in a run)
+      const options = evolveOptions(hero);
+      forkNote.hidden = !options.length;
+      if (options.length) {
+        put(forkNote, el('p', {}, el('b', { textContent: `Level ${CLASSES[options[0]].level}: ` }),
+          `the road forks. ${hero.name} can become ${options.map((id) => an(CLASSES[id].name)).join(' or ')}.${a.kind === 'run' ? ' The choice waits until the run is over.' : ''}`),
+          a.kind === 'run' ? null : btn('Choose', () => app.choose(), 'btn primary'));
+      }
       const fact = (value, label) => el('div', { className: 'fact' }, el('b', { textContent: value }), el('span', { textContent: label }));
       // injuries, and a rest to heal them
       hurtCard.hidden = !hero.injuries;
@@ -84,13 +100,15 @@ export function mountHero(section, app) {
         if (item) row.style.setProperty('--r', RARITIES[item.rarity].color);
         return row;
       }));
-      const race = RACE_BONUS[hero.race], cls = START_CLASSES[startClassOf(hero.cls)];
+      const race = RACE_BONUS[hero.race], c = CLASSES[hero.cls];
+      const fork = nextClasses(hero.cls);
+      const line = lineOf(hero.cls);
+      const ahead = fork.length ? ` ${an(c.name).replace(/^a/, 'A')} becomes ${fork.map((id) => an(CLASSES[id].name)).join(' or ')} at level ${CLASSES[fork[0]].level}.` : '';
       put(bonusCard, el('h2', { textContent: 'Bonuses' }),
         el('p', { className: 'bonus' }, el('b', { textContent: `${RACES[hero.race].name}: ` }), race.text,
           race.later ? el('span', { className: 'later', textContent: ' (once runs are built)' }) : race.laterText ? el('span', { className: 'later', textContent: ` (${race.laterText} once it is built)` }) : null),
-        el('p', { className: 'bonus' }, el('b', { textContent: `${CLASSES[hero.cls].name}: ` }), cls.perk.text,
-          cls.perk.later ? el('span', { className: 'later', textContent: ' (once runs are built)' }) : null),
-        el('p', { className: 'hint', textContent: `A ${CLASSES[hero.cls].name} answers ${cls.answers} in runs, and becomes ${cls.paths.replace(' at level 20', '')} at level 20 (evolutions come in a later build). From level 5 a Warden escort answers another of a run's traits, until companions join.` }));
+        el('p', { className: 'bonus' }, el('b', { textContent: `${c.name}: ` }), classBonusText(hero.cls)),
+        el('p', { className: 'hint', textContent: `${line.length > 1 ? `${line.map((id) => CLASSES[id].name).join(', then ')}. ` : ''}${an(c.name).replace(/^a/, 'A')} answers ${classAnswers(hero.cls).join(' and ')} in runs.${ahead} From level 5 a Warden escort answers another of a run's traits, until companions join.` }));
     },
   };
 }

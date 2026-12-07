@@ -1,7 +1,7 @@
 // The Chronicle's words (design doc, Story: How it is told). The simulation only says what happened; these
 // lines tell it. Each zone's own lines (arriving, story moments) are in data/zones.js.
 // Placeholders: {name} the hero, {zone} and {from} zones, {level}, {item} and {old} pieces ({it}: it or them),
-// {gold}, {count}; in runs, {run} the run, {room} a room ({inRoom}: in it, or at it for a chapter's outdoor places),
+// {gold}, {count}; {cls}, {a} (the class with "a" or "an"), {options} and {answers} for classes; in runs, {run} the run, {room} a room ({inRoom}: in it, or at it for a chapter's outdoor places),
 // {boss} the boss as it may be told (veiled until beaten), {xp}, {renown}, {hours}.
 // The story's first chapter (Mira calling the hero in) belongs to the campaign; this only sets the scene.
 
@@ -28,6 +28,9 @@ export const LINES = {
   wornOver: '{name} found {item} in {zone} and put {it} on in place of {old}.',
   bagged: '{name} found {item} in {zone}, and kept {it} in the bag.',
   soldFull: 'The bag was full, so {name} sold {item} for {gold} gold.',
+  // the classes (Phase 4, step 2): the fork reached, and the choice made (both highlights)
+  paths: 'The road forks at level {level}: {name} may become {options}. The choice waits until you make it.',
+  evolve: '{name} became {a}, and answers {answers} in runs from now on.',
   // what the player does by hand
   wear: '{name} put on {item}.',
   sell: '{name} sold {item} for {gold} gold.',
@@ -113,6 +116,8 @@ export const AWAY = {
   beyondOnFirst: '{run}: now at {room}, the first place out.',
   levelsOne: 'Reached level {level}.',
   levelsMany: 'Rose from level {from} to level {level}.',
+  // a fork reached while away and not yet chosen: the choice waits for the player
+  choice: 'At level {level} the road forks: {name} may become {options}. Choose on the Hero tab or the Map.',
   quiet: '{name} kept to the work in {zone}. Nothing much happened, which on the Wardens\' roads counts as a good day.',
   camped: '{name} has been at camp in {zone} since the session ended, waiting for word.',
 };
