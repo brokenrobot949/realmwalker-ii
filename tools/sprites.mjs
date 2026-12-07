@@ -14,7 +14,7 @@
 //  - four more animations: spellcast, sit, combat stance (combat_idle), and run
 //  - the Halfling's shortened body: SHORT_BODIES in data/races.js, rows in SHORT below
 //  - stand-ins for animations a piece has no art for, from its walk sheet (`standIn` on a layer ref)
-//  - layers listed by data/items.js, data/classes.js, and data/foes.js, each saying which bodies and
+//  - layers listed by data/items.js, data/classes.js, data/companions.js and data/foes.js, each saying which bodies and
 //    animations it is needed for, so nothing is baked that is never drawn
 
 import fs from 'node:fs';
@@ -35,6 +35,7 @@ const { RACES, BODY_TYPES, SHORT_BODIES, HAIR_STYLES, HAIR_COLORS, BEARDS } = aw
 const { gearRefs, BODY_FALLBACK } = await load('data/items.js');
 const { classRefs } = await load('data/classes.js');
 const { FOES, foeRefs } = await load('data/foes.js');
+const { companionRefs } = await load('data/companions.js');
 const { layerKey } = await load('js/layer-key.js');
 
 // Animations the game draws, by LPC file name. Every layer is baked in each one it has art for.
@@ -143,6 +144,8 @@ function allRefs() {
   }
   for (const s of HAIR_STYLES) for (const c of HAIR_COLORS) add({ def: s.def, color: c }, 'hair', { short: true });
   for (const [ref, where] of [...gearRefs(), ...classRefs()]) add(ref, where, { short: true });
+  // a companion's layers only for the sheet they are drawn on (and its shortened copy for a short companion)
+  for (const [ref, where, { sheet, short }] of companionRefs()) add(ref, where, { bodies: [sheet], short });
   for (const [id, foe] of Object.entries(FOES)) for (const ref of foe.layers) add(ref, `foe ${id}`, { bodies: [foe.body], anims: foe.anims });
   if (foeRefs().length !== Object.values(FOES).reduce((n, f) => n + f.layers.length, 0)) throw new Error('foe list mismatch');
   return refs;

@@ -137,7 +137,8 @@ python tools/serve.py
 ```
 
 Serves the repo at `http://localhost:8801` with caching off, so a rebake shows up on reload. It listens on
-the whole local network, so a phone on the same Wi-Fi can open `http://<this PC's address>:8801`.
+the whole local network, so a phone on the same Wi-Fi can open `http://<this PC's address>:8801`. Another port:
+`python tools/serve.py 8802`, or set `PORT` (the desktop app's preview does when 8801 is taken).
 ES modules do not load from `file://`.
 
 ## png.mjs

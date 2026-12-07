@@ -36,6 +36,7 @@ export const NAMES = {
     bow: ['Hunting Bow', 'Recurve Bow', 'Longbow', 'Warbow', 'Bone Bow', 'Ashwood Bow', 'Hornbow', 'Deadfall Bow', 'Ravenwing Bow', 'Widowmaker Bow'],
     staff: ['Oak Staff', 'Bonestaff', 'Warden\'s Staff', 'Ashen Staff', 'Runed Staff', 'Grave Staff', 'Starlight Staff', 'Hollow Staff', 'Thornstaff', 'Deathwhisper Staff'],
     dagger: ['Curved Dagger', 'Stiletto', 'Twin Fangs', 'Cutpurse\'s Blade', 'Blackened Dagger', 'Shadow-woven Kris', 'Garrotte Knife', 'Widow\'s Needle'],
+    axe: ['Hand Axe', 'War Axe', 'Battleaxe', 'Greataxe', 'Bearded Axe', 'Skullsplitter', 'Bloodletter Axe', 'Cleaver of the Fallen'],
   },
   helm: {
     plate: ['Great Helm', 'Barbute', 'Iron Helm', 'Sable Visor', 'Warden\'s Helm', 'Horned Helm', 'Kingsguard Helm', 'Stormward Helm'],

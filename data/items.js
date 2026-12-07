@@ -274,6 +274,16 @@ export const WEAPONS = {
     [L('weapon_sword_dagger', 'gold', { force: 'metal', variant: 'dagger', ramp: true })],
     [L('weapon_sword_dagger', 'copper', { force: 'metal', variant: 'dagger', ramp: true, shimmer: true })],
   ],
+  // The Berserker's line (Phase 4). LPC has one war axe, in one fixed look, so its rarities are recoloured by
+  // brightness, as the dagger's are. Walk, slash and hurt art only: the hero walks or stands rather than lose it.
+  axe: [
+    [L('weapon_blunt_waraxe', 'waraxe')],
+    [L('weapon_blunt_waraxe', 'bronze', { force: 'metal', variant: 'waraxe', ramp: true })],
+    [L('weapon_blunt_waraxe', 'silver', { force: 'metal', variant: 'waraxe', ramp: true })],
+    [L('weapon_blunt_waraxe', 'ceramic', { force: 'metal', variant: 'waraxe', ramp: true })],
+    [L('weapon_blunt_waraxe', 'gold', { force: 'metal', variant: 'waraxe', ramp: true })],
+    [L('weapon_blunt_waraxe', 'copper', { force: 'metal', variant: 'waraxe', ramp: true, shimmer: true })],
+  ],
 };
 
 // The layers for one slot of a hero's gear. `style` is the armour style, `family` the weapon family.

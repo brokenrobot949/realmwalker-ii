@@ -9,12 +9,12 @@ definitions of exactly the layers copied into `assets/lpc/`. Do not edit it by h
 
 Many layers were recoloured with the generator's own palettes before being saved here, and the Halfling's
 layers were shortened by removing rows. Some animations a piece lacks were filled from its own walk sheet.
-Those images are derivative works and are offered under the same licenses as their sources (CC-BY, CC-BY 3.0, CC-BY 3.0+, CC-BY 4.0, CC-BY-SA 3.0, CC-BY-SA 4.0, CC0, GPL 2.0, GPL 3.0, OGA-BY 3.0, OGA-BY 3.0+).
+Those images are derivative works and are offered under the same licenses as their sources (CC-BY, CC-BY 3.0, CC-BY 3.0+, CC-BY 4.0, CC-BY-SA 3.0, CC-BY-SA 4.0, CC0, GPL 2.0, GPL 3.0, OGA-BY 3.0, OGA-BY 3.0+, OGA-SA 3.0).
 The generator repository README explains how to comply when a piece lists several licenses.
 
 ## Artists
 
-??, 7Soul, AntumDeluge, Benjamin K. Smith (BenCreating), bluecarrot16, Bluecarrot16, Carlo Enrico Victoria (Nemisys), dalonedrau, Daniel Eddeland (daneeklu), Dr. Jamgo, Durrani, Eliza Wyatt (ElizaWy), ElizaWy, ElizaWy; walk and down by JaidynReiman, Evert, gr3yh47, Inboxninja, JaidynReiman, Joe White, Johannes Sjölund (wulax), laetissima, LordNeo, Luke Mehl, Mandi Paugh, Manuel Riecke (MrBeast), Marcel van de Steeg (MadMarcel), Matthew Krohn (makrohn), Matthew Krohn (Makrohn), Michael Whitlock (bigbeargames), MuffinElZangano, Napsio, Napsio (Vitruvian Studio), Nila122, Pierre Vigier (pvigier), Sander Frenken (castelonia), Stephen Challener (Redshrike), Thane Brimhall (pennomi), thecilekli, TheraHedwig, Tracy, tskaufma, Tuomo Untinen (reemax), William.Thompsonj, Zi Ye.
+??, 7Soul, AntumDeluge, Benjamin K. Smith (BenCreating), bluecarrot16, Bluecarrot16, Carlo Enrico Victoria (Nemisys), dalonedrau, Daniel Eddeland (daneeklu), DarkwallLKE, DCSS authors, Dr. Jamgo, Durrani, Eliza Wyatt (ElizaWy), ElizaWy, ElizaWy; walk and down by JaidynReiman, Evert, gr3yh47, Inboxninja, JaidynReiman, Joe White, Johannes Sjölund (wulax), laetissima, LordNeo, Luke Mehl, Mandi Paugh, Manuel Riecke (MrBeast), Marcel van de Steeg (MadMarcel), Matthew Krohn (makrohn), Matthew Krohn (Makrohn), Michael Whitlock (bigbeargames), MuffinElZangano, Napsio, Napsio (Vitruvian Studio), Nila122, Pierre Vigier (pvigier), Pierre Vigier and DCSS artists (see https://github.com/crawl/tiles/blob/master/ARTISTS.md), Sander Frenken (castelonia), Shaun Williams, Stephen Challener (Redshrike), Thane Brimhall (pennomi), thecilekli, TheraHedwig, Tracy, tskaufma, Tuomo Untinen (reemax), William.Thompsonj, William.Thomsponj, Zi Ye.
 
 ## Layers
 
@@ -550,6 +550,17 @@ Definition: `sheet_definitions/head/ears/head_ears_elven.json`
   - https://opengameart.org/content/lpc-base-character-expressions
   - http://opengameart.org/content/lpc-clothing-updates
 
+### Goblin
+
+Definition: `sheet_definitions/head/heads/fantasy/heads_goblin.json`
+
+- `head/heads/goblin`
+  - Notes: original goblin by Redshrike, commisioned by William.Thomsponj; modular head extracted and enlarged by bluecarrot16
+  - Authors: bluecarrot16, Stephen Challener (Redshrike), William.Thomsponj
+  - Licenses: OGA-BY 3.0, CC-BY 4.0, GPL 2.0, GPL 3.0
+  - https://opengameart.org/content/lpc-goblin
+  - https://opengameart.org/content/lpc-folk
+
 ### Orc female
 
 Definition: `sheet_definitions/head/heads/fantasy/heads_orc_female.json`
@@ -784,6 +795,16 @@ Definition: `sheet_definitions/headwear/hats/magic/hat_magic_wizard.json`
   - https://opengameart.org/content/lpc-pointed-hats
   - https://opengameart.org/content/lpc-expanded-hats-facial-helmets
 
+### Short Horns
+
+Definition: `sheet_definitions/headwear/helmets/accessories/hat_accessory_horns_short.json`
+
+- `hat/accessory/horns_short`
+  - Authors: bluecarrot16
+  - Licenses: OGA-BY 3.0
+  - https://opengameart.org/content/lpc-helmets
+  - https://opengameart.org/content/lpc-expanded-hats-facial-helmets
+
 ### Plumage
 
 Definition: `sheet_definitions/headwear/helmets/accessories/hat_accessory_plumage.json`
@@ -792,6 +813,18 @@ Definition: `sheet_definitions/headwear/helmets/accessories/hat_accessory_plumag
   - Authors: ElizaWy
   - Licenses: OGA-BY 3.0, CC-BY-SA 3.0, CC-BY-SA 4.0, GPL 3.0
   - https://opengameart.org/content/lpc-realistic-helmet-pack
+  - https://opengameart.org/content/lpc-expanded-hats-facial-helmets
+
+### Helmet wings
+
+Definition: `sheet_definitions/headwear/helmets/accessories/hat_accessory_wings.json`
+
+- `hat/accessory/wings`
+  - Authors: bluecarrot16, DCSS authors
+  - Licenses: CC0
+  - http://opengameart.org/content/dungeon-crawl-32x32-tiles
+  - https://opengameart.org/content/cc0-headgear-icons
+  - https://opengameart.org/content/lpc-helmets-mega-pack
   - https://opengameart.org/content/lpc-expanded-hats-facial-helmets
 
 ### Armet
@@ -803,6 +836,17 @@ Definition: `sheet_definitions/headwear/helmets/helmets/hat_helmet_armet.json`
   - Authors: bluecarrot16, Johannes Sjölund (wulax), JaidynReiman
   - Licenses: OGA-BY 3.0, CC-BY-SA 3.0, GPL 3.0
   - https://opengameart.org/content/lpc-medieval-fantasy-character-sprites
+  - https://opengameart.org/content/lpc-expanded-hats-facial-helmets
+
+### Barbarian Viking
+
+Definition: `sheet_definitions/headwear/helmets/helmets/hat_helmet_barbarian_viking.json`
+
+- `hat/helmet/barbarian_viking`
+  - Notes: original version by bluecarrot16, color reduction by Napsio (Vitruvian Studio)
+  - Authors: bluecarrot16, JaidynReiman, Napsio (Vitruvian Studio)
+  - Licenses: CC-BY 3.0, CC-BY 4.0, OGA-BY 3.0, GPL 2.0, GPL 3.0
+  - https://opengameart.org/content/lpc-helmets
   - https://opengameart.org/content/lpc-expanded-hats-facial-helmets
 
 ### Barbuta
@@ -823,6 +867,19 @@ Definition: `sheet_definitions/headwear/helmets/helmets/hat_helmet_greathelm.jso
   - Authors: bluecarrot16
   - Licenses: OGA-BY 3.0, CC-BY 3.0, CC-BY 4.0, GPL 2.0, GPL 3.0
   - https://opengameart.org/content/lpc-helmets
+  - https://opengameart.org/content/lpc-expanded-hats-facial-helmets
+
+### Horned helmet
+
+Definition: `sheet_definitions/headwear/helmets/helmets/hat_helmet_horned.json`
+
+- `hat/helmet/horned`
+  - Authors: bluecarrot16, Shaun Williams, Matthew Krohn (makrohn), Johannes Sjölund (wulax), Sander Frenken (castelonia)
+  - Licenses: CC-BY-SA 3.0, GPL 3.0
+  - https://opengameart.org/content/lpc-medieval-fantasy-character-sprites
+  - https://opengameart.org/content/lpc-full-plate-golden-armor
+  - https://opengameart.org/content/lpc-full-plate-golden-armor-0
+  - https://opengameart.org/content/lpc-helmets-mega-pack
   - https://opengameart.org/content/lpc-expanded-hats-facial-helmets
 
 ### Kettle helm
@@ -887,6 +944,15 @@ Definition: `sheet_definitions/headwear/helmets/helmets/hat_helmet_spangenhelm.j
   - https://opengameart.org/content/lpc-helmets
   - https://opengameart.org/content/lpc-expanded-hats-facial-helmets
 
+### Cross amulet
+
+Definition: `sheet_definitions/headwear/neck/charms/neck_amulet_cross.json`
+
+- `neck/amulet/cross`
+  - Authors: bluecarrot16
+  - Licenses: CC0
+  - https://opengameart.org/content/lpc-jewelry
+
 ### Dangling amulet
 
 Definition: `sheet_definitions/headwear/neck/charms/neck_amulet_dangle.json`
@@ -896,6 +962,15 @@ Definition: `sheet_definitions/headwear/neck/charms/neck_amulet_dangle.json`
   - Licenses: CC0
   - https://opengameart.org/content/dungeon-crawl-32x32-tiles
   - https://opengameart.org/content/cc0-jewelry-icons
+  - https://opengameart.org/content/lpc-jewelry
+
+### Spider amulet
+
+Definition: `sheet_definitions/headwear/neck/charms/neck_amulet_spider.json`
+
+- `neck/amulet/spider`
+  - Authors: bluecarrot16
+  - Licenses: CC0
   - https://opengameart.org/content/lpc-jewelry
 
 ### Star amulet
@@ -937,6 +1012,16 @@ Definition: `sheet_definitions/headwear/neck/neck_capeclip.json`
   - Licenses: OGA-BY 3.0, CC-BY-SA 3.0, GPL 3.0
   - https://opengameart.org/content/lpc-curly-hair-elven-ears-white-cape-with-blue-trim-and-more
   - http://opengameart.org/content/lpc-clothing-updates
+
+### Scarf
+
+Definition: `sheet_definitions/headwear/neck/neck_scarf.json`
+
+- `neck/scarf`
+  - Notes: Original by Nila122, climb/sit/emote/jump/run animations by JaidynReiman
+  - Authors: Nila122, JaidynReiman, Johannes Sjölund (wulax), Stephen Challener (Redshrike)
+  - Licenses: OGA-SA 3.0, CC-BY-SA 3.0, GPL 2.0, GPL 3.0
+  - https://opengameart.org/content/more-lpc-clothes-and-hair
 
 ### Leggings
 
@@ -985,6 +1070,15 @@ Definition: `sheet_definitions/legs/pants/legs_pants.json`
   - https://opengameart.org/content/lpc-medieval-fantasy-character-sprites
   - http://opengameart.org/content/lpc-clothing-updates
   - https://opengameart.org/content/lpc-expanded-pants
+
+### Apron
+
+Definition: `sheet_definitions/torso/aprons/torso_aprons_apron.json`
+
+- `torso/aprons/apron`
+  - Authors: Nila122
+  - Licenses: OGA-BY 3.0, CC-BY-SA 3.0, GPL 2.0, GPL 3.0
+  - https://opengameart.org/content/lpc-aprons
 
 ### Leather
 
@@ -1166,6 +1260,25 @@ Definition: `sheet_definitions/torso/waist/obi/belt_obi.json`
   - Licenses: OGA-BY 3.0+, CC-BY 3.0+, GPL 3.0
   - https://opengameart.org/content/lpc-kimono-relm
 
+### Mace
+
+Definition: `sheet_definitions/weapons/blunt/weapon_blunt_mace.json`
+
+- `weapon/blunt/mace`
+  - Authors: Johannes Sjölund (wulax), bluecarrot16
+  - Licenses: OGA-BY 3.0, CC-BY-SA 3.0
+  - https://opengameart.org/content/lpc-medieval-fantasy-character-sprites
+  - https://opengameart.org/content/lpc-extended-weapon-animations
+
+### Waraxe
+
+Definition: `sheet_definitions/weapons/blunt/weapon_blunt_waraxe.json`
+
+- `weapon/blunt/waraxe`
+  - Authors: Benjamin K. Smith (BenCreating), bluecarrot16, Sander Frenken (castelonia)
+  - Licenses: CC-BY-SA 3.0, GPL 3.0
+  - https://opengameart.org/content/lpc-medieval-weapons
+
 ### Crystal
 
 Definition: `sheet_definitions/weapons/magic/weapon_magic_crystal.json`
@@ -1222,6 +1335,44 @@ Definition: `sheet_definitions/weapons/magic/weapon_magic_simple.json`
   - Authors: bluecarrot16, Dr. Jamgo
   - Licenses: CC0
   - https://opengameart.org/content/lpc-simple-staff
+
+### Wand
+
+Definition: `sheet_definitions/weapons/magic/weapon_magic_wand.json`
+
+- `weapon/magic/wand`
+  - Authors: Matthew Krohn (makrohn)
+  - Licenses: CC-BY-SA 3.0, GPL 3.0, OGA-BY 3.0
+  - https://opengameart.org/content/lpc-wands
+
+### Dragon spear
+
+Definition: `sheet_definitions/weapons/polearm/weapon_polearm_dragonspear.json`
+
+- `weapon/polearm/dragonspear`
+  - Notes: original "dragon spear" by daneeklu and gr3yh47; adapted to opposite hand and split into layers by bluecarrot16
+  - Authors: Daniel Eddeland (daneeklu), gr3yh47, Johannes Sjölund (wulax)
+  - Licenses: CC-BY-SA 3.0
+  - https://opengameart.org/content/lpc-weapons-two-bows-a-spear-and-a-trident
+  - https://opengameart.org/content/lpc-extended-weapon-animations
+
+### Halberd
+
+Definition: `sheet_definitions/weapons/polearm/weapon_polearm_halberd.json`
+
+- `weapon/polearm/halberd`
+  - Authors: Benjamin K. Smith (BenCreating), bluecarrot16, Sander Frenken (castelonia)
+  - Licenses: CC-BY-SA 3.0, GPL 3.0
+  - https://opengameart.org/content/lpc-medieval-weapons
+
+### Scythe
+
+Definition: `sheet_definitions/weapons/polearm/weapon_polearm_scythe.json`
+
+- `weapon/polearm/scythe`
+  - Authors: bluecarrot16
+  - Licenses: CC-BY-SA 3.0
+  - https://opengameart.org/content/lpc-extended-weapon-animations
 
 ### Spear
 
@@ -1314,6 +1465,16 @@ Definition: `sheet_definitions/weapons/shields/heater/shield_heater_revised_wood
   - Licenses: OGA-BY 3.0
   - https://opengameart.org/content/lpc-shields
 
+### Round Shield
+
+Definition: `sheet_definitions/weapons/shields/shield_round.json`
+
+- `shield/round`
+  - Authors: Johannes Sjölund (wulax), Michael Whitlock (bigbeargames), DarkwallLKE, Tuomo Untinen (reemax)
+  - Licenses: OGA-BY 3.0, CC-BY-SA 3.0, GPL 3.0
+  - https://opengameart.org/content/lpc-medieval-fantasy-character-sprites
+  - https://opengameart.org/content/lpc-shields-pack
+
 ### Arming Sword
 
 Definition: `sheet_definitions/weapons/sword/weapon_sword_arming.json`
@@ -1344,6 +1505,15 @@ Definition: `sheet_definitions/weapons/sword/weapon_sword_glowsword.json`
   - https://opengameart.org/content/lpc-medieval-fantasy-character-sprites
   - https://opengameart.org/content/lpc-glow-sword
   - https://opengameart.org/content/lpc-extended-weapon-animations
+
+### Katana
+
+Definition: `sheet_definitions/weapons/sword/weapon_sword_katana.json`
+
+- `weapon/sword/katana`
+  - Authors: Pierre Vigier and DCSS artists (see https://github.com/crawl/tiles/blob/master/ARTISTS.md)
+  - Licenses: OGA-BY 3.0
+  - https://opengameart.org/content/lpc-dcss-swords
 
 ### Longsword
 

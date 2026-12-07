@@ -1194,6 +1194,31 @@ export const CREDITS = [
   ]
  },
  {
+  "name": "Goblin",
+  "def": "sheet_definitions/head/heads/fantasy/heads_goblin.json",
+  "credits": [
+   {
+    "file": "head/heads/goblin",
+    "notes": "original goblin by Redshrike, commisioned by William.Thomsponj; modular head extracted and enlarged by bluecarrot16",
+    "authors": [
+     "bluecarrot16",
+     "Stephen Challener (Redshrike)",
+     "William.Thomsponj"
+    ],
+    "licenses": [
+     "OGA-BY 3.0",
+     "CC-BY 4.0",
+     "GPL 2.0",
+     "GPL 3.0"
+    ],
+    "urls": [
+     "https://opengameart.org/content/lpc-goblin",
+     "https://opengameart.org/content/lpc-folk"
+    ]
+   }
+  ]
+ },
+ {
   "name": "Orc female",
   "def": "sheet_definitions/head/heads/fantasy/heads_orc_female.json",
   "credits": [
@@ -1685,6 +1710,26 @@ export const CREDITS = [
   ]
  },
  {
+  "name": "Short Horns",
+  "def": "sheet_definitions/headwear/helmets/accessories/hat_accessory_horns_short.json",
+  "credits": [
+   {
+    "file": "hat/accessory/horns_short",
+    "notes": "",
+    "authors": [
+     "bluecarrot16"
+    ],
+    "licenses": [
+     "OGA-BY 3.0"
+    ],
+    "urls": [
+     "https://opengameart.org/content/lpc-helmets",
+     "https://opengameart.org/content/lpc-expanded-hats-facial-helmets"
+    ]
+   }
+  ]
+ },
+ {
   "name": "Plumage",
   "def": "sheet_definitions/headwear/helmets/accessories/hat_accessory_plumage.json",
   "credits": [
@@ -1702,6 +1747,29 @@ export const CREDITS = [
     ],
     "urls": [
      "https://opengameart.org/content/lpc-realistic-helmet-pack",
+     "https://opengameart.org/content/lpc-expanded-hats-facial-helmets"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Helmet wings",
+  "def": "sheet_definitions/headwear/helmets/accessories/hat_accessory_wings.json",
+  "credits": [
+   {
+    "file": "hat/accessory/wings",
+    "notes": "",
+    "authors": [
+     "bluecarrot16",
+     "DCSS authors"
+    ],
+    "licenses": [
+     "CC0"
+    ],
+    "urls": [
+     "http://opengameart.org/content/dungeon-crawl-32x32-tiles",
+     "https://opengameart.org/content/cc0-headgear-icons",
+     "https://opengameart.org/content/lpc-helmets-mega-pack",
      "https://opengameart.org/content/lpc-expanded-hats-facial-helmets"
     ]
    }
@@ -1726,6 +1794,32 @@ export const CREDITS = [
     ],
     "urls": [
      "https://opengameart.org/content/lpc-medieval-fantasy-character-sprites",
+     "https://opengameart.org/content/lpc-expanded-hats-facial-helmets"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Barbarian Viking",
+  "def": "sheet_definitions/headwear/helmets/helmets/hat_helmet_barbarian_viking.json",
+  "credits": [
+   {
+    "file": "hat/helmet/barbarian_viking",
+    "notes": "original version by bluecarrot16, color reduction by Napsio (Vitruvian Studio)",
+    "authors": [
+     "bluecarrot16",
+     "JaidynReiman",
+     "Napsio (Vitruvian Studio)"
+    ],
+    "licenses": [
+     "CC-BY 3.0",
+     "CC-BY 4.0",
+     "OGA-BY 3.0",
+     "GPL 2.0",
+     "GPL 3.0"
+    ],
+    "urls": [
+     "https://opengameart.org/content/lpc-helmets",
      "https://opengameart.org/content/lpc-expanded-hats-facial-helmets"
     ]
    }
@@ -1774,6 +1868,34 @@ export const CREDITS = [
     ],
     "urls": [
      "https://opengameart.org/content/lpc-helmets",
+     "https://opengameart.org/content/lpc-expanded-hats-facial-helmets"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Horned helmet",
+  "def": "sheet_definitions/headwear/helmets/helmets/hat_helmet_horned.json",
+  "credits": [
+   {
+    "file": "hat/helmet/horned",
+    "notes": "",
+    "authors": [
+     "bluecarrot16",
+     "Shaun Williams",
+     "Matthew Krohn (makrohn)",
+     "Johannes Sjölund (wulax)",
+     "Sander Frenken (castelonia)"
+    ],
+    "licenses": [
+     "CC-BY-SA 3.0",
+     "GPL 3.0"
+    ],
+    "urls": [
+     "https://opengameart.org/content/lpc-medieval-fantasy-character-sprites",
+     "https://opengameart.org/content/lpc-full-plate-golden-armor",
+     "https://opengameart.org/content/lpc-full-plate-golden-armor-0",
+     "https://opengameart.org/content/lpc-helmets-mega-pack",
      "https://opengameart.org/content/lpc-expanded-hats-facial-helmets"
     ]
    }
@@ -1924,6 +2046,25 @@ export const CREDITS = [
   ]
  },
  {
+  "name": "Cross amulet",
+  "def": "sheet_definitions/headwear/neck/charms/neck_amulet_cross.json",
+  "credits": [
+   {
+    "file": "neck/amulet/cross",
+    "notes": "",
+    "authors": [
+     "bluecarrot16"
+    ],
+    "licenses": [
+     "CC0"
+    ],
+    "urls": [
+     "https://opengameart.org/content/lpc-jewelry"
+    ]
+   }
+  ]
+ },
+ {
   "name": "Dangling amulet",
   "def": "sheet_definitions/headwear/neck/charms/neck_amulet_dangle.json",
   "credits": [
@@ -1940,6 +2081,25 @@ export const CREDITS = [
     "urls": [
      "https://opengameart.org/content/dungeon-crawl-32x32-tiles",
      "https://opengameart.org/content/cc0-jewelry-icons",
+     "https://opengameart.org/content/lpc-jewelry"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Spider amulet",
+  "def": "sheet_definitions/headwear/neck/charms/neck_amulet_spider.json",
+  "credits": [
+   {
+    "file": "neck/amulet/spider",
+    "notes": "",
+    "authors": [
+     "bluecarrot16"
+    ],
+    "licenses": [
+     "CC0"
+    ],
+    "urls": [
      "https://opengameart.org/content/lpc-jewelry"
     ]
    }
@@ -2025,6 +2185,31 @@ export const CREDITS = [
     "urls": [
      "https://opengameart.org/content/lpc-curly-hair-elven-ears-white-cape-with-blue-trim-and-more",
      "http://opengameart.org/content/lpc-clothing-updates"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Scarf",
+  "def": "sheet_definitions/headwear/neck/neck_scarf.json",
+  "credits": [
+   {
+    "file": "neck/scarf",
+    "notes": "Original by Nila122, climb/sit/emote/jump/run animations by JaidynReiman",
+    "authors": [
+     "Nila122",
+     "JaidynReiman",
+     "Johannes Sjölund (wulax)",
+     "Stephen Challener (Redshrike)"
+    ],
+    "licenses": [
+     "OGA-SA 3.0",
+     "CC-BY-SA 3.0",
+     "GPL 2.0",
+     "GPL 3.0"
+    ],
+    "urls": [
+     "https://opengameart.org/content/more-lpc-clothes-and-hair"
     ]
    }
   ]
@@ -2150,6 +2335,28 @@ export const CREDITS = [
      "https://opengameart.org/content/lpc-medieval-fantasy-character-sprites",
      "http://opengameart.org/content/lpc-clothing-updates",
      "https://opengameart.org/content/lpc-expanded-pants"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Apron",
+  "def": "sheet_definitions/torso/aprons/torso_aprons_apron.json",
+  "credits": [
+   {
+    "file": "torso/aprons/apron",
+    "notes": "",
+    "authors": [
+     "Nila122"
+    ],
+    "licenses": [
+     "OGA-BY 3.0",
+     "CC-BY-SA 3.0",
+     "GPL 2.0",
+     "GPL 3.0"
+    ],
+    "urls": [
+     "https://opengameart.org/content/lpc-aprons"
     ]
    }
   ]
@@ -2577,6 +2784,50 @@ export const CREDITS = [
   ]
  },
  {
+  "name": "Mace",
+  "def": "sheet_definitions/weapons/blunt/weapon_blunt_mace.json",
+  "credits": [
+   {
+    "file": "weapon/blunt/mace",
+    "notes": "",
+    "authors": [
+     "Johannes Sjölund (wulax)",
+     "bluecarrot16"
+    ],
+    "licenses": [
+     "OGA-BY 3.0",
+     "CC-BY-SA 3.0"
+    ],
+    "urls": [
+     "https://opengameart.org/content/lpc-medieval-fantasy-character-sprites",
+     "https://opengameart.org/content/lpc-extended-weapon-animations"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Waraxe",
+  "def": "sheet_definitions/weapons/blunt/weapon_blunt_waraxe.json",
+  "credits": [
+   {
+    "file": "weapon/blunt/waraxe",
+    "notes": "",
+    "authors": [
+     "Benjamin K. Smith (BenCreating)",
+     "bluecarrot16",
+     "Sander Frenken (castelonia)"
+    ],
+    "licenses": [
+     "CC-BY-SA 3.0",
+     "GPL 3.0"
+    ],
+    "urls": [
+     "https://opengameart.org/content/lpc-medieval-weapons"
+    ]
+   }
+  ]
+ },
+ {
   "name": "Crystal",
   "def": "sheet_definitions/weapons/magic/weapon_magic_crystal.json",
   "credits": [
@@ -2698,6 +2949,90 @@ export const CREDITS = [
     ],
     "urls": [
      "https://opengameart.org/content/lpc-simple-staff"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Wand",
+  "def": "sheet_definitions/weapons/magic/weapon_magic_wand.json",
+  "credits": [
+   {
+    "file": "weapon/magic/wand",
+    "notes": "",
+    "authors": [
+     "Matthew Krohn (makrohn)"
+    ],
+    "licenses": [
+     "CC-BY-SA 3.0",
+     "GPL 3.0",
+     "OGA-BY 3.0"
+    ],
+    "urls": [
+     "https://opengameart.org/content/lpc-wands"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Dragon spear",
+  "def": "sheet_definitions/weapons/polearm/weapon_polearm_dragonspear.json",
+  "credits": [
+   {
+    "file": "weapon/polearm/dragonspear",
+    "notes": "original \"dragon spear\" by daneeklu and gr3yh47; adapted to opposite hand and split into layers by bluecarrot16",
+    "authors": [
+     "Daniel Eddeland (daneeklu)",
+     "gr3yh47",
+     "Johannes Sjölund (wulax)"
+    ],
+    "licenses": [
+     "CC-BY-SA 3.0"
+    ],
+    "urls": [
+     "https://opengameart.org/content/lpc-weapons-two-bows-a-spear-and-a-trident",
+     "https://opengameart.org/content/lpc-extended-weapon-animations"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Halberd",
+  "def": "sheet_definitions/weapons/polearm/weapon_polearm_halberd.json",
+  "credits": [
+   {
+    "file": "weapon/polearm/halberd",
+    "notes": "",
+    "authors": [
+     "Benjamin K. Smith (BenCreating)",
+     "bluecarrot16",
+     "Sander Frenken (castelonia)"
+    ],
+    "licenses": [
+     "CC-BY-SA 3.0",
+     "GPL 3.0"
+    ],
+    "urls": [
+     "https://opengameart.org/content/lpc-medieval-weapons"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Scythe",
+  "def": "sheet_definitions/weapons/polearm/weapon_polearm_scythe.json",
+  "credits": [
+   {
+    "file": "weapon/polearm/scythe",
+    "notes": "",
+    "authors": [
+     "bluecarrot16"
+    ],
+    "licenses": [
+     "CC-BY-SA 3.0"
+    ],
+    "urls": [
+     "https://opengameart.org/content/lpc-extended-weapon-animations"
     ]
    }
   ]
@@ -2901,6 +3236,31 @@ export const CREDITS = [
   ]
  },
  {
+  "name": "Round Shield",
+  "def": "sheet_definitions/weapons/shields/shield_round.json",
+  "credits": [
+   {
+    "file": "shield/round",
+    "notes": "",
+    "authors": [
+     "Johannes Sjölund (wulax)",
+     "Michael Whitlock (bigbeargames)",
+     "DarkwallLKE",
+     "Tuomo Untinen (reemax)"
+    ],
+    "licenses": [
+     "OGA-BY 3.0",
+     "CC-BY-SA 3.0",
+     "GPL 3.0"
+    ],
+    "urls": [
+     "https://opengameart.org/content/lpc-medieval-fantasy-character-sprites",
+     "https://opengameart.org/content/lpc-shields-pack"
+    ]
+   }
+  ]
+ },
+ {
   "name": "Arming Sword",
   "def": "sheet_definitions/weapons/sword/weapon_sword_arming.json",
   "credits": [
@@ -2964,6 +3324,25 @@ export const CREDITS = [
      "https://opengameart.org/content/lpc-medieval-fantasy-character-sprites",
      "https://opengameart.org/content/lpc-glow-sword",
      "https://opengameart.org/content/lpc-extended-weapon-animations"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Katana",
+  "def": "sheet_definitions/weapons/sword/weapon_sword_katana.json",
+  "credits": [
+   {
+    "file": "weapon/sword/katana",
+    "notes": "",
+    "authors": [
+     "Pierre Vigier and DCSS artists (see https://github.com/crawl/tiles/blob/master/ARTISTS.md)"
+    ],
+    "licenses": [
+     "OGA-BY 3.0"
+    ],
+    "urls": [
+     "https://opengameart.org/content/lpc-dcss-swords"
     ]
    }
   ]

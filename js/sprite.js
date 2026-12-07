@@ -7,7 +7,9 @@ import { LAYERS, CUSTOM_ANIMS, MISSING } from '../data/sprite-layers.js';
 import { RACES, HAIR_STYLES, BEARDS } from '../data/races.js';
 import { SLOTS, UNDERCLOTHES, slotLayers } from '../data/items.js';
 import { CLASSES } from '../data/classes.js';
+import { companionPieces, companionBase } from '../data/companions.js';
 import { layerKey } from './layer-key.js';
+import { foeBitmap } from './ui/foes.js';
 
 export const FRAME = 64;
 export const SCALE = 4;
@@ -45,10 +47,11 @@ function loadImage(file) {
 //   gear     slot id -> rarity index (0 Common to 5 Mythic), or { rarity, kind } (the weapon family or armour
 //            style the piece was found in), or null for an empty slot
 //   cls      the class (data/classes.js): its armour style and weapon family, and from level 20 its emblem,
-//            from level 40 its signature pieces and glow
+//            from level 40 its signature pieces, glow and animal at heel
 //   style, family  override the class's armour style and weapon family (the sprite lab's swaps)
+//   alt      draw the class's other signature (data/classes.js `alt`), for the sprite lab
 // The Halfling wears the shortened body (Rob's choice in Phase 0): rows cut out of every layer at bake time.
-export function heroLook({ race, build, skin, hairStyle, hairColor, beard = null, tail = false, cls, gear, style = null, family = null }) {
+export function heroLook({ race, build, skin, hairStyle, hairColor, beard = null, tail = false, cls, gear, style = null, family = null, alt = false }) {
   const r = RACES[race];
   const b = r.builds.find((x) => x.id === build) ?? r.builds[0];
   const c = CLASSES[cls];
@@ -56,7 +59,7 @@ export function heroLook({ race, build, skin, hairStyle, hairColor, beard = null
 
   const worn = [];
   for (const slot of SLOTS) {
-    const sig = c.level >= 40 ? c.signature?.[slot.id] : null;
+    const sig = c.level >= 40 ? (alt && c.alt?.[slot.id]) || c.signature?.[slot.id] : null;
     const g = gear?.[slot.id];
     if (g == null) continue;
     // a slot holds a rarity, or (in the game) { rarity, kind }: a piece keeps the family or style it was found in
@@ -71,17 +74,29 @@ export function heroLook({ race, build, skin, hairStyle, hairColor, beard = null
     worn.push(...(slot.id === 'weapon' ? pieces.map((p) => ({ ...p, weapon: true })) : pieces));
   }
   if (c.level >= 20) worn.push(...c.emblem);
-  // a piece that brings its own shirt or trousers replaces the underclothes'
-  const under = UNDERCLOTHES.filter((u) => !worn.some((g) => g.def === u.def));
-  const refs = [...under, { def: 'body', color: skin }, { def: b.head, color: skin }, ...r.extras.map(fill)];
-  if (tail && r.tail) refs.push(...r.tail.map(fill));
+  const base = [{ def: 'body', color: skin }, { def: b.head, color: skin }, ...r.extras.map(fill)];
+  if (tail && r.tail) base.push(...r.tail.map(fill));
   const hair = HAIR_STYLES.find((s) => s.id === hairStyle);
-  if (hair && !worn.some((g) => g.hideHair)) refs.push({ def: hair.def, color: hairColor });
+  if (hair) base.push({ def: hair.def, color: hairColor, hair: true });
   const beardLook = b.beard && BEARDS.find((x) => x.id === beard);
-  if (beardLook) refs.push(...beardLook.layers.map(fill));
-  refs.push(...worn);
-  const fx = c.level >= 40 && c.glow ? { glow: c.glow } : null;
-  return { body: b.body, refs, fx, scale: SCALE };
+  if (beardLook) base.push(...beardLook.layers.map(fill));
+  const fx = c.level >= 40 && (c.glow || c.pet) ? { glow: c.glow ?? null, pet: c.pet ?? null } : null;
+  return figure(b.body, base, worn, fx);
+}
+
+// A companion at a bond rank (data/companions.js): their own figure and outfit, drawn as a hero is.
+export function companionLook(c, rank = 1) {
+  const base = companionBase(c).map((ref) => (ref.def.startsWith('hair_') ? { ...ref, hair: true } : ref));
+  return figure(c.body, base, companionPieces(c, rank), null);
+}
+
+// Underclothes, then the figure (body, head, ears and horns, hair, beard), then what is worn. A piece that brings its
+// own shirt or trousers replaces the underclothes'; a closed helmet or hood hides the hair.
+function figure(body, base, worn, fx) {
+  const under = UNDERCLOTHES.filter((u) => !worn.some((g) => g.def === u.def));
+  const hidden = worn.some((g) => g.hideHair);
+  const refs = [...under, ...base.filter((ref) => !(ref.hair && hidden)).map(({ hair, ...ref }) => ref), ...worn];
+  return { body, refs, fx, scale: SCALE };
 }
 
 // What a look really plays when an animation is asked for. LPC has run art for no weapon, and combat stance art
@@ -225,6 +240,37 @@ function drawGlow(ctx, fx, cx, cy, unit, t = 0) {
   ctx.fillRect(cx - rad, cy + unit * 6 - rad, 2 * rad, 2 * rad);
 }
 
+// The Beastmaster's animal at heel (from level 40), drawn in code from a foe shape (js/ui/foes.js), one sprite pixel to
+// a pixel of the shape, standing on the hero's ground line just beside them and drawn behind them. The shapes face
+// left: walking right the animal trails on the hero's left, turned to face right; every other way it stands on the
+// hero's right, facing left. `lift` raises it a pixel, a trot while the hero walks.
+const PET_GAP = 10; // sprite pixels from the hero's middle to the near edge of the animal, clear of their feet
+const PET_FEET = 2; // LPC's feet stop two pixels above the frame's bottom
+// The animal's left and right edges in sprite pixels from the hero's middle, for a column wide enough to hold it.
+function petSpan(fx, facing) {
+  if (!fx?.pet) return null;
+  const w = foeBitmap(fx.pet).width;
+  return facing === 'right' ? [-PET_GAP - w, -PET_GAP] : [PET_GAP, PET_GAP + w];
+}
+function drawPet(ctx, fx, facing, cx, groundY, unit, lift = 0) {
+  if (!fx?.pet) return;
+  const bmp = foeBitmap(fx.pet);
+  const w = bmp.width * unit, h = bmp.height * unit;
+  const [x0] = petSpan(fx, facing);
+  const y = groundY - (PET_FEET + lift) * unit - h;
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  if (facing === 'right') {
+    ctx.translate(cx + x0 * unit + w, 0);
+    ctx.scale(-1, 1);
+    ctx.drawImage(bmp, 0, y, w, h);
+  } else {
+    ctx.drawImage(bmp, cx + x0 * unit, y, w, h);
+  }
+  ctx.restore();
+}
+const trot = (anim, step) => ((anim === 'walk' || anim === 'run') && step % 4 >= 2 ? 1 : 0);
+
 // The mythic shimmer: a band of light that sweeps along the weapon's own pixels every two seconds, and a few
 // sparks that wink on it. Drawn on a buffer holding only the weapon, then added over the hero.
 const shine = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(192, 192) : null;
@@ -269,12 +315,24 @@ export async function drawStill(canvas, look, { anim = 'walk', facing = 'down', 
   const off = (prep.size - view) / 2;
   const x = (canvas.width - view * unit) / 2, y = canvas.height - view * unit;
   drawGlow(ctx, look.fx, x + (view * unit) / 2, y + (view * unit) / 2, unit);
+  drawPet(ctx, look.fx, facing, x + (view * unit) / 2, canvas.height, unit);
   ctx.drawImage(buf, off, off, view, view, x, y, view * unit, view * unit);
+}
+
+// The columns of a line-up of `colW` stage pixels each, as stage pixels left and right of each figure's middle: a figure
+// with an animal at heel gets a wider column, the figure kept to one side of it and the animal to the other.
+export function lineupColumns(members, colW) {
+  return members.map((m) => {
+    const half = colW / 2;
+    const pet = petSpan(m.look?.fx, m.facing);
+    return { left: pet ? Math.max(half, -pet[0] + 2) : half, right: pet ? Math.max(half, pet[1] + 2) : half };
+  });
 }
 
 // Several figures side by side on one canvas, each in its own column of `colW` stage pixels, all standing on
 // one ground line. Used for line-ups (every race, every rarity, the evolutions, the Halfling beside a human).
-// A member is { look, anim, facing }; each keeps its own frame count, so different cycles do not drift.
+// A member is { look, anim, facing }; each keeps its own frame count, so different cycles do not drift. A figure
+// with an animal at heel gets a wider column (lineupColumns).
 export class SpriteGroup {
   constructor(canvas, { colW = 30, stageH = 70, ground = 4, scale = SCALE } = {}) {
     this.canvas = canvas;
@@ -299,7 +357,16 @@ export class SpriteGroup {
       const keep = was && was.anim === m.anim && was.prep?.cycle.length === preps[i]?.cycle.length;
       return { ...m, prep: preps[i], step: keep ? was.step : 0, nextAt: keep ? was.nextAt : 0 };
     });
-    const w = Math.max(1, members.length) * this.colW * this.viewScale;
+    // each column's left edge and the figure's middle in stage pixels
+    let x = 0;
+    lineupColumns(this.members, this.colW).forEach(({ left, right }, i) => {
+      const m = this.members[i];
+      m.colX = x;
+      m.colW = left + right;
+      m.mid = x + left;
+      x += m.colW;
+    });
+    const w = Math.max(this.colW, x) * this.viewScale;
     if (this.canvas.width !== w) { this.canvas.width = w; this.canvas.style.width = w + 'px'; }
     const h = this.stageH * this.viewScale;
     if (this.canvas.height !== h) { this.canvas.height = h; this.canvas.style.height = h + 'px'; }
@@ -332,22 +399,23 @@ export class SpriteGroup {
     ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
     ctx.imageSmoothingEnabled = false;
     const groundY = (this.stageH - this.ground) * this.viewScale;
-    this.members.forEach((m, i) => {
+    this.members.forEach((m) => {
       const { prep } = m;
       if (!prep) return;
       bctx.clearRect(0, 0, 192, 192);
       const row = prep.rows === 1 ? 0 : FACINGS.indexOf(m.facing);
       drawFrame(bctx, prep, m.step, row);
       const unit = this.viewScale * (m.look.scale ?? SCALE) / SCALE;
-      const cx = (i + 0.5) * this.colW * this.viewScale;
+      const cx = m.mid * this.viewScale;
       const frameX = cx - (FRAME * unit) / 2, frameY = groundY - FRAME * unit;
       const off = ((prep.size - FRAME) / 2) * unit;
       ctx.save();
       // each figure is clipped to its own column, so a long swing does not cover its neighbour
       ctx.beginPath();
-      ctx.rect(i * this.colW * this.viewScale, 0, this.colW * this.viewScale, this.canvas.height);
+      ctx.rect(m.colX * this.viewScale, 0, m.colW * this.viewScale, this.canvas.height);
       ctx.clip();
       drawGlow(ctx, m.look.fx, cx, frameY + (FRAME * unit) / 2, unit, t);
+      drawPet(ctx, m.look.fx, m.facing, cx, groundY, unit, trot(m.anim, m.step));
       ctx.drawImage(buf, 0, 0, prep.size, prep.size, frameX - off, frameY - off, prep.size * unit, prep.size * unit);
       drawShimmer(ctx, prep, m.step, row, frameX - off, frameY - off, unit, t);
       ctx.restore();
@@ -448,6 +516,7 @@ export class SpriteView {
       ctx.fill();
     }
     drawGlow(ctx, this.look?.fx, cx, cy, unit, t);
+    drawPet(ctx, this.look?.fx, this.facing, cx, groundY, unit, trot(this.anim, step));
     ctx.drawImage(this.buf, 0, 0, prep.size, prep.size, frameX - off, frameY - off, prep.size * unit, prep.size * unit);
     drawShimmer(ctx, shown, step, row, frameX - off, frameY - off, unit, t);
   }

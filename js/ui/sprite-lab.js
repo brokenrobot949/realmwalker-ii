@@ -1,13 +1,16 @@
-// The Phase 0 sprite lab: one hero with every look option, and line-ups for judging the rarities, the races,
-// the Halfling beside a human, the evolutions and the foes. Nothing here is game logic; the page exists so the
-// LPC looks can be judged on a phone before anything else is built (design doc, Build phases: Phase 0).
+// The sprite lab: one hero with every look option, and line-ups for judging the rarities, the races, the Halfling
+// beside a human, the evolutions, the companions and the foes. Nothing here is game logic; the page exists so the
+// LPC looks can be judged on a phone before they go in the game (design doc, Build phases: Phase 0; Phase 4, step 1
+// added the twelve classes not drawn before, the axe, the Beastmaster's wolf and the eight companions).
 
 import { RACES, HAIR_STYLES, HAIR_COLORS, BEARDS } from '../../data/races.js';
-import { CLASSES, LINES } from '../../data/classes.js';
+import { CLASSES, TREE, START_IDS, treeOf } from '../../data/classes.js';
+import { COMPANIONS, ROLES } from '../../data/companions.js';
+import { startClassOf } from '../rules.js';
 import { SLOTS, RARITIES, STYLES } from '../../data/items.js';
 import { FOES } from '../../data/foes.js';
 import * as BAKED from '../../data/sprite-layers.js';
-import { SpriteView, SpriteGroup, heroLook, foeLook, animFor, ANIMS, FACINGS, SCALE } from '../sprite.js';
+import { SpriteView, SpriteGroup, heroLook, foeLook, companionLook, lineupColumns, animFor, ANIMS, FACINGS, SCALE } from '../sprite.js';
 import { nemesisLook, nemesisOf, RECKONING } from '../nemesis.js';
 import { layerKey } from '../layer-key.js';
 
@@ -18,11 +21,12 @@ const FAMILIES = [
   { id: 'bow', name: 'Bow' },
   { id: 'staff', name: 'Staff' },
   { id: 'dagger', name: 'Dagger' },
+  { id: 'axe', name: 'Axe' },
 ];
 
 const TABS = [
   ['hero', 'Hero'], ['gear', 'Gear'], ['rarities', 'Rarities'], ['races', 'Races'],
-  ['halfling', 'Halfling'], ['evolution', 'Evolution'], ['foes', 'Foes'], ['credits', 'Credits'],
+  ['halfling', 'Halfling'], ['evolution', 'Evolution'], ['companions', 'Companions'], ['foes', 'Foes'], ['credits', 'Credits'],
 ];
 
 // Each race's look in the race line-up, when it is not the hero's own choice.
@@ -39,7 +43,7 @@ const DEFAULTS = {
   race: 'human', build: 'male', skin: 'light', hairStyle: 'parted', hairColor: 'chestnut', beard: null, tail: true,
   cls: 'squire', style: null, family: null,
   gear: Object.fromEntries(SLOTS.map((s) => [s.id, 0])),
-  lineupBuild: 'male', evoAnim: 'shared', nemesis: NEMESIS_NAMES[0], stage: 2,
+  lineupBuild: 'male', evoAnim: 'shared', evoTree: null, nemesis: NEMESIS_NAMES[0], stage: 2,
 };
 
 // The stages' sizes in sprite pixels: the main stage, and each row of a line-up.
@@ -94,7 +98,7 @@ const LABELS = {
 };
 const nameOf = (def) => LABELS[def] ?? BAKED.NAMES?.[def] ?? def.replaceAll('_', ' ');
 const pretty = (id) => id.replaceAll('_', ' ');
-const lineOf = (cls) => LINES.find((line) => line.includes(cls)) ?? LINES[0];
+const RANKS = [1, 3, 5];
 
 // The floor band behind the figures, level with their feet.
 function floorOn(box, { stageH, ground }) {
@@ -199,27 +203,36 @@ export function mountSpriteLab(root) {
   }
 
   // A line-up: figures in columns on one canvas with a name under each. On a phone at four times size, two
-  // fit side by side with room for shields and swings; three fit if their edges may be trimmed.
-  const colW = (perRow = 3) => Math.max(24, Math.min(40, Math.floor((panel.clientWidth - 28 - 4) / (perRow * SCALE))));
+  // fit side by side with room for shields and swings; three fit if their edges may be trimmed. A figure with an
+  // animal at heel takes a wider column, and the others in its row narrow to make room.
+  const room = () => Math.floor((panel.clientWidth - 28 - 4) / SCALE);
+  const colW = (perRow = 3) => Math.max(24, Math.min(40, Math.floor(room() / perRow)));
   function lineup(title = null, perRow = 3) {
     const c = el('canvas');
     const box = el('div', { className: 'lineup' }, c);
     floorOn(box, LINE);
     const names = el('div', { className: 'names' });
-    const wrap = el('div', { className: 'lineup-wrap' }, title && el('div', { className: 'line-title', textContent: title }), box, names);
+    const head = el('div', { className: 'line-title', textContent: title ?? '' });
+    head.hidden = !title;
+    const wrap = el('div', { className: 'lineup-wrap' }, head, box, names);
     const group = new SpriteGroup(c, { colW: colW(perRow), stageH: LINE.stageH, ground: LINE.ground });
     return {
       wrap,
+      title(text) { head.textContent = text; head.hidden = !text; },
       destroy: () => group.destroy(),
       set(members) {
-        group.colW = colW(perRow);
-        names.style.gridTemplateColumns = `repeat(${members.length}, ${group.colW * SCALE}px)`;
+        const shown = members.map((m) => ({ look: m.look, anim: m.anim ?? state.anim, facing: state.facing }));
+        const span = (w) => lineupColumns(shown, w).reduce((sum, c) => sum + c.left + c.right, 0);
+        let w = colW(perRow);
+        while (w > 20 && span(w) > room()) w--;
+        group.colW = w;
+        names.style.gridTemplateColumns = lineupColumns(shown, w).map((c) => `${(c.left + c.right) * SCALE}px`).join(' ');
         names.replaceChildren(...members.map((m) => {
           const s = el('span', {}, m.name, m.sub && el('small', { textContent: m.sub }));
           if (m.color) { s.style.borderTop = `4px solid ${m.color}`; s.style.paddingTop = '2px'; }
           return s;
         }));
-        group.set(members.map((m) => ({ look: m.look, anim: m.anim ?? state.anim, facing: state.facing })));
+        group.set(shown);
       },
     };
   }
@@ -247,10 +260,10 @@ export function mountSpriteLab(root) {
               btn('Without', !state.tail, () => { state.tail = false; refresh(); }),
               btn('With', state.tail, () => { state.tail = true; refresh(); })),
             el('h2', { textContent: 'Class' }),
-            help('From level 20 a class wears its emblem, a clasp at the neck in its colours. At 40 it gets its signature pieces and a glow drawn in code.'),
-            LINES.map((line) => field(`${CLASSES[line[0]].name} line`, line.map((id) => {
+            help('From level 20 a class wears its emblem, a clasp at the neck in its colours. At 40 it gets its signature pieces and a glow drawn in code (and the Beastmaster a wolf at heel).'),
+            START_IDS.map((start) => field(`${CLASSES[start].name}'s tree`, treeOf(start).map((id) => {
               const c = CLASSES[id];
-              return btn(`${c.name} · ${c.level}`, state.cls === id, () => { state.cls = id; refresh(); }, { aria: `${c.name}, level ${c.level}` });
+              return btn(`${c.name} · ${c.level}`, state.cls === id, () => { state.cls = id; state.evoTree = null; refresh(); }, { aria: `${c.name}, level ${c.level}` });
             }))),
             el('div', { className: 'opts' }, btn('Start over', null, () => {
               if (!confirm('Put every choice in the lab back to how it started?')) return;
@@ -297,12 +310,12 @@ export function mountSpriteLab(root) {
       const rows = [lineup(null, 2), lineup(null, 2), lineup(null, 2)];
       panel.append(
         el('h2', { textContent: 'Six rarities' }),
-        help('Every slot at one rarity, Common to Mythic, on your hero. Shown on the first class of the line, so no emblem or signature pieces get in the way.'),
+        help('Every slot at one rarity, Common to Mythic, on your hero. Shown on the starting class of its tree, so no emblem or signature pieces get in the way.'),
         controls, el('div', { className: 'lineups' }, rows.map((r) => r.wrap)), legend());
       return {
         destroy: () => rows.forEach((r) => r.destroy()),
         update() {
-          const base = lineOf(state.cls)[0];
+          const base = startClassOf(state.cls);
           const st = state.style ?? CLASSES[base].style, fam = state.family ?? CLASSES[base].weapon;
           put(controls, 
             field('Armour style', STYLES.map((s) => btn(s.name, st === s.id, () => { state.style = s.id; refresh(); }))),
@@ -366,25 +379,79 @@ export function mountSpriteLab(root) {
 
     evolution() {
       const controls = el('div');
-      const rows = LINES.map((line) => lineup(`${CLASSES[line[0]].name} line`));
+      const intro = el('div');
+      // the tree on show: its starting class and two level-20 classes, then each level-20 class's two level-40 ones
+      // side by side (a fork's two sides), and for the Warlock its two weapons
+      const rows = [lineup(null, 3), lineup(null, 2), lineup(null, 2), lineup(null, 2)];
       panel.append(
         el('h2', { textContent: 'Evolutions' }),
-        help('One class from each starting line at levels 1, 20 and 40, in your hero\'s looks and gear. Level 20 adds the class emblem (and the Knight moves to plate, the Thief to daggers). Level 40 adds the signature pieces and the glow.'),
-        controls, el('div', { className: 'lineups' }, rows.map((r) => r.wrap)));
+        help("A tree at a time, in your hero's looks and gear: the starting class at level 1 and the two it can become at 20, then the two each of those can become at 40. Level 20 adds the class emblem (a clasp in the class's colours) and sometimes a new armour style or weapon. Level 40 adds the signature pieces and the glow."),
+        controls, intro, el('div', { className: 'lineups' }, rows.map((r) => r.wrap)));
+      const member = (id, over = {}) => {
+        const c = CLASSES[id];
+        return {
+          look: heroOf({ cls: id, style: null, family: null, ...over }),
+          anim: state.evoAnim === 'attack' ? (over.alt ? c.altAttack ?? c.attack : c.attack) : state.anim,
+          name: c.name, sub: `level ${c.level}`,
+        };
+      };
+      return {
+        destroy: () => rows.forEach((r) => r.destroy()),
+        update() {
+          const start = state.evoTree ?? startClassOf(state.cls);
+          const [, twenty] = TREE.find(([s]) => s === start);
+          put(controls,
+            field('Tree', START_IDS.map((id) => btn(`${CLASSES[id].name}'s`, start === id, () => { state.evoTree = id; refresh(); }, { aria: `The ${CLASSES[id].name}'s tree` }))),
+            field('Animation',
+              btn('As chosen above', state.evoAnim === 'shared', () => { state.evoAnim = 'shared'; refresh(); }),
+              btn("Each class's attack", state.evoAnim === 'attack', () => { state.evoAnim = 'attack'; refresh(); })));
+          rows[0].title('Level 1, then 20');
+          rows[0].set([member(start), ...twenty.map(([t]) => member(t))]);
+          twenty.forEach(([t, forty], i) => {
+            rows[i + 1].title(`The ${CLASSES[t].name} at 40`);
+            rows[i + 1].set(forty.map((id) => member(id)));
+          });
+          // a class with another signature to choose between: both side by side
+          const alt = twenty.flatMap(([, forty]) => forty).find((id) => CLASSES[id].alt);
+          rows[3].wrap.hidden = !alt;
+          if (!alt) rows[3].set([]);
+          if (alt) {
+            const c = CLASSES[alt];
+            rows[3].title(`The ${c.name}: which weapon?`);
+            rows[3].set([
+              { ...member(alt), sub: c.sigName ?? 'signature' },
+              { ...member(alt, { alt: true }), sub: c.altName },
+            ]);
+          }
+          put(intro, alt && help(`The ${CLASSES[alt].name}'s wand is drawn only while it attacks: LPC has no art of it being carried, so walking, standing and resting the hand is empty. The ${CLASSES[alt].altName} beside it is carried everywhere, and casts with an empty hand as the Archmage's crystal staff does (LPC draws only the plain staff casting). Which should the ${CLASSES[alt].name} carry?`));
+        },
+      };
+    },
+
+    companions() {
+      const controls = el('div');
+      const rows = Object.values(COMPANIONS).map(() => lineup(null, 3));
+      const whos = Object.values(COMPANIONS).map(() => el('p', { className: 'help who' }));
+      panel.append(
+        el('h2', { textContent: 'Companions' }),
+        help("The eight companions of the Adventurers' Guild, each at bond rank 1, 3 and 5. Their outfit improves with bond: Common at rank 1, one rarity better each rank, Legendary at rank 5, always in their own style. Their weapon and what marks them out (a helm, an amulet, a cape, an apron) are worn at every rank."),
+        controls,
+        el('div', { className: 'lineups' }, rows.map((r, i) => el('div', { className: 'companion' }, r.wrap, whos[i]))));
       return {
         destroy: () => rows.forEach((r) => r.destroy()),
         update() {
           put(controls, field('Animation',
             btn('As chosen above', state.evoAnim === 'shared', () => { state.evoAnim = 'shared'; refresh(); }),
-            btn("Each class's attack", state.evoAnim === 'attack', () => { state.evoAnim = 'attack'; refresh(); })));
-          LINES.forEach((line, i) => rows[i].set(line.map((id) => {
-            const c = CLASSES[id];
-            return {
-              look: heroOf({ cls: id, style: null, family: null }),
+            btn('Their attack', state.evoAnim === 'attack', () => { state.evoAnim = 'attack'; refresh(); })));
+          Object.values(COMPANIONS).forEach((c, i) => {
+            rows[i].title(`${c.name} · ${c.race}`);
+            whos[i].textContent = `${c.who} Answers ${c.answers}. ${ROLES[c.role].name}: ${ROLES[c.role].does}.`;
+            rows[i].set(RANKS.map((rank) => ({
+              look: companionLook(c, rank),
               anim: state.evoAnim === 'attack' ? c.attack : state.anim,
-              name: c.name, sub: `level ${c.level}`,
-            };
-          })));
+              name: `Rank ${rank}`, sub: RARITIES[rank - 1].name, color: RARITIES[rank - 1].color,
+            })));
+          });
         },
       };
     },

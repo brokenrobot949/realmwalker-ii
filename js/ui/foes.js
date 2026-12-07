@@ -234,17 +234,37 @@ export const FOE_SHAPES = Object.keys(MAPS);
 // pixel, plus a pixel of outline all round; shown at `px` screen pixels to a map pixel (the shape's own, 4 or 5).
 export function foeCanvas(spec) {
   const m = MAPS[spec.shape] ?? MAPS.humanoid;
-  const pal = { ...m.pal, ...(spec.pal ?? {}) };
-  const w = Math.max(...m.map.map((r) => r.length));
-  const h = m.map.length;
-  const at = (x, y) => (y >= 0 && y < h && x >= 0 && x < w ? m.map[y][x] ?? '.' : '.');
   const c = document.createElement('canvas');
-  c.width = w + 2;
-  c.height = h + 2;
+  const { w, h } = paint(c, spec);
   c.className = 'foe-px';
   const px = spec.px ?? m.px;
   c.style.width = `${(w + 2) * px}px`;
   c.style.height = `${(h + 2) * px}px`;
+  return c;
+}
+
+// The same drawing on a canvas of its own, made once for each shape and colours: an animal drawn beside an LPC figure
+// (the Beastmaster's wolf at heel, js/sprite.js), one canvas pixel to one sprite pixel.
+const bitmaps = new Map();
+export function foeBitmap(spec) {
+  const key = JSON.stringify([spec.shape, spec.pal]);
+  if (!bitmaps.has(key)) {
+    const c = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(1, 1) : document.createElement('canvas');
+    paint(c, spec);
+    bitmaps.set(key, c);
+  }
+  return bitmaps.get(key);
+}
+
+// Draws the shape on `c`, sized to it, outlined round every filled pixel.
+function paint(c, spec) {
+  const m = MAPS[spec.shape] ?? MAPS.humanoid;
+  const pal = { ...m.pal, ...(spec.pal ?? {}) };
+  const w = Math.max(...m.map.map((r) => r.length));
+  const h = m.map.length;
+  const at = (x, y) => (y >= 0 && y < h && x >= 0 && x < w ? m.map[y][x] ?? '.' : '.');
+  c.width = w + 2;
+  c.height = h + 2;
   const g = c.getContext('2d');
   for (let y = -1; y <= h; y++) {
     for (let x = -1; x <= w; x++) {
@@ -256,5 +276,5 @@ export function foeCanvas(spec) {
       g.fillRect(x + 1, y + 1, 1, 1);
     }
   }
-  return c;
+  return { w, h };
 }

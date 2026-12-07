@@ -134,7 +134,7 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   with the hero facing the room's foe, both drawn 3 times over; a trap, a chest or a shrine in rooms without one; a
   chapter and the Forgotten Beyond are played outdoors, in their zone's own backdrop; `stillRun` for the run card's
   strip), `foes.js` (Tavernborn's twelve pixel-art foe shapes, in any colours and
-  size), `dom.js` (also `gearKey`), `icons.js` (also each kind's mark: `markOf`, `KMARK`, the chapter's scroll, the Beyond's rift).
+  size; `foeBitmap` the same drawing for an animal beside an LPC figure, the Beastmaster's wolf), `dom.js` (also `gearKey`), `icons.js` (also each kind's mark: `markOf`, `KMARK`, the chapter's scroll, the Beyond's rift).
 - `css/runs.css` the run interiors (six templates: crypt, cave, fortress, chapel, fire and, from step 5, the ice vault;
   each run in its own colours with one feature of its own: the raids' banners, chandelier and altar, and from step 5
   the Vault's cells, the resin, the frost, the ink, the mirror, the crag, the throne, the aurora, the orrery and the
@@ -151,18 +151,28 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   (Tavernborn slides one track three screens wide), tiles and the horizon overlap by a pixel, and the scene behind
   them is painted in the zone's own sky and ground colours (`--sky1` to `--soil2`), never the dark base colour.
 
-The sprite lab (Phase 0), still working: `sprite-lab.html` + `js/ui/sprite-lab.js`. Its state is kept in
-localStorage under `realmwalker2.spriteLab.v1`. Settings links to it.
-- `js/sprite.js` LPC compositing and animation (from Tavernborn): `heroLook`, `foeLook`, `animFor` (the
+The sprite lab (Phase 0, and Phase 4 step 1), still working: `sprite-lab.html` + `js/ui/sprite-lab.js`. Its state is
+kept in localStorage under `realmwalker2.spriteLab.v1`. Settings links to it. Pages: Hero (race, looks and the class,
+by tree), Gear, Rarities, Races, Halfling, Evolution (a tree at a time: the starting class and its two level-20 classes,
+each level-20 class's two level-40 classes side by side, and the Warlock's wand beside the pact staff), Companions (the
+eight at bond ranks 1, 3 and 5), Foes, Credits.
+- `js/sprite.js` LPC compositing and animation (from Tavernborn): `heroLook` (with `alt`, a class's other signature
+  for the lab), `companionLook` (a companion at a bond rank), `foeLook`, `animFor` (the
   animation really played, so a weapon never vanishes), `SpriteView` (one animated figure on a stage),
-  `SpriteGroup` (several figures in columns on one ground line), `drawStill`, and the effects drawn in code: the
-  level-40 glow and the mythic shimmer. A hero's gear slot is a rarity number (the lab) or `{ rarity, kind }`
+  `SpriteGroup` (several figures in columns on one ground line; `lineupColumns` its column widths), `drawStill`, and
+  the effects drawn in code: the level-40 glow, the mythic shimmer, and the Beastmaster's wolf at heel (`drawPet`: a
+  foe shape one sprite pixel to a pixel, on the hero's ground line beside them, behind them, trotting while they walk;
+  a figure with one gets a wider line-up column). A hero's gear slot is a rarity number (the lab) or `{ rarity, kind }`
   (the game: the piece's own weapon family or armour style, else the class's).
 - `js/nemesis.js` the Nemesis, built like a hero from its name (`nemesisOf`, `nemesisLook`).
 - `js/layer-key.js` the key that joins a layer ref to its baked files (shared with the sprite tool).
 - `data/races.js` races, builds, skins, hair, beards, body types. `data/items.js` slots, rarities, armour styles
-  and every gear look. `data/classes.js` the classes drawn so far and their emblems, signature pieces and glows.
-  `data/foes.js` humanoid foes.
+  and every gear look (five weapon families from Phase 4: the axe). `data/classes.js` all 21 classes (`TREE`, `START_IDS`,
+  `treeOf`): each one's armour style, weapon family and attack, emblem, signature pieces, glow, the Beastmaster's `pet`
+  and the Warlock's `alt`. `data/companions.js` the eight companions of the Guild (`COMPANIONS`, `ROLES`): each one's
+  figure, trait, role, armour style, the pieces they always wear (`own`) and the outfit at each bond rank
+  (`companionPieces`, Common at rank 1 to Legendary at 5); `companionRefs` gives the sprite tool their layers, each only
+  for the body sheet they are drawn on. `data/foes.js` humanoid foes.
 - Generated (never edit by hand): `assets/lpc/`, `data/sprite-layers.js`, `data/credits.js`, `CREDITS.md`,
   `tools/art-size.md`, `tools/looks-report.md`.
 - `css/base.css` colours and type: the dark interface in the first Realmwalker's style (its near-black warm
@@ -205,7 +215,7 @@ localStorage under `realmwalker2.spriteLab.v1`. Settings links to it.
   facing left in front of it; walking or running left the weapon goes behind the body, half a stride out of step
   so it swings with the far arm. Sitting and casting are left as drawn (LPC slings the shield on the back).
 - Gear look = slot + rarity + the class's armour style (cloth, leather, mail, plate) or weapon family (sword
-  and shield, bow, staff, dagger). Relics and cloaks go by rarity alone. Level 20 adds the class emblem (LPC's
+  and shield, bow, staff, dagger, axe). Relics and cloaks go by rarity alone. Level 20 adds the class emblem (LPC's
   cape clip in the class's colours); level 40 adds the class's signature pieces (they replace a slot's look) and
   the glow.
 - Rerun `bake` whenever layers are added, so the credits stay exact. LPC licences require credit.
@@ -232,8 +242,16 @@ localStorage under `realmwalker2.spriteLab.v1`. Settings links to it.
   A general clean-up of lone pixels would erase real detail (the celestial hat's stars, amulet chains).
 - Hurt: shields and some weapons vanish during a fall, as in Tavernborn.
 - The skeleton body has no sit, combat stance or run art, so a skeleton walks, slashes and falls only.
-- One dagger in LPC: its six rarities are the same dagger recoloured by brightness.
+- One dagger in LPC: its six rarities are the same dagger recoloured by brightness. The same for the axe (LPC's one war
+  axe, Phase 4).
 - No book art (the Warlock carries a wand). No red skin (Tieflings are lavender or blue).
+- Found in Phase 4, step 1 (the twelve new classes and the companions): the wand is drawn only slashing (walking,
+  standing, resting and casting the hand is empty), so the lab shows it beside a pact staff for Rob to choose; the
+  pact staff, the crystal staff (Archmage, Sable) and the gnarled staff (Liesl) have no spellcast art, so they cast
+  empty-handed like the other staves; the war axe, mace, scythe, katana and halberd come in one fixed look each (the
+  axe's rarities are recoloured); the dragon spear and katana have no hurt art and vanish in a fall; the round
+  shield has no hurt or shoot art; the apron has no sit art. LPC has no animal companion, so the Beastmaster's wolf is
+  drawn in code from Tavernborn's beast shape.
 
 ## Working rules
 - Build phase by phase. Finish a phase's "done when" before starting the next. A phase starts once
@@ -503,19 +521,87 @@ Step 5, the far regions' dungeons and raids, the Forgotten Beyond, the Ascended 
   level (the Ashen Crypt's Ascended II at level 5, 2.4 times; the Siege's Ascended I at 16, 1.7). The run card says "the XP and gold of a level-33 dungeon".
 - The world map's small run marks were placed so the hero standing at one (while in its run) covers no zone's name.
 
+## Phase 4 decisions
+Approved by Rob before building (7 December 2026; Phase 3 passed his phone test). Five steps, each playable on the phone
+and pushed live: 1, the looks in the sprite lab only (the twelve classes not drawn yet, the axe, the Beastmaster's animal,
+the eight companions at bond ranks 1, 3 and 5), approved by Rob before any goes in the game; 2, evolutions at 20 and 40
+(the class's look and answers in runs); 3, the Adventurers' Guild and its eight companions (the Warden escort retires);
+4, skill trees (Rob reads the skill list before it is built); 5, balance: every fork within 3%, `tools/model.mjs` retired.
+Every step retunes run difficulty and the approaches' loot so every dungeon, raid and chapter target still holds.
+Found while planning: Realmwalker's pure XP and gold class bonuses cannot meet the 3% rule at every gold value, and a
+bonus that works everywhere cannot match one that works only in runs in both mixed and run play; the traits are not
+equally common (Undead and Warded in 11 runs each, Venomous and Infernal in 5), so the bonuses make up the difference;
+Phase 4 alone will not bring the late runs' upper Ascended tiers within a typical hero's reach (difficulty is set against
+the typical hero, who now has class power, skills and a companion); how far a well-matched hero reaches is reported.
+1. Weapons: the Berserker, Warlord and Raider find axes (LPC's one war axe, its six rarities recoloured by brightness, as
+   the dagger's). The other new classes keep their line's weapon for found gear; their signature piece (dragon spear, mace,
+   scythe, katana) replaces it from 40.
+2. The Warlock's wand: LPC draws it only attacking, so the lab shows it beside a dark staff in the pact's colours for Rob
+   to choose.
+3. A companion's outfit follows bond: rank 1 Common, one rarity a rank, rank 5 Legendary, in their own style.
+4. The evolution waits for the player: the hero keeps their class until it is chosen; skill points wait too.
+5. Class bonuses work only in runs and pay XP and gold alike (power, speed, fewer injuries, shorter rests, more from each
+   run); each class keeps its Realmwalker character. No class XP, gold or drop bonuses: questing pays the same for every
+   class (races keep theirs; starting classes keep their perks until 20). Numbers from the simulator in step 5.
+6. A fork is judged: level-20 classes over levels 20 to 39; level-40 classes over 40 to 59 and, separately, 60 on (half
+   the Forgotten Beyond, half the hardest Ascended tier the hero clears two times in three); mixed (half questing, half the
+   newest dungeon and raid) and runs only; gold worth 0, 0.5, 1 and 2; Steady; the right hired companion at the bond
+   expected; the class's suggested build. Within 3% in every one.
+7. The Guild opens in the keep at level 5. Old saves start with no one hired; the first hire is free.
+8. Hiring fees, flat and rising with the number hired: free, 1,000, 2,000, 4,000, 7,000, 11,000, 16,000, 22,000.
+9. Switching is free outside a run; the run card suggests the companion who answers a trait the class does not.
+10. Roles (rank 3 in brackets): Guard 15% fewer injuries (25%); Striker 5% more power (8%); Mender rests 15% shorter
+    (25%); Delver Treasure finds a rarity better (and the boss's). The half floor holds.
+11. Bond: time in runs finished together, each companion their own; the companion used most reaches rank 3 about level
+    30 and rank 5 about level 60 (set by the simulator).
+12. Rank-5 moves: one per companion, once a run, in the spirit of their role; wording sent to Rob.
+13. In a chapter its story companion (Mira, Ilse, Corwen) takes the slot as the escort does today; no role or bond.
+14. In questing companions walk beside the hero and change nothing.
+15. Guild upgrades (bond faster) wait for the Stronghold, Phase 7.
+16. Trees: three branches, each one skill of 5 ranks forking at rank 3; one signature move a tree (5 points in it); a
+    capstone in level-40 trees (10 points). 16 points a tree, 17 at 40; points 9, 10 and 11 by 60, then on past 60 until
+    the level-40 tree is full (72). 96 skills.
+17. Earlier trees keep working after evolving. 18. Points wait; a Suggested button spends them along the class's
+    suggested build, which difficulty is set against. 19. Passives use effects runs already have; moves and capstones are
+    each class's own; the run card's chance counts them exactly. 20. No active skills in Phase 4. 21. Respec at the
+    temple, all trees, two hours of the best open zone's gold.
+
 ## Status
-- Current phase: 3 (Map and runs), all five steps built and checked, and Ascended pay changed as Rob chose after
-  step 5; waiting for Rob's phone test. Step 5: the far
-  regions' seven dungeons and three raids, the Ascended tiers, the Forgotten Beyond, final tuning, save version 5.
-  Steps 1 (the world map), 2 (the dungeons, then Rob's options A and B), 3 (raids, the approaches, the temple, the
-  region zoom) and 4 (the campaign) were pushed before it. The done-when (a simulated hero clears the campaign at the
-  intended odds) is met (see step 4 below). Next: Rob's phone test of Phase 3, then Phase 4.
+- Current phase: 4 (Growth), step 1 built (the looks, in the sprite lab only; nothing in the game changed); waiting for
+  Rob to judge the looks on his phone before step 2. Phase 3 passed Rob's phone test (7 December 2026); its five steps
+  and the Ascended pay Rob chose after step 5 are recorded below.
   Phase 2 passed (Rob answered the report's questions). Phase 1 passed Rob's phone test (a hero levelled overnight
   with the tab closed). Phase 0 approved by Rob on his phone.
 - GitHub: https://github.com/brokenrobot949/realmwalker-ii (public), branch `main`. GitHub Pages serves `main`
   at the repository root: https://brokenrobot949.github.io/realmwalker-ii/ (the game; the lab:
   `sprite-lab.html`). Finished, checked work is committed and pushed live without asking (see Who you're working
   with).
+
+Phase 4, step 1, the looks (in the sprite lab):
+- The twelve classes not drawn before, each with its emblem at 20 and its signature pieces and glow at 40 (`data/classes.js`):
+  the Berserker (mail, the axe, a red clasp), the Warlord (plate, a horned helm and bronze pauldrons, red glow), the Raider
+  (mail, a viking helm, the war axe and a round shield, orange glow), the Dragoon (plate, the dragon spear thrusting, an
+  armet with wings, sky-blue glow), the Ranger (a forest clasp), the Beastmaster (a tattered forest cape, a grey wolf at
+  heel, green glow), the Sharpshooter (the great bow, pale glow), the Shadowdancer (the katana, a charcoal cape and maroon
+  scarf, pink glow), the Warlock (a maroon hood with short horns, the wand, or the pact staff for Rob to choose, acid-green
+  glow), the Acolyte (a white and gold clasp), the Cleric (the mace and a gold cross, warm white glow), the Necromancer (a
+  black hood, the scythe and a spider amulet, green glow). The axe is a fifth weapon family (`WEAPONS.axe`, names from
+  Realmwalker).
+- The eight companions (`data/companions.js`), each at bond ranks 1, 3 and 5: Osric Hale (Human exorcist, mace and a
+  silver cross, cloth), Sable Vey (Tiefling, curled horns and a tail, an ember crystal staff, leather),
+  Durra Stonejaw (Dwarf, long beard, the war axe, mail), Garrick Mott (Human pikeman, kettle helm and halberd, plate),
+  Liesl Varro (Elf, as the doc says; the campaign's `CAST` draws her as a human, to be matched in step 3; a gnarled
+  staff, cloth), Tamsin Bramblefoot (Halfling on the shortened body, short ginger curls, recurve bow, leather), Rusk Ondrak (Orc, spear and
+  a walnut tattered cape, leather), Nell Marrow (a Goblin's head on the Halfling's shortened body, her shirt in the rank's
+  colour under a leather apron, a dagger). A cape in the rank's rarity from rank 4 (not Rusk, who has his own).
+- Art: 854 layers checked, 0 failing; 17,245 images, 32.7 MB in all (one hero still downloads only what they wear). See
+  the known art gaps found in Phase 4, step 1.
+- Tested at 375 x 812 in the browser: the Evolution page for all three trees (walking, each class's attack, facing every
+  way; the wolf on the hero's right facing left, or trailing on the left facing right, the row narrowing to fit it), the
+  Warlock's wand (seen only slashing) beside the pact staff (casting empty-handed), the Companions page at ranks 1, 3 and
+  5, the Beastmaster on the main stage, the Gear and Rarities pages with the axe, the other pages and the game's
+  creation screen unchanged; no console errors. After a first look Sable lost her hood (it hid her horns) and took ash
+  hair (black hid them too), and Tamsin's long curls became short ginger ones (they swamped her).
 
 Phase 3, step 5, the far regions, the Ascended tiers and the Forgotten Beyond:
 - Every region now has its dungeons (a door) and raid (a banner) on its close-up and in its card; the Threshold has the

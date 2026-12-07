@@ -1,7 +1,9 @@
 """Local test server that never caches, so edits and rebakes show up on reload.
 Run from the repo root:  python tools/serve.py   then open http://localhost:8801
+(another port: python tools/serve.py 8802, or set PORT, as the desktop app's preview does when 8801 is taken)
 """
 import http.server
+import os
 import sys
 
 
@@ -12,5 +14,5 @@ class NoCache(http.server.SimpleHTTPRequestHandler):
 
 
 if __name__ == '__main__':
-    port = int(sys.argv[1]) if len(sys.argv) > 1 else 8801
+    port = int(sys.argv[1]) if len(sys.argv) > 1 else int(os.environ.get('PORT', 8801))
     http.server.ThreadingHTTPServer(('', port), NoCache).serve_forever()
