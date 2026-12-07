@@ -9,8 +9,8 @@
 //
 //   node tools/simulate.mjs                                   everything, and write tools/sim-report.md
 //   node tools/simulate.mjs replay <pattern> <race> <class> <seed>   one career again, level by level
-//   node tools/simulate.mjs tune                              the difficulty that sets each run (dungeon, raid, chapter) at its
-//                                                             target, and its loot under Cautious and Bold
+//   node tools/simulate.mjs tune                              the difficulty that sets each run (dungeon, raid, chapter, the
+//                                                             Forgotten Beyond) at its target, and its loot under Cautious and Bold
 // Every career is seeded, so any run can be repeated exactly. tools/check.mjs uses `pacing` for its pacing check.
 
 import { writeFileSync } from 'node:fs';
@@ -22,9 +22,10 @@ import { RACES } from '../data/races.js';
 import { START_CLASSES } from '../data/heroes.js';
 import { ZONES, ZONE_BY_ID } from '../data/zones.js';
 import { RARITIES } from '../data/items.js';
-import { RUNS, RUN_BY_ID, CHAPTERS } from '../data/dungeons.js';
+import { RUNS, RUN_BY_ID, CHAPTERS, BEYOND } from '../data/dungeons.js';
 import { roomChances, clearFrom, runSeconds, runPay, renownFor, surplus, speedOf, roomsOf, roomSeconds, shareSeconds, injuryChance, payZone,
-  ESCORT_LEVEL, ROOM_SHARE, REST_BOTH, APPROACHES, APPROACH_IDS, nextChapter, campaignDone } from '../js/runs.js';
+  ESCORT_LEVEL, ROOM_SHARE, REST_BOTH, APPROACHES, APPROACH_IDS, nextChapter, campaignDone, oddsOf, isEndless, canAscend, ascend, ASCENDED, mythicChance,
+  PAY_RATE } from '../js/runs.js';
 import { HOUR, DAY, fresh, visit, schedule, PATTERNS, MISSED } from './play.mjs';
 import { forksModel, MODEL_NOTES } from './model.mjs';
 
@@ -138,16 +139,17 @@ export function gearSurvey(upTo = 60) {
 // ---------------------------------------------------------------------------------------------------------------
 // Runs (Phase 3). Each dungeon and raid is set against the typical hero at its own level (Rob's Phase 3 decisions):
 // the middle of the real gear above, no race bonus to power, and one trait answered (the Warden escort's, from level
-// 5). Targets: dungeons 75% to clear (the Ashen Crypt about 95%), raids 66%, campaign chapters 82% (chapter 1 about
-// 95%). tools/check.mjs holds each within RUN_SLACK.
-export const RUN_TARGET = { ashen_crypt: 0.95, ch1: 0.95 };
+// 5). Targets: dungeons 75% to clear (the Ashen Crypt about 95%, the Shattered Throne 60%), raids 66% (the Shattered
+// Vigil 52%), campaign chapters 82% (chapter 1 about 95%), the Forgotten Beyond 75% to come back whole, averaged over
+// every length. tools/check.mjs holds each within RUN_SLACK. Ascended tiers are reported, not targeted.
+export const RUN_TARGET = { ashen_crypt: 0.95, ch1: 0.95, shattered_throne: 0.6, shattered_vigil: 0.52, forgotten_beyond: 0.75 };
 export const runTarget = (d) => RUN_TARGET[d.id] ?? (d.type === 'raid' ? 0.66 : d.type === 'chapter' ? 0.82 : 0.75);
 export const RUN_SLACK = 0.03;
 const middleGear = (gear, L, q = 0.5) => quantile(gear[Math.min(60, Math.max(2, L))].map((g) => g.power), q);
 export const typicalPower = (gear, L, q = 0.5, mult = 1) => Math.round((10 + 5 * L + middleGear(gear, L, q)) * mult);
 // The escort answers the run's first trait from level 5; `extra` answers the second as well (a class that answers it).
 export const typicalAnswers = (d, L, extra = false) => (L >= ESCORT_LEVEL ? Object.fromEntries(d.traits.slice(0, extra ? 2 : 1).map((t) => [t, 'escort'])) : {});
-export const odds = (d, power, answered, lucky = false) => clearFrom(roomChances(d, power, answered), lucky);
+export const odds = (d, power, answered, lucky = false, places = null) => oddsOf(d, power, answered, lucky, places);
 export const typicalOdds = (gear, d, L = d.level, more = {}) =>
   odds(d, typicalPower(gear, L, more.q ?? 0.5, more.mult ?? 1), more.none ? {} : typicalAnswers(d, L, more.both), more.lucky);
 
@@ -192,13 +194,16 @@ export function hourly(d, power, answered, approach = 'steady') {
 }
 export const typicalHourly = (gear, d, approach) => hourly(d, typicalPower(gear, d.level), typicalAnswers(d, d.level), approach);
 // Each run's loot under Cautious and Bold (its XP and gold, times this), so that each pays what Steady does an hour.
+// Cautious always brings at least 1% less and Bold 1% more (the doc's table): on a long raid, where rest is a small part
+// of the hour, being a tenth faster nearly pays for Bold's injuries on its own, and the loot would come out the same.
 export function tuneLoot(gear) {
-  return Object.fromEntries(RUNS.map((d) => {
+  return Object.fromEntries(RUNS.filter((d) => !isEndless(d)).map((d) => {
     const steady = typicalHourly(gear, d, 'steady').perHour;
     const loot = {};
     for (const id of APPROACH_IDS.filter((x) => x !== 'steady')) {
       const plain = typicalHourly(gear, { ...d, loot: { ...d.loot, [id]: 1 } }, id).perHour;
-      loot[id] = Math.round((steady / plain) * 100) / 100;
+      const even = Math.round((steady / plain) * 100) / 100;
+      loot[id] = id === 'cautious' ? Math.min(0.99, even) : Math.max(1.01, even);
     }
     return [d.id, loot];
   }));
@@ -206,25 +211,31 @@ export function tuneLoot(gear) {
 
 // Real runs through catchUp: a hero at the dungeon's level with the typical power (worn as one weapon of that power),
 // sent into the run again and again with fresh dice. Measures the game's own engine against the odds worked out.
+// An Ascended copy (`d.base`) is played at its tier, its tier opened first; the Forgotten Beyond rolls its own length.
 export function playRuns(gear, d, times = 2000, { race = 'dwarf', cls = 'squire', level = d.level, approach = 'steady' } = {}) {
-  let cleared = 0, hurt = 0, seconds = 0, renown = 0;
+  let cleared = 0, hurt = 0, seconds = 0, renown = 0, mythic = 0, places = 0, xp = 0;
   const gearPower = middleGear(gear, level);
+  const base = d.base ?? d, tier = d.ascended ?? 0;
   for (let n = 0; n < times; n++) {
-    const save = fresh(race, cls, 100000 * (RUNS.indexOf(d) + 1) + n); // each run its own dice
+    const save = fresh(race, cls, 100000 * (RUNS.indexOf(base) + 1) + 10000000 * tier + n); // each run its own dice
     const h = save.hero;
     h.level = level;
     if (d.type === 'chapter') h.chapters = d.chapter - 1; // the chapters before it told
+    if (tier) h.ascents[base.id] = tier;
     h.gear = { ...Object.fromEntries(Object.keys(h.gear).map((k) => [k, null])), weapon: { ...h.gear.weapon, power: Math.round(gearPower) } };
     const before = save.clock;
-    act(save, startRun(save, d.id, approach));
+    act(save, startRun(save, base.id, approach, tier));
     const { events } = catchUp(save, save.clock + runSeconds(d, save.activity.power, approach) * 1000 + 1000);
     const end = events.find((e) => e.type === 'runEnd');
     if (end.cleared) cleared += 1;
+    if (end.mythic) mythic += 1;
+    places += end.cleared ? end.places ?? 0 : end.room;
     if (h.injuries) hurt += 1;
     renown += h.renown;
+    xp += h.stats.xp;
     seconds += (end.at - before) / 1000;
   }
-  return { cleared: cleared / times, hurt: hurt / times, hours: seconds / times / 3600, renown: renown / times };
+  return { cleared: cleared / times, hurt: hurt / times, hours: seconds / times / 3600, renown: renown / times, mythic: mythic / times, places: places / times, xpPerHour: xp / (seconds / 3600) };
 }
 
 // Careers that run dungeons and raids: the morning-and-evening player, who on each look sends the hero into the newest
@@ -253,7 +264,7 @@ export function runnerCareer(race, cls, s, { days = CAREER_DAYS, onVisit, campai
     const h = save.hero;
     const next = campaign ? nextChapter(h) : null;
     const open = next && !runBlocked(save, next) ? next
-      : RUNS.filter((d) => d.type !== 'chapter' && !runBlocked(save, d)).sort((a, b) => a.level - b.level).at(-1);
+      : RUNS.filter((d) => (d.type === 'dungeon' || d.type === 'raid') && !runBlocked(save, d)).sort((a, b) => a.level - b.level).at(-1);
     if (open?.type === 'chapter' && save.activity.kind !== 'run' && out.level[open.id] == null) out.level[open.id] = h.level;
     if (open && save.activity.kind !== 'run') {
       const ev = startRun(save, open.id);
@@ -368,16 +379,17 @@ function report() {
   // ----- dungeons
   const pct = (x) => `${Math.round(x * 100)}%`;
   say('## Dungeons and raids (Real game code)', '',
-    'The Old Realm\'s six dungeons (Phase 3, step 2) and three raids (step 3), each set against the typical hero at its own level: the middle of the real gear',
+    'Every region\'s dungeons and raids: the Old Realm\'s six dungeons (Phase 3, step 2) and three raids (step 3), and the far regions\'',
+    'seven dungeons and three raids (step 5), each set against the typical hero at its own level: the middle of the real gear',
     'above, no race bonus to power, one trait answered (the Warden escort\'s, from level 5). "Worked out" is the exact chance from the',
-    'rules in `js/runs.js`; "Played" is 2,000 runs through `catchUp` with fresh dice (a Dwarf Squire, who answers none of these traits',
-    'but Cinder Maw\'s Swarm). The other columns are worked out: no trait answered, both answered, a Halfling (one failed room rolled',
+    'rules in `js/runs.js`; "Played" is 2,000 runs through `catchUp` with fresh dice (a Dwarf Squire, who answers neither trait, or a',
+    'Scout where Swarm is one). The other columns are worked out: no trait answered, both answered, a Halfling (one failed room rolled',
     'again at half its chance), an Elf or Orc (10% more power), unlucky to lucky gear (the 10th to 90th percentile), and the same hero',
-    '5 and 10 levels later.', '');
+    '5 and 10 levels later. Past level 60 the gear is level 60\'s.', '');
   const drows = [];
-  for (const d of RUNS.filter((x) => x.type !== 'chapter')) {
+  for (const d of RUNS.filter((x) => x.type === 'dungeon' || x.type === 'raid')) {
     const L = d.level, target = runTarget(d), got = typicalOdds(gear, d);
-    const played = playRuns(gear, d, 2000, { cls: d.traits.includes('Swarm') ? 'scout' : 'squire' });
+    const played = playRuns(gear, d, 2000, { cls: d.traits.includes('Swarm') ? (d.traits.includes('Beasts') ? 'apprentice' : 'scout') : 'squire' });
     check(Math.abs(got - target) <= RUN_SLACK, `${d.name}: ${pct(got)} to clear for a typical hero at level ${L} (target ${pct(target)}, within ${RUN_SLACK * 100} points)`, 3);
     check(Math.abs(played.cleared - got) <= 0.03, `${d.name}: 2,000 real runs cleared ${pct(played.cleared)} (worked out ${pct(got)})`, 3);
     const rooms = `${d.rooms.length} rooms and a boss`;
@@ -388,14 +400,15 @@ function report() {
       pct(odds(d, typicalPower(gear, L + 5), typicalAnswers(d, L + 5))), pct(odds(d, typicalPower(gear, L + 10), typicalAnswers(d, L + 10)))]);
   }
   table(['Run', 'Level', 'Rooms', 'Traits', 'Target', 'Worked out', 'Played', 'No trait', 'Both traits', 'Halfling', 'Elf or Orc', 'Unlucky to lucky gear', '5 levels on', '10 levels on'], drows);
-  say('The Ashen Crypt opens at level 1, before the escort joins at 5, so its 95% is set with no trait answered.', '');
+  say('The Ashen Crypt opens at level 1, before the escort joins at 5, so its 95% is set with no trait answered. The Shattered Throne and',
+    'the Shattered Vigil are the Threshold\'s level-60 finale, set harder: 60% and 52%.', '');
 
   say('What a run pays, for the typical hero at its level. XP and gold are for a clear (the Fight rooms bank 40% of it as they go;',
     'a failed run keeps that). "Per hour" counts failures and the time they save: the average a run pays for an hour inside, against',
     'questing in the best zone open at its level (a dungeon pays twice that zone\'s XP an hour while clearing, a raid two and a half times,',
     'a campaign chapter three times).',
     'Renown comes only with a clear, paid by the run\'s level and length. Injuries are per run.', '');
-  table(['Run', 'Minutes', 'XP', 'Gold', 'Drops', 'Renown', 'Renown an hour (cleared)', 'XP an hour against questing', 'Injured after a run'], RUNS.map((d) => {
+  table(['Run', 'Minutes', 'XP', 'Gold', 'Drops', 'Renown', 'Renown an hour (cleared)', 'XP an hour against questing', 'Injured after a run'], RUNS.filter((d) => !isEndless(d)).map((d) => {
     const pay = runPay(d), played = playRuns(gear, d, 1000, { cls: 'squire' });
     const zone = payZone(d);
     const p = typicalPower(gear, d.level);
@@ -421,7 +434,7 @@ function report() {
     'counted (doc: "the three settings pay about the same per hour once rest time for injuries is counted"). Rest weighs more on a short',
     'dungeon than a long raid, so each run has its own loot. Worked out from the rules; "Played" is 1,000 real runs of each through',
     '`catchUp`, for the injuries.', '');
-  table(['Run', 'Loot (Cautious, Bold)', 'Hurt a run (C, S, B)', 'Rest share of the hour (C, S, B)', 'Pay an hour against Steady (C, B)', 'Played: hurt a run (C, S, B)'], RUNS.map((d) => {
+  table(['Run', 'Loot (Cautious, Bold)', 'Hurt a run (C, S, B)', 'Rest share of the hour (C, S, B)', 'Pay an hour against Steady (C, B)', 'Played: hurt a run (C, S, B)'], RUNS.filter((d) => !isEndless(d)).map((d) => {
     const h = Object.fromEntries(APPROACH_IDS.map((id) => [id, typicalHourly(gear, d, id)]));
     const vs = (id) => h[id].perHour / h.steady.perHour;
     for (const id of ['cautious', 'bold']) check(Math.abs(vs(id) - 1) <= 0.03, `${d.name}: ${APPROACHES[id].name} pays ${pct(vs(id))} of Steady an hour, rest included (within 3%)`, 3);
@@ -444,8 +457,66 @@ function report() {
       fmt(median(runners.map((c) => c.runs))), pct(median(runners.map((c) => c.clears / c.runs))), (median(runners.map((c) => c.hurt / c.runs))).toFixed(2),
       one(median(runners.map((c) => c.restHours))), fmt(median(runners.map((c) => c.renown)))],
   ]);
-  say('Every run here is in the Old Realm (levels 1 to 29); past level 28 the runner keeps going into the Cinder Maw, which pays',
-    'little by then. The far regions\' dungeons and raids come in Phase 3, step 5. These careers leave the campaign alone (see below).', '');
+  say('The runner goes into the newest dungeon or raid of any region, so from level 30 the far regions\' runs (step 5). These careers leave',
+    'the campaign and the Forgotten Beyond alone (see below).', '');
+
+  // ----- the Forgotten Beyond
+  {
+    const d = BEYOND, L = d.level, p = typicalPower(gear, L), ans = typicalAnswers(d, L);
+    const target = runTarget(d), got = typicalOdds(gear, d);
+    check(Math.abs(got - target) <= RUN_SLACK, `${d.name}: ${pct(got)} of expeditions come back whole for a typical hero at level ${L}, every length alike (target ${pct(target)}, within ${RUN_SLACK * 100} points)`, 3);
+    const played = playRuns(gear, d, 2000, { cls: 'squire' });
+    check(Math.abs(played.cleared - got) <= 0.03, `${d.name}: 2,000 real expeditions came back whole ${pct(played.cleared)} (worked out ${pct(got)})`, 3);
+    // the Mythic chance an expedition carries: back whole from n places, then the roll at n places
+    let mythic = 0;
+    for (let n = d.shortest; n <= d.longest; n++) mythic += odds(d, p, ans, false, n) * mythicChance(d, n);
+    mythic /= d.longest - d.shortest + 1;
+    const zone = payZone(d);
+    say('### The Forgotten Beyond (Real game code)', '',
+      `An expedition into the Unmade Country from level ${L} (step 5; doc, The Forgotten Beyond): places keep coming, a quarter of an hour each, until`,
+      `a roll fails or its hidden length runs out, 30 minutes to 6 hours (${d.shortest} to ${d.longest} places, each length as likely), rolled as the hero sets out and`,
+      'never shown. Nothing shortens it. Every place rolls, any of the eight traits, and banks its pay as it is crossed: ' +
+        `${PAY_RATE.beyond} times ${zone.name}'s questing XP an hour (${fmt(runPay(d).xp)} XP and ${fmt(runPay(d).gold)} gold a place).`,
+      'No ordinary finds. Coming back whole pays renown for the time out there and rolls for a Mythic weapon, 5% after half an hour to 75%',
+      'after six; an expedition that does not come back whole brings nothing Mythic. Set so the typical level-60 hero (one trait answered',
+      'of the eight) comes back whole from about 75% of expeditions, averaged over every length.', '');
+    table(['Length', 'Places', 'Back whole (typical hero)', 'Mythic if back whole', 'Mythic an expedition', 'Renown if back whole'],
+      [2, 4, 8, 12, 16, 20, 24].map((n) => [n * d.roomMinutes >= 60 ? `${n * d.roomMinutes / 60} hour${n * d.roomMinutes === 60 ? '' : 's'}` : `${n * d.roomMinutes} minutes`, n, pct(odds(d, p, ans, false, n)),
+        pct(mythicChance(d, n)), pct(odds(d, p, ans, false, n) * mythicChance(d, n)), renownFor(d, n * d.roomMinutes)]));
+    say(`Worked out, over every length: back whole ${pct(got)}, a Mythic weapon from ${pct(mythic)} of expeditions (one in about ${one(1 / mythic)}). Played,`,
+      `2,000 expeditions through \`catchUp\` (a Dwarf Squire): back whole ${pct(played.cleared)}, ${one(played.places)} places crossed on average, ${pct(played.hurt)} hurt, a Mythic`,
+      `weapon from ${pct(played.mythic)}, ${one(played.hours)} hours out on average, ${(played.xpPerHour / zone.xpPerHour).toFixed(2)} times ${zone.name}'s questing XP an hour while out. Other heroes:`,
+      `no trait answered ${pct(typicalOdds(gear, d, L, { none: true }))}, a Halfling ${pct(typicalOdds(gear, d, L, { lucky: true }))}, an Elf or Orc ${pct(typicalOdds(gear, d, L, { mult: 1.1 }))}, unlucky to lucky gear`,
+      `${pct(typicalOdds(gear, d, L, { q: 0.1 }))} to ${pct(typicalOdds(gear, d, L, { q: 0.9 }))}, 10 levels on ${pct(odds(d, typicalPower(gear, L + 10), typicalAnswers(d, L + 10)))}, 40 levels on (level 100) ${pct(odds(d, typicalPower(gear, L + 40), typicalAnswers(d, L + 40)))}.`, '');
+  }
+
+  // ----- Ascended tiers: reported, not targeted (Rob's Phase 3 decisions)
+  {
+    say('### Ascended tiers (Real game code, reported)', '',
+      'A dungeon or raid the hero has cleared can be played again at Ascended I, then II, then III (step 5), each opened by clearing the one',
+      'before: Realmwalker\'s numbers, 1.4, 2 and 2.8 times as hard; 2, 4 and 8 times the XP and gold; 1.5, 2 and 3 times the renown;',
+      'finds one to three tiers better; 1.25 to 1.8 times as likely to wound; a room more for each tier (and a second trait for the Ashen',
+      'Crypt). Rob chose these numbers to be reported, not targeted. For each run and tier: the level at which the typical hero clears it as',
+      'often as the run itself was set to be cleared (its target), and what it pays an hour there (failures and rest counted, Steady)',
+      'against questing in the best zone open at that level and against the newest run of its kind open at that level (Steady).', '');
+    const rows = [];
+    let most = { ratio: 0 };
+    for (const base of RUNS.filter(canAscend)) for (const t of [1, 2, 3]) {
+      const d = ascend(base, t), want = runTarget(base);
+      let L = base.level;
+      while (L < 100 && odds(d, typicalPower(gear, L), typicalAnswers(d, L)) < want) L++;
+      const reached = odds(d, typicalPower(gear, L), typicalAnswers(d, L)) >= want;
+      const h = hourly(d, typicalPower(gear, L), typicalAnswers(d, L)).perHour;
+      const quest = bestZone(L).xpPerHour;
+      const peer = RUNS.filter((x) => x.type === base.type && x.level <= L).at(-1);
+      const ph = hourly(peer, typicalPower(gear, L), typicalAnswers(peer, L)).perHour;
+      if (reached && h / ph > most.ratio) most = { ratio: h / ph, what: `${d.name} at level ${L}` };
+      rows.push([base.name, ASCENDED[t].name, reached ? L : 'past 100', pct(odds(d, typicalPower(gear, L), typicalAnswers(d, L))),
+        `${(h / quest).toFixed(1)} times`, `${(h / ph).toFixed(1)} times (${peer.name})`]);
+    }
+    table(['Run', 'Tier', 'Level as hard as the run', 'Chance there', 'XP an hour against questing', 'XP an hour against the newest run of its kind'], rows);
+    say(`The richest: ${most.what}, ${most.ratio.toFixed(1)} times what the newest run of its kind pays an hour at that level.`, '');
+  }
 
   // ----- the campaign: Phase 3's done-when
   say('## The campaign (Real game code)', '',
@@ -515,7 +586,7 @@ function main() {
     for (const d of RUNS) console.log(`  ${d.id}: difficulty ${t[d.id]} (now ${d.difficulty}; typical power ${typicalPower(gear, d.level)} at level ${d.level})`);
     const tuned = RUNS.map((d) => ({ ...d, difficulty: t[d.id] }));
     const loot = tuneLoot(gear);
-    for (const d of tuned) {
+    for (const d of tuned.filter((x) => !isEndless(x))) {
       const h = Object.fromEntries(APPROACH_IDS.map((id) => [id, hourly(d, typicalPower(gear, d.level), typicalAnswers(d, d.level), id)]));
       console.log(`  ${d.id}: loot ${JSON.stringify(loot[d.id])} (now ${JSON.stringify(d.loot ?? {})}); hurt a run ${APPROACH_IDS.map((id) => h[id].q.toFixed(3)).join(' / ')}; rest share of the hour ${APPROACH_IDS.map((id) => (h[id].rest / (h[id].t + h[id].rest)).toFixed(2)).join(' / ')}`);
     }

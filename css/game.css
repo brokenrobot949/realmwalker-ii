@@ -227,6 +227,10 @@ select.pick:focus, input.text-input:focus { outline: none; border-color: var(--s
 .line.k-chapter { border-left-color: var(--gold); }
 .k-chapter .kmark { color: var(--gold); }
 .moment.k-chapter p { color: var(--text); }
+/* the Forgotten Beyond (step 5): its lines marked with its rift */
+.line.k-beyond { border-left-color: var(--beyond); }
+.k-beyond .kmark { color: var(--beyond); }
+.moment.k-beyond p { color: var(--text); }
 .overlay .card.tale { display: flex; flex-direction: column; gap: 8px; }
 .tale h2 { margin: 0; font-size: 1.3rem; text-align: center; }
 .tale-kicker { margin: 0; text-align: center; font-size: 0.76rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--gold); }

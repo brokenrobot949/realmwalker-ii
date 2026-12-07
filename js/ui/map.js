@@ -16,6 +16,10 @@
 // a raid, a scroll for the campaign (step 4). Only the next chapter of the campaign is on the map (a scroll with its
 // chance); every region's card lists its chapters: the finished ones to read again, the next one to play, and the
 // later ones by number and level only (a chapter not reached never shows its story).
+// Step 5: the far regions' dungeons and raids; a run cleared opens its Ascended tiers, picked on the run card (Normal,
+// Ascended I to III: harder, a room deeper, richer); the Forgotten Beyond is a rift in the Threshold, its card telling
+// the chance to come back whole and of a Mythic weapon, and while the hero is out there nothing on screen gives away
+// how long the expedition will be.
 
 import { ZONES, ZONE_BY_ID, REGIONS } from '../../data/zones.js';
 import { RUNS, RUN_BY_ID, CHAPTERS } from '../../data/dungeons.js';
@@ -26,7 +30,8 @@ import { MAP_W, MAP_H, SPOTS, PLACES, REGION_MAP, RUN_SPOTS, CLOSE_UPS } from '.
 import { BEAT, SESSION, xpToNext, xpRate, goldRate, dropChance } from '../rules.js';
 import { zoneOpen, runBlocked } from '../actions.js';
 import { roomsOf, roomSeconds, runSeconds, runPower, clearChance, clearFrom, roomChances, answers, isLucky, runPay, bossLabel, isBeaten, payZone,
-  INJURY_ON_FAIL, ROOM_SHARE, APPROACHES, APPROACH_IDS, lootOf, chapterState, nextChapter } from '../runs.js';
+  INJURY_ON_FAIL, ROOM_SHARE, APPROACHES, APPROACH_IDS, lootOf, chapterState, nextChapter, ascend, playing, ascentsOf, tierOpen, canAscend,
+  isEndless, ASCENDED, TIERS, mythicChance, MYTHIC_LOW, MYTHIC_HIGH } from '../runs.js';
 import { SpriteView } from '../sprite.js';
 import { makeScene, stillScene } from './scene.js';
 import { makeRunScene, stillRun } from './run-scene.js';
@@ -61,7 +66,8 @@ const RUNS_IN = Object.fromEntries(REGIONS.map((r) => [r.id, RUNS.filter((d) => 
 const CHAPTERS_IN = Object.fromEntries(REGIONS.map((r) => [r.id, CHAPTERS.filter((d) => ZONE_BY_ID[d.zone].region === r.id)]));
 const KIND_ICON = { fight: 'fight', trap: 'trap', treasure: 'chest', shrine: 'shrine', boss: 'skull' };
 const KIND_NAME = { fight: 'a fight', trap: 'a trap', treasure: 'treasure', shrine: 'a shrine' };
-const TYPE_NAME = { dungeon: 'a dungeon', raid: 'a raid', chapter: 'a campaign chapter' };
+const TYPE_NAME = { dungeon: 'a dungeon', raid: 'a raid', chapter: 'a campaign chapter', beyond: 'an expedition' };
+const hours = (minutes) => (minutes >= 90 ? `${Math.round(minutes / 6) / 10} hours` : `${minutes} minutes`);
 
 // The road through a list of points, as smooth legs from each point to the next (a Catmull-Rom curve written as cubic
 // segments, as in Tavernborn).
@@ -269,6 +275,7 @@ export function mountMap(section, app) {
 
   let picked = null; // the card on show: { region, zone }, { region, zone, run } or { place }
   let approach = null; // the approach picked on the run card (from the save's last choice when the card opens)
+  let tier = 0; // the Ascended tier picked on the run card (Normal when the card opens, or the tier the hero is in)
   const sheet = makeSheet({ label: 'Region', onClose: () => { picked = null; redraw(); } });
   let save = null;
   let mapKey = '';
@@ -284,7 +291,7 @@ export function mountMap(section, app) {
 
   function openCard(pick) {
     picked = pick;
-    if (pick.run) approach = save.approach;
+    if (pick.run) { approach = save.approach; tier = startTier(pick.run); }
     sheetKey = '';
     sheet.show((body) => fillCard(body));
     redraw();
@@ -304,6 +311,7 @@ export function mountMap(section, app) {
     const pts = r.zones.map((z) => SPOTS[z.id]);
     return { x: pts.reduce((n, q) => n + q.x, 0) / pts.length, y: pts.reduce((n, q) => n + q.y, 0) / pts.length };
   };
+  const startTier = (id) => (save.activity.kind === 'run' && save.activity.run === id ? save.activity.tier ?? 0 : 0);
   // where the hero is on the map: their zone, or a run's marker while in it
   const mapZone = (a) => (a.kind === 'run' ? RUN_BY_ID[a.run].zone : a.zone);
   const heroRegion = (sv) => ZONE_BY_ID[mapZone(sv.activity)].region;
@@ -342,7 +350,7 @@ export function mountMap(section, app) {
   // the dotted tracks from each zone to its runs (and the chapter shown), under the dots
   const ties = (L, hero, runs) => svg('g', { 'aria-hidden': 'true' }, runs.map((d) => {
     const z = L.spots[d.zone], at = L.runs[d.id] ?? L.chapters[d.id];
-    return svg('path', { class: 'tie' + (hero.level >= d.level ? '' : ' shut') + (d.type === 'raid' || d.type === 'chapter' ? ` ${d.type}` : ''), d: `M${z.x} ${z.y} L${at.x} ${at.y}` });
+    return svg('path', { class: 'tie' + (hero.level >= d.level ? '' : ' shut') + (d.type === 'dungeon' ? '' : ` ${d.type}`), d: `M${z.x} ${z.y} L${at.x} ${at.y}` });
   }));
 
   // A zone's dot: in the region's colour with the level it opens at, a pulse where the hero is, its name below.
@@ -363,20 +371,22 @@ export function mountMap(section, app) {
     return node;
   }
 
-  // A run's marker: a dark door edged in ember for a dungeon, a purple banner for a raid; dimmed and dashed until it
-  // opens, glowing while the hero is in it. In a close-up it is tapped to open the run card, with its name and the
+  // A run's marker: a dark door edged in ember for a dungeon, a purple banner for a raid, a rift in the parchment
+  // burning Mythic red for the Forgotten Beyond; dimmed and dashed until it opens, glowing while the hero is in it. In a close-up it is tapped to open the run card, with its name and the
   // chance (or the level it opens at, or "Inside") beside it; on the world map it is a small mark.
   function runMark(L, d, hero, a, live) {
     const at = L.runs[d.id], open = hero.level >= d.level;
     const inside = a.kind === 'run' && a.run === d.id;
-    const raid = d.type === 'raid';
+    const raid = d.type === 'raid', rift = isEndless(d);
     const chance = Math.round(clearChance(hero, d) * 100);
-    const state = inside ? 'Inside' : open ? `${chance}%` : `Lv ${d.level}`;
-    const shape = raid
-      ? [svg('path', { class: 'pole', d: 'M-5 10V-14' }), svg('path', { class: 'flag', d: 'M-5 -13H10L5.5 -6.5L10 0H-5Z' }), svg('path', { class: 'step', d: 'M-9 10h8' })]
-      : [svg('path', { class: 'arch', d: 'M-8 7V-3a8 8 0 0 1 16 0V7z' }), svg('path', { class: 'step', d: 'M-10 7h20' })];
-    const node = svg('g', { transform: `translate(${at.x} ${at.y})${live ? '' : ' scale(0.7)'}`, class: `site ${raid ? 'banner' : 'door'}${open ? '' : ' shut'}${inside ? ' inside' : ''}`,
-      ...(live ? { role: 'button', tabindex: 0, 'aria-label': `${d.name}, ${TYPE_NAME[d.type]}, ${open ? `${chance}% to clear` : `opens at level ${d.level}`}${inside ? `, ${hero.name} is inside` : ''}` } : {}) },
+    const state = inside ? (rift ? 'Out there' : 'Inside') : open ? `${chance}%` : `Lv ${d.level}`;
+    const shape = rift
+      ? [svg('ellipse', { class: 'glow', cx: 0, cy: -2, rx: 9, ry: 13 }), svg('path', { class: 'tear', d: 'M0 -15L3.5 -7L0.5 -3L5 3L0 10L-3.5 4L-0.5 -1L-4.5 -8Z' })]
+      : raid
+        ? [svg('path', { class: 'pole', d: 'M-5 10V-14' }), svg('path', { class: 'flag', d: 'M-5 -13H10L5.5 -6.5L10 0H-5Z' }), svg('path', { class: 'step', d: 'M-9 10h8' })]
+        : [svg('path', { class: 'arch', d: 'M-8 7V-3a8 8 0 0 1 16 0V7z' }), svg('path', { class: 'step', d: 'M-10 7h20' })];
+    const node = svg('g', { transform: `translate(${at.x} ${at.y})${live ? '' : ' scale(0.7)'}`, class: `site ${rift ? 'rift' : raid ? 'banner' : 'door'}${open ? '' : ' shut'}${inside ? ' inside' : ''}`,
+      ...(live ? { role: 'button', tabindex: 0, 'aria-label': `${d.name}, ${TYPE_NAME[d.type]}, ${open ? `${chance}% to ${rift ? 'come back whole' : 'clear'}` : `opens at level ${d.level}`}${inside ? `, ${hero.name} is ${rift ? 'out there' : 'inside'}` : ''}` } : {}) },
       live ? svg('circle', { r: 22, class: 'hit' }) : null,
       live && picked?.run === d.id ? svg('circle', { r: 17, cy: -2, class: 'ring' }) : null,
       ...shape,
@@ -531,12 +541,14 @@ export function mountMap(section, app) {
     }
     const zone = ZONE_BY_ID[picked.zone] ?? r.zones.find((z) => z.id === a.zone) ?? r.zones[0];
     const dungeons = RUNS_IN[r.id].filter((d) => d.type === 'dungeon'), raids = RUNS_IN[r.id].filter((d) => d.type === 'raid');
+    const beyond = RUNS_IN[r.id].filter(isEndless);
     put(body, strip(zone.backdrop, zone.name), head,
       part('Questing', el('span', { className: 'qmark' }), el('div', { className: 'zone-rows' }, r.zones.map((z) => zoneRow(z, z.id === zone.id)))),
       part('Campaign', icon('scroll', 'icon cmark'), el('p', { className: 'sub later', textContent: `${CAMPAIGN.name}: chapters ${CHAPTERS_IN[r.id][0].chapter} to ${CHAPTERS_IN[r.id].at(-1).chapter} of ${CHAPTERS.length} are told here.` }),
         el('div', { className: 'run-rows' }, CHAPTERS_IN[r.id].map((d) => chapterRow(d)))),
       part('Dungeons', icon('door', 'icon dmark'), dungeons.length ? el('div', { className: 'run-rows' }, dungeons.map((d) => runRow(d))) : later('The dungeons here open in a later update.')),
-      part('Raids', icon('banner', 'icon rmark'), raids.length ? el('div', { className: 'run-rows' }, raids.map((d) => runRow(d))) : later('The raids here open in a later update.')));
+      part('Raids', icon('banner', 'icon rmark'), raids.length ? el('div', { className: 'run-rows' }, raids.map((d) => runRow(d))) : later('The raids here open in a later update.')),
+      beyond.length ? part('The Forgotten Beyond', icon('rift', 'icon bmark'), el('div', { className: 'run-rows' }, beyond.map((d) => runRow(d)))) : null);
     body.style.setProperty('--region', r.color);
   }
 
@@ -568,23 +580,26 @@ export function mountMap(section, app) {
       el('p', { className: 'blurb', textContent: z.blurb }),
       open ? el('p', { className: 'sub', textContent: `${num(xpRate(hero, z))} XP and ${num(goldRate(hero, z))} gold an hour; about ${Math.round(dropChance(hero, z) * 30 * 10) / 10} finds an hour.` }) : null,
       !open ? el('p', { className: 'locked-note' }, icon('lock'), el('span', { textContent: `Opens at level ${z.level}.` }))
-        : running ? btn(`${hero.name} is in ${RUN_BY_ID[a.run].name.replace(/^The /, 'the ')}`, null, 'btn wide', { disabled: true })
+        : running ? btn(`${hero.name} is in ${inLine(playing(a).name)}`, null, 'btn wide', { disabled: true })
           : here && questing ? btn(`${hero.name} is questing here`, null, 'btn wide', { disabled: true })
             : btn(here ? 'Quest again here' : 'Quest here', go, 'btn primary wide')));
     return row;
   }
 
-  // A run's row in its region's card: its mark (a door, a banner), its name, where it is and how big, and the chance to
-  // clear it (or the level it opens at). It opens the run card.
+  // A run's row in its region's card: its mark (a door, a banner, the Beyond's rift), its name, where it is and how big
+  // (and how far this hero has taken its Ascended tiers), and the chance to clear it (or the level it opens at). It opens
+  // the run card.
   function runRow(d) {
     const hero = save.hero, a = save.activity, open = hero.level >= d.level;
     const inside = a.kind === 'run' && a.run === d.id;
-    return el('button', { type: 'button', className: 'run-row' + (d.type === 'raid' ? ' raid' : '') + (open ? '' : ' locked') + (inside ? ' inside' : ''),
-      onclick: () => { picked = { region: ZONE_BY_ID[d.zone].region, zone: d.zone, run: d.id }; approach = save.approach; sheet.refresh(fillCard); sheet.toTop(); redraw(); } },
-    icon(markOf(d), d.type === 'raid' ? 'icon rmark' : 'icon dmark'),
+    const asc = ascentsOf(hero, d);
+    const size = isEndless(d) ? 'half an hour to six hours' : `${d.rooms.length} rooms and a boss${asc >= 2 ? ` · ${ASCENDED[asc - 1].name} cleared` : asc === 1 && canAscend(d) ? ' · Ascended open' : ''}`;
+    return el('button', { type: 'button', className: 'run-row' + (d.type === 'dungeon' ? '' : ` ${d.type}`) + (open ? '' : ' locked') + (inside ? ' inside' : ''),
+      onclick: () => { picked = { region: ZONE_BY_ID[d.zone].region, zone: d.zone, run: d.id }; approach = save.approach; tier = startTier(d.id); sheet.refresh(fillCard); sheet.toTop(); redraw(); } },
+    icon(markOf(d), markClass(d)),
     el('span', { className: 'run-text' }, el('span', { className: 'name', textContent: d.name }),
-      el('span', { className: 'where', textContent: `${plain(ZONE_BY_ID[d.zone].name)} · ${d.rooms.length} rooms and a boss` })),
-    inside ? el('em', { textContent: 'Inside' })
+      el('span', { className: 'where', textContent: `${plain(ZONE_BY_ID[d.zone].name)} · ${size}` })),
+    inside ? el('em', { textContent: isEndless(d) ? 'Out there' : 'Inside' })
       : open ? el('span', { className: 'odds-small', textContent: `${Math.round(clearChance(hero, d) * 100)}%` })
         : el('span', { className: 'lv' }, icon('lock'), `Level ${d.level}`));
   }
@@ -625,48 +640,111 @@ export function mountMap(section, app) {
     return `${parts.join(', ')}. The odds stay the same.`.replace(/^./, (c) => c.toUpperCase());
   }
 
+  // What an Ascended tier does to this run (Realmwalker's numbers, js/runs.js), with this hero's chance at it.
+  function tierText(d, t, chance) {
+    if (!t) return 'The run as it is. Clearing it opens Ascended I; clearing each tier opens the next.';
+    const A = ASCENDED[t], open = tierOpen(save.hero, d, t);
+    const more = t === 1 && d.traits.length === 1 && d.ascendTrait ? `, with ${d.ascendTrait} in its rooms as well` : '';
+    return `${Math.round(chance * 100)}% to clear. ${A.difficulty} times as hard and ${t === 1 ? 'a room' : `${t} rooms`} deeper${more}; ` +
+      `${A.reward} times the XP and gold, ${A.renown} times the renown, finds ${t + 1} tiers better than questing; ${A.injury} times as likely to be hurt.` +
+      (open ? '' : ` Opens once ${t === 1 ? 'the run is cleared' : `${ASCENDED[t - 1].name} is cleared`}.`);
+  }
+
   function runCard(body, d) {
     if (d.type === 'chapter') return chapterCard(body, d);
+    if (isEndless(d)) return beyondCard(body, d);
     const hero = save.hero, a = save.activity, zone = ZONE_BY_ID[d.zone];
     const choice = APPROACHES[approach] ? approach : 'steady';
+    const t = canAscend(d) && TIERS.includes(tier) ? tier : 0;
+    const D = ascend(d, t); // the run at the tier picked
     const power = runPower(hero);
-    const chance = clearChance(hero, d, power);
-    const blocked = runBlocked(save, d);
-    const pay = runPay(d, hero, choice);
-    const who = answers(hero, d);
+    const chance = clearChance(hero, D, power);
+    const blocked = runBlocked(save, d, t);
+    const pay = runPay(D, hero, choice);
+    const who = answers(hero, D);
     const cls = CLASSES[hero.cls].name;
-    const matchup = d.traits.map((t) => (who[t] === 'class' ? `${cls} answers ${t}` : who[t] === 'escort' ? `the Warden escort answers ${t}` : `nobody answers ${t}`));
+    const matchup = D.traits.map((x) => (who[x] === 'class' ? `${cls} answers ${x}` : who[x] === 'escort' ? `the Warden escort answers ${x}` : `nobody answers ${x}`));
     const sentence = (list) => (list.length === 1 ? list[0] : `${list.slice(0, -1).join(', ')}; ${list.at(-1)}`);
     const lucky = isLucky(hero) ? ' (with Halfling luck)' : '';
-    const minutes = Math.round(runSeconds(d, power, choice) / 60);
-    const length = minutes >= 90 ? `${Math.round(minutes / 6) / 10} hours` : `${minutes} minutes`;
+    const length = hours(Math.round(runSeconds(D, power, choice) / 60));
     const inside = a.kind === 'run' && a.run === d.id;
+    const done = t ? (ascentsOf(hero, d) > t ? ' · cleared' : '') : isBeaten(save, d) ? ' · beaten' : '';
     const back = btn(`‹ ${zone.name}`, () => { picked = { region: zone.region, zone: zone.id }; sheet.refresh(fillCard); sheet.toTop(); redraw(); }, 'btn small back');
-    const go = () => { sheet.hide(); app.run(d.id, choice); };
+    const go = () => { sheet.hide(); app.run(d.id, choice, t); };
     const injuries = hero.injuries;
-    const risk = `A failed fight or boss hurts the hero ${Math.round(INJURY_ON_FAIL * 100)}% of the time, a failed trap always (less with surplus power, a Dwarf, a Squire or going in Cautious, more going in Bold; never below half). ` +
+    const risk = `A failed fight or boss hurts the hero ${Math.round(INJURY_ON_FAIL * 100)}% of the time, a failed trap always (less with surplus power, a Dwarf, a Squire or going in Cautious, more going in Bold${t ? ` or at ${ASCENDED[t].name}` : ''}; never below half). ` +
       (injuries ? `${hero.name} has ${injuries === 1 ? 'one injury' : 'two injuries'}; two, and the hero must rest six hours.` : `${hero.name} is unhurt; two injuries, and the hero must rest six hours.`);
     const pick = el('div', { className: 'approach', attrs: { role: 'radiogroup', 'aria-label': 'Approach' } },
       APPROACH_IDS.map((id) => el('button', { type: 'button', className: 'appr' + (id === choice ? ' on' : ''), attrs: { role: 'radio', 'aria-checked': String(id === choice) },
         onclick: () => { approach = id; sheet.refresh(fillCard); } }, APPROACHES[id].name)));
+    // the Ascended tiers, once the run is open: Normal, I, II, III; a tier not yet opened can be looked at, not gone into
+    const tiers = canAscend(d) && hero.level >= d.level ? el('div', { className: 'card-part tier-part' }, el('h3', {}, el('span', { textContent: 'How deep: the Ascended tiers' })),
+      el('div', { className: 'approach tiers', attrs: { role: 'radiogroup', 'aria-label': 'Ascended tier' } },
+        TIERS.map((n) => el('button', { type: 'button', className: 'appr' + (n === t ? ' on' : '') + (tierOpen(hero, d, n) ? '' : ' shut'),
+          attrs: { role: 'radio', 'aria-checked': String(n === t), 'aria-label': n ? `${ASCENDED[n].name}${tierOpen(hero, d, n) ? '' : ', not open yet'}` : 'Normal' },
+          onclick: () => { tier = n; sheet.refresh(fillCard); } }, tierOpen(hero, d, n) ? null : icon('lock'), n ? ASCENDED[n].name.replace('Ascended ', '') : 'Normal'))),
+      el('p', { className: 'sub', textContent: tierText(d, t, chance) })) : null;
     put(body,
-      el('div', { className: 'strip' }, stillRun(d), el('span', { className: 'strip-name' }, icon(markOf(d), d.type === 'raid' ? 'icon rmark' : 'icon dmark'), ` ${d.name}`)),
+      el('div', { className: 'strip' }, stillRun(d), el('span', { className: 'strip-name' }, icon(markOf(d), markClass(d)), ` ${d.name}`)),
       el('div', { className: 'card-head' }, back,
         el('h2', { textContent: d.name }),
-        el('p', { className: 'levels', textContent: `Level ${d.level} · ${TYPE_NAME[d.type]} · ${d.rooms.length} rooms and a boss · about ${length}${isBeaten(save, d) ? ' · beaten' : ''}` }),
+        el('p', { className: 'levels', textContent: `Level ${d.level} · ${TYPE_NAME[d.type]}${t ? `, ${ASCENDED[t].name}` : ''} · ${D.rooms.length} rooms and a boss · about ${length}${done}` }),
         el('p', { className: 'thread', textContent: d.blurb })),
-      hero.level >= d.level ? el('p', { className: 'odds' + (d.type === 'raid' ? ' raid' : '') }, `${Math.round(chance * 100)}%`, el('small', { textContent: `to clear${lucky}` })) : null,
-      el('p', { className: 'matchup', textContent: `Traits: ${d.traits.join(' and ')}. ${sentence(matchup).replace(/^./, (c) => c.toUpperCase())}.` }),
+      hero.level >= d.level ? el('p', { className: 'odds' + (d.type === 'raid' ? ' raid' : '') }, `${Math.round(chance * 100)}%`, el('small', { textContent: `to clear${t ? ` ${ASCENDED[t].name}` : ''}${lucky}` })) : null,
+      el('p', { className: 'matchup', textContent: `Traits: ${D.traits.join(' and ')}. ${sentence(matchup).replace(/^./, (c) => c.toUpperCase())}.` }),
       el('ol', { className: 'room-list' },
-        d.rooms.map((room) => el('li', {}, `${room.name[0].toUpperCase()}${room.name.slice(1)} `, el('span', { textContent: `(${KIND_NAME[room.kind]})` }))),
+        D.rooms.map((room, i) => el('li', { className: i >= d.rooms.length ? 'deeper' : '' }, `${room.name[0].toUpperCase()}${room.name.slice(1)} `, el('span', { textContent: `(${KIND_NAME[room.kind]})` }))),
         el('li', { className: 'boss' }, icon('skull'), ` The boss: ${bossLabel(save, d)}`)),
+      tiers,
       el('div', { className: 'card-part approach-part' }, el('h3', {}, el('span', { textContent: 'How to go in' })), pick, el('p', { className: 'sub', textContent: approachText(d, choice) })),
-      el('p', { className: 'sub', textContent: `A clear pays ${num(pay.xp)} XP, ${num(pay.gold)} gold, ${d.drops} finds (a tier better than questing in ${inLine(payZone(d).name)}) and ${pay.renown} renown. ` +
+      el('p', { className: 'sub', textContent: `A clear pays ${num(pay.xp)} XP, ${num(pay.gold)} gold, ${D.drops} finds (${t ? `${t + 1} tiers` : 'a tier'} better than questing in ${inLine(payZone(d).name)}) and ${pay.renown} renown. ` +
         `The fights bank ${Math.round(ROOM_SHARE * 100)}% of the XP and gold as they go, and a failed run keeps what was banked. Afterwards ${hero.name} quests in ${inLine(ZONE_BY_ID[a.zone].name)} for the rest of the eight hours.` }),
       el('p', { className: 'sub' + (injuries ? ' hurt' : ''), textContent: risk }),
       inside ? btn(`${hero.name} is in there now`, null, 'btn wide', { disabled: true })
         : blocked ? btn(blocked, null, 'btn wide', { disabled: true })
-          : btn(`Go in, ${APPROACHES[choice].name}${a.kind === 'quest' ? ' (the eight hours start again)' : ''}`, go, 'btn primary wide'),
+          : btn(`Go in, ${APPROACHES[choice].name}${t ? `, ${ASCENDED[t].name}` : ''}${a.kind === 'quest' ? ' (the eight hours start again)' : ''}`, go, 'btn primary wide'),
+      injuries && a.kind !== 'run' && a.kind !== 'rest' ? btn(`Rest ${injuries >= 2 ? 'six' : 'four'} hours first`, () => { sheet.hide(); app.rest(); }, 'btn wide') : null);
+  }
+
+  // The Forgotten Beyond's card: the chance to come back whole (on average over every length, and for a short, a middling
+  // and the longest expedition), who answers which of its eight traits, the Mythic chance, what each place pays, and
+  // "Set out". It has no approach and nothing shortens it; its length is rolled on setting out and never shown.
+  function beyondCard(body, d) {
+    const hero = save.hero, a = save.activity, zone = ZONE_BY_ID[d.zone];
+    const power = runPower(hero);
+    const pc = (x) => `${Math.round(x * 100)}%`;
+    const mid = Math.round((d.shortest + d.longest) / 2);
+    const chance = clearChance(hero, d, power);
+    const [short, middle, long] = [d.shortest, mid, d.longest].map((n) => clearChance(hero, d, power, n));
+    const blocked = runBlocked(save, d);
+    const pay = runPay(d, hero);
+    const hourRenown = runPay(d, hero, 'steady', 60 / d.roomMinutes).renown;
+    const who = answers(hero, d);
+    const cls = CLASSES[hero.cls].name;
+    const answered = d.traits.filter((x) => who[x]).map((x) => (who[x] === 'class' ? `${cls} answers ${x}` : `the Warden escort answers ${x}`));
+    const others = d.traits.length - answered.length;
+    const lucky = isLucky(hero) ? ' (with Halfling luck)' : '';
+    const inside = a.kind === 'run' && a.run === d.id;
+    const back = btn(`‹ ${zone.name}`, () => { picked = { region: zone.region, zone: zone.id }; sheet.refresh(fillCard); sheet.toTop(); redraw(); }, 'btn small back');
+    const go = () => { sheet.hide(); app.run(d.id, 'steady'); };
+    const injuries = hero.injuries;
+    put(body,
+      el('div', { className: 'strip' }, stillRun(d), el('span', { className: 'strip-name' }, icon('rift', 'icon bmark'), ` ${d.name}`)),
+      el('div', { className: 'card-head' }, back,
+        el('h2', { textContent: d.name }),
+        el('p', { className: 'levels', textContent: `Level ${d.level} · ${TYPE_NAME[d.type]} · ${d.shortest} to ${d.longest} places, ${hours(d.shortest * d.roomMinutes)} to ${hours(d.longest * d.roomMinutes)}${isBeaten(save, d) ? ' · crossed' : ''}` }),
+        el('p', { className: 'thread', textContent: d.blurb })),
+      hero.level >= d.level ? el('p', { className: 'odds beyond' }, pc(chance), el('small', { textContent: `to come back whole${lucky}` })) : null,
+      el('p', { className: 'sub', textContent: `That is over every length an expedition may have, each as likely: the shortest (${hours(d.shortest * d.roomMinutes)}) ${pc(short)}, a middling one (${hours(mid * d.roomMinutes)}) ${pc(middle)}, the longest (${hours(d.longest * d.roomMinutes)}) ${pc(long)}. Nobody knows how long an expedition will be until it is over.` }),
+      el('p', { className: 'matchup', textContent: `Every trait is out there, each place one of them at random. ${answered.length ? `${answered.join('; ').replace(/^./, (c) => c.toUpperCase())}; nobody answers the other ${others}.` : 'Nobody answers any of them.'}` }),
+      el('p', { className: 'sub mythic', textContent: `Back whole, ${hero.name} brings a Mythic weapon home ${pc(MYTHIC_LOW)} of the time after the shortest expedition, more for each place crossed, ${pc(MYTHIC_HIGH)} after the longest. An expedition that falls brings nothing Mythic back, and nothing else Mythic is ever found.` }),
+      el('p', { className: 'sub', textContent: `Each place crossed pays ${num(pay.xp)} XP and ${num(pay.gold)} gold, kept if the expedition falls; coming back whole pays renown for the time out there (${hourRenown} an hour). ` +
+        `Nothing shortens the Beyond: there is no approach to pick, and surplus power does not hurry it. Afterwards ${hero.name} quests in ${inLine(ZONE_BY_ID[a.zone].name)} for the rest of the eight hours.` }),
+      el('p', { className: 'sub' + (injuries ? ' hurt' : ''), textContent: `A place gone wrong hurts the hero ${Math.round(INJURY_ON_FAIL * 100)}% of the time, a trap always (less with surplus power, a Dwarf or a Squire; never below half), and ends the expedition. ` +
+        (injuries ? `${hero.name} has ${injuries === 1 ? 'one injury' : 'two injuries'}; two, and the hero must rest six hours.` : `${hero.name} is unhurt.`) }),
+      inside ? btn(`${hero.name} is out there now`, null, 'btn wide', { disabled: true })
+        : blocked ? btn(blocked, null, 'btn wide', { disabled: true })
+          : btn(`Set out${a.kind === 'quest' ? ' (the eight hours start again)' : ''}`, go, 'btn primary wide'),
       injuries && a.kind !== 'run' && a.kind !== 'rest' ? btn(`Rest ${injuries >= 2 ? 'six' : 'four'} hours first`, () => { sheet.hide(); app.rest(); }, 'btn wide') : null);
   }
 
@@ -822,17 +900,24 @@ export function mountMap(section, app) {
     if (view === null || (follow && view !== heroRegion(save))) { view = heroRegion(save); follow = true; }
     drawBar(hero);
     const questing = a.kind === 'quest', running = a.kind === 'run', resting = a.kind === 'rest';
-    const d = running ? RUN_BY_ID[a.run] : null;
+    const d = running ? playing(a) : null; // the run at its Ascended tier
     const rooms = d ? roomsOf(d) : [], room = rooms[a.room];
+    const endless = running && isEndless(d);
 
     // the line at the top
     if (running) {
-      const total = a.share * (d.rooms.length + 2);
       const done = rooms.slice(0, a.room).reduce((n, r) => n + roomSeconds(a.share, r), 0) + a.elapsed;
       const chapter = d.type === 'chapter';
       setText(nowName, d.name);
-      setText(nowLine, `${chapter ? 'Scene' : 'Room'} ${a.room + 1} of ${rooms.length}, ${room.kind === 'boss' ? (chapter ? 'the climax' : 'the boss') : room.name}. ${shortTime(total - done)} left of the ${chapter ? 'chapter' : 'run'}.`);
-      nowBar.set(done / total);
+      if (endless) {
+        // the Forgotten Beyond: how long out so far, never how long to go; the bar runs against the longest expedition
+        setText(nowLine, `Place ${a.room + 1}, ${room.name}. Out there ${shortTime(done)}; nobody knows how much longer.`);
+        nowBar.set(done / runSeconds(d, a.power));
+      } else {
+        const total = rooms.reduce((n, r) => n + roomSeconds(a.share, r), 0);
+        setText(nowLine, `${chapter ? 'Scene' : 'Room'} ${a.room + 1} of ${rooms.length}, ${room.kind === 'boss' ? (chapter ? 'the climax' : 'the boss') : room.name}. ${shortTime(total - done)} left of the ${chapter ? 'chapter' : 'run'}.`);
+        nowBar.set(done / total);
+      }
     } else if (resting) {
       setText(nowName, `Resting near ${zone.name.replace(/^The /, 'the ')}`);
       setText(nowLine, `${shortTime(a.restFor - a.elapsed)} left, then ${hero.injuries >= 2 ? 'both injuries are' : 'the injury is'} healed.`);
@@ -875,7 +960,7 @@ export function mountMap(section, app) {
       runScene.update({ d, room, trait: a.traits[a.room], hero, look: lookOf(hero), key: gearKey(hero) });
       setText(where, `${room.name[0].toUpperCase()}${room.name.slice(1)}`); // the boss's room is named, never the boss
       const boss = bossLabel(save, d);
-      setText(task, { fight: `Fighting through ${room.name}`, trap: `Getting past ${room.name}`, treasure: `Searching ${room.name}`,
+      setText(task, endless ? `Crossing ${room.name}` : { fight: `Fighting through ${room.name}`, trap: `Getting past ${room.name}`, treasure: `Searching ${room.name}`,
         shrine: `At ${room.name}`, boss: `Facing ${boss}` }[room.kind]);
       beatBar.hidden = false;
       beatBar.set(a.elapsed / roomSeconds(a.share, room));
@@ -891,7 +976,11 @@ export function mountMap(section, app) {
     const need = xpToNext(hero.level);
     put(levelLine, el('span', { textContent: `Level ${hero.level}` }), el('span', { textContent: `${num(hero.xp)} / ${num(need)} XP` }));
     xpBar.set(hero.xp / need);
-    if (running) {
+    if (endless) {
+      const b = a.bank;
+      setText(rates, `Gathered so far: ${num(b.xp)} XP and ${num(b.gold)} gold. A fall keeps it.`);
+      setText(nextRoll, `Back whole after this place, a ${Math.round(mythicChance(d, a.room + 1) * 100)}% chance of a Mythic weapon; more for each place after it.`);
+    } else if (running) {
       const b = a.bank;
       setText(rates, `Banked so far: ${num(b.xp)} XP, ${num(b.gold)} gold, ${b.finds} ${b.finds === 1 ? 'find' : 'finds'}. A failed room keeps it.`);
       setText(nextRoll, a.blessing ? `Blessed: ${BLESSING_TEXT[a.blessing]} for the rest of the run.` : `Then questing in ${zone.name.replace(/^The /, 'the ')} for the rest of the eight hours.`);
@@ -907,9 +996,10 @@ export function mountMap(section, app) {
   // The rooms in order (cleared, under way, ahead; the boss last) and the chance to clear the rest from here.
   let boxKey = '';
   function drawRunBox(hero, a, d, rooms) {
-    const k = `${d.id}|${a.room}|${a.lucky}|${a.blessing}`;
+    const k = `${d.id}|${a.tier}|${hero.stats.runs}|${a.room}|${a.lucky}|${a.blessing}`;
     if (k === boxKey) return;
     boxKey = k;
+    if (isEndless(d)) return drawBeyondBox(hero, a, d, rooms);
     const known = a.traits.map((t) => t || null);
     const left = clearFrom(roomChances(d, a.power, answers(hero, d), known), isLucky(hero) && !a.lucky, a.room);
     // a chapter's latest scene, as the Chronicle told it (or its opening, before the first)
@@ -921,6 +1011,24 @@ export function mountMap(section, app) {
         className: `pip${i < a.room ? ' done' : i === a.room ? ' now' : ''}${r.kind === 'boss' ? ' boss' : ''}`,
         attrs: { role: 'listitem', 'aria-label': `${r.kind === 'boss' ? bossLabel(save, d) : r.name}${i < a.room ? ', cleared' : i === a.room ? ', under way' : ''}` },
       }, icon(i < a.room ? 'check' : KIND_ICON[r.kind])))));
+  }
+  // The Forgotten Beyond under way: the places crossed and the one under way, then the unknown. The chance to come back
+  // whole from here is the average over every length the expedition may still have (each as likely), taking the traits
+  // met so far as known, so the real length is never given away.
+  function drawBeyondBox(hero, a, d, rooms) {
+    const known = a.traits.map((t, i) => (i <= a.room ? t || null : null));
+    const chances = roomChances(d, a.power, answers(hero, d), known);
+    const lucky = isLucky(hero) && !a.lucky;
+    const from = Math.max(d.shortest, a.room + 1);
+    let sum = 0;
+    for (let n = from; n <= d.longest; n++) sum += clearFrom(chances.slice(0, n), lucky, a.room);
+    const left = sum / (d.longest - from + 1);
+    put(runBox,
+      el('div', { className: 'split' }, el('strong', { textContent: d.name }), el('span', { textContent: `${Math.round(left * 100)}% to come back whole from here` })),
+      el('div', { className: 'rooms beyond', attrs: { role: 'list', 'aria-label': 'The places crossed' } },
+        rooms.slice(0, a.room + 1).map((r, i) => el('div', { className: `pip${i < a.room ? ' done' : ' now'}`,
+          attrs: { role: 'listitem', 'aria-label': `${r.name}${i < a.room ? ', crossed' : ', under way'}` } }, icon(i < a.room ? 'check' : KIND_ICON[r.kind]))),
+        el('div', { className: 'pip unknown', textContent: '?', attrs: { role: 'listitem', 'aria-label': 'Further places, how many nobody knows' } })));
   }
 
   return { update };

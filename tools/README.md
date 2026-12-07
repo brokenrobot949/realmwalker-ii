@@ -75,8 +75,9 @@ newer saves are handled), that a month of play saves nothing the field list in `
 questing hours to levels 12, 25, 40 and 60 against the agreed pacing target, the pace past 60 (a month reaches
 about level 100), the road (zones, regions, scenes, the map and its close-ups),
 Realmwalker's hard rules (those whose systems exist; the rest are listed with the phase that brings them), the runs
-(Phase 3: odds, approaches, injuries, rest, the temple) and the campaign (its words, its order, chapters caught up in
-one call, careers that tell it all, old saves loading).
+(Phase 3: odds, approaches, injuries, rest, the temple), the campaign (its words, its order, chapters caught up in
+one call, careers that tell it all, old saves loading) and step 5 (the far regions' dungeons and raids, the Ascended
+tiers, the Forgotten Beyond and its Mythic weapons, each caught up in one call against a second at a time).
 It takes about a second and exits with an error if any check fails. Run it after any change to the simulation,
 the save or the content, and before every commit.
 
@@ -90,9 +91,10 @@ Plays 360 careers (six races, three starting classes, four play patterns, five s
 `catchUp`, plus 90 heroes questing back to back for the gear survey, and writes `sim-report.md`: pacing against
 the agreed target, days to each level by play pattern, gold earned and held, gear worn, the dungeons and raids (Phase
 3: each one's odds worked out and played, its pay, the approaches' pay an hour with rest counted, and careers that run
-them; all real game code), the campaign (Phase 3's done-when: each chapter's odds worked out and played, and 90
+them; all real game code; from step 5 every region's, with the Forgotten Beyond's lengths and Mythic chances and each
+run's Ascended tiers reported), the campaign (Phase 3's done-when: each chapter's odds worked out and played, and 90
 careers that follow the story), and the modelled class forks. It prints one line per target (`ok`, `FAIL`, or `Ph N` for a target that waits for a later phase) and
-exits with an error only if a Phase 2 target is missed. About three seconds.
+exits with an error only if a Phase 2 target is missed. About forty seconds since step 5 (the far regions' runs and the Beyond are played thousands of times each).
 
 To watch one career in full (every visit, level and find), give its pattern, race, class and seed:
 
@@ -103,7 +105,8 @@ node tools/simulate.mjs replay twice halfling scout 3
 Every career is seeded, so the same command gives the same career every time.
 
 To set each run's difficulty so a typical hero at its level clears it at its target (dungeons 75%, the Ashen Crypt
-95%, raids 66%, campaign chapters 82%, chapter 1 95%), and each run's loot going in Cautious or Bold so the three
+95%, the Shattered Throne 60%, raids 66%, the Shattered Vigil 52%, campaign chapters 82%, chapter 1 95%, the Forgotten
+Beyond 75% over every length), and each run's loot going in Cautious or Bold so the three
 approaches pay the same an hour once rest is counted, then copy the numbers it prints into `data/dungeons.js` or
 `data/campaign.js` (difficulty first, then run it again for the loot):
 
@@ -116,13 +119,15 @@ node tools/simulate.mjs tune
   evening, once a day, weekends only, keen) and their unevenness (an hour early or late, one look in ten missed)
   are here.
 - `model.mjs` works out what is not built yet (the class forks) from the design doc and Realmwalker's numbers, on
-  the real run rules (`js/runs.js`). Its results are marked **Model** in the report; everything else is **Real game
+  the real run rules (`js/runs.js`), in Old Realm-shaped runs at their Normal tier (the Ascended tiers and the Beyond
+  are left out of it until Phase 4). Its results are marked **Model** in the report; everything else is **Real game
   code**. The runs model retired in Phase 3, step 2, when the simulator began playing real dungeons; the fork model
   retires when Phase 4 builds the forks.
 - `fixtures/save-v1.json` is a save made by version 1 of the game (a level-40 Halfling Scout),
   `fixtures/save-v2.json` one made by version 2 (a level-29 Elf Apprentice halfway through the Drowned Chapel), and
   `fixtures/save-v3.json` one made by version 3 (a level-29 Dwarf Squire in the Sunken Court, going Cautious, who has
-  paid the temple); `check.mjs` loads each to prove every upgrade step still brings an old hero across.
+  paid the temple), and `fixtures/save-v4.json` one made by version 4 (a level-36 Elf Scout in Chapter 4, going Bold);
+  `check.mjs` loads each to prove every upgrade step still brings an old hero across.
 
 ## serve.py: local test server
 

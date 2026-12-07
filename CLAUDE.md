@@ -47,9 +47,11 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   A run walks its rooms in order, each a set length, with its dice at the room's end (`endRoom`: the roll, Halfling
   luck, an injury, a drop, a blessing); the boss pays at the end (`clearRun`, `failRun`); two injuries start a rest
   on their own (`beginRest`); a rest heals every injury at its end (`endRest`). The run's approach (Cautious, Steady,
-  Bold, kept in `activity.approach`) sets its rooms' length and its injuries. So a run in one call equals it a second
-  at a time.
-- `js/actions.js` the player's actions (begin a hero, quest in a zone, go into a run with an approach, rest, wear,
+  Bold, kept in `activity.approach`) sets its rooms' length and its injuries. A run at an Ascended tier (`activity.tier`)
+  is played as its harder copy. The Forgotten Beyond walks its places until a roll fails or its hidden length runs out
+  (`activity.until`, 2 to 24 places, never shown), then comes back (`comeBack`: renown, and if whole the roll for a
+  Mythic weapon). So a run in one call equals it a second at a time.
+- `js/actions.js` the player's actions (begin a hero, quest in a zone, go into a run with an approach and a tier, rest, wear,
   sell, and the temple: `tithe` heals at once, `halveRest` halves a rest), returning events like `advance`;
   `runBlocked` says why a run cannot start.
 - `js/runs.js` the rules of runs, shared by the simulation, the run card, the checks and the simulator (no page, no
@@ -58,21 +60,26 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   renown, and the boss as the game may tell it (`bossLabel`: veiled until beaten on this save); the approaches
   (`APPROACHES`: length and injury; a run's loot under each, `lootOf`); the temple's prices (`TITHE`, `bestZone`,
   `healPrice`, `halving`); the campaign's order (`canRun`, `nextChapter`, `chapterState`: done, next or later,
-  `campaignDone`).
+  `campaignDone`); the Ascended tiers (`ASCENDED`, Realmwalker's numbers; `ascend` makes a run's harder copy, with its
+  deeper rooms; `runFor` and `playing` the run an event or the activity names, at its tier; `ascentsOf`, `tierOpen`,
+  `canAscend`); the Forgotten Beyond (`isEndless`; `clearChance` averages its odds over every length; `mythicChance`).
 - `js/chronicle.js` events to Chronicle lines (`record`, trimmed to 250, highlights kept longest) and the
   "While you were away" story (`awayStory`: moments and totals; each run in one line, and a run still under way).
   A chapter's lines (`chapterLine`) tell its scenes as written and end with its last word. `data/story.js` holds the
   lines' wording.
 - `js/save.js` the save: `FIELDS` lists every saved field (nothing else survives a load); `SAVE_VERSION` and the
-  `UPGRADES` chain (version 4: `UPGRADES[1]` brings a version-1 save across, Phase 3 step 2: injuries, renown, bosses
+  `UPGRADES` chain (version 5: `UPGRADES[1]` brings a version-1 save across, Phase 3 step 2: injuries, renown, bosses
   beaten; `UPGRADES[2]` a version-2 save, step 3: the approach, the temple's takings; `UPGRADES[3]` a version-3 save,
   step 4: the chapters told, `hero.chapters`, and a finished chapter's ending still to show, `hero.ending`;
-  `tools/fixtures/save-v1.json`, `save-v2.json` and `save-v3.json` are real saves of each that the checks load);
+  `UPGRADES[4]` a version-4 save, step 5: how far the hero has taken each dungeon and raid, `hero.ascents` (a boss
+  already beaten opens that run's Ascended I), the run's tier, `activity.tier`, and an expedition's hidden length,
+  `activity.until`; `tools/fixtures/save-v1.json` to `save-v4.json` are real saves of each that the checks load);
   `migrate` cleans any loaded save;
   `exportSave`/`importSave` the save string (`RW2.` + base64 JSON). Stored in localStorage under `realmwalker2.save`.
 - `js/rng.js` the seeded dice (mulberry32), state in `save.rng`. `js/rules.js` the numbers (XP curve
   `100 x level^1.9`, each level past 60 costing more as in Realmwalker, step, session, bag, Chronicle sizes) and the bonuses. `js/hero.js` creation, names, levels.
-  `js/loot.js` drops (Realmwalker's rarity weights and power ranges), wearing, selling, the bag.
+  `js/loot.js` drops (Realmwalker's rarity weights and power ranges, Mythic never), wearing, selling, the bag, and
+  `mythicWeapon`, the only way a Mythic piece is made (the Forgotten Beyond).
 - Content: `data/zones.js` the four regions (`REGIONS`: the Old Realm, the Frostmarch, the Unmapped Vale, the
   Threshold, each with its story thread) and their fifteen zones (region, rates, backdrop, tasks, story moments),
   `data/loot.js` gear numbers and names, `data/heroes.js` race bonuses, starting classes, name parts, `data/map.js`
@@ -81,9 +88,12 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   Old Realm was drawn taller to fit the dungeons) and each region's close-up (`CLOSE_UPS`: its height, a spot for each
   zone, run and place with the side its name goes, where the road comes in and goes out, and what is drawn on its land;
   `chapters`, where each campaign chapter's scroll goes, held clear of everything but the other chapters, since only
-  the next one shows), `data/dungeons.js` the dungeons and raids (`DUNGEONS`, `RAIDS`, `RUNS` with the chapters; the
-  eight traits; each run's zone, level, length, drops, traits, difficulty and loot under Cautious and Bold set by the
-  simulator, interior, rooms in order, boss with its veil, and the foe met in a room of each trait), `data/campaign.js`
+  the next one shows; the three far close-ups were drawn taller in step 5 to fit their runs: the Frostmarch 380, the
+  Vale 340, the Threshold 420), `data/dungeons.js` the dungeons and raids of every region (`DUNGEONS`, `RAIDS`, `RUNS`
+  with the chapters and the Beyond; the eight traits; each run's zone, level, length, drops, traits, difficulty and
+  loot under Cautious and Bold set by the simulator, interior, rooms in order, the deeper rooms its Ascended tiers add
+  (`deeper`, and `ascendTrait` for a one-trait run), boss with its veil, and the foe met in a room of each trait; the
+  Forgotten Beyond, `BEYOND`: its 24 places, a quarter of an hour each, its foes of every trait), `data/campaign.js`
   the campaign, the Footprints North (`CAST`: the seven people of the story, each drawn as a hero is; `CAMPAIGN`;
   `CHAPTERS`: ten runs of type `chapter`, each with its zone, level, length, drops, traits, difficulty and loot, who
   travels with the hero (`escort`), a blurb, its opening and ending as lines said by one of the cast or told, its
@@ -102,9 +112,15 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   (Questing: the zones with their round dots; Campaign: the region's chapters, told ones to read again, the next one,
   later ones by number and level only; Dungeons and Raids: each with its chance); a run's marker or row opens the run
   card (`runCard`: the interior's strip, level, rooms and length, the chance, who answers which trait, the approach to
-  pick, the rooms with the boss veiled, the pay, the risk, "Go in", and "Rest" when hurt; a chapter's is
-  `chapterCard`, told as scenes and a climax, with "Set out"); the town's card holds the temple. The line at the top
-  starts with the mark of what the hero is doing (a round dot in the region's colour, a door, a banner or a scroll). In a run the line at the top gives the room, the scene is the run's, and a box shows
+  pick, the rooms with the boss veiled, the pay, the risk, the Ascended tier to pick (Normal, I, II, III, each locked
+  until the one before is cleared; the deeper rooms in gold), "Go in", and "Rest" when hurt; a chapter's is
+  `chapterCard`, told as scenes and a climax, with "Set out"; the Forgotten Beyond's is `beyondCard`: its odds from the
+  shortest to the longest expedition, the Mythic chance, the pay a place, "Set out"). The Beyond's marker is a rift
+  (red, glowing) by the Unmade Country, and its section in the Threshold's card; while out there the line at the top
+  counts places crossed and never says how many are left, and its box adds a "?" for the places still to come. The
+  town's card holds the temple. The line at the top
+  starts with the mark of what the hero is doing (a round dot in the region's colour, a door, a banner, a scroll or a
+  rift). In a run the line at the top gives the room, the scene is the run's, and a box shows
   the rooms done and the chance to clear from here), `sheet.js` (that card: a strip of the zone's backdrop, the
   region's thread, its zones with "Quest here"), `temple.js` (the temple's offers, in the town's card and the hurt
   card: heal now, or rest half as long, each with its price), `hero-tab.js` (also the hurt card with its rest, the
@@ -116,11 +132,14 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   `away.js` (While you were away), `scene.js` (the backdrop, day and night from the device's clock, the hero walking
   or at camp, or sitting by the fire to rest; `stillScene` for the card's strip), `run-scene.js` (a run's interior
   with the hero facing the room's foe, both drawn 3 times over; a trap, a chest or a shrine in rooms without one; a
-  chapter is played outdoors, in its zone's own backdrop; `stillRun` for the run card's strip), `foes.js` (Tavernborn's twelve pixel-art foe shapes, in any colours and
-  size), `dom.js` (also `gearKey`), `icons.js` (also each kind's mark: `markOf`, `KMARK`, the chapter's scroll).
-- `css/runs.css` the run interiors (templates crypt, cave, fortress, chapel and fire, each run in its own colours
-  with one feature of its own; the raids' banners, chandelier and altar), the trap, chest and shrine, the run card's
-  pieces, the approach picker, the temple and the chapters' rows.
+  chapter and the Forgotten Beyond are played outdoors, in their zone's own backdrop; `stillRun` for the run card's
+  strip), `foes.js` (Tavernborn's twelve pixel-art foe shapes, in any colours and
+  size), `dom.js` (also `gearKey`), `icons.js` (also each kind's mark: `markOf`, `KMARK`, the chapter's scroll, the Beyond's rift).
+- `css/runs.css` the run interiors (six templates: crypt, cave, fortress, chapel, fire and, from step 5, the ice vault;
+  each run in its own colours with one feature of its own: the raids' banners, chandelier and altar, and from step 5
+  the Vault's cells, the resin, the frost, the ink, the mirror, the crag, the throne, the aurora, the orrery and the
+  watchfires), the trap, chest and shrine, the run card's pieces, the approach and tier pickers, the temple, the
+  chapters' rows and the Beyond's.
 - `css/game.css` the game's layout, `css/map.css` the map, its two views, the zoom between them and its cards,
   `css/backdrops.css` the zone backdrops drawn
   in CSS gradients (Tavernborn's way: three tiles sliding, nothing to download) and the campfire. Every zone has its
@@ -152,7 +171,8 @@ localStorage under `realmwalker2.spriteLab.v1`. Settings links to it.
 - `tools/` dev only (see `tools/README.md`): `check.mjs` (the checks: run `node tools/check.mjs` after any change
   to the simulation, saves or content), `simulate.mjs` (the simulator, Phase 2: 360 careers through `catchUp`,
   writes `sim-report.md`; `replay` plays one career again; from Phase 3 it plays real runs: each dungeon's and raid's
-  odds worked out and played, its pay, the approaches' pay an hour with rest counted, careers that run them; `tune`
+  odds worked out and played, its pay, the approaches' pay an hour with rest counted, careers that run them; from step 5 the
+  Forgotten Beyond's lengths and Mythic odds, and every dungeon's and raid's Ascended tiers, reported; `tune`
   sets each run's difficulty to its target and its loot under Cautious and Bold),
   `play.mjs` (the player both use: a hero made as the creation screen makes one, visits at set times, the play
   patterns), `model.mjs` (what is not built yet: the class forks, modelled from the doc and Realmwalker on the real
@@ -433,17 +453,78 @@ written and chosen by Claude and told to Rob; the story is a first draft for Pha
 - Fixed on the way: a raid's Chronicle lines lost their banner when the game was reloaded (the save did not list the
   raid kind, so they came back as story lines). Version 4 keeps every kind; lines already turned are not recovered.
 
+Step 5, the far regions' dungeons and raids, the Forgotten Beyond, the Ascended tiers and final tuning, as built (7 December
+2026, within the rules above; the names, the places and the numbers not in the doc were chosen by Claude and told to Rob):
+- Ten new runs (`data/dungeons.js`), each with an interior of its own (template and feature) and a marker on the map:
+  the Frostmarch: the Frostbound Vault (the Pale Road, level 30, 50 minutes, Armoured and Warded, the ice vault with its
+  cells, the Rime Gaoler), the Resin Halls (Hollowpine Reach, 35, 50, Venomous and Swarm, a cave of amber resin, the
+  Heartwood Queen), Kingsbarrow (the Rime Barrows, 39, 55, Undead and Armoured, a frosted crypt, the First King of the
+  Rime) and the raid the Frozen Host (the Rime Barrows, 40, 3.5 hours, Undead and Swarm, a fortress under the aurora, the
+  Marshal of the Host); the Unmapped Vale: the Inkwell (the Margins, 43, 55, Elusive and Warded, a cave of ink, the
+  Misdrawn Beast), the Mirror Grotto (Stillwater Hollow, 48, 60, Beasts and Warded, the vault with a mirror, the Drowned
+  Reflection) and the raid the Sunless Observatory (Stillwater Hollow, 50, 3 hours 45 minutes, Undead and Elusive, a
+  chapel with an orrery, the Last Astronomer); the Threshold: the Split Stair (the Shattered Peaks, 53, 60, Beasts and
+  Elusive, a cave of crag steps, the Old Wyvern of the Split), the Shattered Throne (the Shattered Peaks, 60, 60, Armoured
+  and Infernal, a fortress with the broken throne, the Broken King) and the Shattered Vigil (the Threshold Watch, 60, 4
+  hours, Undead and Armoured, a fortress of watchfires, the General Who Forgot). Dungeons four rooms and a boss, 3 or 4
+  drops; raids six and a boss, 5 or 6 drops; finds a tier above their region's questing. Difficulties set by `tune`:
+  203.46, 259.89, 301.13, 330.43, 379.26, 427.55, 565.17; raids 315.7, 413.23, 572.26.
+- The approaches' loot is never quite even: Cautious at most 0.99 and Bold at least 1.01 (the long raids came out at 1
+  and 1, which would make the choice mean nothing).
+- The Ascended tiers: a dungeon or raid cleared opens Ascended I; clearing a tier opens the next (`hero.ascents`). The
+  run card picks the tier (Normal, I, II, III; locked tiers say what opens them). Each tier adds one of the run's own
+  deeper rooms before the boss (a fight, then a trap, then a fight) and its share of the length; the Ashen Crypt, the
+  one run with one trait, takes Swarm as its second. The approaches, Halfling luck, blessings and the half floor work at
+  every tier. Chapters and the Beyond have no tiers.
+- The Forgotten Beyond (the Unmade Country, from level 60, a rift on the map): places of a quarter of an hour each, 2
+  to 24 (30 minutes to 6 hours), each length as likely, rolled as the hero sets out and never shown; every place rolls
+  (Fight or Trap, any of the eight traits) and banks its pay, 1.2 times the Unmade Country's questing XP an hour (21,450 XP
+  and 1,073 gold a place); no ordinary finds; no approach (it is always Steady; the approach remembered for other runs
+  is kept); renown for the time out there, paid only when whole; back whole, a Mythic weapon at 5% after the shortest to
+  75% after the longest, rising with each place. A Mythic weapon is Mythic's power range at the Beyond's tier 8.5 (150
+  to 207 power), in the hero's own weapon family. Difficulty 400.36, set by `tune` for 75% back whole over every length.
+- Results (`node tools/simulate.mjs`): every far dungeon and raid at its target, 2,000 played each within 3 points;
+  far dungeons pay about 1.8 times questing's XP an hour, raids about 2.1. The Beyond: 75% back whole worked out (74%
+  played), a Mythic weapon from 28% of expeditions (27% played), 2.7 hours out on average, 1.18 times questing's XP an
+  hour. A morning-and-evening player running the newest dungeon or raid reaches 60 in 8.6 days (9.6 questing only).
+  The campaign: told on day 8.7, 89% of chapters at the first try, 11 tries (10 to 16), 252 renown.
+- The Ascended tiers, reported as Rob decided: pay goes by the run's own level times 2, 4 and 8 while difficulty grows
+  only 1.4, 2 and 2.8 times, so the old runs' upper tiers pay far more than going on (the richest, the Sunken Court
+  Ascended III at level 47, 3.3 times the newest raid an hour), and the late runs' upper tiers cannot be cleared before
+  level 100 on level-60 gear (they wait for the power Phases 4 and 5 bring). Put to Rob after step 5.
+- The world map's small run marks were placed so the hero standing at one (while in its run) covers no zone's name.
+
 ## Status
-- Current phase: 3 (Map and runs), step 4 of 5 built and checked: the campaign (the Footprints North, ten chapters)
-  and the done-when measurement, save version 4. Steps 1 (the world map), 2 (the dungeons, then Rob's options A and B)
-  and 3 (raids, the approaches, the temple, the region zoom) were pushed before it. Next, step 5: the far regions'
-  dungeons and raids, the Forgotten Beyond, Ascended tiers, final tuning.
+- Current phase: 3 (Map and runs), all five steps built and checked; waiting for Rob's phone test. Step 5: the far
+  regions' seven dungeons and three raids, the Ascended tiers, the Forgotten Beyond, final tuning, save version 5.
+  Steps 1 (the world map), 2 (the dungeons, then Rob's options A and B), 3 (raids, the approaches, the temple, the
+  region zoom) and 4 (the campaign) were pushed before it. The done-when (a simulated hero clears the campaign at the
+  intended odds) is met (see step 4 below). Next: Rob's phone test of Phase 3 and his answer on Ascended pay, then
+  Phase 4.
   Phase 2 passed (Rob answered the report's questions). Phase 1 passed Rob's phone test (a hero levelled overnight
   with the tab closed). Phase 0 approved by Rob on his phone.
 - GitHub: https://github.com/brokenrobot949/realmwalker-ii (public), branch `main`. GitHub Pages serves `main`
   at the repository root: https://brokenrobot949.github.io/realmwalker-ii/ (the game; the lab:
   `sprite-lab.html`). Finished, checked work is committed and pushed live without asking (see Who you're working
   with).
+
+Phase 3, step 5, the far regions, the Ascended tiers and the Forgotten Beyond:
+- Every region now has its dungeons (a door) and raid (a banner) on its close-up and in its card; the Threshold has the
+  rift of the Forgotten Beyond. A cleared run's card offers its Ascended tiers. The Beyond's card gives the odds from the
+  shortest expedition to the longest and the Mythic chance; out there the line at the top counts the places crossed and
+  never says how many are left.
+- Results: see the step 5 decisions above. `check.mjs` section 7 checks the far close-ups with all their runs; section 8
+  checks Mythic only from the Beyond and only when whole, and the half floor at every Ascended tier; section 11 checks
+  the far runs (counts, levels, templates, features, foes, deeper rooms), the Ascended numbers and their order, an
+  Ascended II run gone into Bold and an expedition each in one call against a second at a time (also through the save
+  string), the Beyond's lengths, approach and Mythic chances, and that the version-4 save (`tools/fixtures/save-v4.json`,
+  a hero in chapter 4 going Bold) loads as version 5.
+- Tested at 375 x 812 in the browser with a level-62 hero: the three far close-ups and their run cards; the Threshold
+  with the rift; the Beyond's card, setting out, the line at the top and the box with its "?"; the away card in the
+  middle of an expedition and after it ("back whole, with nothing Mythic this time"), a Mythic find in the Chronicle;
+  the Shattered Throne's tier picker (Ascended I open, II and III locked) and going in at Ascended I; all ten new
+  interiors (the crag steps and the throne lightened after a first look); the world view with the hero inside the
+  Throne clear of every name; no console errors. Rob's own hero was put back as it was (now saved as version 5).
 
 Phase 3, step 4, the campaign:
 - The next chapter is a gold scroll on the map, by its zone, with this hero's chance to finish it. Its card tells it

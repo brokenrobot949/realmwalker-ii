@@ -1,5 +1,5 @@
-// What the player does: start a hero, send them questing, into a run (a dungeon, a raid or the next campaign chapter,
-// with an approach) or to rest, pay the temple to heal or to halve a rest, wear or sell a piece from the bag, and mark a
+// What the player does: start a hero, send them questing, into a run (a dungeon or a raid, at an Ascended tier once
+// cleared, the next campaign chapter, with an approach, or out into the Forgotten Beyond) or to rest, pay the temple to heal or to halve a rest, wear or sell a piece from the bag, and mark a
 // chapter's ending as seen. Each action changes
 // the save and returns events, as `advance` does, so the Chronicle tells them the same way. Nothing here touches
 // the page. The game runs the simulation up to the present before any action.
@@ -9,8 +9,9 @@ import { RUN_BY_ID } from '../data/dungeons.js';
 import { createHero } from './hero.js';
 import { wearFromBag, sellFromBag } from './loot.js';
 import { newTask, arrive, beginRest, carryOn } from './sim.js';
-import { pick } from './rng.js';
-import { roomsOf, isRolled, traitsFor, runPower, shareSeconds, canRun, clearChance, healPrice, halving, chapterState, MAX_INJURIES, APPROACHES } from './runs.js';
+import { pick, randInt } from './rng.js';
+import { roomsOf, isRolled, traitsFor, runPower, shareSeconds, canRun, clearChance, healPrice, halving, chapterState, ascend, canAscend, tierOpen, isEndless,
+  MAX_INJURIES, APPROACHES, ASCENDED } from './runs.js';
 
 export const zoneOpen = (hero, zone) => hero.level >= zone.level;
 
@@ -26,7 +27,7 @@ export function beginHero(save, { name, cls, look }) {
 // An activity with nothing under way (the parts of a run and a rest cleared).
 const idle = () => ({
   kind: 'camp', zone: START_ZONE, secs: 0, beat: 0, task: 0, xpAcc: 0, goldAcc: 0, opened: null,
-  run: null, room: 0, elapsed: 0, share: 0, power: 0, traits: [], lucky: false, blessing: null, approach: 'steady', bank: { xp: 0, gold: 0, finds: 0 }, restFor: 0,
+  run: null, tier: 0, until: 0, room: 0, elapsed: 0, share: 0, power: 0, traits: [], lucky: false, blessing: null, approach: 'steady', bank: { xp: 0, gold: 0, finds: 0 }, restFor: 0,
 });
 // A new outing keeps where the hero quests, the part-XP and part-gold, and a zone they are about to walk to.
 const outing = (was, more) => ({ ...idle(), zone: was.zone, task: was.task, xpAcc: was.xpAcc, goldAcc: was.goldAcc, opened: was.opened, ...more });
@@ -46,31 +47,39 @@ export function startQuest(save, zoneId) {
   return events;
 }
 
-// Why the hero cannot go into a run now, or null if they can.
-export function runBlocked(save, d) {
+// Why the hero cannot go into a run now (at Ascended tier `t`), or null if they can.
+export function runBlocked(save, d, t = 0) {
   const hero = save.hero;
   if (!hero || !d) return 'No such run.';
   if (d.type === 'chapter' && chapterState(hero, d) === 'done') return 'This chapter is told.';
   if (d.type === 'chapter' && chapterState(hero, d) === 'later') return `Chapter ${d.chapter - 1} comes first.`;
-  if (!canRun(hero, d)) return `Opens at level ${d.level}.`;
+  if (t && !canAscend(d)) return 'No Ascended tiers here.';
+  if (hero.level < d.level) return `Opens at level ${d.level}.`;
+  if (!tierOpen(hero, d, t)) return t === 1 ? 'Clear it first.' : `Clear ${ASCENDED[t - 1].name} first.`;
+  if (!canRun(hero, d, t)) return `Opens at level ${d.level}.`;
   if (save.activity.kind === 'run') return 'Already in a run.';
   if (hero.injuries >= MAX_INJURIES) return 'Badly hurt: the hero must rest first.';
   return null;
 }
 
 // Into a run: a new outing, the run first and then questing for the rest of the eight hours, played with the approach
-// chosen (remembered for the next run card). Each room's trait is rolled now, and the hero's power is taken as they
-// go in.
-export function startRun(save, runId, approach = save.approach) {
-  const hero = save.hero, d = RUN_BY_ID[runId];
-  if (runBlocked(save, d) || !APPROACHES[approach]) return [];
+// chosen (remembered for the next run card) at the Ascended tier chosen. Each room's trait is rolled now, and the
+// hero's power is taken as they go in. The Forgotten Beyond has no approach, and its length (its places) is rolled now
+// and never shown.
+export function startRun(save, runId, approach = save.approach, t = 0) {
+  const hero = save.hero, base = RUN_BY_ID[runId];
+  if (runBlocked(save, base, t) || !APPROACHES[approach]) return [];
+  const d = ascend(base, t), endless = isEndless(d);
+  const way = endless ? 'steady' : approach;
   const power = runPower(hero);
   const chance = clearChance(hero, d, power);
-  const traits = roomsOf(d).map((room) => (isRolled(room) ? pick(save, traitsFor(d, room)) : ''));
-  save.approach = approach;
-  save.activity = outing(save.activity, { kind: 'run', run: d.id, power, share: shareSeconds(d, power, approach), traits, approach });
+  const until = endless ? randInt(save, d.shortest, d.longest) : 0;
+  const rooms = endless ? roomsOf(d).slice(0, until) : roomsOf(d);
+  const traits = rooms.map((room) => (isRolled(room) ? pick(save, traitsFor(d, room)) : ''));
+  if (!endless) save.approach = approach;
+  save.activity = outing(save.activity, { kind: 'run', run: d.id, tier: t, until, power, share: shareSeconds(d, power, way), traits, approach: way });
   hero.stats.runs += 1;
-  return [{ type: 'runStart', run: d.id, chance, approach, at: save.clock }];
+  return [{ type: 'runStart', run: d.id, ...(t ? { tier: t } : {}), chance, approach: way, at: save.clock }];
 }
 
 // A rest the player chooses: four hours heal one injury, six heal both; then questing for the rest of the outing.

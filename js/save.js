@@ -13,12 +13,12 @@ import { RACES, HAIR_STYLES, HAIR_COLORS, BEARDS } from '../data/races.js';
 import { CLASSES } from '../data/classes.js';
 import { SLOTS, RARITIES } from '../data/items.js';
 import { ZONE_BY_ID, START_ZONE } from '../data/zones.js';
-import { RUN_BY_ID, TRAITS, CHAPTERS } from '../data/dungeons.js';
+import { RUN_BY_ID, RUNS, TRAITS, CHAPTERS, BEYOND } from '../data/dungeons.js';
 import { BEAT, SESSION } from './rules.js';
-import { MAX_INJURIES, BLESSINGS, APPROACH_IDS } from './runs.js';
+import { MAX_INJURIES, BLESSINGS, APPROACH_IDS, ASCENDED, canAscend, runFor, roomsOf, isEndless } from './runs.js';
 import { newSeed } from './rng.js';
 
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 const SAVE_KEY = 'realmwalker2.save';
 const EXPORT_PREFIX = 'RW2.';
 
@@ -49,6 +49,8 @@ const rows = (fields, check, max) => {
 
 const SLOT_IDS = SLOTS.map((s) => s.id);
 const RUN_IDS = Object.keys(RUN_BY_ID);
+const ASCENDABLE = RUNS.filter(canAscend).map((d) => d.id); // dungeons and raids
+const MAX_ROOMS = 30; // a run's rooms, the boss and an Ascended tier's rooms, or the Forgotten Beyond's places
 const BIG = Number.MAX_SAFE_INTEGER;
 const KINDS = ['sword', 'bow', 'staff', 'dagger', 'cloth', 'leather', 'mail', 'plate'];
 
@@ -92,6 +94,8 @@ export const FIELDS = record({
     renown: whole(0, BIG, 0), // from cleared runs
     chapters: whole(0, CHAPTERS.length, 0), // campaign chapters finished, in order
     ending: whole(0, CHAPTERS.length, 0), // a finished chapter whose ending the player has not seen yet (0: none)
+    // how far the hero has taken each dungeon and raid: 0 never cleared, 1 cleared, 2 to 4 Ascended I to III cleared
+    ascents: record(Object.fromEntries(ASCENDABLE.map((id) => [id, whole(0, ASCENDED.length, 0)]))),
     gear: record(Object.fromEntries(SLOT_IDS.map((id) => [id, goodItem(id)]))), // each slot: a piece for it, or nothing
     bag: rows(ITEM, (i) => i.name.length > 0, 200),
     nextItem: whole(0, Number.MAX_SAFE_INTEGER, 0), // the last piece's id
@@ -126,11 +130,13 @@ export const FIELDS = record({
     opened: maybe(oneOf(Object.keys(ZONE_BY_ID))), // a zone just opened, moved to at the end of the step
     // a run under way
     run: maybe(oneOf(RUN_IDS)),
-    room: whole(0, 20), // the room under way (the boss is the last)
+    tier: whole(0, ASCENDED.length - 1, 0), // the run's Ascended tier (0: as it is)
+    until: whole(0, BEYOND.longest, 0), // the Forgotten Beyond: the places this expedition has, rolled as it set out and never shown
+    room: whole(0, MAX_ROOMS), // the room under way (the boss is the last)
     elapsed: whole(0, 4 * SESSION), // seconds into this room, or into the rest
     share: whole(0, 4 * SESSION), // seconds in one share of the run: a room takes one, the boss two
     power: whole(0, BIG, 0), // the hero's power as they went in
-    traits: listOf(oneOf(['', ...TRAITS], ''), 20), // each room's trait, rolled as the run began ('' for no roll)
+    traits: listOf(oneOf(['', ...TRAITS], ''), MAX_ROOMS), // each room's trait, rolled as the run began ('' for no roll)
     lucky: flag(), // Halfling luck already used on this run
     blessing: maybe(oneOf(BLESSINGS)), // from a Shrine, for the rest of the run
     approach: oneOf(APPROACH_IDS, 'steady'), // how the run is played: Cautious, Steady or Bold
@@ -140,7 +146,7 @@ export const FIELDS = record({
   }),
   chronicle: rows({
     at: time(),
-    k: oneOf(['story', 'road', 'level', 'find', 'trade', 'run', 'raid', 'chapter', 'hurt']), // what kind of line: its colour and mark
+    k: oneOf(['story', 'road', 'level', 'find', 'trade', 'run', 'raid', 'chapter', 'beyond', 'hurt']), // what kind of line: its colour and mark
     text: text('', 600),
     hl: flag(), // a highlight, kept longest
     r: maybe(whole(0, RARITIES.length - 1)), // a find's rarity
@@ -172,6 +178,12 @@ export const UPGRADES = {
   // Version 4 (Phase 3, step 4: the campaign): the chapters the hero has finished, none yet, and no ending waiting.
   3(save) {
     if (save.hero) Object.assign(save.hero, { chapters: 0, ending: 0 });
+  },
+  // Version 5 (Phase 3, step 5: the far regions, Ascended tiers, the Forgotten Beyond): every dungeon and raid whose boss
+  // was beaten on this save counts as cleared by the hero, so its Ascended I is open; a run under way is played as it is.
+  4(save) {
+    if (save.hero) save.hero.ascents = Object.fromEntries((save.beaten ?? []).filter((id) => ASCENDABLE.includes(id)).map((id) => [id, 1]));
+    if (save.activity) Object.assign(save.activity, { tier: 0, until: 0 });
   },
 };
 
@@ -217,8 +229,11 @@ function tidyHero(save) {
   if (a.kind === 'quest' && a.secs >= SESSION) a.kind = 'camp';
   // a run that cannot be carried on (no run, or rooms that do not match it) ends, keeping what was banked; so does
   // a rest of no length
-  const run = RUN_BY_ID[a.run];
-  if (a.kind === 'run' && (!run || a.traits.length !== run.rooms.length + 1 || a.room > run.rooms.length || a.share < 1)) a.kind = 'camp';
+  const run = RUN_BY_ID[a.run] && (a.tier === 0 || canAscend(RUN_BY_ID[a.run])) ? runFor(a.run, a.tier) : null;
+  const rooms = !run ? 0 : isEndless(run) ? a.until : roomsOf(run).length;
+  const sound = run && (!isEndless(run) || (a.until >= run.shortest && a.tier === 0));
+  if (a.kind === 'run' && (!sound || a.traits.length !== rooms || a.room >= rooms || a.share < 1)) a.kind = 'camp';
+  if (a.kind !== 'run') { a.tier = 0; a.until = 0; }
   if (a.kind === 'rest' && a.restFor < 1) a.kind = 'camp';
   if (a.kind !== 'run') a.run = null;
 }

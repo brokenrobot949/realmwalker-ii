@@ -228,7 +228,7 @@
 .zone-more .blurb { font-size: 0.9rem; color: var(--text); }
 
 @media (prefers-reduced-motion: reduce) {
-  .worldmap .pulse { animation: none; }
+  .worldmap .pulse, .worldmap .rift .glow { animation: none; }
   .sheet, .sheet-dim { transition: none; }
 }
 @media (min-width: 720px) {
@@ -250,3 +250,16 @@
 .worldmap .scroll.inside .sheet { fill: #fff3b8; }
 .worldmap .scroll.inside .roll { fill: var(--gold-bright); }
 .worldmap .scroll:focus-visible .roll { stroke: var(--gold-bright); stroke-width: 2.6; }
+
+/* the Forgotten Beyond (step 5): a rift torn in the parchment, burning Mythic red, tied to the Unmade Country; dimmed
+   and dashed until level 60, lit while the hero is out there */
+.bmark { color: var(--beyond); }
+.worldmap .tie.beyond { stroke: #c0462a; }
+.worldmap .rift .glow { fill: #ff8a5a; opacity: 0.35; animation: rift 2.4s ease-in-out infinite; }
+.worldmap .rift .tear { fill: #2b1410; stroke: var(--beyond); stroke-width: 1.8; stroke-linejoin: round; }
+.worldmap .rift .run-name .run-odds { fill: #a8301a; }
+.worldmap .rift.shut .glow { opacity: 0; animation: none; }
+.worldmap .rift.shut .tear { fill: #e6dcc6; stroke: #9a8866; stroke-dasharray: 3 2.5; }
+.worldmap .rift.inside .tear { fill: #ffb35a; }
+.worldmap .rift:focus-visible .tear { stroke: var(--gold); stroke-width: 3; }
+@keyframes rift { 50% { opacity: 0.6; } }

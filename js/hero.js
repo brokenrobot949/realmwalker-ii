@@ -4,6 +4,8 @@ import { RACES, HAIR_STYLES, HAIR_COLORS, BEARDS } from '../data/races.js';
 import { NAME_PARTS, NAME_MAX, START_CLASSES } from '../data/heroes.js';
 import { xpToNext, classType } from './rules.js';
 import { startingGear } from './loot.js';
+import { RUNS } from '../data/dungeons.js';
+import { canAscend } from './runs.js';
 import { random, pick, chance } from './rng.js';
 
 // The look a race starts from in creation: its first build, first skin, its own hair style.
@@ -49,6 +51,7 @@ export function createHero({ name, cls, look, now }) {
     beard: build.beard ? look.beard ?? null : null,
     tail: !!r.tail && !!look.tail,
     cls, born: now, level: 1, xp: 0, gold: 0, injuries: 0, renown: 0, chapters: 0, ending: 0,
+    ascents: Object.fromEntries(RUNS.filter(canAscend).map((d) => [d.id, 0])), // each dungeon and raid: never cleared yet
     gear: {}, bag: [], nextItem: 0,
     seen: [], recent: [],
     stats: { xp: 0, gold: 0, found: 0, sold: 0, sessions: 0, questSeconds: 0, runs: 0, clears: 0, hurt: 0, runSeconds: 0, restSeconds: 0, renown: 0, temple: 0 },

@@ -72,6 +72,18 @@ export const CHAPTER = {
   lastWord: '{who} said: "{line}"',
 };
 
+// The Forgotten Beyond (step 5). {room} is the place, {places} how many were crossed ("9 places"), {span} how long the
+// expedition was ("2 hours 15 minutes"), {odds} the Mythic chance it had reached.
+export const BEYOND_LINES = {
+  start: '{name} set out into the Forgotten Beyond. Nobody can say for how long.',
+  fight: '{name} fought across {room}.',
+  trap: '{name} found a way over {room}.',
+  back: '{name} came back whole from the Forgotten Beyond after {span} and {places}: {xp} XP, {gold} gold and {renown} renown.',
+  mythic: '{name} came back from the Forgotten Beyond carrying {item}, a weapon that exists nowhere else in the realm.',
+  noMythic: 'Nothing Mythic came back with {name} this time; the chance had reached {odds}.',
+  fell: '{name} came to grief at {room}, and came back from the Forgotten Beyond with what was banked and nothing Mythic.',
+};
+
 // How the hero went in, after the run's name: Steady says nothing.
 export const APPROACH_HOW = { cautious: ', taking it carefully', steady: '', bold: ', pressing hard' };
 // What the blessings are called in a line.
@@ -91,6 +103,14 @@ export const AWAY = {
   // a run still under way when the player comes back
   runOn: '{run}: through {rooms} so far, and now in {room}.',
   runOnFirst: '{run}: now in {room}.',
+  // the Forgotten Beyond, told by how far the hero got, never by how far the expedition would have gone
+  beyondBack: '{run}: {places} crossed in {span}, and back whole{mythic}.',
+  beyondMythic: ', carrying {item}',
+  beyondNone: ', with nothing Mythic this time',
+  beyondFell: '{run}: {places} crossed, then came to grief at {room}.',
+  beyondFellFirst: '{run}: came to grief at {room}, the first place out.',
+  beyondOn: '{run}: {places} crossed so far, and now at {room}.',
+  beyondOnFirst: '{run}: now at {room}, the first place out.',
   levelsOne: 'Reached level {level}.',
   levelsMany: 'Rose from level {from} to level {level}.',
   quiet: '{name} kept to the work in {zone}. Nothing much happened, which on the Wardens\' roads counts as a good day.',

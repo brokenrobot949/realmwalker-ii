@@ -4,10 +4,9 @@
 // written while the player was gone. Nothing here touches the page or the random numbers.
 
 import { ZONE_BY_ID } from '../data/zones.js';
-import { RUN_BY_ID } from '../data/dungeons.js';
 import { CAST, CAMPAIGN } from '../data/campaign.js';
-import { LINES, AWAY, RUN, CHAPTER, BLESSING_NAMES, APPROACH_HOW } from '../data/story.js';
-import { roomsOf } from './runs.js';
+import { LINES, AWAY, RUN, CHAPTER, BEYOND_LINES, BLESSING_NAMES, APPROACH_HOW } from '../data/story.js';
+import { roomsOf, runFor, playing, isEndless, ASCENDED } from './runs.js';
 import { itemName } from './loot.js';
 import { CHRONICLE_MAX, HIGHLIGHTS_KEPT } from './rules.js';
 
@@ -16,6 +15,11 @@ const a = (noun) => (/^[aeiou]/i.test(noun) ? 'an ' : 'a ') + noun;
 // A place's name inside a sentence: "went into the Drowned Chapel", not "The Drowned Chapel".
 export const inLine = (name) => name.replace(/^The /, 'the ');
 const hours = (secs) => { const h = Math.round((secs / 3600) * 10) / 10; return `${h} hour${h === 1 ? '' : 's'}`; };
+// "2 hours 15 minutes", "45 minutes"
+const span = (minutes) => { const h = Math.floor(minutes / 60), m = minutes % 60; return h ? `${h} hour${h > 1 ? 's' : ''}${m ? ` ${m} minutes` : ''}` : `${m} minutes`; };
+const placesText = (n) => (n === 1 ? 'one place' : `${n} places`);
+// A run inside a sentence: "the Drowned Chapel", or at an Ascended tier "the Drowned Chapel at Ascended II".
+const runInLine = (d) => (d.ascended ? `${inLine(d.base.name)} at ${ASCENDED[d.ascended].name}` : inLine(d.name));
 // The boss as a line may tell it: named once beaten on this save (`named`), veiled until then.
 const bossOf = (d, named) => (named ? d.boss.name : d.boss.veil);
 // One event's line, or null for events the Chronicle does not tell (pay).
@@ -24,12 +28,13 @@ function lineFor(save, e) {
   const zone = (id) => inLine(ZONE_BY_ID[id]?.name ?? 'the road');
   const v = { name: hero.name, zone: zone(e.zone), from: zone(e.from), level: e.level };
   const line = (k, text, more = {}) => ({ at: e.at, k, text: fill(text, v), ...more });
-  const d = RUN_BY_ID[e.run];
+  const d = runFor(e.run, e.tier);
   const num = (n) => n?.toLocaleString('en-GB'); // 45,500 XP
-  if (d) Object.assign(v, { run: inLine(d.name), room: roomsOf(d)[e.room]?.name, xp: num(e.xp), gold: num(e.gold), renown: e.renown });
-  if (d) v.inRoom = `${d.type === 'chapter' ? 'at' : 'in'} ${v.room}`; // a chapter is told outdoors: found at the pass, in the bell tower
+  if (d) Object.assign(v, { run: runInLine(d), room: roomsOf(d)[e.room]?.name, xp: num(e.xp), gold: num(e.gold), renown: e.renown });
+  if (d) v.inRoom = `${d.type === 'chapter' || isEndless(d) ? 'at' : 'in'} ${v.room}`; // a chapter is told outdoors: found at the pass, in the bell tower
   const rk = d?.type ?? 'run'; // a dungeon's lines are marked with its door ('run'), a raid's with its banner ('raid')
   if (d?.type === 'chapter') { const told = chapterLine(save, e, d, v, line); if (told !== undefined) return told; }
+  if (d && isEndless(d)) { const told = beyondLine(e, d, v, line); if (told !== undefined) return told; }
   switch (e.type) {
     case 'runStart': return line(rk === 'raid' ? 'raid' : 'run', fill(rk === 'raid' ? RUN.raidStart : RUN.start, { how: APPROACH_HOW[e.approach] ?? '' }));
     case 'room': {
@@ -103,11 +108,33 @@ function chapterLine(save, e, d, v, line) {
   }
 }
 
+// The Forgotten Beyond's lines, marked with its rift ('beyond'): setting out, each place crossed, coming back whole (and
+// the Mythic weapon, or none) or coming to grief. Undefined for what it tells as any run does (luck).
+function beyondLine(e, d, v, line) {
+  const k = 'beyond';
+  switch (e.type) {
+    case 'runStart': return line(k, BEYOND_LINES.start);
+    case 'room': return line(k, e.kind === 'trap' ? BEYOND_LINES.trap : BEYOND_LINES.fight);
+    case 'runEnd':
+      if (!e.cleared) return line(k, BEYOND_LINES.fell, { hl: true });
+      return [line(k, fill(BEYOND_LINES.back, { span: span(e.places * d.roomMinutes), places: placesText(e.places) }), { hl: true }),
+        e.mythic ? null : line(k, fill(BEYOND_LINES.noMythic, { odds: `${Math.round(e.odds * 100)}%` }))];
+    case 'drop': return e.mythic ? line('find', fill(BEYOND_LINES.mythic, { item: itemName(e.item) }), { r: e.item.rarity, hl: true }) : undefined;
+    case 'luck': return line(k, e.saved ? RUN.luckSaved : RUN.luckFailed);
+    default: return undefined;
+  }
+}
+
 // A run in one line, from where it ended: "The Drowned Chapel: cleared the flooded porch, the nave and the crypt, then
 // fell to whatever waits in the bell tower." Every room before the one it ended in is named, even those passed before
 // the player went away.
 function runStory(end) {
-  const d = RUN_BY_ID[end.run], rooms = roomsOf(d);
+  const d = runFor(end.run, end.tier), rooms = roomsOf(d);
+  if (isEndless(d)) {
+    const v = { run: d.name, places: placesText(end.cleared ? end.places : end.room), room: rooms[end.room].name };
+    if (end.cleared) return fill(AWAY.beyondBack, { ...v, span: span(end.places * d.roomMinutes), mythic: end.mythic ? fill(AWAY.beyondMythic, { item: itemName(end.mythic) }) : AWAY.beyondNone });
+    return fill(end.room ? AWAY.beyondFell : AWAY.beyondFellFirst, v);
+  }
   const passed = rooms.slice(0, end.cleared ? rooms.length - 1 : end.room).map((r) => r.name);
   const list = passed.length <= 1 ? passed.join('') : `${passed.slice(0, -1).join(', ')} and ${passed.at(-1)}`;
   const v = { run: d.name, rooms: list, room: rooms[end.room].name, boss: end.cleared ? d.boss.name : bossOf(d, end.named) };
@@ -117,15 +144,16 @@ function runStory(end) {
 }
 // The run under way, told so far: the rooms passed (this gap's or earlier) and the room it is in now.
 function runSoFar(save) {
-  const a = save.activity, d = RUN_BY_ID[a.run], rooms = roomsOf(d);
+  const a = save.activity, d = playing(a), rooms = roomsOf(d);
+  if (isEndless(d)) return fill(a.room ? AWAY.beyondOn : AWAY.beyondOnFirst, { run: d.name, places: placesText(a.room), room: rooms[a.room].name });
   const passed = rooms.slice(0, a.room).map((r) => r.name);
   const list = passed.length <= 1 ? passed.join('') : `${passed.slice(0, -1).join(', ')} and ${passed.at(-1)}`;
   return fill(passed.length ? AWAY.runOn : AWAY.runOnFirst, { run: d.name, rooms: list, room: rooms[a.room].name });
 }
 
 // The kind of line a run's story is told in: a dungeon's ('run', its door), a raid's (its banner), a chapter's (the
-// campaign's scroll).
-export const kindOf = (d) => (d.type === 'raid' ? 'raid' : d.type === 'chapter' ? 'chapter' : 'run');
+// campaign's scroll), the Forgotten Beyond's (its rift).
+export const kindOf = (d) => (d.type === 'raid' ? 'raid' : d.type === 'chapter' ? 'chapter' : d.type === 'beyond' ? 'beyond' : 'run');
 
 // Write the lines for a list of events and return them, each with the event it tells.
 export function record(save, events) {
@@ -169,7 +197,7 @@ export function awayStory(save, events, written) {
   tally.gold += tally.soldGold;
   const picked = [];
   // each run told in one line, at the moment it ended (before the level or the injury it brought)
-  for (const e of events) if (e.type === 'runEnd') picked.push({ at: e.at, k: kindOf(RUN_BY_ID[e.run]), hl: true, text: runStory(e) });
+  for (const e of events) if (e.type === 'runEnd') picked.push({ at: e.at, k: kindOf(runFor(e.run)), hl: true, text: runStory(e) });
   const levels = written.filter((w) => w.event.type === 'level');
   if (levels.length) {
     const last = levels[levels.length - 1].line;
@@ -179,7 +207,7 @@ export function awayStory(save, events, written) {
   for (const w of written) if (['arrive', 'moveOn', 'zoneOpens', 'sessionEnd', 'injury', 'healed', 'campaignDone'].includes(w.event.type)) picked.push(w.line);
   // and the run still under way, if it began or moved on while the player was away
   const a = save.activity;
-  if (a.kind === 'run' && events.some((e) => (e.type === 'runStart' || e.type === 'room') && e.run === a.run)) picked.push({ at: save.clock, k: kindOf(RUN_BY_ID[a.run]), text: runSoFar(save) });
+  if (a.kind === 'run' && events.some((e) => (e.type === 'runStart' || e.type === 'room') && e.run === a.run)) picked.push({ at: save.clock, k: kindOf(runFor(a.run)), text: runSoFar(save) });
   // finds: the best piece put on, and every Epic or better
   const finds = written.filter((w) => w.event.type === 'drop' && w.line.k === 'find');
   const rank = (w) => w.event.item.rarity * 1000 + w.event.item.power;

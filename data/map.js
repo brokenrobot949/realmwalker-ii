@@ -26,8 +26,8 @@ export const SPOTS = {
 };
 
 // Each run's small mark on the world map, near its zone and tied to its dot by a dotted track: a door for a dungeon,
-// a banner for a raid. On the world map they only show where the runs are; the region's close-up is where they are
-// tapped.
+// a banner for a raid, a rift for the Forgotten Beyond. On the world map they only show where the runs are; the
+// region's close-up is where they are tapped.
 export const RUN_SPOTS = {
   ashen_crypt: { x: 70, y: 444 },
   wolfsbane_hollow: { x: 150, y: 460 },
@@ -41,6 +41,12 @@ export const RUN_SPOTS = {
   // the campaign's chapters (step 4): only the next chapter's scroll shows, near its zone
   ch1: { x: 74, y: 474 }, ch2: { x: 154, y: 490 }, ch3: { x: 264, y: 376 }, ch4: { x: 52, y: 296 }, ch5: { x: 132, y: 282 },
   ch6: { x: 216, y: 300 }, ch7: { x: 268, y: 232 }, ch8: { x: 184, y: 210 }, ch9: { x: 156, y: 112 }, ch10: { x: 242, y: 70 },
+  // the far regions' runs (step 5), placed by the same search, also clear of the hero standing on any zone's dot, and
+  // the hero standing at the mark itself (while in the run) clear of every zone's name
+  frostbound_vault: { x: 106, y: 286 }, resin_halls: { x: 186, y: 286 }, kingsbarrow: { x: 296, y: 308 },
+  frozen_host: { x: 318, y: 318 }, inkwell: { x: 274, y: 208 }, mirror_grotto: { x: 238, y: 210 },
+  sunless_observatory: { x: 244, y: 186 }, split_stair: { x: 96, y: 168 }, shattered_throne: { x: 96, y: 144 },
+  shattered_vigil: { x: 210, y: 112 }, forgotten_beyond: { x: 296, y: 70 },
 };
 
 // Places that are not zones. They open in later phases; tapping one says what it will hold.
@@ -87,7 +93,8 @@ export const REGION_MAP = {
 // marker, every other name and the hero standing on any zone or run (tools/check.mjs checks the spacing).
 // `chapters` are the campaign's chapters told in the region (step 4), each a scroll with "Chapter 3" and the chance
 // beside it. Only the next chapter is ever shown, so each keeps clear of every other marker, name and the hero, but
-// not of the other chapters (placed by the same search).
+// not of the other chapters (placed by the same search). The far regions' close-ups were drawn taller in step 5 (their
+// dungeons and raids came, and the Forgotten Beyond's rift in the Threshold), the zones and the land scaled with them.
 export const CLOSE_UPS = {
   old_realm: {
     h: 480,
@@ -110,30 +117,36 @@ export const CLOSE_UPS = {
     ],
   },
   frostmarch: {
-    h: 300,
-    spots: { pale_road: { x: 70, y: 196 }, hollowpine: { x: 168, y: 140 }, rime_barrows: { x: 270, y: 196 } },
-    runs: {},
+    h: 380,
+    spots: { pale_road: { x: 70, y: 248 }, hollowpine: { x: 168, y: 177 }, rime_barrows: { x: 270, y: 248 } },
+    runs: {
+      frostbound_vault: { x: 114, y: 264 }, resin_halls: { x: 122, y: 176, label: 'left' },
+      kingsbarrow: { x: 238, y: 212, label: 'left' }, frozen_host: { x: 218, y: 276 },
+    },
     places: {},
-    chapters: { ch4: { x: 114, y: 226 }, ch5: { x: 130, y: 114, label: 'left' }, ch6: { x: 218, y: 226 } },
-    entry: { x: 112, y: 300 }, exit: { x: 300, y: 0 },
-    art: [['snow', 0, 0], ['vault', 34, 252], ['pines', 136, 94], ['pines', 206, 104], ['mounds', 262, 254], ['peaks', 40, 70]],
+    chapters: { ch4: { x: 28, y: 310, label: 'right' }, ch5: { x: 202, y: 146, label: 'right' }, ch6: { x: 276, y: 332 } },
+    entry: { x: 112, y: 380 }, exit: { x: 300, y: 0 },
+    art: [['snow', 0, 0], ['vault', 34, 319], ['pines', 136, 119], ['pines', 206, 132], ['mounds', 262, 322], ['peaks', 40, 89]],
   },
   vale: {
-    h: 270,
-    spots: { margins: { x: 254, y: 170 }, stillwater: { x: 106, y: 112 } },
-    runs: {},
+    h: 340,
+    spots: { margins: { x: 254, y: 214 }, stillwater: { x: 106, y: 141 } },
+    runs: { inkwell: { x: 298, y: 228 }, mirror_grotto: { x: 118, y: 96, label: 'right' }, sunless_observatory: { x: 170, y: 160 } },
     places: {},
-    chapters: { ch7: { x: 210, y: 184 }, ch8: { x: 56, y: 100 } },
-    entry: { x: 290, y: 270 }, exit: { x: 60, y: 0 },
-    art: [['grid', 0, 0], ['lake', 150, 150], ['lake', 70, 172], ['stake', 300, 120], ['contour', 160, 230]],
+    chapters: { ch7: { x: 216, y: 254 }, ch8: { x: 52, y: 128 } },
+    entry: { x: 290, y: 340 }, exit: { x: 60, y: 0 },
+    art: [['grid', 0, 0], ['lake', 150, 189], ['lake', 70, 217], ['stake', 300, 151], ['contour', 160, 290]],
   },
   threshold: {
-    h: 330,
-    spots: { shattered_peaks: { x: 84, y: 236 }, threshold_watch: { x: 172, y: 152 }, unmade_country: { x: 268, y: 74 } },
-    runs: {},
+    h: 420,
+    spots: { shattered_peaks: { x: 84, y: 300 }, threshold_watch: { x: 172, y: 193 }, unmade_country: { x: 268, y: 94 } },
+    runs: {
+      split_stair: { x: 130, y: 300, label: 'right' }, shattered_throne: { x: 38, y: 276 },
+      shattered_vigil: { x: 130, y: 168 }, forgotten_beyond: { x: 222, y: 92, label: 'left' },
+    },
     places: {},
-    chapters: { ch9: { x: 122, y: 140 }, ch10: { x: 222, y: 74, label: 'left' } },
-    entry: { x: 220, y: 330 },
-    art: [['peaks', 30, 180], ['peaks', 120, 290], ['seal', 172, 176], ['unmade', 0, 0], ['unfinished', 250, 40]],
+    chapters: { ch9: { x: 206, y: 162, label: 'right' }, ch10: { x: 268, y: 28, label: 'left' } },
+    entry: { x: 220, y: 420 },
+    art: [['peaks', 30, 229], ['peaks', 120, 369], ['seal', 172, 224], ['unmade', 0, 0], ['unfinished', 250, 51]],
   },
 };

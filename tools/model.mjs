@@ -188,7 +188,8 @@ export const MODEL_NOTES = {
   ],
   later: [
     '- The forks are valued going in Steady, with no temple (raids, the approaches and the temple are real since Phase 3, step 3).',
-    '- The far regions\' dungeons and raids, the Forgotten Beyond and Ascended tiers: Phase 3, step 5.',
+    '- The forks are valued in dungeons and raids shaped as the Old Realm\'s, at Normal; the Ascended tiers and the Forgotten Beyond (real',
+    '  since Phase 3, step 5) are left out of the fork values until Phase 4 builds the forks.',
     '- Skills, companion roles and bond: no numbers yet (Phase 4).',
     '- Realmwalker\'s last hard rules (Arena gold never paying for healing, only rebirth boons carrying power across rebirths) are listed in',
     '  `tools/check.mjs` and checked as their systems are built (Phases 6 and 7).',

@@ -37,8 +37,8 @@ const app = {
   lastCatchUp: () => lastAway,
   store: () => storeSave(save),
   quest(zoneId) { perform(() => startQuest(save, zoneId)); showTab('map'); },
-  run(runId, approach) {
-    perform(() => startRun(save, runId, approach));
+  run(runId, approach, tier = 0) {
+    perform(() => startRun(save, runId, approach, tier));
     showTab('map');
     // a campaign chapter opens with its scene
     const d = RUN_BY_ID[runId];

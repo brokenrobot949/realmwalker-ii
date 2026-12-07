@@ -1,10 +1,11 @@
 // The scene of a run, room by room (Phase 3): the hero on the left facing the room's foe on the right, inside the
-// run's interior. Interiors are shared templates (crypt, cave, fortress, chapel, fire; the ice vault comes with the
-// Frostmarch's runs), each run in its own colours with one feature of its own, all drawn in CSS (css/runs.css), as
-// the questing backdrops are. A Fight or the boss: the hero attacks the foe met in a room of that trait. A Trap: the
+// run's interior. Interiors are six shared templates (crypt, cave, fortress, chapel, fire, and the ice vault that came
+// with the Frostmarch's runs in step 5), each run in its own colours with one feature of its own, all drawn in CSS
+// (css/runs.css), as the questing backdrops are. An Ascended run is played in its own interior. A Fight or the boss: the hero attacks the foe met in a room of that trait. A Trap: the
 // hero walks into it. A Treasure room: a chest. A Shrine: the hero prays before it.
 // A campaign chapter (step 4) is told out on the road: its scenes stand in its zone's own backdrop (css/backdrops.css),
-// still, at the time of day, with the same figures in front.
+// still, at the time of day, with the same figures in front. So is the Forgotten Beyond (step 5), in the Unmade
+// Country's half-drawn land.
 // `stillRun` is the interior (or the chapter's backdrop) on its own, for the run card.
 
 import { SpriteView, foeLook } from '../sprite.js';
@@ -20,7 +21,7 @@ const FIGURE = 3; // but its figures are drawn 3 times over, not 4, so the hero 
 const ATTACKS = ['slash', 'thrust', 'shoot', 'spellcast'];
 
 function interior(d) {
-  if (d.type === 'chapter') {
+  if (d.type === 'chapter' || d.type === 'beyond') {
     return el('div', { className: 'run-scene', attrs: { 'data-tpl': 'road', 'aria-hidden': 'true' } }, stillScene(d.look.backdrop));
   }
   const node = el('div', { className: 'run-scene', attrs: { 'data-tpl': d.look.template, 'data-feature': d.look.feature, 'aria-hidden': 'true' } },

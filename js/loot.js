@@ -52,6 +52,18 @@ export function rollDrop(save, zone) {
   return { id: nextId(hero), slot, rarity, power, name, kind, zone: zone.id, at: save.clock };
 }
 
+// A Mythic weapon, the only way one is ever made (doc: "Mythic is still weapons only, from the Forgotten Beyond alone"):
+// the hero's own weapon family, Mythic's power range raised by the Beyond's tier, a weapon's name.
+export const MYTHIC = RARITIES.length - 1;
+export function mythicWeapon(save, d) {
+  const hero = save.hero;
+  const [lo, hi] = POWER_RANGES[MYTHIC];
+  const power = Math.max(1, Math.round((lo + random(save) * (hi - lo)) * (1 + TIER_STEP * (d.tier - 1))));
+  const kind = kindFor(hero.cls, 'weapon');
+  const list = NAMES.weapon[kind];
+  return { id: nextId(hero), slot: 'weapon', rarity: MYTHIC, power, name: list[randInt(save, 0, list.length - 1)], kind, zone: d.zone, at: save.clock };
+}
+
 // A found piece goes on if it is stronger than what is worn in its slot (Rob's choice for Phase 1: drops that beat
 // what is worn are put on at once, and the old piece goes in the bag). Anything else goes in the bag. A full bag
 // sells its weakest piece to make room. Returns what happened, for the event.

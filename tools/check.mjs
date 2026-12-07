@@ -16,13 +16,19 @@
 //      place a marker far enough apart to tap, every name clear of the others and of the hero; the campaign's chapters too).
 //   8. Realmwalker's hard rules (design doc, The simulator and checks): those whose systems exist are checked; the
 //      rest are listed with the phase that builds them, so none is forgotten.
-//   9. Runs (Phase 3): each dungeon and raid at its target for the typical hero; the approaches paying the same an
-//      hour; a run, a raid, a failure, an injury, a rest, a halved rest and Halfling luck caught up in one call equal
-//      the same a second at a time; the temple's prices and what it heals; saves from versions 1 and 2 load.
+//   9. Runs (Phase 3): each dungeon, raid, chapter and the Forgotten Beyond at its target for the typical hero; the
+//      approaches paying the same an hour; a run, a raid, a failure, an injury, a rest, a halved rest and Halfling luck
+//      caught up in one call equal the same a second at a time; the temple's prices and what it heals; saves from
+//      versions 1 and 2 load.
 //  10. The campaign (step 4): each chapter's words and people, the chapters open one after another and never again once
 //      told, a chapter caught up in one call equals the same a second at a time, careers that follow the story tell all
 //      ten chapters and never tell a chapter before it is reached, every kind of Chronicle line survives the save
 //      string, and a save from version 3 loads.
+//  11. Step 5: the far regions' dungeons and raids (how many, where, drawn, a foe for every trait); the Ascended tiers
+//      (Realmwalker's numbers, each opened by clearing the one before, an Ascended run caught up in one call equal to
+//      the same a second at a time and through the save string); the Forgotten Beyond (its hidden length, no approach,
+//      nothing shortening it, Mythic only on coming back whole, one call against a second at a time through the save
+//      string); a save from version 4 loads.
 // Prints what it found and exits with an error if any check fails. The careers, gold, gear, dungeons and the model of
 // class forks are in tools/simulate.mjs; both use the same player (tools/play.mjs).
 
@@ -38,11 +44,12 @@ import { ZONES, ZONE_BY_ID, REGIONS } from '../data/zones.js';
 import { MAP_W, MAP_H, SPOTS, PLACES, REGION_MAP, RUN_SPOTS, CLOSE_UPS } from '../data/map.js';
 import { SLOTS, RARITIES } from '../data/items.js';
 import { RARITY_WEIGHTS } from '../data/loot.js';
-import { RUNS, RUN_BY_ID, CHAPTERS } from '../data/dungeons.js';
+import { RUNS, RUN_BY_ID, CHAPTERS, BEYOND } from '../data/dungeons.js';
 import { CAST, CAMPAIGN } from '../data/campaign.js';
 import { RACE_BONUS } from '../data/heroes.js';
 import { BLESSINGS, FLOOR, REST_ONE, REST_BOTH, APPROACH_IDS, APPROACHES, TITHE, injuryMult, restSeconds, bossLabel, runPower, clearChance, healPrice, halving,
-  bestZone, runSeconds, chapterState, campaignDone, nextChapter } from '../js/runs.js';
+  bestZone, runSeconds, chapterState, campaignDone, nextChapter, ascend, canAscend, isEndless, tierOpen, ASCENDED, TIERS, runPay, mythicChance, MYTHIC_LOW,
+  MYTHIC_HIGH, shareSeconds } from '../js/runs.js';
 import { HOUR, NIGHT, fresh, play, visitsEvery } from './play.mjs';
 import { PACING_MARKS, pacing, gearSurvey, typicalOdds, runTarget, RUN_SLACK, runnerCareer, typicalHourly } from './simulate.mjs';
 
@@ -275,7 +282,7 @@ console.log('\n7. The road: zones and regions');
       names.push(side === 'below' ? box(s.x - w / 2, s.x + w / 2, s.y + 13, s.y + 25, z.name) : side === 'right' ? box(s.x + 13, s.x + 13 + w, s.y - 6, s.y + 6, z.name) : box(s.x - 13 - w, s.x - 13, s.y - 6, s.y + 6, z.name));
       heroes.push(box(s.x - 15, s.x + 15, s.y - 58, s.y, `the hero on ${z.name}`));
     }
-    for (const d of RUNS.filter((x) => x.type !== 'chapter' && ZONE_BY_ID[x.zone].region === r.id && c.spots[x.zone] && Object.keys(c.runs).length)) {
+    for (const d of RUNS.filter((x) => x.type !== 'chapter' && ZONE_BY_ID[x.zone].region === r.id)) {
       const s = c.runs[d.id];
       if (!s) { closeOut.push(`${d.name} not in its close-up`); continue; }
       const lines = split(plain(d.name)); lines[lines.length - 1] += ' 00%';
@@ -322,7 +329,7 @@ console.log('\n7. The road: zones and regions');
     }
   }
   check(!closeOut.length && closeNear >= 44,
-    `every region has a close-up with every zone, dungeon, raid, chapter and place a marker inside its edge, at least 44 units apart (closest: ${closePair}, ${closeNear.toFixed(0)}), every name clear of the rest and of the hero${closeOut.length ? `; ${closeOut.slice(0, 3).join('; ')}` : ''}`);
+    `every region has a close-up with every zone, dungeon, raid, chapter, place and the Forgotten Beyond a marker inside its edge, at least 44 units apart (closest: ${closePair}, ${closeNear.toFixed(0)}), every name clear of the rest and of the hero${closeOut.length ? `; ${closeOut.slice(0, 3).join('; ')}` : ''}`);
   check(REGIONS.every((r) => REGION_MAP[r.id]?.area && REGION_MAP[r.id].title && REGION_MAP[r.id].lock) &&
     ZONES.every((z) => !SPOTS[z.id]?.spur || (SPOTS[SPOTS[z.id].spur] && !SPOTS[SPOTS[z.id].spur].spur)),
     'every region has its outline, name and padlock on the map, and every spur leaves from a zone on the road');
@@ -342,8 +349,9 @@ console.log('\n8. Realmwalker\'s hard rules (design doc, The simulator and check
   // Unbeaten bosses are never named: heroes who run dungeons twice a day for a month; every line the game writes
   // (the Chronicle and "While you were away") names a boss only once that boss has been beaten on the save, and
   // until then the game calls it by its veil.
-  let lines = 0, named = 0, veiled = 0;
+  let lines = 0, named = 0, veiled = 0, mythicElsewhere = 0;
   const early = [];
+  const BOSSED = RUNS.filter((d) => d.boss); // the Forgotten Beyond has no boss
   for (const [race, cls, sd, campaign] of [['halfling', 'scout', 1, false], ['human', 'apprentice', 2, true], ['dwarf', 'squire', 3, false], ['orc', 'scout', 4, true]]) {
     runnerCareer(race, cls, sd, {
       days: 30,
@@ -353,25 +361,28 @@ console.log('\n8. Realmwalker\'s hard rules (design doc, The simulator and check
         const beatenNow = new Set(save.beaten);
         // a boss beaten in this very gap may be named in the lines from its fall on
         const fellAt = Object.fromEntries(r.events.filter((e) => e.type === 'runEnd' && e.first).map((e) => [e.run, e.at]));
-        for (const d of RUNS) {
+        mythicElsewhere += r.events.filter((e) => e.type === 'drop' && e.item.rarity === RARITIES.length - 1).length;
+        for (const d of BOSSED) {
           const ok = (t, at) => !t.includes(d.boss.name) || (beatenNow.has(d.id) && (fellAt[d.id] == null || at >= fellAt[d.id]));
           for (const w of r.written) if (!ok(w.line.text, w.line.at)) early.push(w.line.text);
           if (!r.action) for (const m of awayStory(save, r.events, r.written).moments) if (!ok(m.text, m.at)) early.push(m.text);
           if (!beatenNow.has(d.id) && bossLabel(save, d) !== d.boss.veil) early.push(`label: ${bossLabel(save, d)}`);
         }
         lines += texts.length;
-        named += texts.filter((t) => RUNS.some((d) => t.includes(d.boss.name))).length;
-        veiled += texts.filter((t) => RUNS.some((d) => t.includes(d.boss.veil))).length;
+        named += texts.filter((t) => BOSSED.some((d) => t.includes(d.boss.name))).length;
+        veiled += texts.filter((t) => BOSSED.some((d) => t.includes(d.boss.veil))).length;
       },
     });
   }
-  check(!early.length && named > 0 && veiled > 0 && RUNS.every((d) => !d.boss.veil.includes(d.boss.name)),
+  check(!early.length && named > 0 && veiled > 0 && BOSSED.every((d) => !d.boss.veil.includes(d.boss.name)),
     `unbeaten bosses are never named: four heroes, a month of dungeons, raids and (two of them) the campaign, ${fmt(lines)} lines told, ${named} naming a beaten boss and ${veiled} a veiled one${early.length ? `; named too soon: ${early[0]}` : ''}`);
 
-  // Reductions stop at half: every race and starting class, every blessing and approach, power from none to a hundred
-  // times what a run needs; every rest, as it is and halved by the temple (begun now or part done).
+  // Reductions stop at half: every race and starting class, every run at every Ascended tier, every blessing and
+  // approach, power from none to a hundred times what a run needs; every rest, as it is and halved by the temple (begun
+  // now or part done).
   let lowInjury = Infinity, lowRest = Infinity;
-  for (const race of Object.keys(RACE_BONUS)) for (const cls of Object.keys(START_CLASSES)) for (const d of RUNS) {
+  const ALL = RUNS.flatMap((d) => (canAscend(d) ? TIERS.map((t) => ascend(d, t)) : [d]));
+  for (const race of Object.keys(RACE_BONUS)) for (const cls of Object.keys(START_CLASSES)) for (const d of ALL) {
     const hero = { race, cls, level: 1, gear: {} };
     for (const power of [1, d.difficulty, d.difficulty * 3, d.difficulty * 100]) for (const b of [null, ...BLESSINGS]) for (const ap of APPROACH_IDS) lowInjury = Math.min(lowInjury, injuryMult(hero, d, power, b, ap));
     for (const injuries of [1, 2]) {
@@ -387,6 +398,28 @@ console.log('\n8. Realmwalker\'s hard rules (design doc, The simulator and check
   }
   check(lowInjury >= FLOOR && lowRest >= FLOOR,
     `reductions stop at half: the lowest injury chance is ${lowInjury.toFixed(2)} of its base (a Dwarf Squire going in Cautious, far stronger than the run, blessed with mending), the shortest rest ${lowRest.toFixed(2)} of its length (halved at the temple)`);
+
+  // Mythic weapons come from the Forgotten Beyond alone (doc), and only from an expedition that comes back whole: none
+  // in the month of runs above (dungeons, raids and the campaign; the far regions' and Ascended tiers' finds included);
+  // over 300 expeditions into the Beyond, every Mythic weapon came home with a hero who crossed every place.
+  {
+    let whole = 0, fell = 0, mythic = 0, wrong = 0;
+    for (let n = 0; n < 300; n++) {
+      const save = fresh('human', 'squire', 9000 + n);
+      save.hero.level = 60;
+      save.hero.gear.weapon = { ...save.hero.gear.weapon, power: 560 };
+      act(save, startRun(save, BEYOND.id));
+      const r = catchUp(save, save.clock + 7 * HOUR);
+      const end = r.events.find((e) => e.type === 'runEnd');
+      const found = r.events.filter((e) => e.type === 'drop' && e.item.rarity === RARITIES.length - 1);
+      if (end.cleared) whole += 1; else fell += 1;
+      mythic += found.length;
+      if (found.length && (!end.cleared || found.length > 1 || !found[0].mythic || end.mythic?.id !== found[0].item.id)) wrong += 1;
+      if (!end.cleared && found.length) wrong += 1;
+    }
+    check(mythicElsewhere === 0 && wrong === 0 && mythic > 0 && fell > 0,
+      `Mythic weapons come from the Forgotten Beyond alone, and only from an expedition that comes back whole: none in the month of runs above; ${mythic} from ${whole} expeditions back whole, none from ${fell} that fell`);
+  }
 
   // The rest wait for the systems they guard. Each becomes a check when its phase builds that system.
   for (const [rule, phase] of [
@@ -409,7 +442,7 @@ console.log('\n9. Runs (Phase 3): the dungeons and raids, the approaches, injuri
   {
     let widest = 0, at = '';
     const wrong = [];
-    for (const d of RUNS) {
+    for (const d of RUNS.filter((x) => !isEndless(x))) { // the Forgotten Beyond has no approach
       const steady = typicalHourly(gear, d, 'steady').perHour;
       for (const id of ['cautious', 'bold']) {
         const off = typicalHourly(gear, d, id).perHour / steady - 1;
@@ -681,7 +714,7 @@ console.log('\n10. The campaign (Phase 3, step 4): the Footprints North');
   // version 4), and a save from version 3, made in the middle of a raid, loads.
   {
     const save = fresh('human', 'squire', 41);
-    const kinds = ['story', 'road', 'level', 'find', 'trade', 'run', 'raid', 'chapter', 'hurt'];
+    const kinds = ['story', 'road', 'level', 'find', 'trade', 'run', 'raid', 'chapter', 'beyond', 'hurt'];
     save.chronicle = kinds.map((k, i) => ({ at: save.clock + i, k, text: `A ${k} line.` }));
     const back = importSave(exportSave(save));
     check(back.chronicle.map((l) => l.k).join() === kinds.join(), `every kind of Chronicle line keeps its kind through the save string (${kinds.join(', ')})`);
@@ -694,6 +727,141 @@ console.log('\n10. The campaign (Phase 3, step 4): the Footprints North');
     check(v3.version === 3 && up.version === SAVE_VERSION && kept && up.hero.chapters === 0 && up.hero.ending === 0 && nextChapter(up.hero)?.id === 'ch1' &&
       r.events.some((e) => e.type === 'runEnd') && unlisted(toStored(later)).length === 0,
       `a version-3 save (a level-${v3.hero.level} ${v3.hero.race} ${v3.hero.cls} in ${RUN_BY_ID[v3.activity.run].name}, going ${APPROACHES[v3.activity.approach].name}) loads as version ${SAVE_VERSION}: its raid lines keep their banner, the campaign starts at chapter 1, the raid goes on`);
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+console.log('\n11. Step 5: the far regions\' dungeons and raids, the Ascended tiers, the Forgotten Beyond');
+{
+  // The far regions (Rob's Phase 3 decisions): two or three dungeons and one raid each; the Frostbound Vault opens the
+  // Frostmarch at level 30; the Shattered Throne and the Shattered Vigil are the Threshold's finale at 60. Every dungeon
+  // and raid has its interior and feature drawn (six templates), a foe for each trait it may meet (an Ascended tier's
+  // too) and three deeper rooms for the Ascended tiers.
+  const css = readFileSync(new URL('../css/runs.css', import.meta.url), 'utf8');
+  const TEMPLATES = ['crypt', 'cave', 'fortress', 'chapel', 'fire', 'vault'];
+  const bad = [];
+  const count = (r, type) => RUNS.filter((d) => d.type === type && ZONE_BY_ID[d.zone].region === r.id).length;
+  for (const r of REGIONS.filter((x) => x.id !== 'old_realm')) if (count(r, 'dungeon') < 2 || count(r, 'dungeon') > 3 || count(r, 'raid') !== 1) bad.push(`${r.name}: ${count(r, 'dungeon')} dungeons, ${count(r, 'raid')} raids`);
+  for (const d of RUNS.filter(canAscend)) {
+    if (!TEMPLATES.includes(d.look.template) || !css.includes(`[data-tpl='${d.look.template}']`)) bad.push(`${d.name}: no interior ${d.look.template}`);
+    if (!css.includes(`[data-feature='${d.look.feature}']`)) bad.push(`${d.name}: its feature (${d.look.feature}) is not drawn`);
+    for (const t of new Set([...d.traits, ...(d.ascendTrait ? [d.ascendTrait] : [])])) if (!d.foes[t]) bad.push(`${d.name}: no foe for ${t}`);
+    if (d.deeper?.length !== 3) bad.push(`${d.name}: not three deeper rooms`);
+    if (d.traits.length === 1 && !d.ascendTrait) bad.push(`${d.name}: one trait, and none to add at Ascended I`);
+    if (d.level < ZONE_BY_ID[d.zone].level) bad.push(`${d.name}: before its zone opens`);
+  }
+  const frost = RUNS.filter((d) => ZONE_BY_ID[d.zone].region === 'frostmarch' && d.type !== 'chapter');
+  const vault = RUN_BY_ID.frostbound_vault, throne = RUN_BY_ID.shattered_throne, vigil = RUN_BY_ID.shattered_vigil;
+  check(!bad.length && vault.level === 30 && frost.every((d) => d.level >= vault.level) && throne.level === 60 && vigil.level === 60 &&
+    ZONE_BY_ID[throne.zone].region === 'threshold' && ZONE_BY_ID[vigil.zone].region === 'threshold' && vigil.type === 'raid',
+    `the far regions: ${REGIONS.filter((x) => x.id !== 'old_realm').map((r) => `${r.name} ${count(r, 'dungeon')} dungeons and ${count(r, 'raid')} raid`).join(', ')}; the Frostbound Vault opens the Frostmarch at 30, the Shattered Throne and the Shattered Vigil close the Threshold at 60; every interior and feature drawn, a foe for every trait, three deeper rooms each${bad.length ? `; ${bad[0]}` : ''}`);
+
+  // The Ascended tiers: Realmwalker's numbers (difficulty 1.4, 2, 2.8; reward 2, 4, 8; renown 1.5, 2, 3; finds a tier,
+  // two, three better; injury 1.25, 1.5, 1.8), a room deeper for each tier, a second trait at the first for a one-trait
+  // run; none for the campaign or the Beyond. Each tier opens once the tier before it is cleared.
+  {
+    const d = RUN_BY_ID.drowned_chapel, crypt = RUN_BY_ID.ashen_crypt;
+    const perHour = (x) => runPay(x).xp / x.minutes;
+    const numbers = TIERS.slice(1).every((t) => {
+      const A = ASCENDED[t], up = ascend(d, t);
+      return up.id === d.id && up.difficulty === d.difficulty * A.difficulty && up.rooms.length === d.rooms.length + t && up.tier === d.tier + A.tier &&
+        up.renownMult === A.renown && up.injury === A.injury && Math.abs(perHour(up) / perHour(d) / A.reward - 1) < 0.02 && up.boss === d.boss && up.name === `${d.name}, ${A.name}`;
+    });
+    const save = fresh('human', 'squire', 51);
+    save.hero.level = 40;
+    const why = (t, x = d) => runBlocked(save, x, t);
+    const before = [why(1), why(2), why(3)];
+    save.hero.ascents.drowned_chapel = 2;
+    const after = [why(1), why(2), why(3)];
+    check(numbers && crypt.traits.length === 1 && ascend(crypt, 1).traits.length === 2 && ascend(BEYOND, 2) === BEYOND && ascend(RUN_BY_ID.ch3, 1) === RUN_BY_ID.ch3 &&
+      before.join('|') === 'Clear it first.|Clear Ascended I first.|Clear Ascended II first.' && after[0] === null && after[1] === null && after[2] === 'Clear Ascended II first.' &&
+      why(1, BEYOND) === 'No Ascended tiers here.' && why(1, RUN_BY_ID.ch1) === 'No Ascended tiers here.' && !startRun(save, 'drowned_chapel', 'steady', 3).length,
+      `the Ascended tiers: Realmwalker's numbers (${TIERS.slice(1).map((t) => `${ASCENDED[t].name} ${ASCENDED[t].difficulty} times as hard, ${ASCENDED[t].reward} times the pay an hour`).join('; ')}), a room deeper each, a second trait for the Ashen Crypt; each opens once the tier before is cleared; none for the campaign or the Beyond`);
+  }
+  // An Ascended run caught up: a strong hero going into the Drowned Chapel at Ascended II, Bold. One call equals a second
+  // at a time, clearing it opens Ascended III, the Chronicle names the tier, and a run under way at its tier comes back
+  // the same from the save string.
+  {
+    const into = (seed) => {
+      const sv = fresh('elf', 'apprentice', seed);
+      sv.hero.level = 45;
+      sv.hero.ascents.drowned_chapel = 2;
+      sv.hero.gear.weapon = { ...sv.hero.gear.weapon, power: 250 };
+      act(sv, startRun(sv, 'drowned_chapel', 'bold', 2));
+      return sv;
+    };
+    const seed = [...Array(60).keys()].map((n) => 700 + n).find((n) => { const sv = into(n); catchUp(sv, sv.clock + 3 * HOUR); return sv.hero.ascents.drowned_chapel === 3; });
+    const sv = into(seed);
+    const jump = structuredClone(sv), ticks = structuredClone(sv);
+    const r = catchUp(jump, sv.clock + 9 * HOUR);
+    for (let t = 1; t <= 9 * 3600; t++) catchUp(ticks, sv.clock + t * 1000);
+    const lines = r.written.map((w) => w.line.text);
+    const story = awayStory(jump, r.events, r.written).moments.map((m) => m.text);
+    const up = ascend(RUN_BY_ID.drowned_chapel, 2);
+    check(seed != null && same(jump, ticks) && sv.activity.tier === 2 && sv.activity.traits.length === up.rooms.length + 1 && jump.hero.ascents.drowned_chapel === 3 &&
+      tierOpen(jump.hero, RUN_BY_ID.drowned_chapel, 3) && lines.some((t) => t.includes('Ascended II')) && story.some((t) => t.includes('Ascended II')) &&
+      r.events.filter((e) => e.type === 'drop' && e.run).every((e) => e.tier === 2),
+      `the Drowned Chapel at Ascended II, gone into Bold and cleared: one call equals a second at a time, Ascended III opens, and the Chronicle and "While you were away" name the tier (${up.rooms.length} rooms and the boss)`);
+    const mid = into(seed);
+    catchUp(mid, mid.clock + 10 * 60 * 1000);
+    const back = importSave(exportSave(mid)), a = structuredClone(mid);
+    const tierBack = back.activity.tier;
+    catchUp(a, mid.clock + 9 * HOUR); catchUp(back, mid.clock + 9 * HOUR);
+    check(mid.activity.kind === 'run' && mid.activity.tier === 2 && tierBack === 2 && same(a, back),
+      'an Ascended run under way comes back identical from the save string and carries on the same');
+  }
+
+  // The Forgotten Beyond: its length (2 to 24 places, 30 minutes to 6 hours) is rolled on setting out and nothing
+  // shortens it, not Bold and not surplus power; it takes no approach and leaves the run card's choice alone; its odds
+  // are at their target for the typical hero; the Mythic chance runs from 5% after the shortest to 75% after the longest;
+  // an expedition caught up in one call equals the same a second at a time, through the save string half way.
+  {
+    const strong = (seed, power = 560) => { const sv = fresh('human', 'squire', seed); sv.hero.level = 60; sv.hero.gear.weapon = { ...sv.hero.gear.weapon, power }; return sv; };
+    const lengths = [], shares = new Set();
+    let kept = true;
+    for (let n = 0; n < 300; n++) {
+      const sv = strong(9500 + n, n % 2 ? 560 : 60000);
+      sv.approach = 'cautious';
+      act(sv, startRun(sv, BEYOND.id, 'bold'));
+      lengths.push(sv.activity.until);
+      shares.add(sv.activity.share);
+      if (sv.activity.approach !== 'steady' || sv.approach !== 'cautious' || sv.activity.traits.length !== sv.activity.until) kept = false;
+    }
+    check(Math.min(...lengths) === BEYOND.shortest && Math.max(...lengths) === BEYOND.longest && BEYOND.shortest * BEYOND.roomMinutes === 30 && BEYOND.longest * BEYOND.roomMinutes === 360 &&
+      shares.size === 1 && [...shares][0] === BEYOND.roomMinutes * 60 && shareSeconds(BEYOND, 1e6, 'bold') === BEYOND.roomMinutes * 60 && kept,
+      `the Forgotten Beyond: ${BEYOND.shortest} to ${BEYOND.longest} places of ${BEYOND.roomMinutes} minutes (half an hour to six hours), rolled on setting out (300 expeditions: ${Math.min(...lengths)} to ${Math.max(...lengths)}); nothing shortens it, not Bold nor a hundred times the power; it is always Steady and leaves the run card's approach alone`);
+    const ends = [mythicChance(BEYOND, BEYOND.shortest), mythicChance(BEYOND, BEYOND.longest)];
+    const rising = [...Array(BEYOND.longest - BEYOND.shortest).keys()].every((i) => mythicChance(BEYOND, BEYOND.shortest + i + 1) > mythicChance(BEYOND, BEYOND.shortest + i));
+    check(ends[0] === MYTHIC_LOW && ends[1] === MYTHIC_HIGH && MYTHIC_LOW === 0.05 && MYTHIC_HIGH === 0.75 && rising && runBlocked(strong(1), BEYOND) === null &&
+      runBlocked({ ...strong(1), hero: { ...strong(1).hero, level: 59 } }, BEYOND) === 'Opens at level 60.',
+      'the Mythic chance on coming back whole runs from 5% after the shortest expedition to 75% after the longest, rising with every place; the Beyond opens at level 60');
+    const long = [...Array(80).keys()].find((n) => { const x = strong(300 + n); act(x, startRun(x, BEYOND.id)); return x.activity.until >= 8; });
+    const sv = strong(300 + long);
+    act(sv, startRun(sv, BEYOND.id));
+    const jump = structuredClone(sv);
+    const r = catchUp(jump, sv.clock + 9 * HOUR);
+    const half = structuredClone(sv);
+    catchUp(half, sv.clock + Math.floor(sv.activity.until / 2) * BEYOND.roomMinutes * 60 * 1000 + 7000);
+    const back = importSave(exportSave(half));
+    for (let t = back.clock; t < jump.clock; t += 1000) catchUp(back, Math.min(jump.clock, t + 1000));
+    const end = r.events.find((e) => e.type === 'runEnd');
+    check(same(jump, back) && end && (end.cleared ? end.places === sv.activity.until : end.room < sv.activity.until) && half.activity.kind === 'run',
+      `an expedition (${sv.activity.until} places, ${end?.cleared ? 'back whole' : 'fallen'}) caught up in one call equals the same a second at a time, through the save string half way`);
+  }
+
+  // A save from version 4 (Phase 3, step 4), made in the middle of chapter 4 going Bold, loads: its dungeons and raids
+  // beaten count as cleared once (their Ascended I open), and the chapter goes on.
+  {
+    const v4 = JSON.parse(readFileSync(new URL('./fixtures/save-v4.json', import.meta.url), 'utf8'));
+    const up = migrate(v4);
+    const kept = ['name', 'race', 'cls', 'level', 'xp', 'gold', 'injuries', 'renown', 'chapters'].every((k) => up.hero[k] === v4.hero[k]) &&
+      ['kind', 'run', 'room', 'approach'].every((k) => up.activity[k] === v4.activity[k]) && JSON.stringify(up.beaten) === JSON.stringify(v4.beaten);
+    const ascents = RUNS.filter(canAscend).every((d) => up.hero.ascents[d.id] === (v4.beaten.includes(d.id) ? 1 : 0));
+    const later = structuredClone(up);
+    const r = catchUp(later, later.clock + 10 * HOUR);
+    check(v4.version === 4 && up.version === SAVE_VERSION && kept && ascents && up.activity.tier === 0 && up.activity.until === 0 &&
+      r.events.some((e) => e.type === 'runEnd') && unlisted(toStored(later)).length === 0,
+      `a version-4 save (a level-${v4.hero.level} ${v4.hero.race} ${v4.hero.cls} in ${RUN_BY_ID[v4.activity.run].name}, going ${APPROACHES[v4.activity.approach].name}) loads as version ${SAVE_VERSION}: the ${v4.beaten.filter((id) => canAscend(RUN_BY_ID[id])).length} dungeons and raids it had beaten open their Ascended I, the chapter goes on`);
   }
 }
 
