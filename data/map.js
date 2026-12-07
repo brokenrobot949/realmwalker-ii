@@ -38,6 +38,9 @@ export const RUN_SPOTS = {
   siege_of_thornwood: { x: 120, y: 513 },
   sunken_court: { x: 248, y: 432 },
   ember_conclave: { x: 126, y: 424 },
+  // the campaign's chapters (step 4): only the next chapter's scroll shows, near its zone
+  ch1: { x: 74, y: 474 }, ch2: { x: 154, y: 490 }, ch3: { x: 264, y: 376 }, ch4: { x: 52, y: 296 }, ch5: { x: 132, y: 282 },
+  ch6: { x: 216, y: 300 }, ch7: { x: 268, y: 232 }, ch8: { x: 184, y: 210 }, ch9: { x: 156, y: 112 }, ch10: { x: 242, y: 70 },
 };
 
 // Places that are not zones. They open in later phases; tapping one says what it will hold.
@@ -82,6 +85,9 @@ export const REGION_MAP = {
 // before) and leaves at `exit` (towards the next), and `art` is the land drawn under it all (js/ui/map.js draws each
 // kind). The runs were placed by a search for the nearest spots to their zones that keep every name clear of every
 // marker, every other name and the hero standing on any zone or run (tools/check.mjs checks the spacing).
+// `chapters` are the campaign's chapters told in the region (step 4), each a scroll with "Chapter 3" and the chance
+// beside it. Only the next chapter is ever shown, so each keeps clear of every other marker, name and the hero, but
+// not of the other chapters (placed by the same search).
 export const CLOSE_UPS = {
   old_realm: {
     h: 480,
@@ -96,6 +102,7 @@ export const CLOSE_UPS = {
       emberfall_catacombs: { x: 88, y: 156 }, cinder_maw: { x: 144, y: 208, label: 'left' }, ember_conclave: { x: 212, y: 136 },
     },
     places: { town: { x: 36, y: 420 }, keep: { x: 40, y: 240 } },
+    chapters: { ch1: { x: 50, y: 348 }, ch2: { x: 180, y: 312, label: 'right' }, ch3: { x: 174, y: 50, label: 'left' } },
     exit: { x: 112, y: 0 },
     art: [
       ['fields', 52, 386], ['fields', 130, 392], ['trees', 236, 392], ['trees', 158, 410], ['river', 0, 0], ['quarry', 268, 150],
@@ -107,6 +114,7 @@ export const CLOSE_UPS = {
     spots: { pale_road: { x: 70, y: 196 }, hollowpine: { x: 168, y: 140 }, rime_barrows: { x: 270, y: 196 } },
     runs: {},
     places: {},
+    chapters: { ch4: { x: 114, y: 226 }, ch5: { x: 130, y: 114, label: 'left' }, ch6: { x: 218, y: 226 } },
     entry: { x: 112, y: 300 }, exit: { x: 300, y: 0 },
     art: [['snow', 0, 0], ['vault', 34, 252], ['pines', 136, 94], ['pines', 206, 104], ['mounds', 262, 254], ['peaks', 40, 70]],
   },
@@ -115,6 +123,7 @@ export const CLOSE_UPS = {
     spots: { margins: { x: 254, y: 170 }, stillwater: { x: 106, y: 112 } },
     runs: {},
     places: {},
+    chapters: { ch7: { x: 210, y: 184 }, ch8: { x: 56, y: 100 } },
     entry: { x: 290, y: 270 }, exit: { x: 60, y: 0 },
     art: [['grid', 0, 0], ['lake', 150, 150], ['lake', 70, 172], ['stake', 300, 120], ['contour', 160, 230]],
   },
@@ -123,6 +132,7 @@ export const CLOSE_UPS = {
     spots: { shattered_peaks: { x: 84, y: 236 }, threshold_watch: { x: 172, y: 152 }, unmade_country: { x: 268, y: 74 } },
     runs: {},
     places: {},
+    chapters: { ch9: { x: 122, y: 140 }, ch10: { x: 222, y: 74, label: 'left' } },
     entry: { x: 220, y: 330 },
     art: [['peaks', 30, 180], ['peaks', 120, 290], ['seal', 172, 176], ['unmade', 0, 0], ['unfinished', 250, 40]],
   },

@@ -114,7 +114,8 @@ The Ashen Crypt opens at level 1, before the escort joins at 5, so its 95% is se
 
 What a run pays, for the typical hero at its level. XP and gold are for a clear (the Fight rooms bank 40% of it as they go;
 a failed run keeps that). "Per hour" counts failures and the time they save: the average a run pays for an hour inside, against
-questing in the best zone open at its level (a dungeon pays twice that zone's XP an hour while clearing, a raid two and a half times).
+questing in the best zone open at its level (a dungeon pays twice that zone's XP an hour while clearing, a raid two and a half times,
+a campaign chapter three times).
 Renown comes only with a clear, paid by the run's level and length. Injuries are per run.
 
 | Run | Minutes | XP | Gold | Drops | Renown | Renown an hour (cleared) | XP an hour against questing | Injured after a run |
@@ -128,6 +129,16 @@ Renown comes only with a clear, paid by the run's level and length. Injuries are
 | The Siege of Thornwood Keep | 120 | 27,500 | 1,375 | 4 | 17 | 8.5 | 2.12 times | 17% |
 | The Sunken Court | 150 | 118,750 | 5,938 | 5 | 28 | 11.2 | 2.23 times | 19% |
 | The Ember Conclave | 200 | 200,000 | 10,000 | 5 | 42 | 12.6 | 2.18 times | 17% |
+| Chapter 1, The Cart on the North Road | 20 | 600 | 30 | 2 | 2 | 6.0 | 2.95 times | 3% |
+| Chapter 2, In Step | 25 | 2,500 | 125 | 2 | 3 | 7.2 | 2.78 times | 11% |
+| Chapter 3, The Stride in the Archive | 30 | 21,000 | 1,050 | 3 | 5 | 10.0 | 2.70 times | 6% |
+| Chapter 4, The Open Vault | 35 | 45,500 | 2,275 | 3 | 8 | 13.7 | 2.81 times | 9% |
+| Chapter 5, Names in the Pines | 45 | 67,500 | 3,375 | 3 | 11 | 14.7 | 2.77 times | 10% |
+| Chapter 6, The Gathering at the Barrows | 50 | 86,250 | 4,313 | 3 | 13 | 15.6 | 2.80 times | 11% |
+| Chapter 7, The Land That Moves | 60 | 120,000 | 6,000 | 3 | 17 | 17.0 | 2.76 times | 8% |
+| Chapter 8, What the Water Shows | 70 | 162,750 | 8,138 | 4 | 21 | 18.0 | 2.78 times | 8% |
+| Chapter 9, Past the Seal | 80 | 246,000 | 12,300 | 4 | 27 | 20.3 | 2.77 times | 10% |
+| Chapter 10, The Unmade Country | 90 | 321,750 | 16,088 | 4 | 32 | 21.3 | 2.75 times | 10% |
 
 ### The approaches (Real game code)
 
@@ -149,6 +160,16 @@ dungeon than a long raid, so each run has its own loot. Worked out from the rule
 | The Siege of Thornwood Keep | 0.93, 1.05 | 0.11, 0.23, 0.33 | 16%, 29%, 39% | 100%, 100% | 0.11, 0.24, 0.34 |
 | The Sunken Court | 0.95, 1.03 | 0.11, 0.23, 0.33 | 13%, 25%, 34% | 100%, 100% | 0.12, 0.23, 0.32 |
 | The Ember Conclave | 0.98, 1.01 | 0.11, 0.23, 0.33 | 10%, 20%, 28% | 100%, 100% | 0.11, 0.22, 0.32 |
+| Chapter 1, The Cart on the North Road | 0.95, 1.02 | 0.02, 0.04, 0.05 | 13%, 24%, 33% | 100%, 100% | 0.02, 0.04, 0.05 |
+| Chapter 2, In Step | 0.8, 1.13 | 0.06, 0.13, 0.17 | 31%, 49%, 60% | 100%, 100% | 0.06, 0.14, 0.19 |
+| Chapter 3, The Stride in the Archive | 0.86, 1.19 | 0.05, 0.11, 0.17 | 24%, 41%, 55% | 101%, 100% | 0.04, 0.08, 0.14 |
+| Chapter 4, The Open Vault | 0.85, 1.1 | 0.06, 0.13, 0.17 | 24%, 41%, 52% | 100%, 100% | 0.06, 0.12, 0.16 |
+| Chapter 5, Names in the Pines | 0.89, 1.07 | 0.06, 0.13, 0.17 | 20%, 35%, 45% | 100%, 100% | 0.07, 0.13, 0.18 |
+| Chapter 6, The Gathering at the Barrows | 0.91, 1.07 | 0.06, 0.12, 0.17 | 18%, 32%, 43% | 100%, 100% | 0.07, 0.13, 0.17 |
+| Chapter 7, The Land That Moves | 0.95, 1.08 | 0.05, 0.11, 0.17 | 14%, 26%, 38% | 100%, 100% | 0.04, 0.10, 0.16 |
+| Chapter 8, What the Water Shows | 0.95, 1.03 | 0.06, 0.12, 0.17 | 13%, 25%, 35% | 100%, 100% | 0.06, 0.12, 0.18 |
+| Chapter 9, Past the Seal | 0.96, 1.02 | 0.06, 0.12, 0.17 | 12%, 23%, 32% | 100%, 100% | 0.06, 0.13, 0.18 |
+| Chapter 10, The Unmade Country | 0.97, 1.01 | 0.06, 0.12, 0.17 | 11%, 21%, 29% | 100%, 100% | 0.07, 0.12, 0.17 |
 
 Careers that run dungeons and raids (the morning-and-evening player): on each look the hero goes into the newest run open to them, then
 quests for the rest of the eight hours; a hero with two injuries rests six hours first (on their own, as the game does). Against the same
@@ -160,7 +181,52 @@ player questing only. 90 careers, middle values.
 | Runs, then questing | 0.9 | 2.1 | 4.7 | 9.2 | 18 | 88% | 0.06 | 0.0 | 145 |
 
 Every run here is in the Old Realm (levels 1 to 29); past level 28 the runner keeps going into the Cinder Maw, which pays
-little by then. The far regions' dungeons and raids come in Phase 3, step 5.
+little by then. The far regions' dungeons and raids come in Phase 3, step 5. These careers leave the campaign alone (see below).
+
+## The campaign (Real game code)
+
+Phase 3 is done when "a simulated hero clears the campaign at the intended odds". The Footprints North (Phase 3, step 4) is ten
+chapters, played by the run rules: chapter 1 at about 95% for a hero at level 1 (no trait answered: the escort joins at 5), chapters
+2 to 10 at 82% each for the typical hero at the chapter's level with one trait answered (Rob's Phase 3 decisions). The chapters
+open one after another and a told chapter is never played again. Each chapter's difficulty and its loot under Cautious and Bold are
+set by `node tools/simulate.mjs tune`. Columns as for the dungeons above; "Played" is 2,000 chapters through `catchUp`, by a hero
+of a starting class that answers none of the chapter's traits.
+
+| Chapter | Level | Zone | Minutes | Scenes | Traits | Target | Worked out | Played | No trait | Both traits | Halfling | Elf or Orc | Unlucky to lucky gear | 5 levels on |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1. The Cart on the North Road | 1 | Millbrook Fields | 20 | 2 and the climax | Beasts | 95% | 95% | 95% | 95% | 95% | 97% | 96% | 89% to 97% | 97% |
+| 2. In Step | 8 | Thornwood Edge | 25 | 3 and the climax | Elusive, Beasts | 82% | 82% | 81% | 79% | 83% | 90% | 88% | 71% to 90% | 96% |
+| 3. The Stride in the Archive | 16 | Cragside Quarry | 30 | 3 and the climax | Warded, Swarm | 82% | 82% | 83% | 79% | 83% | 90% | 88% | 74% to 88% | 94% |
+| 4. The Open Vault | 30 | The Pale Road | 35 | 3 and the climax | Undead, Armoured | 82% | 82% | 83% | 79% | 83% | 90% | 88% | 75% to 91% | 94% |
+| 5. Names in the Pines | 34 | Hollowpine Reach | 45 | 3 and the climax | Beasts, Elusive | 82% | 82% | 82% | 79% | 83% | 90% | 88% | 67% to 91% | 92% |
+| 6. The Gathering at the Barrows | 38 | The Rime Barrows | 50 | 4 and the climax | Undead, Warded | 82% | 82% | 81% | 79% | 83% | 90% | 88% | 66% to 89% | 90% |
+| 7. The Land That Moves | 42 | The Margins | 60 | 3 and the climax | Elusive, Warded | 82% | 82% | 81% | 79% | 83% | 90% | 88% | 68% to 88% | 91% |
+| 8. What the Water Shows | 47 | Stillwater Hollow | 70 | 4 and the climax | Elusive, Venomous | 82% | 82% | 81% | 79% | 83% | 90% | 88% | 69% to 89% | 89% |
+| 9. Past the Seal | 56 | The Threshold Watch | 80 | 4 and the climax | Armoured, Infernal | 82% | 82% | 82% | 79% | 83% | 90% | 88% | 76% to 88% | 87% |
+| 10. The Unmade Country | 60 | The Unmade Country | 90 | 4 and the climax | Swarm, Warded | 82% | 82% | 82% | 79% | 83% | 90% | 88% | 75% to 87% | 84% |
+
+Careers that follow the story (the morning-and-evening player): on each look the hero sets out on the next chapter if it is open,
+else goes into the newest dungeon or raid open to them, then quests for the rest of the eight hours (a hero with two injuries rests
+first). 90 careers, every race and starting class. Real heroes come to a chapter with their own gear, race and class, often a
+level or two past it, so they finish more often than the typical hero above. "First try" is the share of careers that finished
+the chapter at the first attempt.
+
+| Chapter | Level | Target | First try | Tries (middle, most) | Level when played (middle) | Day told (middle) |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1. The Cart on the North Road | 1 | 95% | 98% | 1, 2 | 7 | 0.6 |
+| 2. In Step | 8 | 82% | 97% | 1, 2 | 12 | 1.0 |
+| 3. The Stride in the Archive | 16 | 82% | 94% | 1, 3 | 18 | 1.6 |
+| 4. The Open Vault | 30 | 82% | 92% | 1, 2 | 32 | 3.6 |
+| 5. Names in the Pines | 34 | 82% | 83% | 1, 3 | 35 | 4.0 |
+| 6. The Gathering at the Barrows | 38 | 82% | 81% | 1, 3 | 39 | 4.7 |
+| 7. The Land That Moves | 42 | 82% | 90% | 1, 3 | 43 | 5.6 |
+| 8. What the Water Shows | 47 | 82% | 86% | 1, 3 | 47 | 6.1 |
+| 9. Past the Seal | 56 | 82% | 77% | 1, 4 | 57 | 8.1 |
+| 10. The Unmade Country | 60 | 82% | 80% | 1, 3 | 61 | 9.1 |
+
+The whole campaign: told in 11 tries (middle; 10 to 15), 88% of chapters finished at the first
+try, the tenth chapter told on day 9.1 (middle; 8.1 to 10.2 for the 10th to 90th percentile). Renown at the end:
+199 (middle).
 
 ## Class forks (Model)
 
@@ -193,7 +259,7 @@ bonuses were balanced for one roll a run. Phase 4 sets each class's bonuses agai
 ## Not measured yet
 
 - The forks are valued going in Steady, with no temple (raids, the approaches and the temple are real since Phase 3, step 3).
-- The campaign: Phase 3, step 4. The far regions' dungeons and raids, the Forgotten Beyond and Ascended tiers: step 5.
+- The far regions' dungeons and raids, the Forgotten Beyond and Ascended tiers: Phase 3, step 5.
 - Skills, companion roles and bond: no numbers yet (Phase 4).
 - Realmwalker's last hard rules (Arena gold never paying for healing, only rebirth boons carrying power across rebirths) are listed in
   `tools/check.mjs` and checked as their systems are built (Phases 6 and 7).
@@ -243,6 +309,47 @@ bonuses were balanced for one roll a run. Phase 4 sets each class's bonuses agai
 | met | The Sunken Court: Bold pays 100% of Steady an hour, rest included (within 3%) |
 | met | The Ember Conclave: Cautious pays 100% of Steady an hour, rest included (within 3%) |
 | met | The Ember Conclave: Bold pays 100% of Steady an hour, rest included (within 3%) |
+| met | Chapter 1, The Cart on the North Road: Cautious pays 100% of Steady an hour, rest included (within 3%) |
+| met | Chapter 1, The Cart on the North Road: Bold pays 100% of Steady an hour, rest included (within 3%) |
+| met | Chapter 2, In Step: Cautious pays 100% of Steady an hour, rest included (within 3%) |
+| met | Chapter 2, In Step: Bold pays 100% of Steady an hour, rest included (within 3%) |
+| met | Chapter 3, The Stride in the Archive: Cautious pays 101% of Steady an hour, rest included (within 3%) |
+| met | Chapter 3, The Stride in the Archive: Bold pays 100% of Steady an hour, rest included (within 3%) |
+| met | Chapter 4, The Open Vault: Cautious pays 100% of Steady an hour, rest included (within 3%) |
+| met | Chapter 4, The Open Vault: Bold pays 100% of Steady an hour, rest included (within 3%) |
+| met | Chapter 5, Names in the Pines: Cautious pays 100% of Steady an hour, rest included (within 3%) |
+| met | Chapter 5, Names in the Pines: Bold pays 100% of Steady an hour, rest included (within 3%) |
+| met | Chapter 6, The Gathering at the Barrows: Cautious pays 100% of Steady an hour, rest included (within 3%) |
+| met | Chapter 6, The Gathering at the Barrows: Bold pays 100% of Steady an hour, rest included (within 3%) |
+| met | Chapter 7, The Land That Moves: Cautious pays 100% of Steady an hour, rest included (within 3%) |
+| met | Chapter 7, The Land That Moves: Bold pays 100% of Steady an hour, rest included (within 3%) |
+| met | Chapter 8, What the Water Shows: Cautious pays 100% of Steady an hour, rest included (within 3%) |
+| met | Chapter 8, What the Water Shows: Bold pays 100% of Steady an hour, rest included (within 3%) |
+| met | Chapter 9, Past the Seal: Cautious pays 100% of Steady an hour, rest included (within 3%) |
+| met | Chapter 9, Past the Seal: Bold pays 100% of Steady an hour, rest included (within 3%) |
+| met | Chapter 10, The Unmade Country: Cautious pays 100% of Steady an hour, rest included (within 3%) |
+| met | Chapter 10, The Unmade Country: Bold pays 100% of Steady an hour, rest included (within 3%) |
+| met | Chapter 1, The Cart on the North Road: 95% to finish for a typical hero at level 1 (target 95%, within 3 points) |
+| met | Chapter 1, The Cart on the North Road: 2,000 real chapters finished 95% (worked out 95%) |
+| met | Chapter 2, In Step: 82% to finish for a typical hero at level 8 (target 82%, within 3 points) |
+| met | Chapter 2, In Step: 2,000 real chapters finished 81% (worked out 82%) |
+| met | Chapter 3, The Stride in the Archive: 82% to finish for a typical hero at level 16 (target 82%, within 3 points) |
+| met | Chapter 3, The Stride in the Archive: 2,000 real chapters finished 83% (worked out 82%) |
+| met | Chapter 4, The Open Vault: 82% to finish for a typical hero at level 30 (target 82%, within 3 points) |
+| met | Chapter 4, The Open Vault: 2,000 real chapters finished 83% (worked out 82%) |
+| met | Chapter 5, Names in the Pines: 82% to finish for a typical hero at level 34 (target 82%, within 3 points) |
+| met | Chapter 5, Names in the Pines: 2,000 real chapters finished 82% (worked out 82%) |
+| met | Chapter 6, The Gathering at the Barrows: 82% to finish for a typical hero at level 38 (target 82%, within 3 points) |
+| met | Chapter 6, The Gathering at the Barrows: 2,000 real chapters finished 81% (worked out 82%) |
+| met | Chapter 7, The Land That Moves: 82% to finish for a typical hero at level 42 (target 82%, within 3 points) |
+| met | Chapter 7, The Land That Moves: 2,000 real chapters finished 81% (worked out 82%) |
+| met | Chapter 8, What the Water Shows: 82% to finish for a typical hero at level 47 (target 82%, within 3 points) |
+| met | Chapter 8, What the Water Shows: 2,000 real chapters finished 81% (worked out 82%) |
+| met | Chapter 9, Past the Seal: 82% to finish for a typical hero at level 56 (target 82%, within 3 points) |
+| met | Chapter 9, Past the Seal: 2,000 real chapters finished 82% (worked out 82%) |
+| met | Chapter 10, The Unmade Country: 82% to finish for a typical hero at level 60 (target 82%, within 3 points) |
+| met | Chapter 10, The Unmade Country: 2,000 real chapters finished 82% (worked out 82%) |
+| met | every one of 90 careers that follow the story tells all ten chapters within 120 days (90 did) |
 | met | fork Knight or Berserker: within 3% in mixed and run play at every gold value (widest -2.4%; model) |
 | not yet (Phase 4) | fork Ranger or Thief: within 3% in mixed and run play at every gold value (widest -14.0%; model) |
 | not yet (Phase 4) | fork Mage or Acolyte: within 3% in mixed and run play at every gold value (widest +4.6%; model) |
@@ -253,4 +360,4 @@ bonuses were balanced for one roll a run. Phase 4 sets each class's bonuses agai
 | not yet (Phase 4) | fork Archmage or Warlock: within 3% in mixed and run play at every gold value (widest -8.9%; model) |
 | not yet (Phase 4) | fork Cleric or Necromancer: within 3% in mixed and run play at every gold value (widest -9.5%; model) |
 
-Took 5.8 seconds.
+Took 25.3 seconds.

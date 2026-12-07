@@ -3,12 +3,15 @@
 // Frostmarch's runs), each run in its own colours with one feature of its own, all drawn in CSS (css/runs.css), as
 // the questing backdrops are. A Fight or the boss: the hero attacks the foe met in a room of that trait. A Trap: the
 // hero walks into it. A Treasure room: a chest. A Shrine: the hero prays before it.
-// `stillRun` is the interior on its own, for the run card.
+// A campaign chapter (step 4) is told out on the road: its scenes stand in its zone's own backdrop (css/backdrops.css),
+// still, at the time of day, with the same figures in front.
+// `stillRun` is the interior (or the chapter's backdrop) on its own, for the run card.
 
 import { SpriteView, foeLook } from '../sprite.js';
 import { FOES } from '../../data/foes.js';
 import { CLASSES } from '../../data/classes.js';
 import { foeCanvas } from './foes.js';
+import { stillScene } from './scene.js';
 import { el, put } from './dom.js';
 
 const STAGE_H = 70; // the interior is as tall as the questing scene (js/ui/scene.js): 70 x 4 pixels
@@ -17,6 +20,9 @@ const FIGURE = 3; // but its figures are drawn 3 times over, not 4, so the hero 
 const ATTACKS = ['slash', 'thrust', 'shoot', 'spellcast'];
 
 function interior(d) {
+  if (d.type === 'chapter') {
+    return el('div', { className: 'run-scene', attrs: { 'data-tpl': 'road', 'aria-hidden': 'true' } }, stillScene(d.look.backdrop));
+  }
   const node = el('div', { className: 'run-scene', attrs: { 'data-tpl': d.look.template, 'data-feature': d.look.feature, 'aria-hidden': 'true' } },
     el('div', { className: 'rs-wall' }), el('div', { className: 'rs-feature' }, el('i'), el('i'), el('i')), el('div', { className: 'rs-floor' }));
   for (const [k, v] of Object.entries({ wall: d.look.wall, wall2: d.look.wall2, 'rs-floor': d.look.floor, glow: d.look.glow })) node.style.setProperty(`--${k}`, v);

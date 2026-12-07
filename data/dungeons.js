@@ -1,6 +1,7 @@
 // The runs in stages (design doc, Runs in stages): the dungeons (Phase 3 step 2, the Old Realm's six, Realmwalker's
 // dungeons placed within levels 1 to 29) and the raids (step 3, the Old Realm's three, Realmwalker's raids placed
-// within the same levels; Rob's Phase 3 decisions). The rules they are played by are in js/runs.js.
+// within the same levels; Rob's Phase 3 decisions). The campaign's chapters (step 4) are runs too, played by the same
+// rules: they are written in data/campaign.js and joined to the others here. The rules are in js/runs.js.
 //
 //   type        'dungeon' (three or four rooms and a boss) or 'raid' (five or six)
 //   zone        the zone it lies in, on the map and in the region's card
@@ -25,6 +26,8 @@
 //               in the bell tower"): an unbeaten boss is never named (Realmwalker's hard rule, checked)
 //   foes        who is met in a room of each trait: an LPC foe (`lpc`, data/foes.js) or a pixel-art shape
 //               (`shape`, js/ui/foes.js) in its own colours (`pal`)
+
+import { CHAPTERS } from './campaign.js';
 
 export const TRAITS = ['Undead', 'Infernal', 'Armoured', 'Swarm', 'Warded', 'Elusive', 'Beasts', 'Venomous'];
 
@@ -198,5 +201,6 @@ const RAID_LIST = [
 
 export const DUNGEONS = DUNGEON_LIST.map((d) => ({ ...d, type: 'dungeon' }));
 export const RAIDS = RAID_LIST.map((d) => ({ ...d, type: 'raid' }));
-export const RUNS = [...DUNGEONS, ...RAIDS];
+export { CHAPTERS };
+export const RUNS = [...DUNGEONS, ...RAIDS, ...CHAPTERS]; // everything played by the run rules
 export const RUN_BY_ID = Object.fromEntries(RUNS.map((d) => [d.id, d]));

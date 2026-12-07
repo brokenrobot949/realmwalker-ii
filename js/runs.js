@@ -9,8 +9,8 @@
 //   Every roll succeeds between 5% and 99% of the time.
 //   Power is 10 + 5 x level + everything worn, times the race's bonus (Elf magical, Orc martial: 1.1).
 //   Power past what the hardest roll needs for 99% (surplus) makes the run faster and injuries less likely.
-// Pay: for the run's length, twice (a dungeon) or two and a half times (a raid) the questing XP an hour of the best
-// zone open at the run's level, gold one twentieth of the XP. The Fight rooms bank 40% between them; the boss pays the
+// Pay: for the run's length, twice (a dungeon), two and a half times (a raid) or three times (a campaign chapter) the
+// questing XP an hour of the best zone open at the run's level, gold one twentieth of the XP. The Fight rooms bank 40% between them; the boss pays the
 // other 60%, the rest of the drops and the renown.
 // The approach (doc, The approach setting; step 3): Cautious is slower and wounds less on a failed roll; Bold is faster
 // and wounds more. It never changes the odds. Each run's loot under each (its XP and gold) is set by the simulator so
@@ -18,7 +18,7 @@
 // (`loot` in data/dungeons.js, from `node tools/simulate.mjs tune`): rest weighs more on a short dungeon than on a
 // long raid, so no one number would do for every run.
 
-import { RUN_BY_ID } from '../data/dungeons.js';
+import { RUN_BY_ID, CHAPTERS } from '../data/dungeons.js';
 import { ZONES } from '../data/zones.js';
 import { RACE_BONUS, START_CLASSES } from '../data/heroes.js';
 import { bonuses, startClassOf } from './rules.js';
@@ -29,7 +29,7 @@ export const ROLL_MAX = 0.99;
 export const BOSS_FAIL = 2;
 export const ANSWERED = 0.81;
 export const ROOM_SHARE = 0.4;
-export const PAY_RATE = { dungeon: 2, raid: 2.5 }; // times questing XP an hour while running (Realmwalker; chapters 3 later)
+export const PAY_RATE = { dungeon: 2, raid: 2.5, chapter: 3 }; // times questing XP an hour while running (Realmwalker's)
 export const INJURY_ON_FAIL = 0.6; // a failed Fight or boss
 export const INJURY_ON_TRAP = 1; // a failed Trap always wounds
 export const MAX_INJURIES = 2; // two, and the hero must rest
@@ -204,4 +204,11 @@ export function halving(hero, a) {
 export const isBeaten = (save, d) => save.beaten.includes(d.id);
 // The boss as the game may tell it: by name once beaten on this save, veiled until then.
 export const bossLabel = (save, d) => (isBeaten(save, d) ? d.boss.name : d.boss.veil);
-export const canRun = (hero, d) => hero.level >= d.level;
+export const canRun = (hero, d) => hero.level >= d.level && (d.type !== 'chapter' || chapterState(hero, d) === 'next');
+
+// ----- the campaign ------------------------------------------------------------------------------------------------
+// Ten chapters in a line (data/campaign.js): one opens when the one before it is finished and the hero has reached its
+// level, and a finished chapter is not played again. `hero.chapters` counts the chapters this hero has finished.
+export const nextChapter = (hero) => CHAPTERS[hero.chapters] ?? null; // null once the campaign is finished
+export const chapterState = (hero, d) => (d.chapter <= hero.chapters ? 'done' : d.chapter === hero.chapters + 1 ? 'next' : 'later');
+export const campaignDone = (hero) => hero.chapters >= CHAPTERS.length;

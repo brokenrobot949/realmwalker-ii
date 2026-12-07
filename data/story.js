@@ -1,8 +1,8 @@
 // The Chronicle's words (design doc, Story: How it is told). The simulation only says what happened; these
 // lines tell it. Each zone's own lines (arriving, story moments) are in data/zones.js.
 // Placeholders: {name} the hero, {zone} and {from} zones, {level}, {item} and {old} pieces ({it}: it or them),
-// {gold}, {count}; in runs, {run} the run, {room} a room, {boss} the boss as it may be told (veiled until beaten),
-// {xp}, {renown}, {hours}.
+// {gold}, {count}; in runs, {run} the run, {room} a room ({inRoom}: in it, or at it for a chapter's outdoor places),
+// {boss} the boss as it may be told (veiled until beaten), {xp}, {renown}, {hours}.
 // The story's first chapter (Mira calling the hero in) belongs to the campaign; this only sets the scene.
 
 export const LINES = {
@@ -40,9 +40,9 @@ export const RUN = {
   raidStart: '{name} set out on a raid: {run}{how}.',
   fight: '{name} fought through {room}.',
   trap: '{name} got past {room}.',
-  foundIn: '{name} found {item} in {room} and put {it} on.',
-  foundInOver: '{name} found {item} in {room} and put {it} on in place of {old}.',
-  baggedIn: '{name} found {item} in {room}, and kept {it} in the bag.',
+  foundIn: '{name} found {item} {inRoom} and put {it} on.',
+  foundInOver: '{name} found {item} {inRoom} and put {it} on in place of {old}.',
+  baggedIn: '{name} found {item} {inRoom}, and kept {it} in the bag.',
   shrine: 'At {room}, {name} was offered {a} or {b}, and took {blessing}.',
   luckSaved: 'In {room} it went wrong, and Halfling luck put it right.',
   luckFailed: 'In {room} it went wrong, and not even Halfling luck could save it.',
@@ -61,6 +61,17 @@ export const RUN = {
   tithe: '{name} paid the temple {gold} gold, and the priests healed every wound at once.',
   halve: "{name} paid the temple {gold} gold, and the priests' care cut {hours} from the rest.",
 };
+// The campaign (step 4). A chapter's own scenes are its rooms' lines (data/campaign.js); these tell the rest.
+// {chapter} is "Chapter 3, The Stride in the Archive", {n} its number, {with} who travels with the hero.
+export const CHAPTER = {
+  start: '{chapter}: {name} set out{with}{how}.',
+  cleared: '{name} beat {boss}, and chapter {n} is told: {xp} XP, {gold} gold and {renown} renown.',
+  fellBoss: '{name} fell to {boss}, and came back from chapter {n} with what was banked. It can be tried again.',
+  fellRoom: '{name} came to grief {inRoom}, and came back from chapter {n} with what was banked. It can be tried again.',
+  // the chapter's last word, kept in the Chronicle: "Mira said: '...'"
+  lastWord: '{who} said: "{line}"',
+};
+
 // How the hero went in, after the run's name: Steady says nothing.
 export const APPROACH_HOW = { cautious: ', taking it carefully', steady: '', bold: ', pressing hard' };
 // What the blessings are called in a line.

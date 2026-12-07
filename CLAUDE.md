@@ -57,14 +57,18 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   Halfling luck), surplus (speed, safety), injury chance and its floor, rest length, the run's length and pay,
   renown, and the boss as the game may tell it (`bossLabel`: veiled until beaten on this save); the approaches
   (`APPROACHES`: length and injury; a run's loot under each, `lootOf`); the temple's prices (`TITHE`, `bestZone`,
-  `healPrice`, `halving`).
+  `healPrice`, `halving`); the campaign's order (`canRun`, `nextChapter`, `chapterState`: done, next or later,
+  `campaignDone`).
 - `js/chronicle.js` events to Chronicle lines (`record`, trimmed to 250, highlights kept longest) and the
   "While you were away" story (`awayStory`: moments and totals; each run in one line, and a run still under way).
-  `data/story.js` holds the lines' wording.
+  A chapter's lines (`chapterLine`) tell its scenes as written and end with its last word. `data/story.js` holds the
+  lines' wording.
 - `js/save.js` the save: `FIELDS` lists every saved field (nothing else survives a load); `SAVE_VERSION` and the
-  `UPGRADES` chain (version 3: `UPGRADES[1]` brings a version-1 save across, Phase 3 step 2: injuries, renown, bosses
-  beaten; `UPGRADES[2]` a version-2 save, step 3: the approach, the temple's takings; `tools/fixtures/save-v1.json` and
-  `save-v2.json` are real saves of each that the checks load); `migrate` cleans any loaded save;
+  `UPGRADES` chain (version 4: `UPGRADES[1]` brings a version-1 save across, Phase 3 step 2: injuries, renown, bosses
+  beaten; `UPGRADES[2]` a version-2 save, step 3: the approach, the temple's takings; `UPGRADES[3]` a version-3 save,
+  step 4: the chapters told, `hero.chapters`, and a finished chapter's ending still to show, `hero.ending`;
+  `tools/fixtures/save-v1.json`, `save-v2.json` and `save-v3.json` are real saves of each that the checks load);
+  `migrate` cleans any loaded save;
   `exportSave`/`importSave` the save string (`RW2.` + base64 JSON). Stored in localStorage under `realmwalker2.save`.
 - `js/rng.js` the seeded dice (mulberry32), state in `save.rng`. `js/rules.js` the numbers (XP curve
   `100 x level^1.9`, each level past 60 costing more as in Realmwalker, step, session, bag, Chronicle sizes) and the bonuses. `js/hero.js` creation, names, levels.
@@ -75,38 +79,48 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   the world map's layout (a spot for each zone, the town and the keep; each region's outline, colour, name and
   padlock; the Ossuary's spur off the road; each run's small mark near its zone, `RUN_SPOTS`; 530 tall since the
   Old Realm was drawn taller to fit the dungeons) and each region's close-up (`CLOSE_UPS`: its height, a spot for each
-  zone, run and place with the side its name goes, where the road comes in and goes out, and what is drawn on its land),
-  `data/dungeons.js` the dungeons and raids (`DUNGEONS`, `RAIDS`, `RUNS`; the eight traits; each run's zone, level,
-  length, drops, traits, difficulty and loot under Cautious and Bold set by the simulator, interior, rooms in order,
-  boss with its veil, and the foe met in a room of each trait).
+  zone, run and place with the side its name goes, where the road comes in and goes out, and what is drawn on its land;
+  `chapters`, where each campaign chapter's scroll goes, held clear of everything but the other chapters, since only
+  the next one shows), `data/dungeons.js` the dungeons and raids (`DUNGEONS`, `RAIDS`, `RUNS` with the chapters; the
+  eight traits; each run's zone, level, length, drops, traits, difficulty and loot under Cautious and Bold set by the
+  simulator, interior, rooms in order, boss with its veil, and the foe met in a room of each trait), `data/campaign.js`
+  the campaign, the Footprints North (`CAST`: the seven people of the story, each drawn as a hero is; `CAMPAIGN`;
+  `CHAPTERS`: ten runs of type `chapter`, each with its zone, level, length, drops, traits, difficulty and loot, who
+  travels with the hero (`escort`), a blurb, its opening and ending as lines said by one of the cast or told, its
+  scenes (rooms) with the line each tells, its climax (the boss, veiled until beaten) and its foes).
 - Screens, `js/ui/`: `create.js` (look, class, name, live sprite; also loads a save string on a new device),
   `map.js` (the Map tab, the home screen, Phase 3: the line on what the hero is doing with "Quest again" at camp;
   the map drawn in SVG, Tavernborn's way, in two views, then the scene and the session's numbers. The world: the four
   regions along the road, fog and a padlock over regions not reached, each zone's dot and each run's small mark; an
   open region is one tap target that zooms into its close-up (Rob's option C), a fogged one opens its locked card. A
-  close-up fills the map with one region (`CLOSE_UPS`): every zone, dungeon (a door), raid (a purple banner), the town
-  and the keep a marker a fingertip can hit, with its name and a run's chance, each run tied to its zone by a dotted
-  track; a bar above the map says the region and has "World". The map opens on the hero's region and follows them
+  close-up fills the map with one region (`CLOSE_UPS`): every zone, dungeon (a door), raid (a purple banner), the
+  campaign's next chapter (a gold scroll, the only chapter on the map), the town and the keep a marker a fingertip can
+  hit, with its name and a run's chance, each run and the chapter tied to its zone by a dotted track; a bar above the
+  map says the region and has "World". The map opens on the hero's region and follows them
   from region to region until the player picks another. The hero's 64-pixel sprite stands on their zone's dot (or at a
   run's door) and walks the road when the zone changes. Tapping a zone slides up the region's card, in sections
-  (Questing: the zones with their round dots; Dungeons and Raids: each with its chance); a run's marker or row opens
-  the run card (`runCard`: the interior's strip, level, rooms and length, the chance, who answers which trait, the
-  approach to pick, the rooms with the boss veiled, the pay, the risk, "Go in", and "Rest" when hurt); the town's card
-  holds the temple. The line at the top starts with the mark of what the hero is doing (a round dot in the region's
-  colour, a door or a banner). In a run the line at the top gives the room, the scene is the run's, and a box shows
+  (Questing: the zones with their round dots; Campaign: the region's chapters, told ones to read again, the next one,
+  later ones by number and level only; Dungeons and Raids: each with its chance); a run's marker or row opens the run
+  card (`runCard`: the interior's strip, level, rooms and length, the chance, who answers which trait, the approach to
+  pick, the rooms with the boss veiled, the pay, the risk, "Go in", and "Rest" when hurt; a chapter's is
+  `chapterCard`, told as scenes and a climax, with "Set out"); the town's card holds the temple. The line at the top
+  starts with the mark of what the hero is doing (a round dot in the region's colour, a door, a banner or a scroll). In a run the line at the top gives the room, the scene is the run's, and a box shows
   the rooms done and the chance to clear from here), `sheet.js` (that card: a strip of the zone's backdrop, the
   region's thread, its zones with "Quest here"), `temple.js` (the temple's offers, in the town's card and the hurt
   card: heal now, or rest half as long, each with its price), `hero-tab.js` (also the hurt card with its rest, the
-  temple, power and renown), `bag.js`,
+  temple, power and renown, and the story card: chapters told, the next one, each told chapter to read again),
+  `tale.js` (a chapter's scenes over the game: the speaker's sprite facing the hero's in the zone's backdrop, the line
+  beneath; its opening when the hero sets out, its ending the next time the player looks after it is told, the whole
+  chapter when read again), `bag.js`,
   `chronicle-tab.js`, `settings.js` (save now, save string out and in, the last catch-up's time, start over),
   `away.js` (While you were away), `scene.js` (the backdrop, day and night from the device's clock, the hero walking
   or at camp, or sitting by the fire to rest; `stillScene` for the card's strip), `run-scene.js` (a run's interior
-  with the hero facing the room's foe, both drawn 3 times over; a trap, a chest or a shrine in rooms without one;
-  `stillRun` for the run card's strip), `foes.js` (Tavernborn's twelve pixel-art foe shapes, in any colours and
-  size), `dom.js` (also `gearKey`), `icons.js` (also each kind's mark: `markOf`, `KMARK`).
+  with the hero facing the room's foe, both drawn 3 times over; a trap, a chest or a shrine in rooms without one; a
+  chapter is played outdoors, in its zone's own backdrop; `stillRun` for the run card's strip), `foes.js` (Tavernborn's twelve pixel-art foe shapes, in any colours and
+  size), `dom.js` (also `gearKey`), `icons.js` (also each kind's mark: `markOf`, `KMARK`, the chapter's scroll).
 - `css/runs.css` the run interiors (templates crypt, cave, fortress, chapel and fire, each run in its own colours
   with one feature of its own; the raids' banners, chandelier and altar), the trap, chest and shrine, the run card's
-  pieces, the approach picker and the temple.
+  pieces, the approach picker, the temple and the chapters' rows.
 - `css/game.css` the game's layout, `css/map.css` the map, its two views, the zoom between them and its cards,
   `css/backdrops.css` the zone backdrops drawn
   in CSS gradients (Tavernborn's way: three tiles sliding, nothing to download) and the campfire. Every zone has its
@@ -387,16 +401,76 @@ numbers not in the doc were chosen by Claude and told to Rob):
   close-ups show their zones until step 5 brings their dungeons and raids. The zoom is a quick slide (CSS), shown,
   never waited on.
 
+Step 4, the campaign, as built (6 December 2026, within the rules above; the story and the numbers not in the doc were
+written and chosen by Claude and told to Rob; the story is a first draft for Phase 8's writing pass):
+- The Footprints North (`data/campaign.js`), the doc's main story in ten chapters, fifteen years after Realmwalker:
+  people walk out of their lives and north, and Warden-Commander Mira Ashcombe asks the hero to follow the prints.
+  1 The Cart on the North Road (Millbrook Fields, level 1, 20 minutes), 2 In Step (Thornwood Edge, 8, 25), 3 The Stride
+  in the Archive (Cragside Quarry, 16, 30), 4 The Open Vault (the Pale Road, 30, 35), 5 Names in the Pines (Hollowpine
+  Reach, 34, 45), 6 The Gathering at the Barrows (the Rime Barrows, 38, 50), 7 The Land That Moves (the Margins, 42,
+  60), 8 What the Water Shows (Stillwater Hollow, 47, 70), 9 Past the Seal (the Threshold Watch, 56, 80), 10 The
+  Unmade Country (60, 90). Two or three scenes and a climax each (fight, trap, treasure, shrine, as a dungeon's rooms),
+  two traits (one for chapter 1), 2 to 4 finds a tier above their region's questing, the Hollow Choir and a prisoner
+  of Aldric Vane's Vault, the Draughtsman, behind it all. The people of the story (Mira, Liesl Varro who keeps Aldric's
+  archive, Ilse Haldane of the Pale Road post, Corwen Tallis the surveyor, Tobin the wrecker, Brother Ansel, the
+  Draughtsman) are drawn as heroes are. Who travels with the hero is named in each chapter (Mira, Ilse or Corwen); the
+  escort's rule is unchanged (from level 5 it answers the first trait the class does not).
+- Chapters are runs (type `chapter`) under every run rule: odds, injuries, the approaches, pay three times questing's
+  XP an hour while running (Realmwalker's), renown by level and length, the fights banking 40% and the climax the rest.
+  They open one after another, each at its level; a told chapter is never played again but can be read again (the
+  region card, the Hero tab). A chapter that goes wrong keeps what was banked and can be tried again.
+- Difficulties set by `tune` for the targets: 11.37, 54.77, 95.32, 197.49, 243.83, 268.5, 311.24, 343.64, 428.3, 462.37;
+  loot under Cautious 0.8 to 0.97 and Bold 1.01 to 1.19.
+- Told outdoors: a chapter's scene is its zone's own backdrop, not an interior. Only the next chapter is on the map (a
+  gold scroll, tied to its zone), so the Old Realm's crowded close-up has room for it. Each chapter has a scene card
+  (`js/ui/tale.js`, the doc's "the speaker's sprite faces the hero's, with the line beneath") at its start and at its
+  end; the ending shows the next time the player looks after it is told (over the game, after "While you were away").
+  A chapter not reached never shows its story; later chapters show only their number and level.
+- An unbeaten boss is never named, in the story too: the last chapter's villain is called the Draughtsman until he is
+  beaten, and his name (Edric Marl) is told only in its ending.
+- Finds in a chapter are found "at" its places (at the pass), not "in" them; run pay in the Chronicle has thousands
+  commas (45,500 XP).
+- Fixed on the way: a raid's Chronicle lines lost their banner when the game was reloaded (the save did not list the
+  raid kind, so they came back as story lines). Version 4 keeps every kind; lines already turned are not recovered.
+
 ## Status
-- Current phase: 3 (Map and runs), step 3 of 5 built and checked: the Old Realm's three raids, the approaches,
-  the temple and the region zoom (Rob's option C), save version 3. Steps 1 (the world map) and 2 (the dungeons, then
-  Rob's options A and B) were pushed before it. Next, step 4: the campaign and the done-when measurement.
+- Current phase: 3 (Map and runs), step 4 of 5 built and checked: the campaign (the Footprints North, ten chapters)
+  and the done-when measurement, save version 4. Steps 1 (the world map), 2 (the dungeons, then Rob's options A and B)
+  and 3 (raids, the approaches, the temple, the region zoom) were pushed before it. Next, step 5: the far regions'
+  dungeons and raids, the Forgotten Beyond, Ascended tiers, final tuning.
   Phase 2 passed (Rob answered the report's questions). Phase 1 passed Rob's phone test (a hero levelled overnight
   with the tab closed). Phase 0 approved by Rob on his phone.
 - GitHub: https://github.com/brokenrobot949/realmwalker-ii (public), branch `main`. GitHub Pages serves `main`
   at the repository root: https://brokenrobot949.github.io/realmwalker-ii/ (the game; the lab:
   `sprite-lab.html`). Finished, checked work is committed and pushed live without asking (see Who you're working
   with).
+
+Phase 3, step 4, the campaign:
+- The next chapter is a gold scroll on the map, by its zone, with this hero's chance to finish it. Its card tells it
+  as a chapter (who travels with the hero, the scenes, the climax veiled) with the approach picker and "Set out". The
+  opening plays as a scene card (the speaker facing the hero, line by line); the chapter is played outdoors in its
+  zone; its ending plays the next time the player looks. The region card's Campaign section and the Hero tab's story
+  card list the chapters told, each to read again.
+- Results, the done-when (`node tools/simulate.mjs`, "The campaign"): every chapter worked out at its target for a
+  typical hero at its level (chapter 1 95%, the rest 82%), 2,000 played each 81% to 95%; no trait answered 79%, both
+  83%, a Halfling 90%, an Elf or Orc 88%, unlucky to lucky gear about 66% to 91%. 90 careers that follow the story
+  (morning and evening, the next chapter whenever open, else the newest dungeon or raid) all tell the ten chapters,
+  in 11 tries (10 to 15), 88% at the first try (chapter by chapter 77% to 98%: heroes come a level or two past a
+  chapter with their own gear and class), the tenth told on day 9.1 (8.1 to 10.2).
+- `check.mjs` section 7 checks the chapters' scrolls in the close-ups; section 8 checks that unbeaten bosses are never
+  named with two of its four heroes following the story; section 10 checks the chapters' words and people, their
+  order, a chapter told and one gone wrong in one call against a second at a time, the ending shown once, six careers
+  telling all ten chapters with no chapter told before it is reached, every Chronicle kind through the save string,
+  and that the version-3 save (`tools/fixtures/save-v3.json`, a hero in the Sunken Court going Cautious) loads as
+  version 4.
+- Tested at 375 x 812 in the browser: Rob's level-18 hero upgraded from version 3 (chapter 1's scroll by Millbrook
+  Fields); chapter 1's card, "Set out", the opening scene card (Mira facing the hero), the chapter played in
+  Millbrook's fields, the away card's chapter line, the ending scene card (Tobin), chapter 2's scroll taking its place;
+  the Campaign section (told, next, later) and reading chapter 1 again (scenes told, the hero alone on the stage); the
+  Hero tab's story card; the Chronicle's chapter lines; a level-60 hero: the world view's small scroll, the Threshold's
+  close-up, chapter 10 gone wrong (the climax still veiled), then told (Edric Marl named only then), its ending to the
+  story's last line, the story card with all ten; no console errors. Rob's own hero was put back as it was (now saved
+  as version 4).
 
 Phase 3, step 3, raids, the approaches, the temple and the region zoom:
 - The map opens on the close-up of the hero's region: every zone, dungeon (a door), raid (a purple banner), the town

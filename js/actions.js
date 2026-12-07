@@ -1,5 +1,6 @@
-// What the player does: start a hero, send them questing, into a run (with an approach) or to rest, pay the temple to
-// heal or to halve a rest, wear or sell a piece from the bag. Each action changes
+// What the player does: start a hero, send them questing, into a run (a dungeon, a raid or the next campaign chapter,
+// with an approach) or to rest, pay the temple to heal or to halve a rest, wear or sell a piece from the bag, and mark a
+// chapter's ending as seen. Each action changes
 // the save and returns events, as `advance` does, so the Chronicle tells them the same way. Nothing here touches
 // the page. The game runs the simulation up to the present before any action.
 
@@ -9,7 +10,7 @@ import { createHero } from './hero.js';
 import { wearFromBag, sellFromBag } from './loot.js';
 import { newTask, arrive, beginRest, carryOn } from './sim.js';
 import { pick } from './rng.js';
-import { roomsOf, isRolled, traitsFor, runPower, shareSeconds, canRun, clearChance, healPrice, halving, MAX_INJURIES, APPROACHES } from './runs.js';
+import { roomsOf, isRolled, traitsFor, runPower, shareSeconds, canRun, clearChance, healPrice, halving, chapterState, MAX_INJURIES, APPROACHES } from './runs.js';
 
 export const zoneOpen = (hero, zone) => hero.level >= zone.level;
 
@@ -49,6 +50,8 @@ export function startQuest(save, zoneId) {
 export function runBlocked(save, d) {
   const hero = save.hero;
   if (!hero || !d) return 'No such run.';
+  if (d.type === 'chapter' && chapterState(hero, d) === 'done') return 'This chapter is told.';
+  if (d.type === 'chapter' && chapterState(hero, d) === 'later') return `Chapter ${d.chapter - 1} comes first.`;
   if (!canRun(hero, d)) return `Opens at level ${d.level}.`;
   if (save.activity.kind === 'run') return 'Already in a run.';
   if (hero.injuries >= MAX_INJURIES) return 'Badly hurt: the hero must rest first.';
@@ -118,6 +121,12 @@ const pay = (hero, gold) => {
   hero.gold -= gold;
   hero.stats.temple += gold;
 };
+
+// The player has seen a finished chapter's ending (shown when they next look after it ends).
+export function seenEnding(save) {
+  if (save.hero) save.hero.ending = 0;
+  return [];
+}
 
 export function wear(save, id) {
   const done = wearFromBag(save.hero, id);

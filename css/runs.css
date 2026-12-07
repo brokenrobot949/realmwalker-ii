@@ -234,3 +234,23 @@
 .matchup { margin: 0.3rem 0; }
 .back { margin-bottom: 0.4rem; }
 .hurt { color: var(--injury, #d1477a); }
+
+/* ----- the campaign (step 4): a chapter's row, edged in gold; finished ones read again, later ones only numbered ----- */
+.run-row.chapter { border-color: color-mix(in srgb, var(--gold) 45%, var(--line)); border-left-color: var(--gold);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--gold) 12%, var(--bg-0)), var(--bg-0)); }
+.run-row .cmark svg { width: 24px; height: 24px; vertical-align: 0; }
+.run-row.chapter .odds-small { border-color: var(--gold); }
+.run-row.chapter em { background: var(--gold); }
+.run-row.chapter.done { border-color: var(--line); border-left-color: var(--gold-dim); background: var(--bg-1); }
+.run-row.chapter.done .name { color: var(--text-dim); }
+.run-row.chapter.done em { background: var(--gold-dim); }
+.run-row.chapter.later { cursor: default; border-color: var(--line); border-left-color: color-mix(in srgb, var(--gold) 30%, var(--line)); background: var(--bg-1); }
+.run-row.chapter.later .name, .run-row.chapter.later .cmark, .run-row.chapter.locked .cmark { color: var(--muted); }
+.run-row.chapter.locked { border-color: var(--line); border-left-color: color-mix(in srgb, var(--gold) 35%, var(--line)); background: var(--bg-1); }
+.odds.chapter { color: var(--gold-bright); }
+.kicker { margin: 0 0 2px; font-size: 0.76rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--gold); }
+.kicker .icon svg, .tale-kicker .icon svg { width: 15px; height: 15px; vertical-align: -3px; margin-right: 5px; }
+/* a chapter is told outdoors: the zone's own backdrop stands behind the hero and whoever they meet */
+.run-scene[data-tpl='road'] > .scene { inset: 0; z-index: -3; }
+/* the chapter's latest scene, in the box under the map while the hero is in it */
+.run-told { margin: 4px 0 0; font: italic 0.86rem/1.35 var(--display); color: var(--text); }

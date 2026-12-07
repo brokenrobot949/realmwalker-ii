@@ -13,12 +13,12 @@ import { RACES, HAIR_STYLES, HAIR_COLORS, BEARDS } from '../data/races.js';
 import { CLASSES } from '../data/classes.js';
 import { SLOTS, RARITIES } from '../data/items.js';
 import { ZONE_BY_ID, START_ZONE } from '../data/zones.js';
-import { RUN_BY_ID, TRAITS } from '../data/dungeons.js';
+import { RUN_BY_ID, TRAITS, CHAPTERS } from '../data/dungeons.js';
 import { BEAT, SESSION } from './rules.js';
 import { MAX_INJURIES, BLESSINGS, APPROACH_IDS } from './runs.js';
 import { newSeed } from './rng.js';
 
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 const SAVE_KEY = 'realmwalker2.save';
 const EXPORT_PREFIX = 'RW2.';
 
@@ -90,6 +90,8 @@ export const FIELDS = record({
     gold: whole(0, Number.MAX_SAFE_INTEGER, 0),
     injuries: whole(0, MAX_INJURIES, 0), // from failed runs; two, and the hero must rest
     renown: whole(0, BIG, 0), // from cleared runs
+    chapters: whole(0, CHAPTERS.length, 0), // campaign chapters finished, in order
+    ending: whole(0, CHAPTERS.length, 0), // a finished chapter whose ending the player has not seen yet (0: none)
     gear: record(Object.fromEntries(SLOT_IDS.map((id) => [id, goodItem(id)]))), // each slot: a piece for it, or nothing
     bag: rows(ITEM, (i) => i.name.length > 0, 200),
     nextItem: whole(0, Number.MAX_SAFE_INTEGER, 0), // the last piece's id
@@ -138,7 +140,7 @@ export const FIELDS = record({
   }),
   chronicle: rows({
     at: time(),
-    k: oneOf(['story', 'road', 'level', 'find', 'trade', 'run', 'hurt']), // what kind of line: its colour and icon
+    k: oneOf(['story', 'road', 'level', 'find', 'trade', 'run', 'raid', 'chapter', 'hurt']), // what kind of line: its colour and mark
     text: text('', 600),
     hl: flag(), // a highlight, kept longest
     r: maybe(whole(0, RARITIES.length - 1)), // a find's rarity
@@ -166,6 +168,10 @@ export const UPGRADES = {
     save.approach = 'steady';
     if (save.hero?.stats) save.hero.stats.temple = 0;
     if (save.activity) save.activity.approach = 'steady';
+  },
+  // Version 4 (Phase 3, step 4: the campaign): the chapters the hero has finished, none yet, and no ending waiting.
+  3(save) {
+    if (save.hero) Object.assign(save.hero, { chapters: 0, ending: 0 });
   },
 };
 
@@ -199,6 +205,7 @@ function tidyHero(save) {
   if (!race.skins.includes(h.skin)) h.skin = race.skins[0];
   if (!race.builds.find((b) => b.id === h.build).beard) h.beard = null;
   if (!race.tail) h.tail = false;
+  if (h.ending > h.chapters) h.ending = 0; // only a finished chapter's ending can wait to be seen
   // ids stay unique and below the counter
   const ids = new Set();
   const all = [...Object.values(h.gear).filter(Boolean), ...h.bag];

@@ -13,23 +13,26 @@
 // The map is redrawn only when something on it changes (the level, the zone, the view, the card picked), so a tap is
 // never lost to the once-a-second update.
 // One mark for each kind of adventure wherever it shows: a round dot for questing, a door for a dungeon, a banner for
-// a raid.
+// a raid, a scroll for the campaign (step 4). Only the next chapter of the campaign is on the map (a scroll with its
+// chance); every region's card lists its chapters: the finished ones to read again, the next one to play, and the
+// later ones by number and level only (a chapter not reached never shows its story).
 
 import { ZONES, ZONE_BY_ID, REGIONS } from '../../data/zones.js';
-import { RUNS, RUN_BY_ID } from '../../data/dungeons.js';
+import { RUNS, RUN_BY_ID, CHAPTERS } from '../../data/dungeons.js';
+import { CAST, CAMPAIGN } from '../../data/campaign.js';
 import { CLASSES } from '../../data/classes.js';
 import { BLESSING_TEXT } from '../../data/story.js';
 import { MAP_W, MAP_H, SPOTS, PLACES, REGION_MAP, RUN_SPOTS, CLOSE_UPS } from '../../data/map.js';
 import { BEAT, SESSION, xpToNext, xpRate, goldRate, dropChance } from '../rules.js';
 import { zoneOpen, runBlocked } from '../actions.js';
 import { roomsOf, roomSeconds, runSeconds, runPower, clearChance, clearFrom, roomChances, answers, isLucky, runPay, bossLabel, isBeaten, payZone,
-  INJURY_ON_FAIL, ROOM_SHARE, APPROACHES, APPROACH_IDS, lootOf } from '../runs.js';
+  INJURY_ON_FAIL, ROOM_SHARE, APPROACHES, APPROACH_IDS, lootOf, chapterState, nextChapter } from '../runs.js';
 import { SpriteView } from '../sprite.js';
 import { makeScene, stillScene } from './scene.js';
 import { makeRunScene, stillRun } from './run-scene.js';
 import { makeSheet } from './sheet.js';
 import { templeCard } from './temple.js';
-import { icon, markOf } from './icons.js';
+import { icon, markOf, markClass } from './icons.js';
 import { el, put, btn, bar, num, pct, setText, shortTime, clockTime, lookOf, gearKey } from './dom.js';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -53,10 +56,12 @@ AREAS.forEach((r, i) => { r.levels = AREAS[i + 1] ? `Levels ${r.opens} to ${AREA
 const AREA_BY_ID = Object.fromEntries(AREAS.map((r) => [r.id, r]));
 const regionOpen = (hero, r) => hero.level >= r.opens;
 // each region's dungeons and raids, in the order they open
-const RUNS_IN = Object.fromEntries(REGIONS.map((r) => [r.id, RUNS.filter((d) => ZONE_BY_ID[d.zone].region === r.id).sort((a, b) => a.level - b.level)]));
+const RUNS_IN = Object.fromEntries(REGIONS.map((r) => [r.id, RUNS.filter((d) => d.type !== 'chapter' && ZONE_BY_ID[d.zone].region === r.id).sort((a, b) => a.level - b.level)]));
+// and the campaign's chapters told in each region, in order
+const CHAPTERS_IN = Object.fromEntries(REGIONS.map((r) => [r.id, CHAPTERS.filter((d) => ZONE_BY_ID[d.zone].region === r.id)]));
 const KIND_ICON = { fight: 'fight', trap: 'trap', treasure: 'chest', shrine: 'shrine', boss: 'skull' };
 const KIND_NAME = { fight: 'a fight', trap: 'a trap', treasure: 'treasure', shrine: 'a shrine' };
-const TYPE_NAME = { dungeon: 'a dungeon', raid: 'a raid' };
+const TYPE_NAME = { dungeon: 'a dungeon', raid: 'a raid', chapter: 'a campaign chapter' };
 
 // The road through a list of points, as smooth legs from each point to the next (a Catmull-Rom curve written as cubic
 // segments, as in Tavernborn).
@@ -76,7 +81,7 @@ const spurPath = (f, s) => `M${f.x} ${f.y} Q${((f.x + s.x) / 2).toFixed(1)} ${(M
 const ON_ROAD = ZONES.filter((z) => !SPOTS[z.id].spur).map((z) => z.id);
 function layout(id) {
   if (id === 'world') {
-    return { id, w: MAP_W, h: MAP_H, spots: SPOTS, runs: RUN_SPOTS, places: PLACES, road: ON_ROAD, legs: curve(ON_ROAD.map((z) => SPOTS[z])), ends: [],
+    return { id, w: MAP_W, h: MAP_H, spots: SPOTS, runs: RUN_SPOTS, chapters: RUN_SPOTS, places: PLACES, road: ON_ROAD, legs: curve(ON_ROAD.map((z) => SPOTS[z])), ends: [],
       spurs: Object.fromEntries(ZONES.filter((z) => SPOTS[z.id].spur).map((z) => [z.id, spurPath(SPOTS[SPOTS[z.id].spur], SPOTS[z.id])])) };
   }
   const c = CLOSE_UPS[id];
@@ -86,7 +91,7 @@ function layout(id) {
   const legs = all.slice(c.entry ? 1 : 0, (c.entry ? 1 : 0) + road.length - 1);
   const ends = [c.entry ? all[0] : null, c.exit ? all.at(-1) : null];
   const places = PLACES.filter((p) => c.places[p.id]).map((p) => ({ ...p, ...c.places[p.id] }));
-  return { id, w: MAP_W, h: c.h, region: id, spots: c.spots, runs: c.runs, places, road, legs, ends, art: c.art, entry: c.entry, exit: c.exit,
+  return { id, w: MAP_W, h: c.h, region: id, spots: c.spots, runs: c.runs, chapters: c.chapters ?? {}, places, road, legs, ends, art: c.art, entry: c.entry, exit: c.exit,
     spurs: Object.fromEntries(Object.keys(c.spots).filter((z) => SPOTS[z].spur && c.spots[SPOTS[z].spur]).map((z) => [z, spurPath(c.spots[SPOTS[z].spur], c.spots[z])])) };
 }
 const LAYOUTS = Object.fromEntries(['world', ...REGIONS.map((r) => r.id)].map((id) => [id, layout(id)]));
@@ -334,10 +339,10 @@ export function mountMap(section, app) {
     map.append(svg('g', { 'aria-hidden': 'true' }, legPaths, Object.values(spurPaths)));
   }
 
-  // the dotted tracks from each zone to its runs, under the dots
+  // the dotted tracks from each zone to its runs (and the chapter shown), under the dots
   const ties = (L, hero, runs) => svg('g', { 'aria-hidden': 'true' }, runs.map((d) => {
-    const z = L.spots[d.zone], at = L.runs[d.id];
-    return svg('path', { class: 'tie' + (hero.level >= d.level ? '' : ' shut') + (d.type === 'raid' ? ' raid' : ''), d: `M${z.x} ${z.y} L${at.x} ${at.y}` });
+    const z = L.spots[d.zone], at = L.runs[d.id] ?? L.chapters[d.id];
+    return svg('path', { class: 'tie' + (hero.level >= d.level ? '' : ' shut') + (d.type === 'raid' || d.type === 'chapter' ? ` ${d.type}` : ''), d: `M${z.x} ${z.y} L${at.x} ${at.y}` });
   }));
 
   // A zone's dot: in the region's colour with the level it opens at, a pulse where the hero is, its name below.
@@ -389,6 +394,27 @@ export function mountMap(section, app) {
       lines.map((line, i) => svg('tspan', { x: anchor.x, y: top + i * lh }, line, i === lines.length - 1 ? svg('tspan', { class: 'run-odds' }, ` ${state}`) : null)));
   }
 
+  // The next chapter of the campaign: a scroll, gold, with "Chapter 3" and the chance beside it in a close-up (or the
+  // level it opens at, or "Inside"); on the world map a small scroll. Finished and later chapters are not on the map.
+  function chapterMark(L, d, hero, a, live) {
+    const at = L.chapters[d.id], open = hero.level >= d.level;
+    const inside = a.kind === 'run' && a.run === d.id;
+    const chance = Math.round(clearChance(hero, d) * 100);
+    const state = inside ? 'Inside' : open ? `${chance}%` : `Lv ${d.level}`;
+    const node = svg('g', { transform: `translate(${at.x} ${at.y})${live ? '' : ' scale(0.7)'}`, class: `site scroll${open ? '' : ' shut'}${inside ? ' inside' : ''}`,
+      ...(live ? { role: 'button', tabindex: 0, 'aria-label': `Chapter ${d.chapter}, ${d.title}, ${open ? `${chance}% to finish` : `opens at level ${d.level}`}${inside ? `, ${hero.name} is in it` : ''}` } : {}) },
+      live ? svg('circle', { r: 22, class: 'hit' }) : null,
+      live && picked?.run === d.id ? svg('circle', { r: 17, cy: -2, class: 'ring' }) : null,
+      svg('path', { class: 'sheet', d: 'M-7 -10H7V7H-7Z' }),
+      svg('path', { class: 'roll', d: 'M-9.5 -13.5H9.5A2.5 2.5 0 0 1 9.5 -8.5H-9.5A2.5 2.5 0 0 1 -9.5 -13.5Z M-9.5 5H9.5A2.5 2.5 0 0 1 9.5 10H-9.5A2.5 2.5 0 0 1 -9.5 5Z' }),
+      svg('path', { class: 'writing', d: 'M-4 -5H4M-4 -1.5H4M-4 2H1.5' }),
+      live ? runLabel(`Chapter ${d.chapter}`, state, at.label) : null);
+    if (live) tappable(node, () => openCard({ region: ZONE_BY_ID[d.zone].region, zone: d.zone, run: d.id }));
+    return node;
+  }
+  // the chapter shown on the map: the next one, in this view
+  const shownChapter = (L, hero) => { const d = nextChapter(hero); return d && L.chapters[d.id] ? d : null; };
+
   function placeMark(pl, live) {
     const node = svg('g', { transform: `translate(${pl.x} ${pl.y})`, class: 'spot place', ...(live ? { role: 'button', tabindex: 0, 'aria-label': pl.id === 'town' ? 'Millbrook, the town and its temple' : pl.name } : {}) },
       live ? svg('circle', { r: 22, class: 'hit' }) : null,
@@ -423,9 +449,11 @@ export function mountMap(section, app) {
     }
     const marks = svg('g', { class: 'marks' });
     const runs = opened.flatMap((r) => RUNS_IN[r.id]);
-    marks.append(ties(L, hero, runs));
+    const shown = shownChapter(L, hero), ch = shown && regionOpen(hero, AREA_BY_ID[ZONE_BY_ID[shown.zone].region]) ? shown : null;
+    marks.append(ties(L, hero, ch ? [...runs, ch] : runs));
     for (const r of opened) for (const z of r.zones) marks.append(zoneMark(L, z, hero, a, false));
     for (const d of runs) marks.append(runMark(L, d, hero, a, false));
+    if (ch) marks.append(chapterMark(L, ch, hero, a, false));
     for (const pl of PLACES) marks.append(placeMark(pl, false));
     map.append(marks);
     for (const r of AREAS) {
@@ -449,9 +477,11 @@ export function mountMap(section, app) {
     if (L.exit && next) map.append(words('text', { class: 'road-sign', x: L.exit.x + (L.exit.x > MAP_W / 2 ? -8 : 8), y: L.exit.y + 16, 'text-anchor': L.exit.x > MAP_W / 2 ? 'end' : 'start' }, `↑ ${plain(next.name)}`));
     if (L.entry && before) map.append(words('text', { class: 'road-sign', x: L.entry.x + (L.entry.x > MAP_W / 2 ? -8 : 8), y: L.entry.y - 8, 'text-anchor': L.entry.x > MAP_W / 2 ? 'end' : 'start' }, `↓ ${plain(before.name)}`));
     const runs = RUNS_IN[r.id].filter((d) => L.runs[d.id]);
-    map.append(ties(L, hero, runs));
+    const ch = shownChapter(L, hero);
+    map.append(ties(L, hero, ch ? [...runs, ch] : runs));
     for (const z of r.zones) map.append(zoneMark(L, z, hero, a, true));
     for (const d of runs) map.append(runMark(L, d, hero, a, true));
+    if (ch) map.append(chapterMark(L, ch, hero, a, true));
     for (const pl of L.places) map.append(placeMark(pl, true));
   }
 
@@ -503,6 +533,8 @@ export function mountMap(section, app) {
     const dungeons = RUNS_IN[r.id].filter((d) => d.type === 'dungeon'), raids = RUNS_IN[r.id].filter((d) => d.type === 'raid');
     put(body, strip(zone.backdrop, zone.name), head,
       part('Questing', el('span', { className: 'qmark' }), el('div', { className: 'zone-rows' }, r.zones.map((z) => zoneRow(z, z.id === zone.id)))),
+      part('Campaign', icon('scroll', 'icon cmark'), el('p', { className: 'sub later', textContent: `${CAMPAIGN.name}: chapters ${CHAPTERS_IN[r.id][0].chapter} to ${CHAPTERS_IN[r.id].at(-1).chapter} of ${CHAPTERS.length} are told here.` }),
+        el('div', { className: 'run-rows' }, CHAPTERS_IN[r.id].map((d) => chapterRow(d)))),
       part('Dungeons', icon('door', 'icon dmark'), dungeons.length ? el('div', { className: 'run-rows' }, dungeons.map((d) => runRow(d))) : later('The dungeons here open in a later update.')),
       part('Raids', icon('banner', 'icon rmark'), raids.length ? el('div', { className: 'run-rows' }, raids.map((d) => runRow(d))) : later('The raids here open in a later update.')));
     body.style.setProperty('--region', r.color);
@@ -557,6 +589,29 @@ export function mountMap(section, app) {
         : el('span', { className: 'lv' }, icon('lock'), `Level ${d.level}`));
   }
 
+  // A chapter's row in its region's card: finished (read it again), the next one (its chance; it opens the chapter's
+  // card), or later (its number and level only: a chapter not reached never shows its story).
+  function chapterRow(d) {
+    const hero = save.hero, a = save.activity, state = chapterState(hero, d), open = hero.level >= d.level;
+    const inside = a.kind === 'run' && a.run === d.id;
+    if (state === 'later') {
+      return el('div', { className: 'run-row chapter later' }, icon('scroll', 'icon cmark'),
+        el('span', { className: 'run-text' }, el('span', { className: 'name', textContent: `Chapter ${d.chapter}` }),
+          el('span', { className: 'where', textContent: `After chapter ${d.chapter - 1}` })),
+        el('span', { className: 'lv' }, icon('lock'), `Level ${d.level}`));
+    }
+    const go = state === 'done' ? () => { sheet.hide(); app.read(d.id); }
+      : () => { picked = { region: ZONE_BY_ID[d.zone].region, zone: d.zone, run: d.id }; approach = save.approach; sheet.refresh(fillCard); sheet.toTop(); redraw(); };
+    return el('button', { type: 'button', className: `run-row chapter ${state}` + (open ? '' : ' locked') + (inside ? ' inside' : ''), onclick: go },
+      icon(state === 'done' ? 'check' : 'scroll', 'icon cmark'),
+      el('span', { className: 'run-text' }, el('span', { className: 'name', textContent: `Chapter ${d.chapter}, ${d.title}` }),
+        el('span', { className: 'where', textContent: state === 'done' ? 'Told. Tap to read it again.' : `${plain(ZONE_BY_ID[d.zone].name)} · ${d.rooms.length} scenes and a climax` })),
+      state === 'done' ? el('em', { textContent: 'Read' })
+        : inside ? el('em', { textContent: 'Inside' })
+          : open ? el('span', { className: 'odds-small', textContent: `${Math.round(clearChance(hero, d) * 100)}%` })
+            : el('span', { className: 'lv' }, icon('lock'), `Level ${d.level}`));
+  }
+
   // ----- the run card -----
   // What each approach does to this run, from its numbers (js/runs.js, data/dungeons.js): its length, its XP and gold,
   // its injuries.
@@ -571,6 +626,7 @@ export function mountMap(section, app) {
   }
 
   function runCard(body, d) {
+    if (d.type === 'chapter') return chapterCard(body, d);
     const hero = save.hero, a = save.activity, zone = ZONE_BY_ID[d.zone];
     const choice = APPROACHES[approach] ? approach : 'steady';
     const power = runPower(hero);
@@ -611,6 +667,57 @@ export function mountMap(section, app) {
       inside ? btn(`${hero.name} is in there now`, null, 'btn wide', { disabled: true })
         : blocked ? btn(blocked, null, 'btn wide', { disabled: true })
           : btn(`Go in, ${APPROACHES[choice].name}${a.kind === 'quest' ? ' (the eight hours start again)' : ''}`, go, 'btn primary wide'),
+      injuries && a.kind !== 'run' && a.kind !== 'rest' ? btn(`Rest ${injuries >= 2 ? 'six' : 'four'} hours first`, () => { sheet.hide(); app.rest(); }, 'btn wide') : null);
+  }
+
+  // A campaign chapter's card: the run card's parts, told as a chapter (scenes and a climax, who travels with the hero),
+  // with "Set out"; a finished chapter's card offers its story to read again.
+  function chapterCard(body, d) {
+    const hero = save.hero, a = save.activity, zone = ZONE_BY_ID[d.zone];
+    const choice = APPROACHES[approach] ? approach : 'steady';
+    const state = chapterState(hero, d);
+    const power = runPower(hero);
+    const chance = clearChance(hero, d, power);
+    const blocked = runBlocked(save, d);
+    const pay = runPay(d, hero, choice);
+    const who = answers(hero, d);
+    const cls = CLASSES[hero.cls].name, escort = d.escort ? CAST[d.escort].short : 'the Warden escort';
+    const matchup = d.traits.map((t) => (who[t] === 'class' ? `${cls} answers ${t}` : who[t] === 'escort' ? `${escort} answers ${t}` : `nobody answers ${t}`));
+    const sentence = (list) => (list.length === 1 ? list[0] : `${list.slice(0, -1).join(', ')}; ${list.at(-1)}`);
+    const lucky = isLucky(hero) ? ' (with Halfling luck)' : '';
+    const minutes = Math.round(runSeconds(d, power, choice) / 60);
+    const inside = a.kind === 'run' && a.run === d.id;
+    const back = btn(`‹ ${zone.name}`, () => { picked = { region: zone.region, zone: zone.id }; sheet.refresh(fillCard); sheet.toTop(); redraw(); }, 'btn small back');
+    const head = el('div', { className: 'card-head' }, back,
+      el('p', { className: 'kicker' }, icon('scroll', 'icon cmark'), el('span', { textContent: `${CAMPAIGN.name}, chapter ${d.chapter} of ${CHAPTERS.length}` })),
+      el('h2', { textContent: d.title }),
+      el('p', { className: 'levels', textContent: `Level ${d.level} · ${d.rooms.length} scenes and a climax · about ${minutes} minutes${d.escort ? ` · with ${CAST[d.escort].short}` : ''}` }),
+      el('p', { className: 'thread', textContent: d.blurb }));
+    const strip = el('div', { className: 'strip' }, stillRun(d), el('span', { className: 'strip-name' }, icon('scroll', 'icon cmark'), ` Chapter ${d.chapter}`));
+    if (state === 'done') {
+      put(body, strip, head, el('p', { className: 'sub', textContent: `This chapter is told. ${hero.name} beat ${d.boss.name}.` }),
+        btn('Read it again', () => { sheet.hide(); app.read(d.id); }, 'btn primary wide'));
+      return;
+    }
+    const injuries = hero.injuries;
+    const go = () => { sheet.hide(); app.run(d.id, choice); };
+    const pick = el('div', { className: 'approach', attrs: { role: 'radiogroup', 'aria-label': 'Approach' } },
+      APPROACH_IDS.map((id) => el('button', { type: 'button', className: 'appr' + (id === choice ? ' on' : ''), attrs: { role: 'radio', 'aria-checked': String(id === choice) },
+        onclick: () => { approach = id; sheet.refresh(fillCard); } }, APPROACHES[id].name)));
+    put(body, strip, head,
+      hero.level >= d.level ? el('p', { className: 'odds chapter' }, `${Math.round(chance * 100)}%`, el('small', { textContent: `to finish${lucky}` })) : null,
+      el('p', { className: 'matchup', textContent: `Traits: ${d.traits.join(' and ')}. ${sentence(matchup).replace(/^./, (c) => c.toUpperCase())}.` }),
+      el('ol', { className: 'room-list' },
+        d.rooms.map((room) => el('li', {}, `${room.name[0].toUpperCase()}${room.name.slice(1)} `, el('span', { textContent: `(${KIND_NAME[room.kind]})` }))),
+        el('li', { className: 'boss' }, icon('skull'), ` The climax: ${bossLabel(save, d)}`)),
+      el('div', { className: 'card-part approach-part' }, el('h3', {}, el('span', { textContent: 'How to go' })), pick, el('p', { className: 'sub', textContent: approachText(d, choice) })),
+      el('p', { className: 'sub', textContent: `Finishing it pays ${num(pay.xp)} XP, ${num(pay.gold)} gold, ${d.drops} finds and ${pay.renown} renown, and opens ${d.chapter < CHAPTERS.length ? `chapter ${d.chapter + 1}` : 'the end of the story (rebirth comes in a later update)'}. ` +
+        `The fights bank ${Math.round(ROOM_SHARE * 100)}% of the XP and gold as they go; a chapter that goes wrong keeps what was banked and can be tried again. Afterwards ${hero.name} quests in ${inLine(ZONE_BY_ID[a.zone].name)} for the rest of the eight hours.` }),
+      el('p', { className: 'sub' + (injuries ? ' hurt' : ''), textContent: `A failed fight or climax hurts the hero ${Math.round(INJURY_ON_FAIL * 100)}% of the time, a failed trap always (less going Cautious, more going Bold; never below half). ` +
+        (injuries ? `${hero.name} has ${injuries === 1 ? 'one injury' : 'two injuries'}; two, and the hero must rest six hours.` : `${hero.name} is unhurt.`) }),
+      inside ? btn(`${hero.name} is in this chapter now`, null, 'btn wide', { disabled: true })
+        : blocked ? btn(blocked, null, 'btn wide', { disabled: true })
+          : btn(`Set out, ${APPROACHES[choice].name}${a.kind === 'quest' ? ' (the eight hours start again)' : ''}`, go, 'btn primary wide'),
       injuries && a.kind !== 'run' && a.kind !== 'rest' ? btn(`Rest ${injuries >= 2 ? 'six' : 'four'} hours first`, () => { sheet.hide(); app.rest(); }, 'btn wide') : null);
   }
 
@@ -677,7 +784,7 @@ export function mountMap(section, app) {
   }
   // where the hero stands in the view drawn: on their zone's dot, or at a run's marker while in it; nowhere when that is
   // in another region's close-up
-  const standAt = (a) => (a.kind === 'run' ? shown.runs[a.run] : shown.spots[a.zone]);
+  const standAt = (a) => (a.kind === 'run' ? shown.runs[a.run] ?? shown.chapters[a.run] : shown.spots[a.zone]);
   function rest() {
     const at = standAt(save.activity);
     if (!at) { walker.hidden = true; return; }
@@ -722,8 +829,9 @@ export function mountMap(section, app) {
     if (running) {
       const total = a.share * (d.rooms.length + 2);
       const done = rooms.slice(0, a.room).reduce((n, r) => n + roomSeconds(a.share, r), 0) + a.elapsed;
+      const chapter = d.type === 'chapter';
       setText(nowName, d.name);
-      setText(nowLine, `Room ${a.room + 1} of ${rooms.length}, ${room.kind === 'boss' ? 'the boss' : room.name}. ${shortTime(total - done)} left of the run.`);
+      setText(nowLine, `${chapter ? 'Scene' : 'Room'} ${a.room + 1} of ${rooms.length}, ${room.kind === 'boss' ? (chapter ? 'the climax' : 'the boss') : room.name}. ${shortTime(total - done)} left of the ${chapter ? 'chapter' : 'run'}.`);
       nowBar.set(done / total);
     } else if (resting) {
       setText(nowName, `Resting near ${zone.name.replace(/^The /, 'the ')}`);
@@ -741,12 +849,12 @@ export function mountMap(section, app) {
       const restBtn = hero.injuries && (questing || a.kind === 'camp') ? btn('Rest', () => app.rest(), 'btn') : null;
       put(nowAct, restBtn, a.kind === 'camp' ? btn('Quest again', () => app.quest(zone.id), 'btn primary') : null);
       now.classList.toggle('camp', a.kind === 'camp');
-      put(nowMark, running ? icon(markOf(d), d.type === 'raid' ? 'icon rmark' : 'icon dmark') : el('span', { className: 'qmark' }));
+      put(nowMark, running ? icon(markOf(d), markClass(d)) : el('span', { className: 'qmark' }));
       now.style.setProperty('--region', AREA_BY_ID[zone.region].color);
     }
 
     // the map
-    const key = `${view}|${hero.level}|${a.zone}|${a.kind}|${a.run ?? ''}|${hero.injuries}|${picked?.region ?? ''}|${picked?.zone ?? ''}|${picked?.place ?? ''}|${picked?.run ?? ''}`;
+    const key = `${view}|${hero.level}|${hero.chapters}|${a.zone}|${a.kind}|${a.run ?? ''}|${hero.injuries}|${picked?.region ?? ''}|${picked?.zone ?? ''}|${picked?.place ?? ''}|${picked?.run ?? ''}`;
     if (key !== mapKey) {
       mapKey = key;
       svgNow?.remove();
@@ -804,8 +912,11 @@ export function mountMap(section, app) {
     boxKey = k;
     const known = a.traits.map((t) => t || null);
     const left = clearFrom(roomChances(d, a.power, answers(hero, d), known), isLucky(hero) && !a.lucky, a.room);
+    // a chapter's latest scene, as the Chronicle told it (or its opening, before the first)
+    const told = d.type === 'chapter' ? (a.room > 0 ? d.rooms[a.room - 1].text : d.blurb).replace(/\{name\}/g, hero.name) : null;
     put(runBox,
-      el('div', { className: 'split' }, el('strong', { textContent: d.name }), el('span', { textContent: `${Math.round(left * 100)}% to clear from here` })),
+      el('div', { className: 'split' }, el('strong', { textContent: d.name }), el('span', { textContent: `${Math.round(left * 100)}% to ${d.type === 'chapter' ? 'finish' : 'clear'} from here` })),
+      told ? el('p', { className: 'run-told', textContent: told }) : null,
       el('div', { className: 'rooms', attrs: { role: 'list', 'aria-label': 'The rooms' } }, rooms.map((r, i) => el('div', {
         className: `pip${i < a.room ? ' done' : i === a.room ? ' now' : ''}${r.kind === 'boss' ? ' boss' : ''}`,
         attrs: { role: 'listitem', 'aria-label': `${r.kind === 'boss' ? bossLabel(save, d) : r.name}${i < a.room ? ', cleared' : i === a.room ? ', under way' : ''}` },

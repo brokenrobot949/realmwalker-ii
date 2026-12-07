@@ -5,7 +5,8 @@
 
 import { ZONE_BY_ID } from '../data/zones.js';
 import { RUN_BY_ID } from '../data/dungeons.js';
-import { LINES, AWAY, RUN, BLESSING_NAMES, APPROACH_HOW } from '../data/story.js';
+import { CAST, CAMPAIGN } from '../data/campaign.js';
+import { LINES, AWAY, RUN, CHAPTER, BLESSING_NAMES, APPROACH_HOW } from '../data/story.js';
 import { roomsOf } from './runs.js';
 import { itemName } from './loot.js';
 import { CHRONICLE_MAX, HIGHLIGHTS_KEPT } from './rules.js';
@@ -24,8 +25,11 @@ function lineFor(save, e) {
   const v = { name: hero.name, zone: zone(e.zone), from: zone(e.from), level: e.level };
   const line = (k, text, more = {}) => ({ at: e.at, k, text: fill(text, v), ...more });
   const d = RUN_BY_ID[e.run];
-  if (d) Object.assign(v, { run: inLine(d.name), room: roomsOf(d)[e.room]?.name, xp: e.xp, gold: e.gold, renown: e.renown });
+  const num = (n) => n?.toLocaleString('en-GB'); // 45,500 XP
+  if (d) Object.assign(v, { run: inLine(d.name), room: roomsOf(d)[e.room]?.name, xp: num(e.xp), gold: num(e.gold), renown: e.renown });
+  if (d) v.inRoom = `${d.type === 'chapter' ? 'at' : 'in'} ${v.room}`; // a chapter is told outdoors: found at the pass, in the bell tower
   const rk = d?.type ?? 'run'; // a dungeon's lines are marked with its door ('run'), a raid's with its banner ('raid')
+  if (d?.type === 'chapter') { const told = chapterLine(save, e, d, v, line); if (told !== undefined) return told; }
   switch (e.type) {
     case 'runStart': return line(rk === 'raid' ? 'raid' : 'run', fill(rk === 'raid' ? RUN.raidStart : RUN.start, { how: APPROACH_HOW[e.approach] ?? '' }));
     case 'room': {
@@ -41,6 +45,7 @@ function lineFor(save, e) {
       if (e.cleared) return line(k, fill(e.first ? RUN.clearedFirst : RUN.cleared, { boss: d.boss.name }), { hl: true });
       return line(k, e.kind === 'boss' ? fill(RUN.fellBoss, { boss: bossOf(d, e.named) }) : RUN.fellRoom, { hl: true });
     }
+    case 'campaignDone': return line('chapter', CAMPAIGN.told, { hl: true });
     case 'tithe': return line('hurt', fill(RUN.tithe, { gold: e.gold }));
     case 'halve': return line('hurt', fill(RUN.halve, { gold: e.gold, hours: hours(e.saved) }));
     case 'injury': return line('hurt', e.injuries >= 2 ? RUN.hurtTwo : RUN.hurtOne, { hl: true });
@@ -73,6 +78,31 @@ function lineFor(save, e) {
   }
 }
 
+// A campaign chapter's lines, marked with the campaign's scroll ('chapter'): its start, each scene as the hero comes
+// through it (the room's own line), its end, and the last word of its ending. Undefined for what it tells as any run
+// does (luck, finds).
+function chapterLine(save, e, d, v, line) {
+  const k = 'chapter';
+  Object.assign(v, { chapter: d.name, n: d.chapter });
+  switch (e.type) {
+    case 'runStart': return line(k, fill(CHAPTER.start, { with: d.escort ? ` with ${CAST[d.escort].short}` : '', how: APPROACH_HOW[e.approach] ?? '' }));
+    case 'room': {
+      const scene = line(k, d.rooms[e.room].text);
+      if (e.kind !== 'shrine') return scene;
+      return [scene, line(k, fill(RUN.shrine, { a: BLESSING_NAMES[e.offered[0]], b: BLESSING_NAMES[e.offered[1]], blessing: BLESSING_NAMES[e.blessing] }))];
+    }
+    case 'luck': return line(k, e.saved ? RUN.luckSaved : RUN.luckFailed);
+    case 'runEnd':
+      if (e.cleared) return line(k, fill(CHAPTER.cleared, { boss: d.boss.name }), { hl: true });
+      return line(k, e.kind === 'boss' ? fill(CHAPTER.fellBoss, { boss: bossOf(d, e.named) }) : CHAPTER.fellRoom, { hl: true });
+    case 'chapterDone': {
+      const [who, said] = d.outro.at(-1);
+      return line('story', who ? fill(CHAPTER.lastWord, { who: CAST[who].short, line: said }) : said, { hl: true });
+    }
+    default: return undefined;
+  }
+}
+
 // A run in one line, from where it ended: "The Drowned Chapel: cleared the flooded porch, the nave and the crypt, then
 // fell to whatever waits in the bell tower." Every room before the one it ended in is named, even those passed before
 // the player went away.
@@ -92,6 +122,10 @@ function runSoFar(save) {
   const list = passed.length <= 1 ? passed.join('') : `${passed.slice(0, -1).join(', ')} and ${passed.at(-1)}`;
   return fill(passed.length ? AWAY.runOn : AWAY.runOnFirst, { run: d.name, rooms: list, room: rooms[a.room].name });
 }
+
+// The kind of line a run's story is told in: a dungeon's ('run', its door), a raid's (its banner), a chapter's (the
+// campaign's scroll).
+export const kindOf = (d) => (d.type === 'raid' ? 'raid' : d.type === 'chapter' ? 'chapter' : 'run');
 
 // Write the lines for a list of events and return them, each with the event it tells.
 export function record(save, events) {
@@ -135,17 +169,17 @@ export function awayStory(save, events, written) {
   tally.gold += tally.soldGold;
   const picked = [];
   // each run told in one line, at the moment it ended (before the level or the injury it brought)
-  for (const e of events) if (e.type === 'runEnd') picked.push({ at: e.at, k: RUN_BY_ID[e.run].type === 'raid' ? 'raid' : 'run', hl: true, text: runStory(e) });
+  for (const e of events) if (e.type === 'runEnd') picked.push({ at: e.at, k: kindOf(RUN_BY_ID[e.run]), hl: true, text: runStory(e) });
   const levels = written.filter((w) => w.event.type === 'level');
   if (levels.length) {
     const last = levels[levels.length - 1].line;
     const text = levels.length === 1 ? fill(AWAY.levelsOne, { level: tally.to }) : fill(AWAY.levelsMany, { from: tally.from, level: tally.to });
     picked.push({ ...last, text });
   }
-  for (const w of written) if (['arrive', 'moveOn', 'zoneOpens', 'sessionEnd', 'injury', 'healed'].includes(w.event.type)) picked.push(w.line);
+  for (const w of written) if (['arrive', 'moveOn', 'zoneOpens', 'sessionEnd', 'injury', 'healed', 'campaignDone'].includes(w.event.type)) picked.push(w.line);
   // and the run still under way, if it began or moved on while the player was away
   const a = save.activity;
-  if (a.kind === 'run' && events.some((e) => (e.type === 'runStart' || e.type === 'room') && e.run === a.run)) picked.push({ at: save.clock, k: RUN_BY_ID[a.run].type === 'raid' ? 'raid' : 'run', text: runSoFar(save) });
+  if (a.kind === 'run' && events.some((e) => (e.type === 'runStart' || e.type === 'room') && e.run === a.run)) picked.push({ at: save.clock, k: kindOf(RUN_BY_ID[a.run]), text: runSoFar(save) });
   // finds: the best piece put on, and every Epic or better
   const finds = written.filter((w) => w.event.type === 'drop' && w.line.k === 'find');
   const rank = (w) => w.event.item.rarity * 1000 + w.event.item.power;

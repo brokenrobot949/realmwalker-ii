@@ -1,5 +1,5 @@
-// The Hero tab: the hero in their gear, who they are, their numbers (power, injuries and renown from runs), their
-// bonuses, and the seven slots.
+// The Hero tab: the hero in their gear, who they are, how far the campaign has come (with its finished chapters to read
+// again), their numbers (power, injuries and renown from runs), their bonuses, and the seven slots.
 
 import { RACES } from '../../data/races.js';
 import { CLASSES } from '../../data/classes.js';
@@ -7,7 +7,8 @@ import { SLOTS, RARITIES } from '../../data/items.js';
 import { RACE_BONUS, START_CLASSES } from '../../data/heroes.js';
 import { SpriteView } from '../sprite.js';
 import { xpToNext, startClassOf } from '../rules.js';
-import { runPower, restSeconds } from '../runs.js';
+import { runPower, restSeconds, nextChapter } from '../runs.js';
+import { CHAPTERS, CAMPAIGN } from '../../data/campaign.js';
 import { templeCard } from './temple.js';
 import { itemName } from '../loot.js';
 import { el, put, btn, num, duration, lookOf, gearKey } from './dom.js';
@@ -24,9 +25,10 @@ export function mountHero(section, app) {
   const head = el('div', { className: 'card' });
   const facts = el('div', { className: 'facts' });
   const hurtCard = el('div', { className: 'card hurt-card' });
+  const storyCard = el('div', { className: 'card story-card' });
   const bonusCard = el('div', { className: 'card' });
   const slots = el('div', { className: 'slots' });
-  section.append(el('div', { className: 'pad' }, head, hurtCard, facts, el('h2', { className: 'section-title', textContent: 'Worn' }), slots, bonusCard));
+  section.append(el('div', { className: 'pad' }, head, hurtCard, storyCard, facts, el('h2', { className: 'section-title', textContent: 'Worn' }), slots, bonusCard));
 
   let lookKey = '';
   let shownKey = '';
@@ -38,7 +40,7 @@ export function mountHero(section, app) {
       if (key !== lookKey) { lookKey = key; view.set({ look: lookOf(hero), anim: 'walk', facing: TURN[facing], still: true }); }
       // the rest changes slowly: redraw it only when something shown has changed
       const a = save.activity;
-      const shown = `${key}|${hero.name}|${hero.level}|${hero.xp}|${hero.gold}|${Math.floor(hero.stats.questSeconds / 60)}|${hero.stats.found}|${hero.injuries}|${hero.renown}|${a.kind}|${hero.stats.runs}`;
+      const shown = `${key}|${hero.name}|${hero.level}|${hero.xp}|${hero.gold}|${Math.floor(hero.stats.questSeconds / 60)}|${hero.stats.found}|${hero.injuries}|${hero.renown}|${a.kind}|${hero.stats.runs}|${hero.chapters}`;
       if (shown === shownKey) return;
       shownKey = shown;
       put(head, el('h2', { textContent: hero.name }),
@@ -59,6 +61,11 @@ export function mountHero(section, app) {
           a.kind === 'run' ? null : el('p', { className: 'temple-head' }, icon('heart', 'icon tmark'), el('b', { textContent: ' The temple in Millbrook' })),
           a.kind === 'run' ? null : templeCard(save, app));
       }
+      // the campaign: how far it has come, the next chapter, and the finished ones to read again
+      const next = nextChapter(hero);
+      put(storyCard, el('p', { className: 'story-head' }, icon('scroll', 'icon cmark'), el('b', { textContent: ` ${CAMPAIGN.name}` }), el('span', { textContent: `: ${hero.chapters} of ${CHAPTERS.length} chapters told` })),
+        el('p', { className: 'sub', textContent: !next ? CAMPAIGN.told : hero.level >= next.level ? `Next: chapter ${next.chapter}, ${next.title}. Its scroll is on the Map.` : `Chapter ${next.chapter} opens at level ${next.level}.` }),
+        hero.chapters ? el('div', { className: 'reread' }, CHAPTERS.slice(0, hero.chapters).map((d) => btn(`${d.chapter}`, () => app.read(d.id), 'btn small', { attrs: { 'aria-label': `Read chapter ${d.chapter}, ${d.title}, again` } }))) : null);
       put(facts,
         fact(num(runPower(hero)), 'Power (10 + 5 a level + gear worn)'),
         fact(num(hero.renown), 'Renown (from cleared runs)'),

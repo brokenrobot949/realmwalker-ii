@@ -73,8 +73,10 @@ after a night, a day and a month away, that one big catch-up equals the same tim
 level 60, where two zones open at once), that a save string brings back the same hero (and that junk, damaged and
 newer saves are handled), that a month of play saves nothing the field list in `js/save.js` does not list,
 questing hours to levels 12, 25, 40 and 60 against the agreed pacing target, the pace past 60 (a month reaches
-about level 100), the road (zones, regions, scenes),
-and Realmwalker's hard rules (those whose systems exist; the rest are listed with the phase that brings them).
+about level 100), the road (zones, regions, scenes, the map and its close-ups),
+Realmwalker's hard rules (those whose systems exist; the rest are listed with the phase that brings them), the runs
+(Phase 3: odds, approaches, injuries, rest, the temple) and the campaign (its words, its order, chapters caught up in
+one call, careers that tell it all, old saves loading).
 It takes about a second and exits with an error if any check fails. Run it after any change to the simulation,
 the save or the content, and before every commit.
 
@@ -88,7 +90,8 @@ Plays 360 careers (six races, three starting classes, four play patterns, five s
 `catchUp`, plus 90 heroes questing back to back for the gear survey, and writes `sim-report.md`: pacing against
 the agreed target, days to each level by play pattern, gold earned and held, gear worn, the dungeons and raids (Phase
 3: each one's odds worked out and played, its pay, the approaches' pay an hour with rest counted, and careers that run
-them; all real game code), and the modelled class forks. It prints one line per target (`ok`, `FAIL`, or `Ph N` for a target that waits for a later phase) and
+them; all real game code), the campaign (Phase 3's done-when: each chapter's odds worked out and played, and 90
+careers that follow the story), and the modelled class forks. It prints one line per target (`ok`, `FAIL`, or `Ph N` for a target that waits for a later phase) and
 exits with an error only if a Phase 2 target is missed. About three seconds.
 
 To watch one career in full (every visit, level and find), give its pattern, race, class and seed:
@@ -100,9 +103,9 @@ node tools/simulate.mjs replay twice halfling scout 3
 Every career is seeded, so the same command gives the same career every time.
 
 To set each run's difficulty so a typical hero at its level clears it at its target (dungeons 75%, the Ashen Crypt
-95%, raids 66%), and each run's loot going in Cautious or Bold so the three approaches pay the same an hour once rest
-is counted, then copy the numbers it prints into `data/dungeons.js` (difficulty first, then run it again for the
-loot):
+95%, raids 66%, campaign chapters 82%, chapter 1 95%), and each run's loot going in Cautious or Bold so the three
+approaches pay the same an hour once rest is counted, then copy the numbers it prints into `data/dungeons.js` or
+`data/campaign.js` (difficulty first, then run it again for the loot):
 
 ```bash
 node tools/simulate.mjs tune
@@ -116,9 +119,10 @@ node tools/simulate.mjs tune
   the real run rules (`js/runs.js`). Its results are marked **Model** in the report; everything else is **Real game
   code**. The runs model retired in Phase 3, step 2, when the simulator began playing real dungeons; the fork model
   retires when Phase 4 builds the forks.
-- `fixtures/save-v1.json` is a save made by version 1 of the game (a level-40 Halfling Scout), and
-  `fixtures/save-v2.json` one made by version 2 (a level-29 Elf Apprentice halfway through the Drowned Chapel);
-  `check.mjs` loads both to prove every upgrade step still brings an old hero across.
+- `fixtures/save-v1.json` is a save made by version 1 of the game (a level-40 Halfling Scout),
+  `fixtures/save-v2.json` one made by version 2 (a level-29 Elf Apprentice halfway through the Drowned Chapel), and
+  `fixtures/save-v3.json` one made by version 3 (a level-29 Dwarf Squire in the Sunken Court, going Cautious, who has
+  paid the temple); `check.mjs` loads each to prove every upgrade step still brings an old hero across.
 
 ## serve.py: local test server
 

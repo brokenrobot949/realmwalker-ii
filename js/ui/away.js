@@ -6,13 +6,13 @@ import { awayStory } from '../chronicle.js';
 import { el, btn, num, duration, timeOfLine, rarityColor } from './dom.js';
 import { icon, KMARK } from './icons.js';
 
-export function showAway(root, { save, seconds, events, written, onQuest }) {
+export function showAway(root, { save, seconds, events, written, onQuest, onClose = () => {} }) {
   root.querySelector('.overlay')?.remove();
   const hero = save.hero;
   const { moments, tally } = awayStory(save, events, written);
   const chip = (text) => el('span', { className: 'chip', textContent: text });
   const camp = save.activity.kind === 'camp';
-  const close = () => overlay.remove();
+  const close = () => { overlay.remove(); onClose(); };
   const done = btn('Carry on', close, camp ? 'btn wide' : 'btn primary wide');
   const overlay = el('div', { className: 'overlay', attrs: { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'away-title' } },
     el('div', { className: 'card away' },
@@ -33,7 +33,7 @@ export function showAway(root, { save, seconds, events, written, onQuest }) {
         tally.runs ? chip(`${tally.cleared} of ${tally.runs} ${tally.runs === 1 ? 'run' : 'runs'} cleared`) : null,
         tally.renown ? chip(`+${num(tally.renown)} renown`) : null,
         hero.injuries ? chip(hero.injuries >= 2 ? 'Badly hurt' : 'One injury') : null),
-      camp ? btn(`Quest again in ${ZONE_BY_ID[save.activity.zone].name}`, () => { close(); onQuest(save.activity.zone); }, 'btn primary wide') : null,
+      camp ? btn(`Quest again in ${ZONE_BY_ID[save.activity.zone].name}`, () => { overlay.remove(); onQuest(save.activity.zone); onClose(); }, 'btn primary wide') : null,
       done));
   overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
   root.append(overlay);

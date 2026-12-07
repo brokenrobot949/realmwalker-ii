@@ -222,3 +222,28 @@ select.pick:focus, input.text-input:focus { outline: none; border-color: var(--s
   .views, .hud { max-width: 640px; margin: 0 auto; }
   .tabbar { left: 50%; transform: translateX(-50%); max-width: 640px; border-radius: 12px 12px 0 0; border-inline: 1px solid var(--line); }
 }
+
+/* ----- the campaign (step 4): the Chronicle's chapter lines, the scene card and the Hero tab's story card ----- */
+.line.k-chapter { border-left-color: var(--gold); }
+.k-chapter .kmark { color: var(--gold); }
+.moment.k-chapter p { color: var(--text); }
+.overlay .card.tale { display: flex; flex-direction: column; gap: 8px; }
+.tale h2 { margin: 0; font-size: 1.3rem; text-align: center; }
+.tale-kicker { margin: 0; text-align: center; font-size: 0.76rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--gold); }
+.tale-stage { position: relative; overflow: hidden; flex: none; border: 1px solid var(--gold-dim); border-radius: 8px; }
+.tale-stage > .scene { position: absolute; inset: 0; }
+.tale-stage > canvas { position: absolute; bottom: 0; image-rendering: pixelated; z-index: 2; }
+.tale-stage > .tale-who { left: 12%; }
+.tale-stage > .tale-hero { right: 12%; }
+.tale-name { margin: 2px 0 0; color: var(--gold-bright); font-size: 0.9rem; }
+.tale-name span { color: var(--muted); }
+.tale-line { margin: 0; min-height: 5.6em; font-size: 1rem; line-height: 1.45; color: var(--text); }
+.tale-line.told { font-family: var(--display); font-style: italic; color: var(--text-dim); }
+.tale-foot { display: flex; align-items: center; gap: 8px; }
+.tale-foot .btn { min-width: 88px; }
+.tale-count { flex: 1; text-align: center; font-size: 0.8rem; color: var(--muted); }
+.story-head { margin: 0; color: var(--text); }
+.story-head .icon svg { width: 17px; height: 17px; vertical-align: -3px; }
+.story-card .sub { margin: 4px 0 0; }
+.reread { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.reread .btn { min-width: var(--tap); min-height: var(--tap); }

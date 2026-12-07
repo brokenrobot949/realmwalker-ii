@@ -1,7 +1,7 @@
 // The simulator (Phase 2): node tools/simulate.mjs
 // Plays hundreds of hero careers and writes what it found to tools/sim-report.md (design doc, The simulator and
 // checks). Two kinds of result, kept apart in the report:
-//   Real game code   questing, levels, gold, drops, gear and (Phase 3) dungeons, injuries, rest and renown: every
+//   Real game code   questing, levels, gold, drops, gear and (Phase 3) dungeons, raids, the campaign, injuries, rest and renown: every
 //                    hero is played through catchUp in js/game.js, the one function the phone calls, by the player in
 //                    tools/play.mjs. What these sections report is what happens on the phone.
 //   Model            the class forks, not built yet (Phase 4): tools/model.mjs works them out from Realmwalker's
@@ -9,7 +9,8 @@
 //
 //   node tools/simulate.mjs                                   everything, and write tools/sim-report.md
 //   node tools/simulate.mjs replay <pattern> <race> <class> <seed>   one career again, level by level
-//   node tools/simulate.mjs tune                              the difficulty that sets each dungeon at its target
+//   node tools/simulate.mjs tune                              the difficulty that sets each run (dungeon, raid, chapter) at its
+//                                                             target, and its loot under Cautious and Bold
 // Every career is seeded, so any run can be repeated exactly. tools/check.mjs uses `pacing` for its pacing check.
 
 import { writeFileSync } from 'node:fs';
@@ -21,9 +22,9 @@ import { RACES } from '../data/races.js';
 import { START_CLASSES } from '../data/heroes.js';
 import { ZONES, ZONE_BY_ID } from '../data/zones.js';
 import { RARITIES } from '../data/items.js';
-import { RUNS, RUN_BY_ID } from '../data/dungeons.js';
+import { RUNS, RUN_BY_ID, CHAPTERS } from '../data/dungeons.js';
 import { roomChances, clearFrom, runSeconds, runPay, renownFor, surplus, speedOf, roomsOf, roomSeconds, shareSeconds, injuryChance, payZone,
-  ESCORT_LEVEL, ROOM_SHARE, REST_BOTH, APPROACHES, APPROACH_IDS } from '../js/runs.js';
+  ESCORT_LEVEL, ROOM_SHARE, REST_BOTH, APPROACHES, APPROACH_IDS, nextChapter, campaignDone } from '../js/runs.js';
 import { HOUR, DAY, fresh, visit, schedule, PATTERNS, MISSED } from './play.mjs';
 import { forksModel, MODEL_NOTES } from './model.mjs';
 
@@ -137,10 +138,10 @@ export function gearSurvey(upTo = 60) {
 // ---------------------------------------------------------------------------------------------------------------
 // Runs (Phase 3). Each dungeon and raid is set against the typical hero at its own level (Rob's Phase 3 decisions):
 // the middle of the real gear above, no race bonus to power, and one trait answered (the Warden escort's, from level
-// 5). Targets: dungeons 75% to clear (the Ashen Crypt about 95%), raids 66%. tools/check.mjs holds each within
-// RUN_SLACK.
-export const RUN_TARGET = { ashen_crypt: 0.95 };
-export const runTarget = (d) => RUN_TARGET[d.id] ?? (d.type === 'raid' ? 0.66 : 0.75);
+// 5). Targets: dungeons 75% to clear (the Ashen Crypt about 95%), raids 66%, campaign chapters 82% (chapter 1 about
+// 95%). tools/check.mjs holds each within RUN_SLACK.
+export const RUN_TARGET = { ashen_crypt: 0.95, ch1: 0.95 };
+export const runTarget = (d) => RUN_TARGET[d.id] ?? (d.type === 'raid' ? 0.66 : d.type === 'chapter' ? 0.82 : 0.75);
 export const RUN_SLACK = 0.03;
 const middleGear = (gear, L, q = 0.5) => quantile(gear[Math.min(60, Math.max(2, L))].map((g) => g.power), q);
 export const typicalPower = (gear, L, q = 0.5, mult = 1) => Math.round((10 + 5 * L + middleGear(gear, L, q)) * mult);
@@ -212,6 +213,7 @@ export function playRuns(gear, d, times = 2000, { race = 'dwarf', cls = 'squire'
     const save = fresh(race, cls, 100000 * (RUNS.indexOf(d) + 1) + n); // each run its own dice
     const h = save.hero;
     h.level = level;
+    if (d.type === 'chapter') h.chapters = d.chapter - 1; // the chapters before it told
     h.gear = { ...Object.fromEntries(Object.keys(h.gear).map((k) => [k, null])), weapon: { ...h.gear.weapon, power: Math.round(gearPower) } };
     const before = save.clock;
     act(save, startRun(save, d.id, approach));
@@ -227,20 +229,32 @@ export function playRuns(gear, d, times = 2000, { race = 'dwarf', cls = 'squire'
 
 // Careers that run dungeons and raids: the morning-and-evening player, who on each look sends the hero into the newest
 // run open to them, dungeon or raid (the run first, then questing for the rest of the eight hours), unless badly hurt,
-// else quests.
-export function runnerCareer(race, cls, s, { days = CAREER_DAYS, onVisit } = {}) {
-  const seed = 7000 + 100 * RACE_IDS.indexOf(race) + 10 * CLASS_IDS.indexOf(cls) + s;
+// else quests. With `campaign`, the player who follows the story: the next chapter whenever it is open, else the
+// newest dungeon or raid, until the campaign is told (or the days run out). Each chapter's tries are counted.
+export function runnerCareer(race, cls, s, { days = CAREER_DAYS, onVisit, campaign = false } = {}) {
+  const seed = (campaign ? 8000 : 7000) + 100 * RACE_IDS.indexOf(race) + 10 * CLASS_IDS.indexOf(cls) + s;
   const visits = schedule('twice', NIGHT_MONDAY, days + 7, seed);
   const start = visits[0];
   const save = fresh(race, cls, seed, start);
-  const out = { race, cls, seed, day: {}, runs: 0, clears: 0, hurt: 0, restHours: 0 };
+  const out = { race, cls, seed, day: {}, runs: 0, clears: 0, hurt: 0, restHours: 0, tries: {}, firstClear: {}, told: {}, level: {} };
   for (const t of visits.slice(1).filter((x) => x <= start + days * DAY)) {
-    if (save.hero.level >= 60) break;
+    if (campaign ? campaignDone(save.hero) : save.hero.level >= 60) break;
     const r = visit(save, t, null, (sv, at) => catchUp(sv, at));
-    for (const e of r.events) if (e.type === 'level' && out.day[e.level] == null) out.day[e.level] = (e.at - start) / DAY;
+    for (const e of r.events) {
+      if (e.type === 'level' && out.day[e.level] == null) out.day[e.level] = (e.at - start) / DAY;
+      if (e.type === 'runEnd' && RUN_BY_ID[e.run].type === 'chapter') {
+        const id = e.run;
+        out.tries[id] = (out.tries[id] ?? 0) + 1;
+        if (out.firstClear[id] == null) out.firstClear[id] = e.cleared;
+        if (e.cleared) out.told[id] = (e.at - start) / DAY;
+      }
+    }
     onVisit?.(save, r);
     const h = save.hero;
-    const open = RUNS.filter((d) => !runBlocked(save, d)).sort((a, b) => a.level - b.level).at(-1);
+    const next = campaign ? nextChapter(h) : null;
+    const open = next && !runBlocked(save, next) ? next
+      : RUNS.filter((d) => d.type !== 'chapter' && !runBlocked(save, d)).sort((a, b) => a.level - b.level).at(-1);
+    if (open?.type === 'chapter' && save.activity.kind !== 'run' && out.level[open.id] == null) out.level[open.id] = h.level;
     if (open && save.activity.kind !== 'run') {
       const ev = startRun(save, open.id);
       const w = act(save, ev);
@@ -248,7 +262,7 @@ export function runnerCareer(race, cls, s, { days = CAREER_DAYS, onVisit } = {})
     }
   }
   const h = save.hero;
-  Object.assign(out, { runs: h.stats.runs, clears: h.stats.clears, hurt: h.stats.hurt, restHours: h.stats.restSeconds / 3600, runHours: h.stats.runSeconds / 3600, renown: h.renown, level: h.level, save });
+  Object.assign(out, { runs: h.stats.runs, clears: h.stats.clears, hurt: h.stats.hurt, restHours: h.stats.restSeconds / 3600, runHours: h.stats.runSeconds / 3600, renown: h.renown, reached: h.level, chapters: h.chapters, save });
   return out;
 }
 
@@ -361,7 +375,7 @@ function report() {
     'again at half its chance), an Elf or Orc (10% more power), unlucky to lucky gear (the 10th to 90th percentile), and the same hero',
     '5 and 10 levels later.', '');
   const drows = [];
-  for (const d of RUNS) {
+  for (const d of RUNS.filter((x) => x.type !== 'chapter')) {
     const L = d.level, target = runTarget(d), got = typicalOdds(gear, d);
     const played = playRuns(gear, d, 2000, { cls: d.traits.includes('Swarm') ? 'scout' : 'squire' });
     check(Math.abs(got - target) <= RUN_SLACK, `${d.name}: ${pct(got)} to clear for a typical hero at level ${L} (target ${pct(target)}, within ${RUN_SLACK * 100} points)`, 3);
@@ -378,7 +392,8 @@ function report() {
 
   say('What a run pays, for the typical hero at its level. XP and gold are for a clear (the Fight rooms bank 40% of it as they go;',
     'a failed run keeps that). "Per hour" counts failures and the time they save: the average a run pays for an hour inside, against',
-    'questing in the best zone open at its level (a dungeon pays twice that zone\'s XP an hour while clearing, a raid two and a half times).',
+    'questing in the best zone open at its level (a dungeon pays twice that zone\'s XP an hour while clearing, a raid two and a half times,',
+    'a campaign chapter three times).',
     'Renown comes only with a clear, paid by the run\'s level and length. Injuries are per run.', '');
   table(['Run', 'Minutes', 'XP', 'Gold', 'Drops', 'Renown', 'Renown an hour (cleared)', 'XP an hour against questing', 'Injured after a run'], RUNS.map((d) => {
     const pay = runPay(d), played = playRuns(gear, d, 1000, { cls: 'squire' });
@@ -430,7 +445,51 @@ function report() {
       one(median(runners.map((c) => c.restHours))), fmt(median(runners.map((c) => c.renown)))],
   ]);
   say('Every run here is in the Old Realm (levels 1 to 29); past level 28 the runner keeps going into the Cinder Maw, which pays',
-    'little by then. The far regions\' dungeons and raids come in Phase 3, step 5.', '');
+    'little by then. The far regions\' dungeons and raids come in Phase 3, step 5. These careers leave the campaign alone (see below).', '');
+
+  // ----- the campaign: Phase 3's done-when
+  say('## The campaign (Real game code)', '',
+    'Phase 3 is done when "a simulated hero clears the campaign at the intended odds". The Footprints North (Phase 3, step 4) is ten',
+    'chapters, played by the run rules: chapter 1 at about 95% for a hero at level 1 (no trait answered: the escort joins at 5), chapters',
+    '2 to 10 at 82% each for the typical hero at the chapter\'s level with one trait answered (Rob\'s Phase 3 decisions). The chapters',
+    'open one after another and a told chapter is never played again. Each chapter\'s difficulty and its loot under Cautious and Bold are',
+    'set by `node tools/simulate.mjs tune`. Columns as for the dungeons above; "Played" is 2,000 chapters through `catchUp`, by a hero',
+    'of a starting class that answers none of the chapter\'s traits.', '');
+  const crows = [];
+  for (const d of CHAPTERS) {
+    const L = d.level, target = runTarget(d), got = typicalOdds(gear, d);
+    const cls = ['squire', 'scout', 'apprentice'].find((c) => !d.traits.includes(START_CLASSES[c].answers));
+    const played = playRuns(gear, d, 2000, { cls });
+    check(Math.abs(got - target) <= RUN_SLACK, `${d.name}: ${pct(got)} to finish for a typical hero at level ${L} (target ${pct(target)}, within ${RUN_SLACK * 100} points)`, 3);
+    check(Math.abs(played.cleared - got) <= 0.03, `${d.name}: 2,000 real chapters finished ${pct(played.cleared)} (worked out ${pct(got)})`, 3);
+    crows.push([`${d.chapter}. ${d.title}`, L, ZONE_BY_ID[d.zone].name, d.minutes, `${d.rooms.length} and the climax`, d.traits.join(', '), pct(target), pct(got), pct(played.cleared),
+      pct(typicalOdds(gear, d, L, { none: true })), pct(typicalOdds(gear, d, L, { both: true })), pct(typicalOdds(gear, d, L, { lucky: true })),
+      pct(typicalOdds(gear, d, L, { mult: 1.1 })), `${pct(typicalOdds(gear, d, L, { q: 0.1 }))} to ${pct(typicalOdds(gear, d, L, { q: 0.9 }))}`,
+      pct(odds(d, typicalPower(gear, L + 5), typicalAnswers(d, L + 5)))]);
+  }
+  table(['Chapter', 'Level', 'Zone', 'Minutes', 'Scenes', 'Traits', 'Target', 'Worked out', 'Played', 'No trait', 'Both traits', 'Halfling', 'Elf or Orc', 'Unlucky to lucky gear', '5 levels on'], crows);
+
+  const story = [];
+  for (const race of RACE_IDS) for (const cls of CLASS_IDS) for (let s = 1; s <= SEEDS; s++) story.push(runnerCareer(race, cls, s, { campaign: true }));
+  const toldAll = story.filter((c) => c.chapters === CHAPTERS.length);
+  check(toldAll.length === story.length, `every one of ${story.length} careers that follow the story tells all ten chapters within ${CAREER_DAYS} days (${toldAll.length} did)`, 3);
+  say(`Careers that follow the story (the morning-and-evening player): on each look the hero sets out on the next chapter if it is open,`,
+    'else goes into the newest dungeon or raid open to them, then quests for the rest of the eight hours (a hero with two injuries rests',
+    `first). ${story.length} careers, every race and starting class. Real heroes come to a chapter with their own gear, race and class, often a`,
+    'level or two past it, so they finish more often than the typical hero above. "First try" is the share of careers that finished',
+    'the chapter at the first attempt.', '');
+  table(['Chapter', 'Level', 'Target', 'First try', 'Tries (middle, most)', 'Level when played (middle)', 'Day told (middle)'], CHAPTERS.map((d) => {
+    const went = story.filter((c) => c.tries[d.id]);
+    const first = went.filter((c) => c.firstClear[d.id]).length / Math.max(1, went.length);
+    return [`${d.chapter}. ${d.title}`, d.level, pct(runTarget(d)), pct(first), `${median(went.map((c) => c.tries[d.id]))}, ${Math.max(...went.map((c) => c.tries[d.id]))}`,
+      median(went.map((c) => c.level[d.id])), one(median(went.map((c) => c.told[d.id])))];
+  }));
+  const allTries = story.map((c) => Object.values(c.tries).reduce((x, y) => x + y, 0));
+  const firsts = story.flatMap((c) => CHAPTERS.filter((d) => c.tries[d.id]).map((d) => (c.firstClear[d.id] ? 1 : 0)));
+  const done = story.map((c) => c.told.ch10).filter((x) => x != null);
+  say(`The whole campaign: told in ${median(allTries)} tries (middle; ${Math.min(...allTries)} to ${Math.max(...allTries)}), ${pct(firsts.reduce((x, y) => x + y, 0) / firsts.length)} of chapters finished at the first`,
+    `try, the tenth chapter told on day ${one(median(done))} (middle; ${one(quantile(done, 0.1))} to ${one(quantile(done, 0.9))} for the 10th to 90th percentile). Renown at the end:`,
+    `${fmt(median(story.map((c) => c.renown)))} (middle).`, '');
 
   // ----- model
 

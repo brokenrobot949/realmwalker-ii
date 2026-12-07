@@ -13,18 +13,22 @@
 //      target Rob agreed for Phase 2).
 //   7. The road: every zone's numbers and scene, regions in order, the hero walking on to each new zone, the world
 //      map (every zone a spot of its own, far enough apart to tap) and each region's close-up (every zone, run and
-//      place a marker far enough apart to tap, every name clear of the others and of the hero).
+//      place a marker far enough apart to tap, every name clear of the others and of the hero; the campaign's chapters too).
 //   8. Realmwalker's hard rules (design doc, The simulator and checks): those whose systems exist are checked; the
 //      rest are listed with the phase that builds them, so none is forgotten.
 //   9. Runs (Phase 3): each dungeon and raid at its target for the typical hero; the approaches paying the same an
 //      hour; a run, a raid, a failure, an injury, a rest, a halved rest and Halfling luck caught up in one call equal
 //      the same a second at a time; the temple's prices and what it heals; saves from versions 1 and 2 load.
+//  10. The campaign (step 4): each chapter's words and people, the chapters open one after another and never again once
+//      told, a chapter caught up in one call equals the same a second at a time, careers that follow the story tell all
+//      ten chapters and never tell a chapter before it is reached, every kind of Chronicle line survives the save
+//      string, and a save from version 3 loads.
 // Prints what it found and exits with an error if any check fails. The careers, gold, gear, dungeons and the model of
 // class forks are in tools/simulate.mjs; both use the same player (tools/play.mjs).
 
 import { readFileSync } from 'node:fs';
 import { exportSave, importSave, migrate, unlisted, toStored, SAVE_VERSION } from '../js/save.js';
-import { startQuest, startRun, startRest, tithe, halveRest } from '../js/actions.js';
+import { startQuest, startRun, startRest, tithe, halveRest, runBlocked, seenEnding } from '../js/actions.js';
 import { catchUp, act } from '../js/game.js';
 import { xpToNext, CHRONICLE_MAX, BAG_SIZE, SESSION } from '../js/rules.js';
 import { awayStory } from '../js/chronicle.js';
@@ -34,10 +38,11 @@ import { ZONES, ZONE_BY_ID, REGIONS } from '../data/zones.js';
 import { MAP_W, MAP_H, SPOTS, PLACES, REGION_MAP, RUN_SPOTS, CLOSE_UPS } from '../data/map.js';
 import { SLOTS, RARITIES } from '../data/items.js';
 import { RARITY_WEIGHTS } from '../data/loot.js';
-import { RUNS, RUN_BY_ID } from '../data/dungeons.js';
+import { RUNS, RUN_BY_ID, CHAPTERS } from '../data/dungeons.js';
+import { CAST, CAMPAIGN } from '../data/campaign.js';
 import { RACE_BONUS } from '../data/heroes.js';
 import { BLESSINGS, FLOOR, REST_ONE, REST_BOTH, APPROACH_IDS, APPROACHES, TITHE, injuryMult, restSeconds, bossLabel, runPower, clearChance, healPrice, halving,
-  bestZone, runSeconds } from '../js/runs.js';
+  bestZone, runSeconds, chapterState, campaignDone, nextChapter } from '../js/runs.js';
 import { HOUR, NIGHT, fresh, play, visitsEvery } from './play.mjs';
 import { PACING_MARKS, pacing, gearSurvey, typicalOdds, runTarget, RUN_SLACK, runnerCareer, typicalHourly } from './simulate.mjs';
 
@@ -270,7 +275,7 @@ console.log('\n7. The road: zones and regions');
       names.push(side === 'below' ? box(s.x - w / 2, s.x + w / 2, s.y + 13, s.y + 25, z.name) : side === 'right' ? box(s.x + 13, s.x + 13 + w, s.y - 6, s.y + 6, z.name) : box(s.x - 13 - w, s.x - 13, s.y - 6, s.y + 6, z.name));
       heroes.push(box(s.x - 15, s.x + 15, s.y - 58, s.y, `the hero on ${z.name}`));
     }
-    for (const d of RUNS.filter((x) => ZONE_BY_ID[x.zone].region === r.id && c.spots[x.zone] && Object.keys(c.runs).length)) {
+    for (const d of RUNS.filter((x) => x.type !== 'chapter' && ZONE_BY_ID[x.zone].region === r.id && c.spots[x.zone] && Object.keys(c.runs).length)) {
       const s = c.runs[d.id];
       if (!s) { closeOut.push(`${d.name} not in its close-up`); continue; }
       const lines = split(plain(d.name)); lines[lines.length - 1] += ' 00%';
@@ -292,9 +297,32 @@ console.log('\n7. The road: zones and regions');
       for (const hh of heroes) if (!hh.who.endsWith(n.who) && hit(n, hh)) closeOut.push(`the name of ${n.who} is under ${hh.who}`);
       if (n.x0 < 3 || n.x1 > MAP_W - 3 || n.y1 > c.h - 3) closeOut.push(`the name of ${n.who} runs off the edge`);
     });
+    // The campaign's chapters (step 4): a scroll with "Chapter 3" and the chance beside it. Only the next chapter is
+    // ever shown, so each is held to everything above, never to the other chapters.
+    for (const d of CHAPTERS.filter((x) => ZONE_BY_ID[x.zone].region === r.id)) {
+      const s = c.chapters?.[d.id];
+      if (!s) { closeOut.push(`${d.name} not in its close-up`); continue; }
+      const w = `Chapter ${d.chapter} 00%`.length * CH + 6, h = 13, side = s.label ?? 'below';
+      const mb = box(s.x - 12, s.x + 12, s.y - 15, s.y + 12, d.name);
+      const n = side === 'below' ? box(s.x - w / 2, s.x + w / 2, s.y + 12, s.y + 12 + h, d.name) : side === 'right' ? box(s.x + 14, s.x + 14 + w, s.y - h / 2 - 2, s.y + h / 2 - 2, d.name) : box(s.x - 14 - w, s.x - 14, s.y - h / 2 - 2, s.y + h / 2 - 2, d.name);
+      const me = box(s.x - 15, s.x + 15, s.y - 58, s.y, `the hero at ${d.name}`);
+      if (!(s.x >= 22 && s.x <= MAP_W - 22 && s.y >= 22 && s.y <= c.h - 16)) closeOut.push(`${d.name} too near the edge`);
+      for (const m of marks) {
+        const dd = Math.hypot(m.x - s.x, m.y - s.y);
+        if (dd < closeNear) { closeNear = dd; closePair = `${m.name} and ${d.name}`; }
+        if (hit(n, m.b)) closeOut.push(`the name of ${d.name} covers ${m.name}`);
+      }
+      for (const o of names) {
+        if (hit(n, o)) closeOut.push(`the names of ${d.name} and ${o.who} overlap`);
+        if (hit(o, mb)) closeOut.push(`the name of ${o.who} covers ${d.name}`);
+        if (hit(o, me)) closeOut.push(`the name of ${o.who} is under the hero at ${d.name}`);
+      }
+      for (const hh of heroes) if (hit(n, hh)) closeOut.push(`the name of ${d.name} is under ${hh.who}`);
+      if (n.x0 < 3 || n.x1 > MAP_W - 3 || n.y1 > c.h - 3) closeOut.push(`the name of ${d.name} runs off the edge`);
+    }
   }
   check(!closeOut.length && closeNear >= 44,
-    `every region has a close-up with every zone, dungeon, raid and place a marker inside its edge, at least 44 units apart (closest: ${closePair}, ${closeNear.toFixed(0)}), every name clear of the rest and of the hero${closeOut.length ? `; ${closeOut.slice(0, 3).join('; ')}` : ''}`);
+    `every region has a close-up with every zone, dungeon, raid, chapter and place a marker inside its edge, at least 44 units apart (closest: ${closePair}, ${closeNear.toFixed(0)}), every name clear of the rest and of the hero${closeOut.length ? `; ${closeOut.slice(0, 3).join('; ')}` : ''}`);
   check(REGIONS.every((r) => REGION_MAP[r.id]?.area && REGION_MAP[r.id].title && REGION_MAP[r.id].lock) &&
     ZONES.every((z) => !SPOTS[z.id]?.spur || (SPOTS[SPOTS[z.id].spur] && !SPOTS[SPOTS[z.id].spur].spur)),
     'every region has its outline, name and padlock on the map, and every spur leaves from a zone on the road');
@@ -316,9 +344,10 @@ console.log('\n8. Realmwalker\'s hard rules (design doc, The simulator and check
   // until then the game calls it by its veil.
   let lines = 0, named = 0, veiled = 0;
   const early = [];
-  for (const [race, cls, sd] of [['halfling', 'scout', 1], ['human', 'apprentice', 2], ['dwarf', 'squire', 3], ['orc', 'scout', 4]]) {
+  for (const [race, cls, sd, campaign] of [['halfling', 'scout', 1, false], ['human', 'apprentice', 2, true], ['dwarf', 'squire', 3, false], ['orc', 'scout', 4, true]]) {
     runnerCareer(race, cls, sd, {
       days: 30,
+      campaign,
       onVisit(save, r) {
         const texts = [...r.written.map((w) => w.line.text), ...(r.action ? [] : awayStory(save, r.events, r.written).moments.map((m) => m.text))];
         const beatenNow = new Set(save.beaten);
@@ -337,7 +366,7 @@ console.log('\n8. Realmwalker\'s hard rules (design doc, The simulator and check
     });
   }
   check(!early.length && named > 0 && veiled > 0 && RUNS.every((d) => !d.boss.veil.includes(d.boss.name)),
-    `unbeaten bosses are never named: four heroes, a month of dungeons and raids, ${fmt(lines)} lines told, ${named} naming a beaten boss and ${veiled} a veiled one${early.length ? `; named too soon: ${early[0]}` : ''}`);
+    `unbeaten bosses are never named: four heroes, a month of dungeons, raids and (two of them) the campaign, ${fmt(lines)} lines told, ${named} naming a beaten boss and ${veiled} a veiled one${early.length ? `; named too soon: ${early[0]}` : ''}`);
 
   // Reductions stop at half: every race and starting class, every blessing and approach, power from none to a hundred
   // times what a run needs; every rest, as it is and halved by the temple (begun now or part done).
@@ -539,6 +568,132 @@ console.log('\n9. Runs (Phase 3): the dungeons and raids, the approaches, injuri
     check(v2.version === 2 && save.version === SAVE_VERSION && kept && save.activity.approach === 'steady' && save.approach === 'steady' && save.hero.stats.temple === 0 &&
       r.events.some((e) => e.type === 'runEnd') && unlisted(toStored(later)).length === 0,
       `a version-2 save (a level-${v2.hero.level} ${v2.hero.race} ${v2.hero.cls} in ${RUN_BY_ID[v2.activity.run].name}) loads as version ${SAVE_VERSION}: the run goes on as Steady and ends`);
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+console.log('\n10. The campaign (Phase 3, step 4): the Footprints North');
+{
+  // Each chapter's words: only the hero's name to fill in, every speaker one of the people of the story, the rooms of
+  // the kinds a run has, a foe for each of its traits, its zone's level or later.
+  const bad = [];
+  for (const d of CHAPTERS) {
+    const texts = [d.blurb, ...d.intro.map((x) => x[1]), ...d.outro.map((x) => x[1]), ...d.rooms.map((r) => r.text)];
+    for (const t of texts) if ((t.match(/\{(\w+)\}/g) ?? []).some((m) => m !== '{name}')) bad.push(`${d.name}: ${t}`);
+    for (const [who] of [...d.intro, ...d.outro]) if (who && !CAST[who]) bad.push(`${d.name}: nobody called ${who}`);
+    if (d.escort && !CAST[d.escort]) bad.push(`${d.name}: no escort ${d.escort}`);
+    if (!d.rooms.every((r) => ['fight', 'trap', 'treasure', 'shrine'].includes(r.kind))) bad.push(`${d.name}: a room of no kind`);
+    if (!d.traits.every((t) => d.foes[t])) bad.push(`${d.name}: a trait with no foe`);
+    if (d.level < ZONE_BY_ID[d.zone].level) bad.push(`${d.name}: before its zone opens`);
+    if (d.boss.veil.includes(d.boss.name) || texts.some((t) => t.includes(d.boss.name))) bad.push(`${d.name}: its boss named before beaten`);
+  }
+  const levels = CHAPTERS.map((d) => d.level).join(', ');
+  check(!bad.length && CHAPTERS.length === 10 && CHAPTERS.every((d, i) => d.chapter === i + 1 && d.minutes >= 20 && d.minutes <= 90 && d.drops >= 2 && d.drops <= 4) &&
+    levels === '1, 8, 16, 30, 34, 38, 42, 47, 56, 60',
+    `ten chapters at levels ${levels}, 20 to 90 minutes, 2 to 4 finds; every line names only the hero, every speaker is one of the ${Object.keys(CAST).length} people of the story${bad.length ? `; ${bad[0]}` : ''}`);
+
+  // The chapters open one after another, each at its level, and a told chapter is never played again.
+  {
+    const save = fresh('human', 'squire', 31);
+    const h = save.hero;
+    h.level = 60;
+    const why = (id) => runBlocked(save, RUN_BY_ID[id]);
+    const first = [why('ch1'), why('ch2'), why('ch10'), chapterState(h, RUN_BY_ID.ch1), nextChapter(h)?.id];
+    h.chapters = 1;
+    const second = [why('ch1'), why('ch2'), chapterState(h, RUN_BY_ID.ch1), chapterState(h, RUN_BY_ID.ch2), chapterState(h, RUN_BY_ID.ch3)];
+    h.level = 7;
+    const low = why('ch2');
+    h.level = 60; h.chapters = 10;
+    check(first[0] === null && first[1] === 'Chapter 1 comes first.' && first[2] === 'Chapter 9 comes first.' && first[3] === 'next' && first[4] === 'ch1' &&
+      second[0] === 'This chapter is told.' && second[1] === null && second.slice(2).join() === 'done,next,later' && low === 'Opens at level 8.' &&
+      campaignDone(h) && nextChapter(h) === null && !startRun(save, 'ch10').length && CHAPTERS.every((d) => why(d.id) === 'This chapter is told.'),
+      'the chapters open one after another, each at its level; a told chapter is never played again, and the campaign ends after the tenth');
+  }
+
+  // A chapter told, and one that goes wrong: caught up in one call, each equals the same a second at a time. Telling it
+  // moves the campaign on and keeps its ending to show; going wrong keeps what was banked and the chapter open.
+  {
+    const into = (seed, level) => {
+      const save = fresh('elf', 'scout', seed);
+      save.hero.level = level;
+      save.hero.chapters = 3;
+      act(save, startRun(save, 'ch4'));
+      return save;
+    };
+    const clearSeed = [...Array(40).keys()].find((n) => { const sv = into(500 + n, 44); catchUp(sv, sv.clock + 2 * HOUR); return sv.hero.chapters === 4; });
+    const failSeed = [...Array(40).keys()].find((n) => { const sv = into(600 + n, 30); catchUp(sv, sv.clock + 2 * HOUR); return sv.hero.chapters === 3; });
+    const told = into(500 + clearSeed, 44);
+    const a = (() => { const jump = structuredClone(told), ticks = structuredClone(told); const r = catchUp(jump, told.clock + 9 * HOUR);
+      for (let t = 1; t <= 9 * 3600; t++) catchUp(ticks, told.clock + t * 1000); return { ok: same(jump, ticks), r, jump }; })();
+    const lines = a.r.written.map((w) => w.line);
+    const end = a.r.events.find((e) => e.type === 'chapterDone');
+    check(a.ok && a.jump.hero.chapters === 4 && a.jump.hero.ending === 4 && end?.chapter === 4 && a.jump.beaten.includes('ch4') &&
+      lines.filter((l) => l.k === 'chapter').length >= RUN_BY_ID.ch4.rooms.length + 1 && lines.some((l) => l.text.includes(RUN_BY_ID.ch4.rooms[0].text.replace('{name}', told.hero.name))) &&
+      a.r.events.at(-1).type === 'sessionEnd',
+      `chapter 4 told: one call equals a second at a time, the campaign moves on to chapter 5, its scenes are in the Chronicle (${lines.filter((l) => l.k === 'chapter').length} lines), and its ending waits to be shown`);
+    const after = structuredClone(a.jump);
+    seenEnding(after);
+    check(after.hero.ending === 0 && after.hero.chapters === 4 && migrate({ ...structuredClone(a.jump), hero: { ...structuredClone(a.jump.hero), ending: 7 } }).hero.ending === 0,
+      'once its ending is shown it is not shown again, and a save can never hold the ending of a chapter not yet told');
+    const lost = into(600 + failSeed, 30);
+    const jump = structuredClone(lost), ticks = structuredClone(lost);
+    const r = catchUp(jump, lost.clock + 9 * HOUR);
+    for (let t = 1; t <= 9 * 3600; t++) catchUp(ticks, lost.clock + t * 1000);
+    const fell = r.events.find((e) => e.type === 'runEnd');
+    check(same(jump, ticks) && fell && !fell.cleared && jump.hero.chapters === 3 && jump.hero.ending === 0 && !r.events.some((e) => e.type === 'chapterDone') &&
+      chapterState(jump.hero, RUN_BY_ID.ch4) === 'next',
+      `chapter 4 gone wrong (a hero at level 30 in starting gear): one call equals a second at a time, chapter 4 can be tried again`);
+  }
+
+  // Careers that follow the story (the morning-and-evening player: the next chapter whenever it is open, else the
+  // newest dungeon or raid). Each tells all ten chapters, the Chronicle closes the tale, and no chapter's scenes or
+  // ending are told before the hero reaches them.
+  {
+    const heroes = [['human', 'squire', 1], ['halfling', 'scout', 2], ['elf', 'apprentice', 3], ['tiefling', 'squire', 4], ['orc', 'apprentice', 5], ['dwarf', 'scout', 6]];
+    const early = [];
+    const results = heroes.map(([race, cls, sd]) => {
+      const started = {}, toldAt = {};
+      let closed = false;
+      const c = runnerCareer(race, cls, sd, {
+        campaign: true,
+        onVisit(save, r) {
+          for (const e of r.events) {
+            if (e.type === 'runStart' && RUN_BY_ID[e.run].type === 'chapter') started[e.run] ??= e.at;
+            if (e.type === 'chapterDone') toldAt[e.run] ??= e.at;
+            if (e.type === 'campaignDone') closed = true;
+          }
+          for (const { line } of r.written) for (const d of CHAPTERS) {
+            const fillName = (t) => t.replace(/\{name\}/g, save.hero.name);
+            if (d.rooms.some((x) => line.text === fillName(x.text)) && !(started[d.id] <= line.at)) early.push(`${d.name}: ${line.text}`);
+            if (d.outro.some(([, t]) => line.text.includes(fillName(t))) && !(toldAt[d.id] <= line.at)) early.push(`${d.name}: ${line.text}`);
+          }
+        },
+      });
+      return { ...c, closed };
+    });
+    const days = results.map((c) => c.told.ch10);
+    const tries = results.map((c) => Object.values(c.tries).reduce((x, y) => x + y, 0));
+    check(results.every((c) => c.chapters === 10 && c.closed && c.save.chronicle.some((l) => l.text === CAMPAIGN.told)) && !early.length,
+      `six heroes who follow the story tell all ten chapters (in ${Math.min(...tries)} to ${Math.max(...tries)} tries, by day ${Math.min(...days).toFixed(1)} to ${Math.max(...days).toFixed(1)}), and no chapter is told before it is reached${early.length ? `; too soon: ${early[0]}` : ''}`);
+  }
+
+  // Every kind of Chronicle line keeps its kind through the save string (a raid's banner was lost on loading before
+  // version 4), and a save from version 3, made in the middle of a raid, loads.
+  {
+    const save = fresh('human', 'squire', 41);
+    const kinds = ['story', 'road', 'level', 'find', 'trade', 'run', 'raid', 'chapter', 'hurt'];
+    save.chronicle = kinds.map((k, i) => ({ at: save.clock + i, k, text: `A ${k} line.` }));
+    const back = importSave(exportSave(save));
+    check(back.chronicle.map((l) => l.k).join() === kinds.join(), `every kind of Chronicle line keeps its kind through the save string (${kinds.join(', ')})`);
+    const v3 = JSON.parse(readFileSync(new URL('./fixtures/save-v3.json', import.meta.url), 'utf8'));
+    const up = migrate(v3);
+    const kept = ['name', 'race', 'cls', 'level', 'xp', 'gold', 'injuries', 'renown'].every((k) => up.hero[k] === v3.hero[k]) && up.hero.stats.temple === v3.hero.stats.temple &&
+      ['kind', 'run', 'room', 'approach'].every((k) => up.activity[k] === v3.activity[k]) && up.chronicle.filter((l) => l.k === 'raid').length === v3.chronicle.filter((l) => l.k === 'raid').length;
+    const later = structuredClone(up);
+    const r = catchUp(later, later.clock + 10 * HOUR);
+    check(v3.version === 3 && up.version === SAVE_VERSION && kept && up.hero.chapters === 0 && up.hero.ending === 0 && nextChapter(up.hero)?.id === 'ch1' &&
+      r.events.some((e) => e.type === 'runEnd') && unlisted(toStored(later)).length === 0,
+      `a version-3 save (a level-${v3.hero.level} ${v3.hero.race} ${v3.hero.cls} in ${RUN_BY_ID[v3.activity.run].name}, going ${APPROACHES[v3.activity.approach].name}) loads as version ${SAVE_VERSION}: its raid lines keep their banner, the campaign starts at chapter 1, the raid goes on`);
   }
 }
 

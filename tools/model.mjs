@@ -188,7 +188,7 @@ export const MODEL_NOTES = {
   ],
   later: [
     '- The forks are valued going in Steady, with no temple (raids, the approaches and the temple are real since Phase 3, step 3).',
-    '- The campaign: Phase 3, step 4. The far regions\' dungeons and raids, the Forgotten Beyond and Ascended tiers: step 5.',
+    '- The far regions\' dungeons and raids, the Forgotten Beyond and Ascended tiers: Phase 3, step 5.',
     '- Skills, companion roles and bond: no numbers yet (Phase 4).',
     '- Realmwalker\'s last hard rules (Arena gold never paying for healing, only rebirth boons carrying power across rebirths) are listed in',
     '  `tools/check.mjs` and checked as their systems are built (Phases 6 and 7).',

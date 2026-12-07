@@ -12,7 +12,8 @@
 // same save: XP and gold are paid in whole numbers with the remainder kept (`xpAcc`, `goldAcc`, in XP-seconds), a
 // level is dated to the second it was reached, and everything random happens at the end of a two-minute step.
 //
-// An outing can begin with a run (Phase 3): a dungeon or a raid, played with the approach the player chose. The rooms
+// An outing can begin with a run (Phase 3): a dungeon, a raid or a campaign chapter, played with the approach the
+// player chose. The rooms
 // resolve one by one, each at its end, with its dice then; the rules are in js/runs.js. After the run, a hero with two
 // injuries rests (six hours, then they are whole); then the hero quests for whatever is left of the eight hours. A
 // rest the player chooses works the same way, and so does one the temple halves (js/actions.js).
@@ -23,7 +24,7 @@ import { gainXp } from './hero.js';
 import { rollDrop, takeDrop } from './loot.js';
 import { chance, randInt, random } from './rng.js';
 import { RUN_BY_ID } from '../data/dungeons.js';
-import { roomsOf, roomSeconds, rollChance, answers, injuryChance, isLucky, shares, bossDrops, restSeconds, BLESSINGS, WISDOM, MAX_INJURIES } from './runs.js';
+import { roomsOf, roomSeconds, rollChance, answers, injuryChance, isLucky, shares, bossDrops, restSeconds, chapterState, campaignDone, BLESSINGS, WISDOM, MAX_INJURIES } from './runs.js';
 
 export function advance(save, seconds) {
   const events = [];
@@ -143,6 +144,13 @@ function clearRun(save, events, s, wise) {
   hero.stats.renown += s.boss.renown;
   hero.stats.clears += 1;
   events.push({ type: 'runEnd', run: d.id, cleared: true, first, room: a.room, renown: s.boss.renown, ...a.bank, at });
+  // a chapter finished: the next one opens, and its ending waits to be shown (hero.ending) until the player has seen it
+  if (d.type === 'chapter' && chapterState(hero, d) === 'next') {
+    hero.chapters = d.chapter;
+    hero.ending = d.chapter;
+    events.push({ type: 'chapterDone', run: d.id, chapter: d.chapter, at });
+    if (campaignDone(hero)) events.push({ type: 'campaignDone', at });
+  }
   afterRun(save, events);
 }
 

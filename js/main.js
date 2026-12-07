@@ -5,7 +5,9 @@
 
 import { loadSave, newSave, storeSave, clearSave, importSave } from './save.js';
 import { catchUp, act } from './game.js';
-import { beginHero, startQuest, startRun, startRest, tithe, halveRest, wear, sell } from './actions.js';
+import { beginHero, startQuest, startRun, startRest, tithe, halveRest, seenEnding, wear, sell } from './actions.js';
+import { RUN_BY_ID } from '../data/dungeons.js';
+import { CHAPTERS } from '../data/campaign.js';
 import { AWAY_SECONDS } from './rules.js';
 import { CLASSES } from '../data/classes.js';
 import { el, put, num } from './ui/dom.js';
@@ -17,6 +19,7 @@ import { mountBag } from './ui/bag.js';
 import { mountChronicle } from './ui/chronicle-tab.js';
 import { mountSettings } from './ui/settings.js';
 import { showAway } from './ui/away.js';
+import { showTale } from './ui/tale.js';
 
 const SAVE_EVERY = 10; // seconds between automatic saves
 const TABS = [['map', 'Map', 'map'], ['hero', 'Hero', 'hero'], ['bag', 'Bag', 'bag'], ['chronicle', 'Chronicle', 'book'], ['settings', 'Settings', 'cog']];
@@ -34,7 +37,14 @@ const app = {
   lastCatchUp: () => lastAway,
   store: () => storeSave(save),
   quest(zoneId) { perform(() => startQuest(save, zoneId)); showTab('map'); },
-  run(runId, approach) { perform(() => startRun(save, runId, approach)); showTab('map'); },
+  run(runId, approach) {
+    perform(() => startRun(save, runId, approach));
+    showTab('map');
+    // a campaign chapter opens with its scene
+    const d = RUN_BY_ID[runId];
+    if (d.type === 'chapter' && save.activity.run === runId) showTale(root, { save, d, part: 'intro', onDone: () => showEnding() });
+  },
+  read(runId) { showTale(root, { save, d: RUN_BY_ID[runId], part: 'all' }); },
   rest() { perform(() => startRest(save)); showTab('map'); },
   tithe() { perform(() => tithe(save)); },
   halve() { perform(() => halveRest(save)); },
@@ -103,6 +113,13 @@ function render() {
   screen.views[tab].update(save);
 }
 
+// A finished chapter's ending, the first time the player looks after it: over the game once nothing else is open.
+function showEnding() {
+  const n = save.hero?.ending;
+  if (!n || !screen || root.querySelector('.overlay')) return;
+  showTale(root, { save, d: CHAPTERS[n - 1], part: 'outro', onDone: () => perform(() => seenEnding(save)) });
+}
+
 // Run the game up to now. A long gap (the page was asleep, or the game was just opened) is timed and told.
 function tick({ quiet = false } = {}) {
   if (!save.hero) return;
@@ -114,10 +131,10 @@ function tick({ quiet = false } = {}) {
     lastAway = { seconds, ms };
     storeSave(save);
     sinceStore = 0;
-    if (!quiet && screen) showAway(root, { save, seconds, events, written, onQuest: (zoneId) => app.quest(zoneId) });
+    if (!quiet && screen) showAway(root, { save, seconds, events, written, onQuest: (zoneId) => app.quest(zoneId), onClose: () => showEnding() });
   }
   if (sinceStore >= SAVE_EVERY) { sinceStore = 0; storeSave(save); }
-  if (!quiet) render();
+  if (!quiet) { render(); showEnding(); }
 }
 
 start();
