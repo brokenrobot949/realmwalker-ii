@@ -616,8 +616,14 @@ were chosen by Claude and told to Rob):
   the first try.
 
 ## Status
-- Current phase: 4 (Growth). Step 2 (evolutions at 20 and 40 in the game) built and pushed (7 December 2026), waiting for
-  Rob's phone test; next, step 3 (the Adventurers' Guild and its eight companions). Step 1 (the looks, in the sprite lab
+- Current phase: 4 (Growth). Step 3 (the Adventurers' Guild and its eight companions) built and pushed (7 December 2026),
+  waiting for Rob's phone test: the Guild in the keep from level 5 (fees free, 1,000 ... 22,000), the companion along on the
+  map, in every scene and on the run card ("Who goes along", each with this hero's chance), roles stronger from bond rank 3,
+  bond hours 1, 2.5, 5.5 and 8 to ranks 2 to 5 (set by the simulator), a move at rank 5 (`data/companions.js`; Osric's Last
+  Rites works only after a cleared run, so no companion wipes out injuries), the chapter's story companion in its slot,
+  save version 6 (`UPGRADES[5]`, `tools/fixtures/save-v5.json`), `js/guild.js` and `js/ui/guild.js`; `check.mjs` section 13.
+  Rob still to decide: the Striker's +5% (+8%) power is worth more than answering a trait. The architecture notes above
+  are still to be brought up to date for step 3. Step 2 (evolutions at 20 and 40) is still waiting for Rob's phone test too. Step 1 (the looks, in the sprite lab
   only) approved by Rob on his phone (7 December 2026), with the wand for the Warlock. Phase 3 passed Rob's phone test (7 December 2026); its five steps
   and the Ascended pay Rob chose after step 5 are recorded below.
   Phase 2 passed (Rob answered the report's questions). Phase 1 passed Rob's phone test (a hero levelled overnight

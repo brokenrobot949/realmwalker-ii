@@ -20,6 +20,8 @@
 // A dungeon or raid may be played at an Ascended tier (a harder copy of it: js/runs.js `ascend`), and the Forgotten
 // Beyond is an expedition of a hidden number of places with no boss: each place crossed banks its pay, and coming back
 // whole pays renown and rolls for a Mythic weapon (`comeBack`). Events from a run carry its tier when it has one.
+// The companion in the slot (Phase 4, step 3; js/guild.js) gains bond as each room ends, a Delver's finds come a rarity
+// better, and from bond rank 5 their move works once a run (`ready`): none changes a roll.
 
 import { ZONES, ZONE_BY_ID } from '../data/zones.js';
 import { BEAT, SESSION, MOMENT_CHANCE, RECENT_MOMENTS, xpToNext, xpRate, goldRate, dropChance } from './rules.js';
@@ -27,7 +29,8 @@ import { gainXp } from './hero.js';
 import { rollDrop, takeDrop, mythicWeapon } from './loot.js';
 import { chance, randInt, random } from './rng.js';
 import { roomsOf, roomSeconds, rollChance, answers, injuryChance, isLucky, shares, bossDrops, restSeconds, chapterState, campaignDone, playing, isEndless, canAscend, ascentsOf,
-  mythicChance, renownFor, BLESSINGS, WISDOM, MAX_INJURIES } from './runs.js';
+  mythicChance, renownFor, BLESSINGS, WISDOM, MAX_INJURIES, REST_ONE, REST_BOTH, FLOOR } from './runs.js';
+import { companionIn, rankOf, roleOf, moverIn } from './guild.js';
 
 // What a run's events carry besides its id: its Ascended tier, when it has one.
 const tierOf = (a) => (a.tier ? { tier: a.tier } : {});
@@ -95,12 +98,31 @@ function pay(save, xp, gold, events, where) {
   if (xp || gold) events.push({ type: 'pay', xp, gold, run: where, ...tierOf(a), at });
 }
 
-// A found piece from a run, at the run's tier.
-function runDrop(save, d, events, room) {
-  const found = takeDrop(save.hero, rollDrop(save, { tier: d.tier, id: d.zone }));
+// A found piece from a run, at the run's tier (`better`: a Delver's rarity better).
+function runDrop(save, d, events, room, better = 0) {
+  const found = takeDrop(save.hero, rollDrop(save, { tier: d.tier, id: d.zone }, better));
   save.hero.stats.found += 1;
   save.activity.bank.finds += 1;
   events.push({ type: 'drop', ...found, zone: d.zone, run: d.id, ...tierOf(save.activity), room, at: save.clock });
+}
+
+// The companion in the slot whose move is ready (bond rank 5, not used yet this run): `id`, or null.
+const ready = (save, id) => !save.activity.moved && moverIn(save.hero, playing(save.activity)) === id;
+// A move used: once a run.
+function moved(save, events, id, more = {}) {
+  const a = save.activity;
+  a.moved = true;
+  events.push({ type: 'move', companion: id, run: a.run, ...tierOf(a), ...more, at: save.clock });
+}
+
+// Bond: the room's time with the companion in the slot, and a new rank when it is reached.
+function together(save, events, secs) {
+  const hero = save.hero, id = companionIn(hero, playing(save.activity));
+  if (!id) return;
+  const was = rankOf(hero, id);
+  hero.bond[id] += secs;
+  const now = rankOf(hero, id);
+  if (now > was) events.push({ type: 'bond', companion: id, rank: now, at: save.clock });
 }
 
 // The end of a room: its roll, or its treasure or blessing, and on to the next room, or the end of the run.
@@ -108,9 +130,15 @@ function endRoom(save, events) {
   const hero = save.hero, a = save.activity, d = playing(a);
   const rooms = roomsOf(d), i = a.room, room = rooms[i], at = save.clock;
   const base = { run: d.id, ...tierOf(a), room: i, at };
+  together(save, events, a.elapsed);
   a.elapsed = 0;
   if (room.kind === 'treasure') {
-    runDrop(save, d, events, i);
+    const role = roleOf(hero, d);
+    runDrop(save, d, events, i, role.treasure);
+    if (ready(save, 'tamsin')) {
+      moved(save, events, 'tamsin', { room: i });
+      runDrop(save, d, events, i, role.treasure);
+    }
     events.push({ type: 'room', ...base, kind: room.kind });
   } else if (room.kind === 'shrine') {
     // two of the three blessings, and the hero takes the one they need: mending when hurt, else fortune, else wisdom
@@ -133,8 +161,12 @@ function endRoom(save, events) {
     const s = shares(d, hero, a.approach);
     const wise = a.blessing === 'wisdom' ? WISDOM : 1;
     if (room.kind === 'boss') return clearRun(save, events, s, wise);
-    // a Fight room banks its share; in the Forgotten Beyond every place crossed does
-    if (room.kind === 'fight' || isEndless(d)) pay(save, Math.round(s.room.xp * wise), s.room.gold, events, d.id);
+    // a Fight room banks its share; in the Forgotten Beyond every place crossed does (twice, the first fight Durra breaks)
+    if (room.kind === 'fight' || isEndless(d)) {
+      const twice = room.kind === 'fight' && ready(save, 'durra');
+      if (twice) moved(save, events, 'durra', { room: i });
+      pay(save, Math.round(s.room.xp * wise) * (twice ? 2 : 1), s.room.gold * (twice ? 2 : 1), events, d.id);
+    }
     events.push({ type: 'room', ...base, kind: room.kind, trait });
   }
   a.room += 1;
@@ -147,9 +179,14 @@ function clearRun(save, events, s, wise) {
   const first = a.tier ? ascentsOf(hero, d) <= a.tier : !save.beaten.includes(d.id);
   if (!save.beaten.includes(d.id)) save.beaten = [...save.beaten, d.id];
   if (canAscend(d)) hero.ascents = { ...hero.ascents, [d.id]: Math.max(ascentsOf(hero, d), a.tier + 1) };
-  pay(save, Math.round(s.boss.xp * wise), s.boss.gold, events, d.id);
-  const drops = bossDrops(d) + (a.blessing === 'fortune' ? 1 : 0);
-  for (let n = 0; n < drops; n++) runDrop(save, d, events, a.room);
+  // Sable's Ashfire: the boss pays a quarter more; Liesl's Unseal: one more find from its hoard
+  const ash = ready(save, 'sable') ? 1.25 : 1;
+  if (ash > 1) moved(save, events, 'sable', { room: a.room });
+  pay(save, Math.round(s.boss.xp * wise * ash), Math.round(s.boss.gold * ash), events, d.id);
+  const unseal = ready(save, 'liesl') ? 1 : 0;
+  if (unseal) moved(save, events, 'liesl', { room: a.room });
+  const drops = bossDrops(d) + (a.blessing === 'fortune' ? 1 : 0) + unseal;
+  for (let n = 0; n < drops; n++) runDrop(save, d, events, a.room, roleOf(hero, d).boss);
   hero.renown += s.boss.renown;
   hero.stats.renown += s.boss.renown;
   hero.stats.clears += 1;
@@ -161,7 +198,7 @@ function clearRun(save, events, s, wise) {
     events.push({ type: 'chapterDone', run: d.id, chapter: d.chapter, at });
     if (campaignDone(hero)) events.push({ type: 'campaignDone', at });
   }
-  afterRun(save, events);
+  afterRun(save, events, true);
 }
 
 // The Forgotten Beyond's hidden length has run out and the hero comes back whole: renown for the time out there, and the
@@ -182,14 +219,17 @@ function comeBack(save, events) {
     hero.stats.found += 1;
     events.push({ type: 'drop', ...mythic, zone: d.zone, run: d.id, room: places - 1, mythic: true, at });
   }
-  afterRun(save, events);
+  afterRun(save, events, true);
 }
 
 // A failed roll ends the run: the hero keeps what was banked and may be hurt (a failed Trap always wounds).
 function failRun(save, events, room) {
   const hero = save.hero, a = save.activity, d = playing(a), at = save.clock;
-  const hurt = chance(save, injuryChance(hero, d, a.power, room.kind, a.blessing, a.approach));
+  let hurt = chance(save, injuryChance(hero, d, a.power, room.kind, a.blessing, a.approach));
   events.push({ type: 'runEnd', run: d.id, ...tierOf(a), cleared: false, named: save.beaten.includes(d.id), room: a.room, kind: room.kind, renown: 0, ...a.bank, at });
+  // a Guard's move turns the wound aside: Garrick the one that would be the hero's second, Rusk one from a lost boss fight
+  const guard = hurt && hero.injuries === 1 && ready(save, 'garrick') ? 'garrick' : hurt && room.kind === 'boss' && ready(save, 'rusk') ? 'rusk' : null;
+  if (guard) { hurt = false; moved(save, events, guard, { room: a.room }); }
   if (hurt && hero.injuries < MAX_INJURIES) {
     hero.injuries += 1;
     hero.stats.hurt += 1;
@@ -198,11 +238,23 @@ function failRun(save, events, room) {
   afterRun(save, events);
 }
 
-// After a run: rest if badly hurt, else quest for what is left of the outing, else camp.
-function afterRun(save, events) {
+// After a run: rest if badly hurt, else quest for what is left of the outing, else camp. A Mender's move first: after a
+// clear (`cleared`, which never wounds) Osric heals an injury the hero carried in; Nell's poultice halves a rest the run
+// forces (never below half its length).
+function afterRun(save, events, cleared = false) {
   const hero = save.hero, a = save.activity;
-  Object.assign(a, { run: null, tier: 0, until: 0, room: 0, elapsed: 0, share: 0, power: 0, traits: [], lucky: false, blessing: null, approach: 'steady' });
-  if (hero.injuries >= MAX_INJURIES) return beginRest(save, events, true);
+  if (cleared && hero.injuries > 0 && ready(save, 'osric')) {
+    hero.injuries -= 1;
+    moved(save, events, 'osric', { injuries: hero.injuries });
+  }
+  const forced = hero.injuries >= MAX_INJURIES;
+  let secs = forced ? restSeconds(hero, hero.injuries) : 0;
+  if (forced && ready(save, 'nell')) {
+    const half = Math.max(Math.round((hero.injuries >= 2 ? REST_BOTH : REST_ONE) * FLOOR), Math.round(secs / 2));
+    if (half < secs) { moved(save, events, 'nell', { saved: secs - half }); secs = half; }
+  }
+  Object.assign(a, { run: null, tier: 0, until: 0, room: 0, elapsed: 0, share: 0, power: 0, traits: [], lucky: false, blessing: null, approach: 'steady', moved: false });
+  if (forced) return beginRest(save, events, true, secs);
   carryOn(save, events);
 }
 

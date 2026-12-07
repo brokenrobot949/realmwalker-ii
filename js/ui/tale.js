@@ -5,9 +5,9 @@
 // or nobody for the telling. A chapter not reached is never shown (the map and the cards only offer finished ones).
 
 import { CAST, CAMPAIGN, CHAPTERS } from '../../data/campaign.js';
-import { SpriteView, heroLook } from '../sprite.js';
+import { SpriteView } from '../sprite.js';
 import { stillScene } from './scene.js';
-import { el, btn, put, lookOf, noPet } from './dom.js';
+import { el, btn, put, lookOf, noPet, castLook } from './dom.js';
 import { icon } from './icons.js';
 
 const STAGE_H = 60; // sprite pixels, drawn 3 times over: two figures side by side on a phone
@@ -62,7 +62,7 @@ export function showTale(root, { save, d, part = 'intro', onDone = () => {} }) {
     if (line.who !== shownWho) {
       shownWho = line.who;
       speakerCanvas.hidden = !person;
-      if (person) speakerView.set({ look: heroLook(person.look), anim: 'walk', facing: 'right', still: true });
+      if (person) speakerView.set({ look: castLook(person), anim: 'walk', facing: 'right', still: true });
     }
     put(who, person ? el('b', { textContent: person.name }) : null, person ? el('span', { textContent: `, ${person.title}` }) : null);
     who.hidden = !person;

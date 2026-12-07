@@ -1,5 +1,6 @@
 // The Hero tab: the hero in their gear, who they are (with the fork ahead once it is reached), how far the campaign has come (with its finished chapters to read
-// again), their numbers (power, injuries and renown from runs), their bonuses, and the seven slots.
+// again), the companion who goes along (Phase 4, step 3: their bond, role and move, and the way to the Guild), their
+// numbers (power, injuries and renown from runs), their bonuses, and the seven slots.
 
 import { RACES } from '../../data/races.js';
 import { CLASSES } from '../../data/classes.js';
@@ -13,6 +14,9 @@ import { templeCard } from './temple.js';
 import { itemName } from '../loot.js';
 import { el, put, btn, num, duration, lookOf, gearKey, PET_REACH } from './dom.js';
 import { icon } from './icons.js';
+import { COMPANIONS, ROLES, GUILD_LEVEL } from '../../data/companions.js';
+import { companionIn, guildOpen, rankOf, bondOf } from '../guild.js';
+import { portrait, bondPips, bondLine, roleLine, moveLine } from './guild.js';
 
 const TURN = ['down', 'left', 'up', 'right'];
 const an = (name) => (/^[aeiou]/i.test(name) ? 'an ' : 'a ') + name;
@@ -28,13 +32,15 @@ export function mountHero(section, app) {
   const facts = el('div', { className: 'facts' });
   const hurtCard = el('div', { className: 'card hurt-card' });
   const storyCard = el('div', { className: 'card story-card' });
+  const compCard = el('div', { className: 'card comp-card' });
   const bonusCard = el('div', { className: 'card' });
   const slots = el('div', { className: 'slots' });
-  section.append(el('div', { className: 'pad' }, head, forkNote, hurtCard, storyCard, facts, el('h2', { className: 'section-title', textContent: 'Worn' }), slots, bonusCard));
+  section.append(el('div', { className: 'pad' }, head, forkNote, hurtCard, compCard, storyCard, facts, el('h2', { className: 'section-title', textContent: 'Worn' }), slots, bonusCard));
 
   let lookKey = '';
   let shownKey = '';
   let hurtKey = ''; // the hurt card is redrawn only when it changes, so its button stays put under a finger
+  let compKey = '';
   return {
     update(save) {
       const hero = save.hero;
@@ -77,13 +83,35 @@ export function mountHero(section, app) {
           a.kind === 'run' ? null : el('p', { className: 'temple-head' }, icon('heart', 'icon tmark'), el('b', { textContent: ' The temple in Millbrook' })),
           a.kind === 'run' ? null : templeCard(save, app));
       }
+      // the companion who goes along: bond, role, move; the way to the Guild
+      const along = companionIn(hero);
+      const ck = `${guildOpen(hero)}|${along}|${along ? Math.floor(bondOf(hero, along) / 360) : ''}|${hero.hired.length}`;
+      if (ck !== compKey) {
+        compKey = ck;
+        const title = el('p', { className: 'comp-head' }, icon('guild', 'icon gmark'), el('b', { textContent: ' Companion' }));
+        if (!guildOpen(hero)) put(compCard, title, el('p', { className: 'sub', textContent: `The Adventurers' Guild opens in your keep at level ${GUILD_LEVEL}: a companion goes with ${hero.name}, answers a trait in runs and helps in their own way.` }));
+        else if (!along) put(compCard, title, el('p', { className: 'sub', textContent: `Nobody goes with ${hero.name} yet. ${hero.hired.length ? 'Choose who goes along' : 'Hire a companion'} at the Adventurers' Guild in your keep${hero.hired.length ? '' : ' (the first hire is free)'}.` }),
+          btn('To the Guild', () => app.guild(), 'btn primary wide'));
+        else {
+          const c = COMPANIONS[along], rank = rankOf(hero, along);
+          put(compCard, title,
+            el('div', { className: 'comp-top' }, el('div', { className: 'comp-figure' }, portrait(along, rank)),
+              el('div', { className: 'comp-text' },
+                el('p', { className: 'comp-name' }, el('b', { textContent: c.name }), el('span', { textContent: ` · ${c.race} ${ROLES[c.role].name}` })),
+                el('p', { className: 'comp-answers' }, 'Answers ', el('strong', { textContent: c.answers }), ' in runs'),
+                el('p', { className: 'comp-role', textContent: `${roleLine(along, rank)}.`.replace(/^./, (x) => x.toUpperCase()) }),
+                el('p', { className: 'comp-bond' }, bondPips(rank), el('span', { textContent: ` ${bondLine(hero, along)}` })))),
+            moveLine(hero, along),
+            btn(hero.hired.length > 1 ? 'Change at the Guild' : 'To the Guild', () => app.guild(), 'btn wide'));
+        }
+      }
       // the campaign: how far it has come, the next chapter, and the finished ones to read again
       const next = nextChapter(hero);
       put(storyCard, el('p', { className: 'story-head' }, icon('scroll', 'icon cmark'), el('b', { textContent: ` ${CAMPAIGN.name}` }), el('span', { textContent: `: ${hero.chapters} of ${CHAPTERS.length} chapters told` })),
         el('p', { className: 'sub', textContent: !next ? CAMPAIGN.told : hero.level >= next.level ? `Next: chapter ${next.chapter}, ${next.title}. Its scroll is on the Map.` : `Chapter ${next.chapter} opens at level ${next.level}.` }),
         hero.chapters ? el('div', { className: 'reread' }, CHAPTERS.slice(0, hero.chapters).map((d) => btn(`${d.chapter}`, () => app.read(d.id), 'btn small', { attrs: { 'aria-label': `Read chapter ${d.chapter}, ${d.title}, again` } }))) : null);
       put(facts,
-        fact(num(runPower(hero)), 'Power (10 + 5 a level + gear worn)'),
+        fact(num(runPower(hero)), 'Power in runs (10 + 5 a level + gear worn, with bonuses)'),
         fact(num(hero.renown), 'Renown (from cleared runs)'),
         fact(num(hero.gold), 'Gold'),
         fact(num(xpToNext(hero.level) - hero.xp), `XP to level ${hero.level + 1}`),
@@ -108,7 +136,7 @@ export function mountHero(section, app) {
         el('p', { className: 'bonus' }, el('b', { textContent: `${RACES[hero.race].name}: ` }), race.text,
           race.later ? el('span', { className: 'later', textContent: ' (once runs are built)' }) : race.laterText ? el('span', { className: 'later', textContent: ` (${race.laterText} once it is built)` }) : null),
         el('p', { className: 'bonus' }, el('b', { textContent: `${c.name}: ` }), classBonusText(hero.cls)),
-        el('p', { className: 'hint', textContent: `${line.length > 1 ? `${line.map((id) => CLASSES[id].name).join(', then ')}. ` : ''}${an(c.name).replace(/^a/, 'A')} answers ${classAnswers(hero.cls).join(' and ')} in runs.${ahead} From level 5 a Warden escort answers another of a run's traits, until companions join.` }));
+        el('p', { className: 'hint', textContent: `${line.length > 1 ? `${line.map((id) => CLASSES[id].name).join(', then ')}. ` : ''}${an(c.name).replace(/^a/, 'A')} answers ${classAnswers(hero.cls).join(' and ')} in runs.${ahead}` }));
     },
   };
 }

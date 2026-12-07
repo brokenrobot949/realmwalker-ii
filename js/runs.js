@@ -7,8 +7,8 @@
 //   A roll fails with chance (difficulty / power)^4.5: failure halves for about 17% more power. The boss fails twice
 //   as often as a room. An answered trait makes a room's failure 0.81 times as likely, about 5 points on a run.
 //   Every roll succeeds between 5% and 99% of the time.
-//   Power is 10 + 5 x level + everything worn, times the race's bonus (Elf magical, Orc martial: 1.1) and the class's
-//   (an evolved class, Phase 4).
+//   Power is 10 + 5 x level + everything worn, times the race's bonus (Elf magical, Orc martial: 1.1), the class's
+//   (an evolved class, Phase 4) and a Striker companion's (Phase 4, step 3; js/guild.js).
 //   Power past what the hardest roll needs for 99% (surplus) makes the run faster and injuries less likely.
 // Pay: for the run's length, twice (a dungeon), two and a half times (a raid) or three times (a campaign chapter) the
 // questing XP an hour of the best zone open at the run's level, gold one twentieth of the XP. The Fight rooms bank 40% between them; the boss pays the
@@ -30,6 +30,8 @@ import { RUN_BY_ID, CHAPTERS } from '../data/dungeons.js';
 import { ZONES } from '../data/zones.js';
 import { RACE_BONUS } from '../data/heroes.js';
 import { bonuses, classAnswers } from './rules.js';
+import { companionIn, roleOf } from './guild.js';
+import { COMPANIONS } from '../data/companions.js';
 
 export const STEEP = 4.5;
 export const ROLL_MIN = 0.05;
@@ -44,7 +46,7 @@ export const MAX_INJURIES = 2; // two, and the hero must rest
 export const REST_ONE = 4 * 3600; // a rest of four hours heals one injury
 export const REST_BOTH = 6 * 3600; // six heal both
 export const FLOOR = 0.5; // rest time and injury chance never below half their base (doc, Economy)
-export const ESCORT_LEVEL = 5; // a Warden escort answers one trait from level 5, until companions (Phase 4)
+export const ESCORT_LEVEL = 5; // a chapter's story companion answers one trait from level 5 (as the Warden escort did before Phase 4)
 export const BLESSINGS = ['mending', 'fortune', 'wisdom']; // a Shrine offers two of these for the rest of the run
 export const WISDOM = 1.25; // the blessing of wisdom: the rest of the run's XP
 // The approaches: the run's length and the injury chance on a failed roll, each times this (and the run's loot).
@@ -112,18 +114,26 @@ export function gearPower(hero) {
   for (const item of Object.values(hero.gear)) if (item) sum += item.power;
   return sum;
 }
-export const runPower = (hero) => Math.round((10 + 5 * hero.level + gearPower(hero)) * bonuses(hero).power);
+// The hero's power going into run `d` (with no run named: into a dungeon), with a Striker companion's share; a campaign
+// chapter's story companion adds none.
+export const runPower = (hero, d = null) => Math.round((10 + 5 * hero.level + gearPower(hero)) * bonuses(hero).power * roleOf(hero, d).power);
 
 // The traits the hero answers, and who answers each of a run's traits: the hero's class (its current class only: one
-// trait, two from level 40), then the Warden escort (from level 5) for the first trait the class does not answer.
+// trait, two from level 40), then the companion in the slot, who answers their own trait if the class does not (the same
+// trait never counts twice). In a campaign chapter the chapter's story companion (from level 5) answers the first trait
+// the class does not, as the Warden escort did.
 export function answers(hero, d) {
   const out = {};
   const own = classAnswers(hero.cls);
   for (const t of d.traits) if (own.includes(t)) out[t] = 'class';
-  if (hero.level >= ESCORT_LEVEL) {
-    const left = d.traits.find((t) => !out[t]);
+  if (d.type === 'chapter') {
+    const left = hero.level >= ESCORT_LEVEL && d.traits.find((t) => !out[t]);
     if (left) out[left] = 'escort';
+    return out;
   }
+  const c = companionIn(hero, d);
+  const t = c && COMPANIONS[c].answers;
+  if (t && d.traits.includes(t) && !out[t]) out[t] = 'companion';
   return out;
 }
 
@@ -176,7 +186,7 @@ export function oddsOf(d, power, answered, lucky = false, places = null) {
 }
 
 // The headline: this hero's chance to clear the run, as the run card shows it.
-export function clearChance(hero, d, power = runPower(hero), places = null) {
+export function clearChance(hero, d, power = runPower(hero, d), places = null) {
   return oddsOf(d, power, answers(hero, d), isLucky(hero), places);
 }
 
@@ -196,21 +206,22 @@ export const speedOf = (s) => Math.max(0.5, 1 - 0.2 * Math.log2(s)); // Realmwal
 export const safetyOf = (s) => Math.max(0.25, 1 - 0.25 * Math.log2(s)); // 25% fewer wounds for each doubling
 
 // Everything that changes how likely injuries are, together, never below half (Dwarf, the Squire until they evolve, an
-// evolved class, surplus, a blessing, the approach: Cautious lowers it, Bold raises it; an Ascended tier raises it).
+// evolved class, a Guard companion, surplus, a blessing, the approach: Cautious lowers it, Bold raises it; an Ascended tier
+// raises it).
 export function injuryMult(hero, d, power, blessing = null, approach = 'steady') {
   const race = RACE_BONUS[hero.race]?.injury ?? 1;
   const cls = bonuses(hero).injury;
   const bless = blessing === 'mending' ? 0.5 : 1;
-  return Math.max(FLOOR, race * cls * safetyOf(surplus(d, power)) * bless * approachOf(approach).injury * (d.injury ?? 1));
+  return Math.max(FLOOR, race * cls * roleOf(hero, d).injury * safetyOf(surplus(d, power)) * bless * approachOf(approach).injury * (d.injury ?? 1));
 }
 export const injuryChance = (hero, d, power, kind, blessing = null, approach = 'steady') =>
   Math.min(1, (kind === 'trap' ? INJURY_ON_TRAP : INJURY_ON_FAIL) * injuryMult(hero, d, power, blessing, approach));
 
-// How long a rest takes to heal `injuries` (one: four hours, two: six), shortened by the Elf and by a class that mends
-// quickly (the Acolyte, the Cleric, the Paladin), never below half.
+// How long a rest takes to heal `injuries` (one: four hours, two: six), shortened by the Elf, by a class that mends
+// quickly (the Acolyte, the Cleric, the Paladin) and by a Mender companion, never below half.
 export function restSeconds(hero, injuries) {
   const base = injuries >= 2 ? REST_BOTH : REST_ONE;
-  const mult = Math.max(FLOOR, (RACE_BONUS[hero.race]?.rest ?? 1) * bonuses(hero).rest);
+  const mult = Math.max(FLOOR, (RACE_BONUS[hero.race]?.rest ?? 1) * bonuses(hero).rest * roleOf(hero).rest);
   return Math.round(base * mult);
 }
 

@@ -37,8 +37,11 @@ import { makeScene, stillScene } from './scene.js';
 import { makeRunScene, stillRun } from './run-scene.js';
 import { makeSheet } from './sheet.js';
 import { templeCard } from './temple.js';
+import { guildCard, alongPart } from './guild.js';
+import { COMPANIONS } from '../../data/companions.js';
+import { companionIn, rankOf, hireFee } from '../guild.js';
 import { icon, markOf, markClass } from './icons.js';
-import { el, put, btn, bar, num, pct, setText, shortTime, clockTime, lookOf, noPet, gearKey } from './dom.js';
+import { el, put, btn, bar, num, pct, setText, shortTime, clockTime, lookOf, noPet, gearKey, partnerOf } from './dom.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const svg = (tag, attrs = {}, ...kids) => {
@@ -265,8 +268,11 @@ export function mountMap(section, app) {
   // sprite laid over it
   const mapBar = el('div', { className: 'map-bar' });
   const walkCanvas = el('canvas', { attrs: { 'aria-hidden': 'true' } });
-  const walker = el('div', { className: 'map-walker', hidden: true }, walkCanvas);
+  // the companion along, drawn smaller: beside the hero where that covers no name, else a step behind them (sideAt)
+  const compCanvas = el('canvas', { className: 'walk-partner', attrs: { 'aria-hidden': 'true' } });
+  const walker = el('div', { className: 'map-walker', hidden: true }, compCanvas, walkCanvas);
   const walkView = new SpriteView(walkCanvas, { stageW: 64, stageH: 64, ground: 1, scale: 1 });
+  const compView = new SpriteView(compCanvas, { stageW: 64, stageH: 64, ground: 1, scale: 1 });
   const frame = el('div', { className: 'map-frame' }, mapBar, walker);
 
   // the hero at work, and the session's numbers; in a run, the room under way and the rooms in order
@@ -538,8 +544,9 @@ export function mountMap(section, app) {
       put(body,
         town ? strip('fields', 'Millbrook') : null,
         el('div', { className: 'card-head' }, el('h2', { textContent: pl.name }), el('p', { className: 'thread', textContent: pl.text })),
-        town ? part('The temple', icon('heart', 'icon tmark'), templeCard(save, { tithe: () => { sheet.hide(); app.tithe(); }, halve: () => { sheet.hide(); app.halve(); } })) : null,
-        later(town ? 'The shop, the blacksmith and the enchanter open in later updates.' : 'Opens in a later update.'));
+        town ? part('The temple', icon('heart', 'icon tmark'), templeCard(save, { tithe: () => { sheet.hide(); app.tithe(); }, halve: () => { sheet.hide(); app.halve(); } }))
+          : part('The Adventurers\' Guild', icon('guild', 'icon gmark'), guildCard(save, app)),
+        later(town ? 'The shop, the blacksmith and the enchanter open in later updates.' : 'The keep\'s other rooms are built in a later update.'));
       return;
     }
     if (picked?.run) return runCard(body, RUN_BY_ID[picked.run]);
@@ -641,6 +648,12 @@ export function mountMap(section, app) {
   }
 
   // ----- the run card -----
+  // Who answers a trait, in words: the class, the companion along or nobody. (A chapter's card names its story companion.)
+  const answerer = (who, x, cls, hero) => (who[x] === 'class' ? `${cls} answers ${x}` : who[x] === 'companion' ? `${COMPANIONS[hero.companion].short} answers ${x}`
+    : `nobody answers ${x}`);
+  // The run card's "Who goes along": pick a hired companion (free, not in a run), or go to the Guild in the keep.
+  const alongCard = (d) => el('div', { className: 'card-part along-part' }, el('h3', {}, icon('guild', 'icon gmark'), el('span', { textContent: 'Who goes along' })),
+    alongPart(save, app, d, { toGuild: () => openCard({ place: 'keep' }) }));
   // What each approach does to this run, from its numbers (js/runs.js, data/dungeons.js): its length, its XP and gold,
   // its injuries.
   function approachText(d, id) {
@@ -671,13 +684,13 @@ export function mountMap(section, app) {
     const choice = APPROACHES[approach] ? approach : 'steady';
     const t = canAscend(d) && TIERS.includes(tier) ? tier : 0;
     const D = ascend(d, t); // the run at the tier picked
-    const power = runPower(hero);
+    const power = runPower(hero, D);
     const chance = clearChance(hero, D, power);
     const blocked = runBlocked(save, d, t);
     const pay = runPay(D, hero, choice);
     const who = answers(hero, D);
     const cls = CLASSES[hero.cls].name;
-    const matchup = D.traits.map((x) => (who[x] === 'class' ? `${cls} answers ${x}` : who[x] === 'escort' ? `the Warden escort answers ${x}` : `nobody answers ${x}`));
+    const matchup = D.traits.map((x) => answerer(who, x, cls, hero));
     const sentence = (list) => (list.length === 1 ? list[0] : `${list.slice(0, -1).join(', ')}; ${list.at(-1)}`);
     const lucky = isLucky(hero) ? ' (with Halfling luck)' : '';
     const length = hours(Math.round(runSeconds(D, power, choice, undefined, bonuses(hero).speed) / 60));
@@ -686,7 +699,7 @@ export function mountMap(section, app) {
     const back = btn(`‹ ${zone.name}`, () => { picked = { region: zone.region, zone: zone.id }; sheet.refresh(fillCard); sheet.toTop(); redraw(); }, 'btn small back');
     const go = () => { sheet.hide(); app.run(d.id, choice, t); };
     const injuries = hero.injuries;
-    const risk = `A failed fight or boss hurts the hero ${Math.round(INJURY_ON_FAIL * 100)}% of the time, a failed trap always (less with surplus power, a Dwarf or going in Cautious, more going in Bold${t ? ` or at ${ASCENDED[t].name}` : ''}; never below half).${classRisk(hero)} ` +
+    const risk = `A failed fight or boss hurts the hero ${Math.round(INJURY_ON_FAIL * 100)}% of the time, a failed trap always (less with surplus power, a Dwarf, a Guard along or going in Cautious, more going in Bold${t ? ` or at ${ASCENDED[t].name}` : ''}; never below half).${classRisk(hero)} ` +
       (injuries ? `${hero.name} has ${injuries === 1 ? 'one injury' : 'two injuries'}; two, and the hero must rest six hours.` : `${hero.name} is unhurt; two injuries, and the hero must rest six hours.`);
     const pick = el('div', { className: 'approach', attrs: { role: 'radiogroup', 'aria-label': 'Approach' } },
       APPROACH_IDS.map((id) => el('button', { type: 'button', className: 'appr' + (id === choice ? ' on' : ''), attrs: { role: 'radio', 'aria-checked': String(id === choice) },
@@ -706,6 +719,7 @@ export function mountMap(section, app) {
         el('p', { className: 'thread', textContent: d.blurb })),
       hero.level >= d.level ? el('p', { className: 'odds' + (d.type === 'raid' ? ' raid' : '') }, `${Math.round(chance * 100)}%`, el('small', { textContent: `to clear${t ? ` ${ASCENDED[t].name}` : ''}${lucky}` })) : null,
       el('p', { className: 'matchup', textContent: `Traits: ${D.traits.join(' and ')}. ${sentence(matchup).replace(/^./, (c) => c.toUpperCase())}.` }),
+      alongCard(D),
       el('ol', { className: 'room-list' },
         D.rooms.map((room, i) => el('li', { className: i >= d.rooms.length ? 'deeper' : '' }, `${room.name[0].toUpperCase()}${room.name.slice(1)} `, el('span', { textContent: `(${KIND_NAME[room.kind]})` }))),
         el('li', { className: 'boss' }, icon('skull'), ` The boss: ${bossLabel(save, d)}`)),
@@ -725,7 +739,7 @@ export function mountMap(section, app) {
   // "Set out". It has no approach and nothing shortens it; its length is rolled on setting out and never shown.
   function beyondCard(body, d) {
     const hero = save.hero, a = save.activity, zone = ZONE_BY_ID[d.zone];
-    const power = runPower(hero);
+    const power = runPower(hero, d);
     const pc = (x) => `${Math.round(x * 100)}%`;
     const mid = Math.round((d.shortest + d.longest) / 2);
     const chance = clearChance(hero, d, power);
@@ -735,8 +749,11 @@ export function mountMap(section, app) {
     const hourRenown = runPay(d, hero, 'steady', 60 / d.roomMinutes).renown;
     const who = answers(hero, d);
     const cls = CLASSES[hero.cls].name;
-    const answered = d.traits.filter((x) => who[x]).map((x) => (who[x] === 'class' ? `${cls} answers ${x}` : `the Warden escort answers ${x}`));
-    const others = d.traits.length - answered.length;
+    // "Paladin answers Undead and Infernal; Garrick answers Swarm"
+    const by = (k) => d.traits.filter((x) => who[x] === k);
+    const answered = [['class', cls], ['companion', COMPANIONS[hero.companion]?.short]].filter(([k]) => by(k).length)
+      .map(([k, name]) => `${name} answers ${by(k).join(' and ')}`);
+    const others = d.traits.filter((x) => !who[x]).length;
     const lucky = isLucky(hero) ? ' (with Halfling luck)' : '';
     const inside = a.kind === 'run' && a.run === d.id;
     const back = btn(`‹ ${zone.name}`, () => { picked = { region: zone.region, zone: zone.id }; sheet.refresh(fillCard); sheet.toTop(); redraw(); }, 'btn small back');
@@ -751,10 +768,11 @@ export function mountMap(section, app) {
       hero.level >= d.level ? el('p', { className: 'odds beyond' }, pc(chance), el('small', { textContent: `to come back whole${lucky}` })) : null,
       el('p', { className: 'sub', textContent: `That is over every length an expedition may have, each as likely: the shortest (${hours(d.shortest * d.roomMinutes)}) ${pc(short)}, a middling one (${hours(mid * d.roomMinutes)}) ${pc(middle)}, the longest (${hours(d.longest * d.roomMinutes)}) ${pc(long)}. Nobody knows how long an expedition will be until it is over.` }),
       el('p', { className: 'matchup', textContent: `Every trait is out there, each place one of them at random. ${answered.length ? `${answered.join('; ').replace(/^./, (c) => c.toUpperCase())}; nobody answers the other ${others}.` : 'Nobody answers any of them.'}` }),
+      alongCard(d),
       el('p', { className: 'sub mythic', textContent: `Back whole, ${hero.name} brings a Mythic weapon home ${pc(MYTHIC_LOW)} of the time after the shortest expedition, more for each place crossed, ${pc(MYTHIC_HIGH)} after the longest. An expedition that falls brings nothing Mythic back, and nothing else Mythic is ever found.` }),
       el('p', { className: 'sub', textContent: `Each place crossed pays ${num(pay.xp)} XP and ${num(pay.gold)} gold, kept if the expedition falls; coming back whole pays renown for the time out there (${hourRenown} an hour). ` +
         `Nothing shortens the Beyond: there is no approach to pick, and surplus power does not hurry it. Afterwards ${hero.name} quests in ${inLine(ZONE_BY_ID[a.zone].name)} for the rest of the eight hours.` }),
-      el('p', { className: 'sub' + (injuries ? ' hurt' : ''), textContent: `A place gone wrong hurts the hero ${Math.round(INJURY_ON_FAIL * 100)}% of the time, a trap always (less with surplus power or a Dwarf; never below half), and ends the expedition.${classRisk(hero)} ` +
+      el('p', { className: 'sub' + (injuries ? ' hurt' : ''), textContent: `A place gone wrong hurts the hero ${Math.round(INJURY_ON_FAIL * 100)}% of the time, a trap always (less with surplus power, a Dwarf or a Guard along; never below half), and ends the expedition.${classRisk(hero)} ` +
         (injuries ? `${hero.name} has ${injuries === 1 ? 'one injury' : 'two injuries'}; two, and the hero must rest six hours.` : `${hero.name} is unhurt.`) }),
       inside ? btn(`${hero.name} is out there now`, null, 'btn wide', { disabled: true })
         : blocked ? btn(blocked, null, 'btn wide', { disabled: true })
@@ -768,7 +786,7 @@ export function mountMap(section, app) {
     const hero = save.hero, a = save.activity, zone = ZONE_BY_ID[d.zone];
     const choice = APPROACHES[approach] ? approach : 'steady';
     const state = chapterState(hero, d);
-    const power = runPower(hero);
+    const power = runPower(hero, d);
     const chance = clearChance(hero, d, power);
     const blocked = runBlocked(save, d);
     const pay = runPay(d, hero, choice);
@@ -799,6 +817,7 @@ export function mountMap(section, app) {
     put(body, strip, head,
       hero.level >= d.level ? el('p', { className: 'odds chapter' }, `${Math.round(chance * 100)}%`, el('small', { textContent: `to finish${lucky}` })) : null,
       el('p', { className: 'matchup', textContent: `Traits: ${d.traits.join(' and ')}. ${sentence(matchup).replace(/^./, (c) => c.toUpperCase())}.` }),
+      companionIn(hero) && d.escort ? el('p', { className: 'sub', textContent: `${CAST[d.escort].short} travels with ${hero.name} in this chapter; ${COMPANIONS[companionIn(hero)].short} waits at camp until it is over.` }) : null,
       el('ol', { className: 'room-list' },
         d.rooms.map((room) => el('li', {}, `${room.name[0].toUpperCase()}${room.name.slice(1)} `, el('span', { textContent: `(${KIND_NAME[room.kind]})` }))),
         el('li', { className: 'boss' }, icon('skull'), ` The climax: ${bossLabel(save, d)}`)),
@@ -819,10 +838,14 @@ export function mountMap(section, app) {
   let trip = null; // { legs: [{ path, rev, len }], total, t0, ms }
   let pose = '';
   function setPose(hero, facing, still) {
-    const want = `${gearKey(hero)}|${facing}|${still}`;
+    const partner = partnerOf(save);
+    const want = `${gearKey(hero)}|${facing}|${still}|${partner?.key ?? ''}`;
     if (want === pose) return;
     pose = want;
     walkView.set({ look: noPet(lookOf(hero)), anim: 'walk', facing, still }); // too small for the wolf at heel
+    compCanvas.hidden = !partner;
+    walker.classList.toggle('face-left', facing === 'left'); // the companion a step behind, whichever way the hero walks
+    if (partner) compView.set({ look: partner.look, anim: 'walk', facing, still });
   }
   function toPixels(pt) {
     const box = svgNow.getBoundingClientRect(), f = frame.getBoundingClientRect();
@@ -871,6 +894,7 @@ export function mountMap(section, app) {
     const dx = ahead.x - behind.x, dy = ahead.y - behind.y;
     const facing = Math.abs(dy) > Math.abs(dx) ? (dy < 0 ? 'up' : 'down') : dx < 0 ? 'left' : 'right';
     setPose(save.hero, facing, false);
+    setSide(null);
     stand(pt);
     requestAnimationFrame(stepTrip);
   }
@@ -882,6 +906,22 @@ export function mountMap(section, app) {
     if (!at) { walker.hidden = true; return; }
     setPose(save.hero, 'down', true);
     stand({ x: at.x, y: at.y + 7 });
+    setSide(sideAt(at));
+  }
+  // Where the companion stands while the hero stands still: beside them, on whichever side covers no name on the map
+  // drawn (measured from the names themselves; the left when both are clear), else a step behind them. Walking, a step
+  // behind, away from the way the hero faces.
+  let namesOf = null, namesBoxes = [];
+  function sideAt(at) {
+    if (compCanvas.hidden || !svgNow) return null;
+    if (namesOf !== svgNow) { namesOf = svgNow; namesBoxes = [...svgNow.querySelectorAll('.map-name')].map((t) => t.getBBox()); }
+    const clear = (x0, x1) => at.x + x0 > 3 && at.x + x1 < shown.w - 3 &&
+      !namesBoxes.some((b) => b.x < at.x + x1 && at.x + x0 < b.x + b.width && b.y < at.y - 4 && at.y - 50 < b.y + b.height);
+    return clear(-26, -8) ? 'left' : clear(8, 26) ? 'right' : null;
+  }
+  function setSide(side) {
+    walker.classList.toggle('side-left', side === 'left');
+    walker.classList.toggle('side-right', side === 'right');
   }
   let shownView = null;
   function placeWalker() {
@@ -966,7 +1006,8 @@ export function mountMap(section, app) {
     }
 
     // the map
-    const key = `${view}|${hero.level}|${hero.chapters}|${a.zone}|${a.kind}|${a.run ?? ''}|${hero.injuries}|${picked?.region ?? ''}|${picked?.zone ?? ''}|${picked?.place ?? ''}|${picked?.run ?? ''}`;
+    const along = companionIn(hero);
+    const key = `${view}|${hero.level}|${hero.chapters}|${a.zone}|${a.kind}|${a.run ?? ''}|${hero.injuries}|${along ?? ''}|${along ? rankOf(hero, along) : ''}|${hero.hired.length}|${picked?.region ?? ''}|${picked?.zone ?? ''}|${picked?.place ?? ''}|${picked?.run ?? ''}`;
     if (key !== mapKey) {
       mapKey = key;
       svgNow?.remove();
@@ -977,14 +1018,15 @@ export function mountMap(section, app) {
 
     // the card, while it is open
     // (the town's card also once a minute: the temple's price falls as a rest goes on)
-    const ck = picked?.place === 'town' ? `${key}|${Math.floor(save.clock / 60000)}` : key;
+    // (and the keep's when the hero comes to afford the next hire)
+    const ck = picked?.place === 'town' ? `${key}|${Math.floor(save.clock / 60000)}` : picked?.place === 'keep' ? `${key}|${hero.gold >= (hireFee(hero) ?? Infinity)}` : key;
     if (sheet.open && ck !== sheetKey) { sheetKey = ck; sheet.refresh(fillCard); }
 
     // the scene and the numbers
     scene.node.hidden = running;
     runScene.node.hidden = !running;
     if (running) {
-      runScene.update({ d, room, trait: a.traits[a.room], hero, look: lookOf(hero), key: gearKey(hero) });
+      runScene.update({ d, room, trait: a.traits[a.room], hero, look: lookOf(hero), key: gearKey(hero), partner: partnerOf(save) });
       setText(where, `${room.name[0].toUpperCase()}${room.name.slice(1)}`); // the boss's room is named, never the boss
       const boss = bossLabel(save, d);
       setText(task, endless ? `Crossing ${room.name}` : { fight: `Fighting through ${room.name}`, trap: `Getting past ${room.name}`, treasure: `Searching ${room.name}`,
@@ -992,7 +1034,7 @@ export function mountMap(section, app) {
       beatBar.hidden = false;
       beatBar.set(a.elapsed / roomSeconds(a.share, room));
     } else {
-      scene.update({ backdrop: zone.backdrop, walking: questing, camp: !questing, sit: resting, look: lookOf(hero), key: gearKey(hero) });
+      scene.update({ backdrop: zone.backdrop, walking: questing, camp: !questing, sit: resting, look: lookOf(hero), key: gearKey(hero), partner: partnerOf(save) });
       setText(where, zone.name);
       setText(task, questing ? zone.tasks[a.task] ?? zone.tasks[0] : resting ? `${hero.name} is resting by the fire.` : `${hero.name} is at camp, waiting for word.`);
       beatBar.hidden = !questing && !resting;
@@ -1058,5 +1100,7 @@ export function mountMap(section, app) {
         el('div', { className: 'pip unknown', textContent: '?', attrs: { role: 'listitem', 'aria-label': 'Further places, how many nobody knows' } })));
   }
 
-  return { update };
+  // the keep's card, opened from elsewhere (the Hero tab's "To the Guild")
+  const guild = () => { if (save) openCard({ place: 'keep' }); };
+  return { update, guild };
 }

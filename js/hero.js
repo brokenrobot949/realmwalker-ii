@@ -7,6 +7,7 @@ import { startingGear } from './loot.js';
 import { RUNS } from '../data/dungeons.js';
 import { canAscend } from './runs.js';
 import { random, pick, chance } from './rng.js';
+import { COMPANIONS } from '../data/companions.js';
 
 // The look a race starts from in creation: its first build, first skin, its own hair style.
 export function defaultLook(race) {
@@ -52,9 +53,10 @@ export function createHero({ name, cls, look, now }) {
     tail: !!r.tail && !!look.tail,
     cls, born: now, level: 1, xp: 0, gold: 0, injuries: 0, renown: 0, chapters: 0, ending: 0,
     ascents: Object.fromEntries(RUNS.filter(canAscend).map((d) => [d.id, 0])), // each dungeon and raid: never cleared yet
+    hired: [], bond: Object.fromEntries(Object.keys(COMPANIONS).map((id) => [id, 0])), companion: null, // the Guild opens at level 5
     gear: {}, bag: [], nextItem: 0,
     seen: [], recent: [],
-    stats: { xp: 0, gold: 0, found: 0, sold: 0, sessions: 0, questSeconds: 0, runs: 0, clears: 0, hurt: 0, runSeconds: 0, restSeconds: 0, renown: 0, temple: 0 },
+    stats: { xp: 0, gold: 0, found: 0, sold: 0, sessions: 0, questSeconds: 0, runs: 0, clears: 0, hurt: 0, runSeconds: 0, restSeconds: 0, renown: 0, temple: 0, guild: 0 },
   };
   hero.gear = startingGear(hero);
   return hero;

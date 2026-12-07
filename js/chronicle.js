@@ -5,7 +5,9 @@
 
 import { ZONE_BY_ID } from '../data/zones.js';
 import { CAST, CAMPAIGN } from '../data/campaign.js';
-import { LINES, AWAY, RUN, CHAPTER, BEYOND_LINES, BLESSING_NAMES, APPROACH_HOW } from '../data/story.js';
+import { LINES, AWAY, RUN, CHAPTER, BEYOND_LINES, BLESSING_NAMES, APPROACH_HOW, GUILD_LINES } from '../data/story.js';
+import { COMPANIONS, STRONGER_AT, MOVE_AT } from '../data/companions.js';
+import { roleText } from './guild.js';
 import { roomsOf, runFor, playing, isEndless, ASCENDED } from './runs.js';
 import { itemName } from './loot.js';
 import { CHRONICLE_MAX, HIGHLIGHTS_KEPT, nextClasses, classAnswers } from './rules.js';
@@ -39,6 +41,8 @@ export function forkAt(cls, level) {
 const runInLine = (d) => (d.ascended ? `${inLine(d.base.name)} at ${ASCENDED[d.ascended].name}` : inLine(d.name));
 // The boss as a line may tell it: named once beaten on this save (`named`), veiled until then.
 const bossOf = (d, named) => (named ? d.boss.name : d.boss.veil);
+// A companion's names for a line: {c} the short name, {full} the whole name, {gold} a fee.
+const guildWords = (e) => ({ c: COMPANIONS[e.companion].short, full: COMPANIONS[e.companion].name, gold: e.gold?.toLocaleString('en-GB') });
 // One event's line, or null for events the Chronicle does not tell (pay).
 function lineFor(save, e) {
   const hero = save.hero;
@@ -87,6 +91,15 @@ function lineFor(save, e) {
       const became = line('level', fill(LINES.evolve, { a: aClass(e.to), answers: both(classAnswers(e.to)) }), { hl: true });
       return e.refit?.length ? [became, line('trade', fill(LINES.refit, { a: aClass(e.to), what: refitWords(e.to, e.refit) }))] : became;
     }
+    // the Adventurers' Guild (Phase 4, step 3)
+    case 'hire': return line('guild', fill(e.gold ? GUILD_LINES.hire : GUILD_LINES.hireFree, guildWords(e)), e.gold ? {} : { hl: true });
+    case 'along': return line('guild', fill(GUILD_LINES.along, guildWords(e)));
+    case 'bond': {
+      const c = COMPANIONS[e.companion];
+      const what = e.rank === MOVE_AT ? fill(GUILD_LINES.moveNow, { c: c.short, move: c.move.name }) : e.rank === STRONGER_AT ? fill(GUILD_LINES.stronger, { effect: roleText(e.companion, e.rank) }) : '';
+      return line('guild', fill(GUILD_LINES.bond, { ...guildWords(e), rank: e.rank, what }), e.rank >= STRONGER_AT ? { hl: true } : {});
+    }
+    case 'move': return line('guild', fill(GUILD_LINES[e.companion], { boss: d?.boss?.name ?? 'the boss' }));
     case 'moveOn': return line('road', LINES.moveOn, { hl: true });
     case 'zoneOpens': return line('road', LINES.zoneOpens, { hl: true });
     case 'sessionEnd': return line('road', LINES.sessionEnd);
@@ -229,7 +242,7 @@ export function awayStory(save, events, written) {
     const text = levels.length === 1 ? fill(AWAY.levelsOne, { level: tally.to }) : fill(AWAY.levelsMany, { from: tally.from, level: tally.to });
     picked.push({ ...last, text });
   }
-  for (const w of written) if (['arrive', 'moveOn', 'zoneOpens', 'sessionEnd', 'injury', 'healed', 'campaignDone'].includes(w.event.type)) picked.push(w.line);
+  for (const w of written) if ((['arrive', 'moveOn', 'zoneOpens', 'sessionEnd', 'injury', 'healed', 'campaignDone'].includes(w.event.type) || (w.event.type === 'bond' && w.line.hl))) picked.push(w.line);
   // a fork reached while away: the choice waits for the player
   const fork = events.findLast((e) => e.type === 'level' && forkAt(hero.cls, e.level));
   if (fork) picked.push({ at: fork.at, k: 'level', hl: true, text: fill(AWAY.choice, { name: hero.name, level: fork.level, options: either(forkAt(hero.cls, fork.level)) }) });

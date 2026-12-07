@@ -53,11 +53,13 @@ export function startingGear(hero) {
 }
 
 // A drop from questing in `zone`: a slot, a rarity from the zone tier's odds, a power rolled in the rarity's range
-// and raised by the tier, and a name.
-export function rollDrop(save, zone) {
+// and raised by the tier, and a name. `better` raises the rarity rolled (a Delver companion's finds in a run), never to
+// Mythic.
+export function rollDrop(save, zone, better = 0) {
   const hero = save.hero;
   const slot = pick(save, SLOT_IDS);
-  const rarity = pickWeighted(save, RARITIES.map((_, i) => i), RARITY_WEIGHTS(zone.tier));
+  const rolled = pickWeighted(save, RARITIES.map((_, i) => i), RARITY_WEIGHTS(zone.tier));
+  const rarity = better ? Math.max(rolled, Math.min(MYTHIC - 1, rolled + better)) : rolled;
   const [lo, hi] = POWER_RANGES[rarity];
   const power = Math.max(1, Math.round((lo + random(save) * (hi - lo)) * (1 + TIER_STEP * (zone.tier - 1))));
   const kind = kindFor(hero.cls, slot);

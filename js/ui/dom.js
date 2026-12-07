@@ -1,8 +1,12 @@
 // Small page helpers shared by the screens.
 
-import { heroLook } from '../sprite.js';
+import { heroLook, companionLook } from '../sprite.js';
 import { RARITIES } from '../../data/items.js';
 import { CLASSES } from '../../data/classes.js';
+import { COMPANIONS } from '../../data/companions.js';
+import { CAST } from '../../data/campaign.js';
+import { RUN_BY_ID } from '../../data/dungeons.js';
+import { companionIn, rankOf } from '../guild.js';
 
 // el('div', { className: 'x', attrs: { role: 'tab' } }, child, 'text', ...)
 export function el(tag, props = {}, ...kids) {
@@ -118,6 +122,25 @@ export function attackOf(hero, cls = hero.cls) {
   const c = CLASSES[cls];
   if (c.level >= 40 && c.signature?.weapon) return c.attack;
   return ATTACK[hero.gear.weapon?.kind] ?? c.attack;
+}
+
+// One of the campaign's people as drawn: as a hero is, or (Liesl) as the Guild draws the companion they also are.
+export const castLook = (person) => (person.companion ? companionLook(COMPANIONS[person.companion], 1) : heroLook(person.look));
+
+// Who walks beside the hero (Phase 4, step 3; doc, The companion slot: "the companion stands beside the hero on the map and
+// in every scene"): in a campaign chapter its story companion; otherwise the hired companion along, drawn at their bond
+// rank. { look, attack, key }, or null when nobody goes along.
+export function partnerOf(save) {
+  const hero = save.hero, a = save.activity;
+  const d = a.kind === 'run' ? RUN_BY_ID[a.run] : null;
+  if (d?.type === 'chapter') {
+    const p = d.escort ? CAST[d.escort] : null;
+    return p ? { look: castLook(p), attack: p.companion ? COMPANIONS[p.companion].attack : CLASSES[p.look.cls].attack, key: `cast:${d.escort}` } : null;
+  }
+  const id = companionIn(hero);
+  if (!id) return null;
+  const rank = rankOf(hero, id);
+  return { look: companionLook(COMPANIONS[id], rank), attack: COMPANIONS[id].attack, key: `${id}:${rank}` };
 }
 
 // What the hero wears, as a short key: a sprite is redrawn only when it changes.

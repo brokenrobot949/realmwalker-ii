@@ -1,4 +1,5 @@
-// What the player does: start a hero, choose the class they evolve into, send them questing, into a run (a dungeon or a raid, at an Ascended tier once
+// What the player does: start a hero, choose the class they evolve into, hire a companion at the Guild and choose who goes
+// along, send them questing, into a run (a dungeon or a raid, at an Ascended tier once
 // cleared, the next campaign chapter, with an approach, or out into the Forgotten Beyond) or to rest, pay the temple to heal or to halve a rest, wear or sell a piece from the bag, and mark a
 // chapter's ending as seen. Each action changes
 // the save and returns events, as `advance` does, so the Chronicle tells them the same way. Nothing here touches
@@ -6,6 +7,8 @@
 
 import { ZONE_BY_ID, START_ZONE } from '../data/zones.js';
 import { RUN_BY_ID } from '../data/dungeons.js';
+import { COMPANIONS } from '../data/companions.js';
+import { guildOpen, isHired, hireFee } from './guild.js';
 import { createHero } from './hero.js';
 import { wearFromBag, sellFromBag, refitGear } from './loot.js';
 import { newTask, arrive, beginRest, carryOn } from './sim.js';
@@ -28,7 +31,7 @@ export function beginHero(save, { name, cls, look }) {
 // An activity with nothing under way (the parts of a run and a rest cleared).
 const idle = () => ({
   kind: 'camp', zone: START_ZONE, secs: 0, beat: 0, task: 0, xpAcc: 0, goldAcc: 0, opened: null,
-  run: null, tier: 0, until: 0, room: 0, elapsed: 0, share: 0, power: 0, traits: [], lucky: false, blessing: null, approach: 'steady', bank: { xp: 0, gold: 0, finds: 0 }, restFor: 0,
+  run: null, tier: 0, until: 0, room: 0, elapsed: 0, share: 0, power: 0, traits: [], lucky: false, blessing: null, approach: 'steady', moved: false, bank: { xp: 0, gold: 0, finds: 0 }, restFor: 0,
 });
 // A new outing keeps where the hero quests, the part-XP and part-gold, and a zone they are about to walk to.
 const outing = (was, more) => ({ ...idle(), zone: was.zone, task: was.task, xpAcc: was.xpAcc, goldAcc: was.goldAcc, opened: was.opened, ...more });
@@ -72,7 +75,7 @@ export function startRun(save, runId, approach = save.approach, t = 0) {
   if (runBlocked(save, base, t) || !APPROACHES[approach]) return [];
   const d = ascend(base, t), endless = isEndless(d);
   const way = endless ? 'steady' : approach;
-  const power = runPower(hero);
+  const power = runPower(hero, d);
   const chance = clearChance(hero, d, power);
   const until = endless ? randInt(save, d.shortest, d.longest) : 0;
   const rooms = endless ? roomsOf(d).slice(0, until) : roomsOf(d);
@@ -96,6 +99,29 @@ export function evolve(save, cls) {
   hero.gear = refitGear(worn, cls);
   const refit = Object.keys(worn).filter((slot) => hero.gear[slot] !== worn[slot]);
   return [{ type: 'evolve', from, to: cls, refit, at: save.clock }];
+}
+
+// The Adventurers' Guild in the keep, from level 5: hire a companion for the fee the next hire costs (the first is free).
+// Outside a run the new hire goes along at once; in a run the one already along stays until it is over.
+export function hire(save, id) {
+  const hero = save.hero;
+  if (!hero || !COMPANIONS[id] || !guildOpen(hero) || isHired(hero, id)) return [];
+  const fee = hireFee(hero);
+  if (fee == null || hero.gold < fee) return [];
+  hero.gold -= fee;
+  hero.stats.guild += fee;
+  hero.hired = [...hero.hired, id];
+  const along = save.activity.kind !== 'run';
+  if (along) hero.companion = id;
+  return [{ type: 'hire', companion: id, gold: fee, along, at: save.clock }];
+}
+
+// Choose which hired companion goes with the hero: free, but not in a run (it plays out with the companion it began with).
+export function takeAlong(save, id) {
+  const hero = save.hero;
+  if (!hero || !isHired(hero, id) || hero.companion === id || save.activity.kind === 'run') return [];
+  hero.companion = id;
+  return [{ type: 'along', companion: id, at: save.clock }];
 }
 
 // A rest the player chooses: four hours heal one injury, six heal both; then questing for the rest of the outing.

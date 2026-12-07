@@ -95,6 +95,26 @@ export const BLESSING_NAMES = { mending: 'the blessing of mending', fortune: 'th
 // What each blessing does, for the run card and the scene.
 export const BLESSING_TEXT = { mending: 'half the injury chance', fortune: 'one more piece from the boss', wisdom: 'a quarter more XP' };
 
+// The Adventurers' Guild (Phase 4, step 3): hiring, who goes along, bond ranks reached (rank 3 and 5 are highlights), and
+// the moves of rank 5 as they happen. {c} is the companion's short name, {full} their whole name.
+export const GUILD_LINES = {
+  hireFree: "{name} signed {full} at the Adventurers' Guild. The first hire costs nothing.",
+  hire: "{name} hired {full} at the Adventurers' Guild for {gold} gold.",
+  along: '{c} goes with {name} now.',
+  bond: "{c}'s bond with {name} reached rank {rank}{what}.",
+  stronger: ': {effect} from now on',
+  moveNow: ': {c} has a move of their own now, {move}',
+  // the moves, as they happen
+  osric: "Last Rites: Osric said the rites over the fallen and tended {name}'s old wound, and it healed.",
+  sable: "Ashfire: Sable's fire finished {boss}, and the hoard paid a quarter more.",
+  durra: 'Breach: Durra broke through {room}, and it paid twice over.',
+  garrick: 'Shield Wall: Garrick took the blow meant for {name}. No second wound.',
+  liesl: 'Unseal: Liesl broke the last ward on the hoard, and found one more piece.',
+  tamsin: 'Keen Eye: Tamsin spotted a second cache in {room}.',
+  rusk: 'Drag Clear: Rusk dragged {name} out before the blow landed.',
+  nell: "Poultice: Nell's poultice will have {name} on their feet in half the time.",
+};
+
 // "While you were away": what the card says when little happened.
 export const AWAY = {
   // a run told in one line: "The Drowned Chapel: cleared the flooded porch, the nave and the crypt, then fell to

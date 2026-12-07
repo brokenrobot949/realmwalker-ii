@@ -153,6 +153,14 @@
 .map-walker { position: absolute; left: 0; top: 0; width: 64px; height: 64px; margin: -63px 0 0 -32px; pointer-events: none; z-index: 2; }
 .map-walker canvas { display: block; width: 64px; height: 64px; image-rendering: pixelated; filter: drop-shadow(0 2px 1px rgba(0, 0, 0, 0.45)); }
 .map-walker[hidden] { display: none; }
+/* the companion along, smaller: beside the hero on the side that covers no name (js/ui/map.js sideAt), else a step behind
+   (up and to the side away from where the hero faces) */
+.map-walker canvas { position: relative; z-index: 1; }
+.map-walker canvas.walk-partner { position: absolute; z-index: 0; left: 0; top: 0; width: 48px !important; height: 48px !important; } /* SpriteView sizes the canvas inline */
+.map-walker.face-left canvas.walk-partner { left: 16px; }
+.map-walker.side-left canvas.walk-partner { left: -9px; top: 10px; }
+.map-walker.side-right canvas.walk-partner { left: 25px; top: 10px; }
+.map-walker canvas.walk-partner[hidden] { display: none; }
 
 /* ----- the region card: a sheet sliding up from the bottom ----- */
 .sheet-wrap { position: fixed; inset: 0; z-index: 40; }

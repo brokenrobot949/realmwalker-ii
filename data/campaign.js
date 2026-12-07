@@ -33,8 +33,8 @@ const kit = (rarity, weapon = rarity) => ({ helm: rarity, armour: rarity, gloves
 export const CAST = {
   mira: { name: 'Mira Ashcombe', short: 'Mira', title: 'Warden-Commander',
     look: { race: 'human', build: 'female', skin: 'light', hairStyle: 'long_tied', hairColor: 'gray', cls: 'knight', gear: kit(2, 3) } },
-  liesl: { name: 'Liesl Varro', short: 'Liesl', title: 'keeper of Aldric Vane\'s archive',
-    look: { race: 'human', build: 'female', skin: 'olive', hairStyle: 'bob', hairColor: 'dark_brown', cls: 'apprentice', gear: kit(1) } },
+  // Liesl is also one of the Guild's eight (data/companions.js): drawn as the Guild draws her, an Elf, at bond rank 1
+  liesl: { name: 'Liesl Varro', short: 'Liesl', title: 'keeper of Aldric Vane\'s archive', companion: 'liesl' },
   tobin: { name: 'Tobin Scarrow', short: 'Tobin', title: 'a wrecker of the north road',
     look: { race: 'human', build: 'male', skin: 'taupe', hairStyle: 'messy1', hairColor: 'dark_brown', beard: 'full', cls: 'squire', gear: { armour: 0, boots: 0, weapon: 0 } } },
   ansel: { name: 'Brother Ansel', short: 'Ansel', title: 'of the Hollow Choir',

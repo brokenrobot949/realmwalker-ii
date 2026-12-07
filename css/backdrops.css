@@ -13,6 +13,10 @@
 .scene { position: relative; overflow: hidden; isolation: isolate;
   background: linear-gradient(var(--sky1, #2b2118), var(--sky2, #2b2118) 74%, var(--soil1, #2b2118) 74%, var(--soil2, #2b2118)); }
 .scene canvas { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); image-rendering: pixelated; z-index: 1; }
+/* the companion along (Phase 4, step 3): a step behind the walking hero; at camp on the far side of them from the fire */
+.scene canvas.partner { left: calc(50% + 92px); }
+.scene canvas.partner.behind { left: calc(50% - 112px); }
+.scene canvas.partner[hidden] { display: none; }
 
 .bd-track { position: absolute; left: 0; right: 0; z-index: -2; pointer-events: none; }
 /* the sky reaches a pixel under the ground, so no dark line shows along the horizon */

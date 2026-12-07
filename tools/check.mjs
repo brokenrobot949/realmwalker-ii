@@ -33,12 +33,18 @@
 //      the fork at 20 and 40 waits for the player and never opens early, in a run or twice; evolving changes the answers,
 //      the bonuses (a starting class's perk ends), the finds, the Chronicle and the away story; an evolved hero's run in
 //      one call equals the same a second at a time and survives the save string; careers evolve at both forks.
+//  13. Phase 4, step 3: the Adventurers' Guild (opening at level 5, the fees, who goes along and when), who answers what
+//      (the class first, never the same trait twice; the story companion in a chapter), the four roles and bond rank 3,
+//      every move at bond rank 5 (each run played twice from the same dice, so the move is the only difference: once a
+//      run, never changing a roll), bond earned in runs and ranks told, nothing changed in questing, a run with a
+//      companion at rank 5 in one call against a second at a time and through the save string, a save from version 5
+//      loads, careers hire.
 // Prints what it found and exits with an error if any check fails. The careers, gold, gear, dungeons and the model of
 // class forks are in tools/simulate.mjs; both use the same player (tools/play.mjs).
 
 import { readFileSync } from 'node:fs';
 import { exportSave, importSave, migrate, unlisted, toStored, SAVE_VERSION } from '../js/save.js';
-import { startQuest, startRun, startRest, tithe, halveRest, runBlocked, seenEnding, evolve } from '../js/actions.js';
+import { startQuest, startRun, startRest, tithe, halveRest, runBlocked, seenEnding, evolve, hire, takeAlong } from '../js/actions.js';
 import { catchUp, act } from '../js/game.js';
 import { xpToNext, CHRONICLE_MAX, BAG_SIZE, SESSION, bonuses, evolveOptions, classAnswers, nextClasses } from '../js/rules.js';
 import { awayStory } from '../js/chronicle.js';
@@ -48,14 +54,16 @@ import { ZONES, ZONE_BY_ID, REGIONS } from '../data/zones.js';
 import { MAP_W, MAP_H, SPOTS, PLACES, REGION_MAP, RUN_SPOTS, CLOSE_UPS } from '../data/map.js';
 import { SLOTS, RARITIES } from '../data/items.js';
 import { RARITY_WEIGHTS } from '../data/loot.js';
-import { refitGear } from '../js/loot.js';
+import { refitGear, rollDrop, MYTHIC } from '../js/loot.js';
+import { COMPANIONS, FEES, BOND_HOURS, GUILD_LEVEL, MOVE_AT, STRONGER_AT } from '../data/companions.js';
+import { COMPANION_IDS, roleOf, hireFee, suggestFor, companionIn, rankFor } from '../js/guild.js';
 import { RUNS, RUN_BY_ID, CHAPTERS, BEYOND } from '../data/dungeons.js';
 import { CAST, CAMPAIGN } from '../data/campaign.js';
 import { RACE_BONUS, CLASS_PLAY } from '../data/heroes.js';
 import { CLASSES } from '../data/classes.js';
 import { BLESSINGS, FLOOR, REST_ONE, REST_BOTH, APPROACH_IDS, APPROACHES, TITHE, injuryMult, restSeconds, bossLabel, runPower, clearChance, healPrice, halving,
   bestZone, runSeconds, answers, chapterState, campaignDone, nextChapter, ascend, canAscend, isEndless, tierOpen, ASCENDED, TIERS, runPay, mythicChance, MYTHIC_LOW,
-  MYTHIC_HIGH, shareSeconds, renownFor, PAY_RATE } from '../js/runs.js';
+  MYTHIC_HIGH, shareSeconds, renownFor, PAY_RATE, gearPower, roomsOf } from '../js/runs.js';
 import { HOUR, NIGHT, fresh, play, visitsEvery } from './play.mjs';
 import { PACING_MARKS, pacing, gearSurvey, typicalOdds, runTarget, RUN_SLACK, runnerCareer, typicalHourly, tunePays } from './simulate.mjs';
 
@@ -385,15 +393,16 @@ console.log('\n8. Realmwalker\'s hard rules (design doc, The simulator and check
     `unbeaten bosses are never named: four heroes, a month of dungeons, raids and (two of them) the campaign, ${fmt(lines)} lines told, ${named} naming a beaten boss and ${veiled} a veiled one${early.length ? `; named too soon: ${early[0]}` : ''}`);
 
   // Reductions stop at half: every race and class (the starting classes' perks and the evolved classes' bonuses), every run at every Ascended tier, every blessing and
-  // approach, power from none to a hundred times what a run needs; every rest, as it is and halved by the temple (begun
-  // now or part done).
+  // approach, power from none to a hundred times what a run needs, with and without a Guard along at bond rank 5; every
+  // rest, as it is and halved by the temple (begun now or part done), with and without a Mender along at rank 5.
   let lowInjury = Infinity, lowRest = Infinity;
   const ALL = RUNS.flatMap((d) => (canAscend(d) ? TIERS.map((t) => ascend(d, t)) : [d]));
-  for (const race of Object.keys(RACE_BONUS)) for (const cls of Object.keys(CLASSES)) for (const d of ALL) {
-    const hero = { race, cls, level: 1, gear: {} };
+  const team = (c) => ({ level: 60, hired: c ? [c] : [], companion: c, bond: c ? { [c]: BOND_HOURS[MOVE_AT] * 3600 } : {} });
+  for (const race of Object.keys(RACE_BONUS)) for (const cls of Object.keys(CLASSES)) for (const d of ALL) for (const [guard, mender] of [[null, null], ['garrick', 'osric']]) {
+    const hero = { race, cls, gear: {}, ...team(guard) };
     for (const power of [1, d.difficulty, d.difficulty * 3, d.difficulty * 100]) for (const b of [null, ...BLESSINGS]) for (const ap of APPROACH_IDS) lowInjury = Math.min(lowInjury, injuryMult(hero, d, power, b, ap));
     for (const injuries of [1, 2]) {
-      const base = injuries === 2 ? REST_BOTH : REST_ONE, h = { ...hero, injuries };
+      const base = injuries === 2 ? REST_BOTH : REST_ONE, h = { ...hero, ...team(mender), injuries };
       lowRest = Math.min(lowRest, restSeconds(h, injuries) / base);
       for (const done of [0, 0.25, 0.5, 0.75]) {
         const whole = restSeconds(h, injuries), half = halving(h, { kind: 'rest', restFor: whole, elapsed: Math.round(whole * done) });
@@ -404,7 +413,7 @@ console.log('\n8. Realmwalker\'s hard rules (design doc, The simulator and check
     }
   }
   check(lowInjury >= FLOOR && lowRest >= FLOOR,
-    `reductions stop at half: over every race and all ${Object.keys(CLASSES).length} classes, the lowest injury chance is ${lowInjury.toFixed(2)} of its base (a Dwarf Shadowdancer going in Cautious, far stronger than the run, blessed with mending), the shortest rest ${lowRest.toFixed(2)} of its length (an Elf Cleric's, halved at the temple)`);
+    `reductions stop at half: over every race and all ${Object.keys(CLASSES).length} classes, the lowest injury chance is ${lowInjury.toFixed(2)} of its base (a Dwarf Shadowdancer going in Cautious, far stronger than the run, blessed with mending, Garrick along), the shortest rest ${lowRest.toFixed(2)} of its length (an Elf Cleric's with Osric along, halved at the temple)`);
 
   // Mythic weapons come from the Forgotten Beyond alone (doc), and only from an expedition that comes back whole: none
   // in the month of runs above (dungeons, raids and the campaign; the far regions' and Ascended tiers' finds included);
@@ -930,13 +939,13 @@ console.log('\n12. Phase 4, step 2: evolutions at levels 20 and 40');
     'a starting class keeps its perk until the hero evolves (an Apprentice\'s XP, a Scout\'s drops), then only the new class\'s bonuses count; questing pays the same for every evolved class; race and class power multiply');
 
   // Only the current class's answers count: a Squire answers Swarm, a Knight Armoured, a Paladin Undead and Infernal
-  // (no longer Armoured); the escort answers the first trait the class does not.
+  // (no longer Armoured); the companion along answers their own trait when the class does not (step 3).
   const catacombs = RUN_BY_ID.emberfall_catacombs, barrow = RUN_BY_ID.kingsbarrow;
-  const who = (cls, d, level = d.level) => JSON.stringify(answers({ race: 'human', cls, level }, d));
-  check(who('squire', catacombs) === '{"Armoured":"escort"}' && who('knight', catacombs) === '{"Armoured":"class","Warded":"escort"}' &&
-    who('paladin', barrow, 40) === '{"Undead":"class","Armoured":"escort"}' && who('paladin', catacombs, 40) === '{"Armoured":"escort"}' &&
-    who('dragoon', catacombs, 40) === '{"Armoured":"class","Warded":"escort"}',
-    `only the current class's answers count: in Emberfall Catacombs (Armoured, Warded) a Squire has the escort's answer, a Knight answers Armoured and the escort Warded; a Paladin answers Undead in Kingsbarrow but no longer Armoured`);
+  const who = (cls, d, level, c) => JSON.stringify(answers({ race: 'human', cls, level, hired: [c], companion: c, bond: {} }, d));
+  check(who('squire', catacombs, 24, 'durra') === '{"Armoured":"companion"}' && who('knight', catacombs, 24, 'liesl') === '{"Armoured":"class","Warded":"companion"}' &&
+    who('paladin', barrow, 40, 'durra') === '{"Undead":"class","Armoured":"companion"}' && who('paladin', catacombs, 40, 'durra') === '{"Armoured":"companion"}' &&
+    who('dragoon', catacombs, 40, 'liesl') === '{"Armoured":"class","Warded":"companion"}',
+    `only the current class's answers count: in Emberfall Catacombs (Armoured, Warded) a Squire has Durra's answer, a Knight answers Armoured and Liesl Warded; a Paladin answers Undead in Kingsbarrow but no longer Armoured`);
 
   // The run bonuses: a Dragoon's runs are 20% shorter, a Raider's pay a quarter more, a Cleric rests a quarter less, a
   // Raider is hurt 30% more often (all never past half, section 8).
@@ -1026,6 +1035,247 @@ console.log('\n12. Phase 4, step 2: evolutions at levels 20 and 40');
     check(c.reached >= 40 && CLASSES[cls].level === 40 && CLASSES[CLASSES[cls].from].from === 'scout',
       `a morning-and-evening career evolves at both forks (a Scout became ${an(CLASSES[CLASSES[cls].from].name)}, then ${an(CLASSES[cls].name)}, by level ${c.reached})`);
   }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+console.log('\n13. Phase 4, step 3: the Adventurers\' Guild and its eight companions');
+{
+  const H = 3600;
+  const guildLines = []; // every Guild line written below, checked at the end for words left unfilled
+  const told = (written) => written.map((w) => w.line).filter((l) => l.k === 'guild');
+
+  // Hiring: the Guild opens at level 5; the first hire is free and the fees rise with how many are hired (Rob's choices 7
+  // and 8); nobody twice, never without the gold; a new hire goes along at once outside a run.
+  {
+    const s = fresh('human', 'squire', 71), h = s.hero;
+    h.level = GUILD_LEVEL - 1;
+    const shut = !hire(s, 'garrick').length && !h.hired.length;
+    h.level = GUILD_LEVEL;
+    h.gold = 0;
+    const first = hire(s, 'garrick');
+    const firstLine = told(act(s, first))[0];
+    guildLines.push(firstLine);
+    const again = hire(s, 'garrick').length, poor = hire(s, 'osric').length;
+    const all = FEES.reduce((a, b) => a + b, 0);
+    h.gold = all;
+    const paid = [first[0]?.gold];
+    for (const id of COMPANION_IDS.filter((x) => x !== 'garrick')) { const ev = hire(s, id); paid.push(ev[0]?.gold); guildLines.push(...told(act(s, ev))); }
+    check(shut && first[0]?.gold === 0 && first[0].along && !again && !poor && paid.join() === FEES.join() && h.gold === 0 && h.stats.guild === all &&
+      hireFee(h) == null && h.hired.length === 8 && h.companion === COMPANION_IDS.at(-1) && firstLine?.hl,
+      `the Guild opens at level ${GUILD_LEVEL}; the first hire is free (a highlight in the Chronicle), then ${FEES.slice(1).map(fmt).join(', ')} gold (all eight for ${fmt(all)}); nobody is hired twice or without the gold; each new hire goes along at once`);
+  }
+
+  // Who goes along: switching is free, but not in a run (it plays out with the companion it began with); someone hired
+  // during a run waits until it is over; only someone hired goes along.
+  {
+    const s = fresh('dwarf', 'apprentice', 72), h = s.hero;
+    h.level = 10;
+    act(s, hire(s, 'garrick'));
+    h.gold = 1000;
+    act(s, startRun(s, 'ashen_crypt'));
+    const late = hire(s, 'osric');
+    const stuck = !takeAlong(s, 'osric').length && h.companion === 'garrick';
+    catchUp(s, s.clock + HOUR);
+    const out = s.activity.kind !== 'run', gold = h.gold;
+    const sw = takeAlong(s, 'osric');
+    guildLines.push(...told(act(s, sw)));
+    check(late[0]?.gold === 1000 && late[0].along === false && h.hired.join() === 'garrick,osric' && stuck && out && sw.length === 1 && h.companion === 'osric' &&
+      h.gold === gold && !takeAlong(s, 'osric').length && !takeAlong(s, 'rusk').length,
+      'switching who goes along is free and only outside a run: Osric, hired in the Ashen Crypt, goes along once it is over; nobody goes along who is not hired');
+  }
+
+  // Who answers what: the class first, then the companion along, their own trait only and never one the class answers (the
+  // same trait never counts twice); the run card suggests the one who answers the first trait the class does not.
+  {
+    const cat = RUN_BY_ID.emberfall_catacombs; // Armoured, Warded
+    const hero = (cls, c = null, level = 24) => ({ race: 'human', cls, level, hired: COMPANION_IDS, companion: c, bond: {} });
+    const who = (cls, c) => JSON.stringify(answers(hero(cls, c), cat));
+    check(who('knight', 'durra') === '{"Armoured":"class"}' && who('knight', 'liesl') === '{"Armoured":"class","Warded":"companion"}' && who('squire', 'osric') === '{}' &&
+      suggestFor(hero('knight'), cat) === 'liesl' && suggestFor(hero('squire'), cat) === 'durra' && suggestFor(hero('paladin', null, 40), RUN_BY_ID.kingsbarrow) === 'durra' &&
+      suggestFor(hero('cleric', null, 40), RUN_BY_ID.drowned_chapel) === null && suggestFor(hero('squire'), CHAPTERS[2]) === null && suggestFor(hero('squire'), BEYOND) === null && companionIn({ ...hero('knight', 'durra'), level: 4 }) === null,
+      'a companion answers their own trait, never one the class answers (a Knight with Durra in Emberfall Catacombs answers Armoured once); the card suggests Liesl to a Knight there, Durra to a Squire, nobody to a Cleric in the Drowned Chapel (both traits answered), in a chapter or in the Forgotten Beyond; nobody goes along below level 5');
+  }
+
+  // A campaign chapter: its story companion answers (from level 5, as the Warden escort did); the companion hired waits at
+  // camp, with no answer, no power, no bond and no move.
+  {
+    const s = fresh('human', 'scout', 73), h = s.hero, ch = CHAPTERS[1]; // In Step: Elusive, Beasts
+    h.level = ch.level;
+    h.chapters = 1;
+    Object.assign(h, { hired: ['sable', 'tamsin'], companion: 'tamsin', bond: { ...h.bond, tamsin: BOND_HOURS[MOVE_AT] * H } });
+    const plain = { ...h, hired: [], companion: null };
+    const ans = JSON.stringify(answers(h, ch));
+    const even = runPower(h, ch) === runPower(plain, ch) && clearChance(h, ch) === clearChance(plain, ch);
+    act(s, startRun(s, ch.id));
+    const r = catchUp(s, s.clock + 3 * HOUR);
+    check(companionIn(h, ch) === null && ans === '{"Beasts":"class","Elusive":"escort"}' && even && r.events.some((e) => e.type === 'runEnd') &&
+      !r.events.some((e) => e.type === 'move' || e.type === 'bond') && h.bond.tamsin === BOND_HOURS[MOVE_AT] * H,
+      `in a chapter its story companion answers (a Scout in chapter 2 answers Beasts and ${CAST[ch.escort]?.short ?? 'the escort'} Elusive); Tamsin, hired and along, waits at camp: no answer, no power, no bond and no move`);
+  }
+
+  // The roles (Rob's choice 10), stronger from bond rank 3: a Striker's power, a Guard's fewer injuries, a Mender's shorter
+  // rests (in runs or out); a Delver's Treasure-room finds a rarity better, and from rank 3 the boss's too (never Mythic).
+  {
+    const d = RUN_BY_ID.kingsbarrow;
+    const at = (c, hours = 0) => ({ race: 'human', cls: 'mage', level: 40, gear: {}, hired: c ? [c] : [], companion: c, bond: c ? { [c]: hours * H } : {} });
+    const rel = (f, c, hours) => f(at(c, hours)) / f(at(null));
+    const near = (x, y, e = 1e-9) => Math.abs(x - y) < e;
+    const pw = (h) => runPower(h, d), inj = (h) => injuryMult(h, d, 100), rest = (h) => restSeconds(h, 1);
+    const r3 = BOND_HOURS[STRONGER_AT];
+    const roles = near(rel(pw, 'sable'), 1.05, 0.005) && near(rel(pw, 'durra', r3), 1.08, 0.005) && near(rel(inj, 'garrick'), 0.85) && near(rel(inj, 'rusk', r3), 0.75) &&
+      near(rel(rest, 'osric'), 0.85) && near(rel(rest, 'nell', r3), 0.75) && rel(pw, 'liesl', 9) === 1 && rel(inj, 'sable', 9) === 1 && rel(rest, 'garrick', 9) === 1 &&
+      roleOf(at('liesl'), d).treasure === 1 && roleOf(at('liesl'), d).boss === 0 && roleOf(at('tamsin', r3), d).boss === 1 && roleOf(at('osric', r3), d).treasure === 0;
+    let up = 0;
+    for (let n = 0; n < 500; n++) {
+      const a = fresh('human', 'apprentice', 7400 + n), b = structuredClone(a), zone = { tier: 4, id: 'sunken_marsh' };
+      const x = rollDrop(a, zone), y = rollDrop(b, zone, 1);
+      if (y.slot === x.slot && y.rarity === Math.min(MYTHIC - 1, x.rarity + 1)) up += 1;
+    }
+    check(roles && up === 500,
+      'the roles: a Striker +5% power (+8% from bond rank 3), a Guard 15% fewer injuries (25%), a Mender rests 15% shorter (25%), out of runs too; a Delver\'s Treasure-room finds a rarity better (500 finds rolled again from the same dice, each one better, never Mythic), the boss\'s too from rank 3; nothing else changes');
+  }
+
+  // The moves (bond rank 5, once a run): each run played twice from the same dice, the companion at bond rank 4 (the same
+  // role, no move) and at rank 5, so the move is the only difference. Seeds are tried until the move has its moment.
+  const trial = (id, runId, k, injuries, want) => {
+    const d = RUN_BY_ID[runId];
+    for (let seed = 1; seed <= 400; seed++) {
+      const [no, yes] = [BOND_HOURS[MOVE_AT - 1], BOND_HOURS[MOVE_AT]].map((hours) => {
+        const s = fresh('human', 'apprentice', 7500 + seed), h = s.hero;
+        h.level = d.level;
+        Object.assign(h, { hired: [id], companion: id, bond: { ...h.bond, [id]: hours * H }, injuries });
+        // power k times the run's difficulty
+        h.gear.weapon = { ...h.gear.weapon, power: 0 };
+        h.gear.weapon.power = Math.max(1, Math.round((k * d.difficulty) / (bonuses(h).power * roleOf(h, d).power) - (10 + 5 * h.level + gearPower(h))));
+        act(s, startRun(s, runId));
+        const begun = structuredClone(s);
+        const r = catchUp(s, s.clock + 2 * HOUR);
+        const end = r.events.findIndex((e) => e.type === 'runEnd');
+        const ev = r.events.slice(0, end + 4);
+        const pays = ev.filter((e) => e.type === 'pay' && e.run === d.id);
+        return { s, begun, ev, end: r.events[end], moves: r.events.filter((e) => e.type === 'move'), pays, written: r.written,
+          hurt: ev.some((e) => e.type === 'injury'), rest: ev.find((e) => e.type === 'restStart') };
+      });
+      if (no.end && yes.end && want(no, yes)) {
+        guildLines.push(...told(yes.written));
+        return { no, yes, ok: !no.moves.length && yes.moves.length === 1 && yes.moves[0].companion === id };
+      }
+    }
+    return null;
+  };
+  const sameEnd = (t) => t.no.end.cleared === t.yes.end.cleared && t.no.end.room === t.yes.end.room;
+  const firstFight = (d, t) => roomsOf(d)[t.yes.moves[0].room]?.kind === 'fight';
+  const moves = {
+    osric: trial('osric', 'drowned_chapel', 1.6, 1, (a, b) => a.end.cleared && b.s.hero.injuries === a.s.hero.injuries - 1),
+    garrick: trial('garrick', 'cinder_maw', 1.25, 1, (a, b) => a.hurt && a.s.hero.injuries === 2 && !b.hurt),
+    rusk: trial('rusk', 'wolfsbane_hollow', 1.6, 0, (a, b) => a.end.kind === 'boss' && a.hurt && !b.hurt),
+    nell: trial('nell', 'drowned_chapel', 1.25, 1, (a, b) => a.rest?.forced && b.rest?.forced),
+    durra: trial('durra', 'frostbound_vault', 1.6, 0, (a, b) => a.pays.length && b.end.xp > a.end.xp),
+    sable: trial('sable', 'cinder_maw', 1.6, 0, (a, b) => a.end.cleared),
+    liesl: trial('liesl', 'frostbound_vault', 1.6, 0, (a, b) => a.end.cleared),
+    tamsin: trial('tamsin', 'inkwell', 1.6, 0, (a, b) => b.moves.length),
+  };
+  const m = moves;
+  const osricFailed = trial('osric', 'drowned_chapel', 1.25, 1, (a) => !a.end.cleared);
+  const found = COMPANION_IDS.every((id) => m[id]?.ok);
+  const effects = found && {
+    // and never after a run that fails: Osric's rites are said over a run cleared
+    osric: sameEnd(m.osric) && m.osric.yes.moves[0].injuries === m.osric.yes.s.hero.injuries && osricFailed && !osricFailed.yes.moves.length,
+    garrick: sameEnd(m.garrick) && m.garrick.yes.s.hero.injuries === 1 && !m.garrick.yes.rest,
+    rusk: sameEnd(m.rusk) && m.rusk.yes.s.hero.injuries === 0,
+    nell: sameEnd(m.nell) && m.nell.yes.rest.secs === Math.max(Math.round(REST_BOTH * FLOOR), Math.round(m.nell.no.rest.secs / 2)) && m.nell.yes.rest.secs >= REST_BOTH * FLOOR &&
+      m.nell.yes.moves[0].saved === m.nell.no.rest.secs - m.nell.yes.rest.secs,
+    durra: sameEnd(m.durra) && firstFight(RUN_BY_ID.frostbound_vault, m.durra) && m.durra.yes.end.xp - m.durra.no.end.xp === m.durra.no.pays[0].xp && m.durra.yes.end.gold - m.durra.no.end.gold === m.durra.no.pays[0].gold,
+    sable: sameEnd(m.sable) && m.sable.yes.pays.at(-1).xp === Math.round(m.sable.no.pays.at(-1).xp * 1.25) && m.sable.yes.pays.at(-1).gold === Math.round(m.sable.no.pays.at(-1).gold * 1.25),
+    liesl: sameEnd(m.liesl) && m.liesl.yes.end.finds === m.liesl.no.end.finds + 1,
+    tamsin: roomsOf(RUN_BY_ID.inkwell)[m.tamsin.yes.moves[0].room]?.kind === 'treasure' &&
+      m.tamsin.yes.ev.filter((e) => e.type === 'drop' && e.room === m.tamsin.yes.moves[0].room).length === 2 && m.tamsin.no.ev.filter((e) => e.type === 'drop' && e.room === m.tamsin.yes.moves[0].room).length === 1,
+  };
+  const wrong = effects ? COMPANION_IDS.filter((id) => !effects[id]) : [];
+  check(found && !wrong.length,
+    `every move at bond rank 5, once a run, the roll unchanged (each run played again from the same dice at rank 4): ${COMPANION_IDS.map((id) => COMPANIONS[id].move.name).join(', ')}${found ? '' : `; not seen: ${COMPANION_IDS.filter((id) => !m[id]?.ok).join(', ')}`}${wrong.length ? `; wrong: ${wrong.join(', ')}` : ''}`);
+
+  // Bond: every second of a run with the companion along (not questing, not a chapter); a new rank is told in the Chronicle,
+  // ranks 3 and 5 as highlights with what they bring.
+  {
+    const g = m.garrick?.yes;
+    const credited = g && g.s.hero.bond.garrick - BOND_HOURS[MOVE_AT] * H === Math.round((g.end.at - g.begun.clock) / 1000);
+    const rankUp = (rank) => {
+      const s = fresh('elf', 'scout', 74 + rank), h = s.hero;
+      h.level = 12;
+      act(s, hire(s, 'osric'));
+      h.bond.osric = BOND_HOURS[rank] * H - 30;
+      act(s, startRun(s, 'gallows_hill'));
+      const r = catchUp(s, s.clock + HOUR);
+      guildLines.push(...told(r.written));
+      return { e: r.events.find((x) => x.type === 'bond'), line: told(r.written).find((l) => l.text.includes('bond')) };
+    };
+    const [two, three, five] = [2, STRONGER_AT, MOVE_AT].map(rankUp);
+    check(credited && two.e?.rank === 2 && !two.line.hl && three.e?.rank === 3 && three.line?.hl && three.line.text.includes('rests 25% shorter from now on') &&
+      five.e?.rank === 5 && five.line?.hl && five.line.text.includes('Last Rites') && rankFor(BOND_HOURS[MOVE_AT] * H) === MOVE_AT && rankFor(BOND_HOURS[2] * H - 1) === 1,
+      `bond grows with every second of a run together (${BOND_HOURS.slice(2).join(', ')} hours to ranks 2 to 5); a new rank is told in the Chronicle, ranks 3 and 5 as highlights ("${three.line?.text}")`);
+  }
+
+  // In questing a companion walks alongside and changes nothing (Rob's choice 14): eight hours with Rusk along and without,
+  // from the same dice, end the same, and bring Rusk no bond.
+  {
+    const a = fresh('orc', 'scout', 77);
+    a.hero.level = 6;
+    act(a, startQuest(a, 'thornwood'));
+    const b = structuredClone(a);
+    act(b, hire(b, 'rusk'));
+    catchUp(a, a.clock + 9 * HOUR);
+    catchUp(b, b.clock + 9 * HOUR);
+    const bond = b.hero.bond.rusk;
+    Object.assign(b.hero, { hired: a.hero.hired, companion: a.hero.companion, bond: a.hero.bond });
+    b.chronicle = a.chronicle;
+    check(same(a, b) && bond === 0 && a.hero.level > 6, 'in questing a companion walks alongside and changes nothing: nine hours with Rusk along end exactly as nine hours without, and bring no bond');
+  }
+
+  // A run with a companion at bond rank 5 (Garrick's Shield Wall in the Cinder Maw): one call against a second at a time,
+  // and through the save string.
+  if (m.garrick) {
+    const s = m.garrick.yes.begun;
+    s.hero.hired = [...s.hero.hired, 'osric', 'nell'];
+    s.hero.bond = { ...s.hero.bond, osric: 3 * H, nell: 6 * H };
+    const jump = structuredClone(s), ticks = structuredClone(s);
+    catchUp(jump, s.clock + 2 * HOUR);
+    for (let t = 1; t <= 2 * 3600; t++) catchUp(ticks, s.clock + t * 1000);
+    const back = importSave(exportSave(s));
+    catchUp(back, s.clock + 2 * HOUR);
+    check(same(jump, ticks) && same(jump, back) && same(s, importSave(exportSave(s))) && jump.chronicle.some((l) => l.k === 'guild' && l.text.startsWith('Shield Wall')),
+      'a run with Garrick along at bond rank 5 (his Shield Wall turning a second wound aside): one call equals a second at a time and the save string, those hired and their bond included');
+  } else check(false, 'a run with Garrick along at bond rank 5: no seed gave his move its moment');
+
+  // A save from version 5 (a Dwarf Knight in Kingsbarrow going Cautious) loads as version 6: nobody hired, no bond, nobody
+  // along, the first hire free; the run goes on without a companion.
+  {
+    const v5 = JSON.parse(readFileSync(new URL('./fixtures/save-v5.json', import.meta.url), 'utf8'));
+    const up = migrate(v5);
+    const kept = ['name', 'race', 'cls', 'level', 'xp', 'gold', 'injuries', 'renown', 'chapters'].every((k) => up.hero[k] === v5.hero[k]) &&
+      ['kind', 'run', 'room', 'approach'].every((k) => up.activity[k] === v5.activity[k]);
+    const later = structuredClone(up);
+    const r = catchUp(later, later.clock + 10 * HOUR);
+    check(v5.version === 5 && up.version === SAVE_VERSION && kept && !up.hero.hired.length && up.hero.companion === null && COMPANION_IDS.every((id) => up.hero.bond[id] === 0) &&
+      up.hero.stats.guild === 0 && hireFee(up.hero) === 0 && r.events.some((e) => e.type === 'runEnd') && !r.events.some((e) => e.type === 'move' || e.type === 'bond') &&
+      unlisted(toStored(later)).length === 0,
+      `a version-5 save (a level-${v5.hero.level} ${v5.hero.race} ${v5.hero.cls} in ${RUN_BY_ID[v5.activity.run].name}, going ${APPROACHES[v5.activity.approach].name}) loads as version ${SAVE_VERSION}: nobody hired, the first hire free, the run going on without a companion`);
+  }
+
+  // Careers hire (tools/play.mjs: the player takes along the companion the run card suggests, hiring them when the gold is
+  // there), and the companion taken most reaches bond rank 3 or more within the month.
+  {
+    const c = runnerCareer('dwarf', 'apprentice', 5, { days: 30 });
+    const h = c.save.hero, most = Math.max(...Object.values(h.bond));
+    check(h.hired.length >= 2 && h.companion && h.stats.guild > 0 && rankFor(most) >= STRONGER_AT && c.save.chronicle.some((l) => l.k === 'guild'),
+      `a morning-and-evening career hires as it goes (a Dwarf Apprentice: ${h.hired.length} hired for ${fmt(h.stats.guild)} gold by level ${c.reached}, the one taken most at bond rank ${rankFor(most)})`);
+  }
+
+  // Every Guild line is filled in: no placeholder left, every companion named, all eight moves told.
+  const bad = guildLines.filter((l) => !l || /[{}]|undefined|NaN/.test(l.text));
+  check(guildLines.length && !bad.length && COMPANION_IDS.every((id) => guildLines.some((l) => l.text.includes(COMPANIONS[id].short))) &&
+    COMPANION_IDS.every((id) => guildLines.some((l) => l.text.startsWith(`${COMPANIONS[id].move.name}:`))),
+    `the Guild's Chronicle lines are whole (${guildLines.length} told above: hires, switching, bond ranks, all eight moves)${bad.length ? `; unfilled: ${bad[0]?.text}` : ''}`);
 }
 
 console.log(failures ? `\n${failures} check(s) failed.` : '\nAll checks passed.');

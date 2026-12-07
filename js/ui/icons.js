@@ -19,12 +19,13 @@ const PATHS = {
   chest: '<rect x="4" y="11" width="16" height="9" rx="1"/><path d="M4 11 C4 7 7 5 12 5 C17 5 20 7 20 11"/><path d="M12 11 V14"/>',
   shrine: '<path d="M8.5 21 V12 H15.5 V21 Z"/><circle cx="12" cy="7.5" r="2.8"/><path d="M6.5 21 H17.5"/>',
   check: '<path d="M5 12.5 L10 17 L19 7"/>',
+  guild: '<circle cx="8.5" cy="7.5" r="3"/><circle cx="16.5" cy="8.5" r="2.5"/><path d="M2.5 20 C2.5 14.8 5 12.3 8.5 12.3 C12 12.3 14.5 14.8 14.5 20"/><path d="M14.2 13.1 C14.9 12.9 15.7 12.8 16.5 12.8 C19.4 12.8 21.5 15 21.5 19"/>', // the Adventurers' Guild and companions
   heart: '<path d="M12 20 C5 15 3 11.5 3 8.5 C3 6 5 4 7.5 4 C9.5 4 11 5.2 12 6.8 C13 5.2 14.5 4 16.5 4 C19 4 21 6 21 8.5 C21 11.5 19 15 12 20 Z"/>', // injuries and rest
 };
 
 // The mark of each kind of run, at the start of its lines and wherever it shows: a dungeon's door, a raid's banner, a
 // campaign chapter's scroll, the Forgotten Beyond's rift.
-export const KMARK = { run: 'door', raid: 'banner', chapter: 'scroll', beyond: 'rift' };
+export const KMARK = { run: 'door', raid: 'banner', chapter: 'scroll', beyond: 'rift', guild: 'guild' };
 const MARKS = { dungeon: ['door', 'dmark'], raid: ['banner', 'rmark'], chapter: ['scroll', 'cmark'], beyond: ['rift', 'bmark'] };
 export const markOf = (d) => (MARKS[d.type] ?? MARKS.dungeon)[0];
 // the class of a run's mark where it shows as an icon: its colour

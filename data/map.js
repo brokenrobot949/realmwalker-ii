@@ -54,7 +54,7 @@ export const PLACES = [
   { id: 'town', name: 'Millbrook', x: 32, y: 473,
     text: 'Millbrook is a market town now, under your keep, and its temple has opened its doors.' },
   { id: 'keep', name: 'Your keep', x: 34, y: 415,
-    text: 'Your keep stands on the rise above Millbrook. It grows as it is built, and the Adventurers\' Guild will open in it, where companions are hired.' },
+    text: 'Your keep stands on the rise above Millbrook. It grows as it is built, and the Adventurers\' Guild meets in its hall, where companions are hired.' },
 ];
 
 // Each region's ground on the map: its outline (to tint it, or cover it in fog while it is locked), its colour, where

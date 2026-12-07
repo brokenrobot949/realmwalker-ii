@@ -280,3 +280,45 @@ select.pick:focus, input.text-input:focus { outline: none; border-color: var(--s
 .evolve-answers strong { color: var(--text); font-weight: 600; }
 .evolve-bonus { font-size: 0.82rem; color: var(--gold); }
 .evolve-finds { font-size: 0.76rem; color: var(--muted); }
+
+/* ----- the Adventurers' Guild and companions (Phase 4, step 3): the keep's card, the run card's "Who goes along", the Hero
+   tab's companion card, the Chronicle's lines ----- */
+.gmark { color: var(--guild); }
+.line.k-guild { border-left-color: var(--guild); }
+.k-guild .kmark { color: var(--guild); }
+.moment.k-guild p { color: var(--text); }
+.guild { display: grid; gap: 8px; }
+.guild > .sub { margin: 0; font-size: 0.88rem; color: var(--text-dim); }
+.comp-list { display: grid; gap: 8px; }
+.comp-row { display: grid; gap: 6px; padding: 8px 10px; border: 1px solid var(--line); border-left: 3px solid color-mix(in srgb, var(--guild) 40%, var(--line));
+  border-radius: 8px; background: var(--bg-1); }
+.comp-row.hired { border-left-color: var(--guild); }
+.comp-row.here { border-color: color-mix(in srgb, var(--guild) 60%, var(--line)); border-left-color: var(--guild);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--guild) 12%, var(--bg-0)), var(--bg-0)); }
+.comp-top { display: flex; gap: 10px; align-items: flex-start; }
+.comp-figure { flex: none; position: relative; width: 72px; height: 104px; border-radius: 8px; background: radial-gradient(circle at 50% 75%, #3a3226, var(--bg-0) 72%); overflow: hidden; }
+.comp-portrait { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: 128px; height: 128px; image-rendering: pixelated; }
+.comp-text { min-width: 0; display: grid; gap: 2px; }
+.comp-text p, .comp-row > p, .comp-card p { margin: 0; }
+.comp-name b { font-family: var(--display); font-weight: 400; font-size: 1rem; color: var(--text); }
+.comp-name span, .comp-answers .muted { color: var(--muted); font-size: 0.8rem; }
+.comp-answers, .comp-role, .comp-bond { font-size: 0.84rem; color: var(--text-dim); }
+.comp-answers strong { color: var(--guild); font-weight: 600; }
+.comp-who { font-size: 0.82rem; color: var(--muted); font-style: italic; }
+.comp-move { font-size: 0.82rem; color: var(--muted); }
+.comp-move b { color: var(--text-dim); }
+.comp-move.has b { color: var(--gold-bright); }
+.comp-along { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--guild); text-align: center; padding: 4px 0; }
+.bond-pips { display: inline-flex; gap: 3px; vertical-align: -1px; }
+.bond-pips i { width: 9px; height: 9px; border-radius: 50%; border: 1px solid var(--guild); }
+.bond-pips i.on { background: var(--guild); }
+.comp-card { display: grid; gap: 8px; }
+.comp-head { color: var(--text); }
+.comp-head .icon svg, .card-part h3 .gmark svg { width: 17px; height: 17px; vertical-align: -3px; }
+.comp-pick { grid-template-columns: repeat(4, 1fr); }
+.comp-pick .appr { display: grid; align-content: center; line-height: 1.1; padding: 4px 2px; }
+.comp-pick .appr small { font-size: 0.68rem; color: var(--muted); }
+.comp-pick .appr.on small { color: var(--guild); }
+.along-part { display: grid; gap: 6px; }
+.along-part .sub { margin: 0; }
+.suggest b { color: var(--guild); font-weight: 600; }

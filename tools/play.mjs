@@ -7,9 +7,11 @@
 //   play(save, visits, opts)       a visit at each time in `visits`
 //   schedule(pattern, from, days, seed)   visit times for a play pattern, with a person's unevenness
 //   PATTERNS                       the play patterns the simulator plays
+//   readyFor(save, d)              before a run: hire or take along the companion its card suggests
 
 import { newSave } from '../js/save.js';
-import { beginHero, startQuest, wear, sell, evolve } from '../js/actions.js';
+import { beginHero, startQuest, wear, sell, evolve, hire, takeAlong } from '../js/actions.js';
+import { suggestFor, guildOpen, isHired, hireFee } from '../js/guild.js';
 import { catchUp, act } from '../js/game.js';
 import { defaultLook } from '../js/hero.js';
 import { outclassed } from '../js/loot.js';
@@ -53,6 +55,15 @@ export function play(save, visits, { step, planned = false, onVisit, choose } = 
     const out = visit(save, t, planned ? visits[i + 1] ?? null : null, step, choose);
     onVisit?.(out, before, save);
   });
+}
+
+// Before a run, the player takes the companion the run card suggests (the one who answers the first trait the class does
+// not), hiring them at the Guild when they can pay the fee; otherwise whoever went last goes again. Returns the events.
+export function readyFor(save, d) {
+  const h = save.hero, id = guildOpen(h) ? suggestFor(h, d) : null;
+  if (!id) return [];
+  if (isHired(h, id)) return takeAlong(save, id);
+  return h.gold >= (hireFee(h) ?? Infinity) ? hire(save, id) : [];
 }
 
 export const visitsEvery = (from, hours, count) => Array.from({ length: count }, (_, i) => from + (i + 1) * hours * HOUR);

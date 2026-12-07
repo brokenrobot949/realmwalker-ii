@@ -5,7 +5,7 @@
 
 import { loadSave, newSave, storeSave, clearSave, importSave } from './save.js';
 import { catchUp, act } from './game.js';
-import { beginHero, startQuest, startRun, startRest, tithe, halveRest, seenEnding, wear, sell, evolve } from './actions.js';
+import { beginHero, startQuest, startRun, startRest, tithe, halveRest, seenEnding, wear, sell, evolve, hire, takeAlong } from './actions.js';
 import { RUN_BY_ID } from '../data/dungeons.js';
 import { CHAPTERS } from '../data/campaign.js';
 import { AWAY_SECONDS } from './rules.js';
@@ -49,6 +49,10 @@ const app = {
   // the evolution card: the two classes of the fork the hero has reached; choosing one evolves them
   choose() { showEvolve(root, { save, onChoose: (cls) => perform(() => evolve(save, cls)) }); },
   rest() { perform(() => startRest(save)); showTab('map'); },
+  // the Adventurers' Guild in the keep: hire a companion, or choose who goes along; and the keep's card from another tab
+  hire(id) { perform(() => hire(save, id)); },
+  along(id) { perform(() => takeAlong(save, id)); },
+  guild() { showTab('map'); screen?.views.map.guild(); },
   tithe() { perform(() => tithe(save)); },
   halve() { perform(() => halveRest(save)); },
   wear(id) { perform(() => wear(save, id)); },

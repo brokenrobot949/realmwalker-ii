@@ -17,8 +17,9 @@ import { RUN_BY_ID, RUNS, TRAITS, CHAPTERS, BEYOND } from '../data/dungeons.js';
 import { BEAT, SESSION } from './rules.js';
 import { MAX_INJURIES, BLESSINGS, APPROACH_IDS, ASCENDED, canAscend, runFor, roomsOf, isEndless } from './runs.js';
 import { newSeed } from './rng.js';
+import { COMPANIONS } from '../data/companions.js';
 
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 const SAVE_KEY = 'realmwalker2.save';
 const EXPORT_PREFIX = 'RW2.';
 
@@ -53,6 +54,7 @@ const ASCENDABLE = RUNS.filter(canAscend).map((d) => d.id); // dungeons and raid
 const MAX_ROOMS = 30; // a run's rooms, the boss and an Ascended tier's rooms, or the Forgotten Beyond's places
 const BIG = Number.MAX_SAFE_INTEGER;
 const KINDS = ['sword', 'bow', 'staff', 'dagger', 'axe', 'cloth', 'leather', 'mail', 'plate'];
+const COMPANION_IDS = Object.keys(COMPANIONS);
 
 // A piece of gear.
 const ITEM = {
@@ -96,6 +98,11 @@ export const FIELDS = record({
     ending: whole(0, CHAPTERS.length, 0), // a finished chapter whose ending the player has not seen yet (0: none)
     // how far the hero has taken each dungeon and raid: 0 never cleared, 1 cleared, 2 to 4 Ascended I to III cleared
     ascents: record(Object.fromEntries(ASCENDABLE.map((id) => [id, whole(0, ASCENDED.length, 0)]))),
+    // the Adventurers' Guild (Phase 4, step 3): the companions hired, in the order hired (the next fee rises with how many);
+    // each one's bond, in seconds of runs together; and the one who goes along (one of those hired, or nobody)
+    hired: listOf(oneOf(COMPANION_IDS, null), COMPANION_IDS.length),
+    bond: record(Object.fromEntries(COMPANION_IDS.map((id) => [id, whole(0, BIG, 0)]))),
+    companion: maybe(oneOf(COMPANION_IDS)),
     gear: record(Object.fromEntries(SLOT_IDS.map((id) => [id, goodItem(id)]))), // each slot: a piece for it, or nothing
     bag: rows(ITEM, (i) => i.name.length > 0, 200),
     nextItem: whole(0, Number.MAX_SAFE_INTEGER, 0), // the last piece's id
@@ -115,6 +122,7 @@ export const FIELDS = record({
       restSeconds: whole(0, BIG, 0),
       renown: whole(0, BIG, 0),
       temple: whole(0, BIG, 0), // gold paid to the temple
+      guild: whole(0, BIG, 0), // gold paid to the Guild for hiring
     }),
   })),
   // An outing: eight hours from the moment the player sends the hero out. A run or a rest comes first, then questing
@@ -140,13 +148,14 @@ export const FIELDS = record({
     lucky: flag(), // Halfling luck already used on this run
     blessing: maybe(oneOf(BLESSINGS)), // from a Shrine, for the rest of the run
     approach: oneOf(APPROACH_IDS, 'steady'), // how the run is played: Cautious, Steady or Bold
+    moved: flag(), // the companion's move (bond rank 5) already used on this run
     bank: record({ xp: whole(0, BIG, 0), gold: whole(0, BIG, 0), finds: whole(0, 50, 0) }), // banked so far
     // a rest under way
     restFor: whole(0, 4 * SESSION), // its length in seconds
   }),
   chronicle: rows({
     at: time(),
-    k: oneOf(['story', 'road', 'level', 'find', 'trade', 'run', 'raid', 'chapter', 'beyond', 'hurt']), // what kind of line: its colour and mark
+    k: oneOf(['story', 'road', 'level', 'find', 'trade', 'run', 'raid', 'chapter', 'beyond', 'hurt', 'guild']), // what kind of line: its colour and mark
     text: text('', 600),
     hl: flag(), // a highlight, kept longest
     r: maybe(whole(0, RARITIES.length - 1)), // a find's rarity
@@ -185,6 +194,15 @@ export const UPGRADES = {
     if (save.hero) save.hero.ascents = Object.fromEntries((save.beaten ?? []).filter((id) => ASCENDABLE.includes(id)).map((id) => [id, 1]));
     if (save.activity) Object.assign(save.activity, { tier: 0, until: 0 });
   },
+  // Version 6 (Phase 4, step 3: the Adventurers' Guild): nobody hired yet, so the first hire is free (Rob's choice 7), no
+  // bond, nobody along; a run under way goes on without a companion, as it began with the Warden escort's answer gone.
+  5(save) {
+    if (save.hero) {
+      Object.assign(save.hero, { hired: [], bond: {}, companion: null });
+      if (save.hero.stats) save.hero.stats.guild = 0;
+    }
+    if (save.activity) save.activity.moved = false;
+  },
 };
 
 export function newSave(now = Date.now(), seed = newSeed()) {
@@ -218,6 +236,8 @@ function tidyHero(save) {
   if (!race.builds.find((b) => b.id === h.build).beard) h.beard = null;
   if (!race.tail) h.tail = false;
   if (h.ending > h.chapters) h.ending = 0; // only a finished chapter's ending can wait to be seen
+  h.hired = [...new Set(h.hired)]; // each companion hired once; only one of them goes along
+  if (h.companion && !h.hired.includes(h.companion)) h.companion = null;
   // ids stay unique and below the counter
   const ids = new Set();
   const all = [...Object.values(h.gear).filter(Boolean), ...h.bag];

@@ -1,6 +1,7 @@
 // The questing scene: the zone's backdrop (css/backdrops.css), scrolling while the hero walks, the time of day from
-// the device's clock, and the hero on top. At camp the backdrop stands still and a fire burns. Exported for the map's
-// region cards: `stillScene`, a backdrop on its own.
+// the device's clock, and the hero on top. At camp the backdrop stands still and a fire burns. The companion along (Phase
+// 4, step 3) walks a little behind the hero, and at camp stands (or sits, while the hero rests) on the far side of them
+// from the fire. Exported for the map's region cards: `stillScene`, a backdrop on its own.
 
 import { SpriteView, SCALE } from '../sprite.js';
 import { el } from './dom.js';
@@ -32,23 +33,25 @@ export function stillScene(backdrop) {
 
 export function makeScene({ label = 'The hero' } = {}) {
   const canvas = el('canvas', { attrs: { 'aria-label': label } });
+  const partnerCanvas = el('canvas', { className: 'partner', attrs: { 'aria-hidden': 'true' } });
   const fire = el('div', { className: 'campfire', attrs: { 'aria-hidden': 'true' } }, el('i'), el('i'), el('i'));
-  const node = el('div', { className: 'scene outdoor' }, tracks(), el('div', { className: 'sky-tint' }), el('div', { className: 'stars' }), fire, canvas);
+  const node = el('div', { className: 'scene outdoor' }, tracks(), el('div', { className: 'sky-tint' }), el('div', { className: 'stars' }), fire, partnerCanvas, canvas);
   node.style.height = `${STAGE_H * SCALE}px`;
   const view = new SpriteView(canvas, { stageW: 80, stageH: STAGE_H, ground: GROUND, shadow: true });
+  const partnerView = new SpriteView(partnerCanvas, { stageW: 48, stageH: STAGE_H, ground: GROUND, shadow: true });
   new ResizeObserver(() => {
     const w = Math.max(64, Math.min(110, Math.floor(node.clientWidth / SCALE)));
     if (w !== view.stageW) view.resize(w);
     node.style.setProperty('--ground-time', ((2 * node.clientWidth) / WALK_PX_PER_S).toFixed(2) + 's');
   }).observe(node);
 
-  let lookKey = '';
+  let lookKey = '', partnerKey = '';
   return {
     node,
     view,
     // backdrop: a zone's backdrop id; walking: the hero walks and the ground scrolls; camp: the fire is lit; sit: the
-    // hero sits by it (resting, Phase 3)
-    update({ backdrop, walking, camp, sit = false, look, key }) {
+    // hero sits by it (resting, Phase 3); partner: the companion along ({ look, key }, js/ui/dom.js partnerOf) or null
+    update({ backdrop, walking, camp, sit = false, look, key, partner = null }) {
       if (node.dataset.bg !== backdrop) node.dataset.bg = backdrop;
       const t = timeOfDay();
       if (node.dataset.time !== t) node.dataset.time = t;
@@ -60,6 +63,11 @@ export function makeScene({ label = 'The hero' } = {}) {
         lookKey = want;
         view.set({ look, anim: sit ? 'sit' : 'walk', facing: walking ? 'right' : sit ? 'left' : 'down', still: !walking && !sit });
       }
+      partnerCanvas.hidden = !partner;
+      partnerCanvas.classList.toggle('behind', walking);
+      const pk = partner ? `${partner.key}|${walking}|${sit}` : '';
+      if (partner && pk !== partnerKey) partnerView.set({ look: partner.look, anim: sit ? 'sit' : 'walk', facing: walking ? 'right' : 'left', still: !walking && !sit });
+      partnerKey = pk;
     },
   };
 }
