@@ -5,9 +5,11 @@
 // armour style in the set's colours. A piece worn counts toward its set whether it is opened or still sealed (its power
 // counts at once, and so does this, so a run's odds never wait for the player). Two pieces of a set answer its trait,
 // everywhere, as a companion's answer does (the same trait never counts twice); four add its role, at a rank-1
-// companion's strength, the stronger counting when the companion along has the same role (js/guild.js roleOf).
+// companion's strength, the stronger counting when the companion along has the same role (js/guild.js roleOf), and power in the
+// set's own run and its Ascended tiers (Rob's option C after Phase 5: SET_HOME_POWER, about 4 points there).
 
-import { SET_BY_ID, SET_SLOTS, SET_ANSWER_AT, SET_ROLE_AT, setPieceName } from '../data/sets.js';
+import { SET_BY_ID, SET_SLOTS, SET_ANSWER_AT, SET_ROLE_AT, SET_HOME_POWER, setPieceName } from '../data/sets.js';
+import { RUN_BY_ID } from '../data/dungeons.js';
 import { ROLES } from '../data/companions.js';
 
 // How many pieces of each set the hero wears: { setId: count }.
@@ -35,10 +37,17 @@ export function setRole(hero) {
   return { set: s.id, role: s.role, power: role.power?.[0] ?? 1, injury: role.injury?.[0] ?? 1, rest: role.rest?.[0] ?? 1,
     treasure: s.role === 'delver' ? 1 : 0, boss: 0 };
 }
+// A full set's power in its own run (any tier of it): 1 + SET_HOME_POWER there, else 1.
+export const setHome = (hero, d) => (d && fullSet(hero)?.run === d.id ? 1 + SET_HOME_POWER : 1);
 // A set piece's name in another armour style (evolving refits it: a Rimelock Hood becomes a Rimelock Helm).
 export const setName = (item, style) => setPieceName(SET_BY_ID[item.set], item.slot, style);
-// The role's words at rank 1: "15% fewer injuries", "+2% power", "rests 15% shorter", "Treasure-room finds a rarity better".
+// What four pieces do, the role's words at rank 1 and the power at home: "15% fewer injuries, and +2% power in the Frostbound
+// Vault"; a Striker set's "+2% power, and +2% more in ...".
 export function setRoleWords(set) {
+  const home = `+${Math.round(SET_HOME_POWER * 100)}%`, where = RUN_BY_ID[set.run].name.replace(/^The /, 'the ');
+  return `${roleWords(set)}, and ${home}${set.role === 'striker' ? ' more' : ' power'} in ${where}`;
+}
+function roleWords(set) {
   const r = ROLES[set.role];
   if (set.role === 'guard') return `${Math.round((1 - r.injury[0]) * 100)}% fewer injuries`;
   if (set.role === 'striker') return `+${+((r.power[0] - 1) * 100).toFixed(1)}% power`;

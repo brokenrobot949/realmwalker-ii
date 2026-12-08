@@ -399,38 +399,38 @@ try, the tenth chapter told on day 8.1 (middle; 7.1 to 9.7 for the 10th to 90th 
 Phase 5, step 5 (Rob's choices 11 and 13). Each dungeon and raid drops its own set: when a run is cleared, its boss's first find is one
 of the set's four pieces (helm, armour, gloves, boots), 1 in 4 from a dungeon and 1 in 2 from a raid; Epic at least, Legendary at an
 Ascended tier; none from a failed run. Two pieces worn answer the set's trait everywhere; four add its role at a rank-1 companion's
-strength. Sets sit above the baseline: every run is set for the typical hero without one. The columns are the typical hero at the run's
+strength and, Rob's option C after Phase 5, +2% power in the set's own run and its Ascended tiers. Sets sit above the baseline: every run is set for the typical hero without one. The columns are the typical hero at the run's
 level in the set's own run (worked out): as the run is set, with two pieces (the set answers its trait and the companion along answers
-the other, as the run card then suggests), and with four (a Striker set's power on top; the other roles change injuries, rests or
+the other, as the run card then suggests), and with four (the power at home on top, and a Striker set's; the other roles change injuries, rests or
 finds, not the odds). The pieces' own power is left out (a set piece is judged by power like any piece). "Clears" is the clears it
 takes on average for two and for all four slots, each piece a slot at random.
 
 | Set | Run | Level | Answers, role | Run's traits | As set | Two pieces | Four pieces | Clears for 2, 4 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Ashwarden | The Ashen Crypt | 1 | Undead, Guard | Undead | 95% | 96% (+0.9) | 96% (+0.9) | 9.3, 33.3 |
-| Nightshade | Wolfsbane Hollow | 6 | Venomous, Delver | Beasts, Venomous | 75% | 76% (+1.5) | 76% (+1.5) | 9.3, 33.3 |
-| Hangman's | Gallows Hill | 12 | Elusive, Striker | Undead, Elusive | 75% | 76% (+1.4) | 78% (+2.8) | 9.3, 33.3 |
-| Tidebell | The Drowned Chapel | 18 | Undead, Mender | Undead, Venomous | 75% | 76% (+1.4) | 76% (+1.4) | 9.3, 33.3 |
-| Cinderseal | Emberfall Catacombs | 24 | Warded, Guard | Armoured, Warded | 75% | 76% (+1.4) | 76% (+1.4) | 9.3, 33.3 |
-| Mawfire | The Cinder Maw | 28 | Infernal, Striker | Infernal, Swarm | 75% | 76% (+1.3) | 78% (+2.7) | 9.3, 33.3 |
-| Thornwall | The Siege of Thornwood Keep | 10 | Swarm, Guard | Armoured, Swarm | 66% | 68% (+2.1) | 68% (+2.1) | 4.7, 16.7 |
-| Silt Court | The Sunken Court | 20 | Warded, Delver | Undead, Warded | 66% | 68% (+2.0) | 68% (+2.0) | 4.7, 16.7 |
-| Cantor's | The Ember Conclave | 26 | Infernal, Striker | Infernal, Warded | 66% | 68% (+2.0) | 70% (+3.8) | 4.7, 16.7 |
-| Rimelock | The Frostbound Vault | 30 | Armoured, Guard | Armoured, Warded | 75% | 76% (+1.4) | 76% (+1.4) | 9.3, 33.3 |
-| Amberheart | The Resin Halls | 35 | Venomous, Mender | Venomous, Swarm | 75% | 76% (+1.3) | 76% (+1.3) | 9.3, 33.3 |
-| Barrowgold | Kingsbarrow | 39 | Undead, Delver | Undead, Armoured | 75% | 76% (+1.3) | 76% (+1.3) | 9.3, 33.3 |
-| Auroral | The Frozen Host | 40 | Swarm, Striker | Undead, Swarm | 66% | 68% (+2.1) | 70% (+3.9) | 4.7, 16.7 |
-| Inkbound | The Inkwell | 43 | Warded, Delver | Elusive, Warded | 75% | 76% (+1.3) | 76% (+1.3) | 9.3, 33.3 |
-| Mirrorscale | The Mirror Grotto | 48 | Beasts, Mender | Beasts, Warded | 75% | 76% (+1.5) | 76% (+1.5) | 9.3, 33.3 |
-| Starless | The Sunless Observatory | 50 | Elusive, Mender | Undead, Elusive | 66% | 68% (+2.2) | 68% (+2.2) | 4.7, 16.7 |
-| Wyvernstep | The Split Stair | 53 | Beasts, Striker | Beasts, Elusive | 75% | 76% (+1.5) | 78% (+2.9) | 9.3, 33.3 |
-| Brokencrown | The Shattered Throne | 60 | Infernal, Guard | Armoured, Infernal | 60% | 62% (+2.3) | 62% (+2.3) | 9.3, 33.3 |
-| Watchfire | The Shattered Vigil | 60 | Armoured, Mender | Undead, Armoured | 52% | 54% (+2.5) | 54% (+2.5) | 4.7, 16.7 |
+| Ashwarden | The Ashen Crypt | 1 | Undead, Guard | Undead | 95% | 96% (+0.9) | 96% (+1.2) | 9.3, 33.3 |
+| Nightshade | Wolfsbane Hollow | 6 | Venomous, Delver | Beasts, Venomous | 75% | 76% (+1.5) | 78% (+3.3) | 9.3, 33.3 |
+| Hangman's | Gallows Hill | 12 | Elusive, Striker | Undead, Elusive | 75% | 76% (+1.4) | 80% (+4.6) | 9.3, 33.3 |
+| Tidebell | The Drowned Chapel | 18 | Undead, Mender | Undead, Venomous | 75% | 76% (+1.4) | 78% (+3.3) | 9.3, 33.3 |
+| Cinderseal | Emberfall Catacombs | 24 | Warded, Guard | Armoured, Warded | 75% | 76% (+1.4) | 78% (+3.3) | 9.3, 33.3 |
+| Mawfire | The Cinder Maw | 28 | Infernal, Striker | Infernal, Swarm | 75% | 76% (+1.3) | 80% (+4.5) | 9.3, 33.3 |
+| Thornwall | The Siege of Thornwood Keep | 10 | Swarm, Guard | Armoured, Swarm | 66% | 68% (+2.1) | 70% (+4.4) | 4.7, 16.7 |
+| Silt Court | The Sunken Court | 20 | Warded, Delver | Undead, Warded | 66% | 68% (+2.0) | 70% (+4.4) | 4.7, 16.7 |
+| Cantor's | The Ember Conclave | 26 | Infernal, Striker | Infernal, Warded | 66% | 68% (+2.0) | 72% (+6.1) | 4.7, 16.7 |
+| Rimelock | The Frostbound Vault | 30 | Armoured, Guard | Armoured, Warded | 75% | 76% (+1.4) | 78% (+3.4) | 9.3, 33.3 |
+| Amberheart | The Resin Halls | 35 | Venomous, Mender | Venomous, Swarm | 75% | 76% (+1.3) | 78% (+3.2) | 9.3, 33.3 |
+| Barrowgold | Kingsbarrow | 39 | Undead, Delver | Undead, Armoured | 75% | 76% (+1.3) | 78% (+3.2) | 9.3, 33.3 |
+| Auroral | The Frozen Host | 40 | Swarm, Striker | Undead, Swarm | 66% | 68% (+2.1) | 72% (+6.2) | 4.7, 16.7 |
+| Inkbound | The Inkwell | 43 | Warded, Delver | Elusive, Warded | 75% | 76% (+1.3) | 78% (+3.2) | 9.3, 33.3 |
+| Mirrorscale | The Mirror Grotto | 48 | Beasts, Mender | Beasts, Warded | 75% | 76% (+1.5) | 78% (+3.4) | 9.3, 33.3 |
+| Starless | The Sunless Observatory | 50 | Elusive, Mender | Undead, Elusive | 66% | 68% (+2.2) | 71% (+4.7) | 4.7, 16.7 |
+| Wyvernstep | The Split Stair | 53 | Beasts, Striker | Beasts, Elusive | 75% | 76% (+1.5) | 80% (+4.8) | 9.3, 33.3 |
+| Brokencrown | The Shattered Throne | 60 | Infernal, Guard | Armoured, Infernal | 60% | 62% (+2.3) | 65% (+5.3) | 9.3, 33.3 |
+| Watchfire | The Shattered Vigil | 60 | Armoured, Mender | Undead, Armoured | 52% | 54% (+2.5) | 58% (+5.8) | 4.7, 16.7 |
 
-A full set lifts its own run by +2.0 points in the middle (+1.3 to +3.9) over the runs with two traits: what
-answering both traits does there, as the plan said, though the plan guessed 3 to 5 points. Since Phase 4 the skills' moves roll a
-failed room again, which carries much of what an answered trait carried in Phase 3, so answering one more trait is worth less near a
-run's target. The set's answer also works in every other run with its trait. Ashwarden drops from a run with one trait, which the companion answers already: its pieces lift it at an Ascended tier, where a second trait comes in, and in every other run with its trait.
+A full set lifts its own run by +4.4 points in the middle (+3.2 to +6.2) over the runs with two traits. Answering both
+traits alone was worth about 2 points (the skills' moves, since Phase 4, roll a failed room again and carry much of what an answered trait
+carried), so Rob chose option C: four pieces add +2% power in their own run, set for about 4 points there, the plan's 3 to 5.
+The set's answer also works in every other run with its trait. Ashwarden drops from a run with one trait, which the companion answers already: its pieces lift it at an Ascended tier, where a second trait comes in, and in every other run with its trait.
 
 Careers that run the newest dungeon or raid on every look (90, morning and evening, to level 60, wearing what has the most power): 3 set pieces found by level 60 in the middle (1 to 5), and 0 of them (0%) wear two or more of one set at 60 without choosing to. A player who goes back for a set clears its run more often than the tables above.
 
@@ -653,4 +653,4 @@ Worked out against played: each hero sent into the run 6,000 times through `catc
 | met | forks: a level-66 Necromancer's The Sunken Court, Ascended III worked out as played (XP 358,729 / 358,998, cleared 94.1% / 93.9%) |
 | met | forks: a level-64 Cleric's The Forgotten Beyond worked out as played (XP 247,104 / 248,107, cleared 64.2% / 65.2%) |
 
-Took 157.9 seconds.
+Took 163.9 seconds.

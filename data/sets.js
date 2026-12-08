@@ -110,6 +110,9 @@ export const SET_CHANCE = { dungeon: 0.25, raid: 0.5 };
 // Pieces worn for the set's answer (its trait, everywhere) and for its role (at a rank-1 companion's strength).
 export const SET_ANSWER_AT = 2;
 export const SET_ROLE_AT = 4;
+// Four pieces also add power in the set's own run and its Ascended tiers (Rob's option C after Phase 5): set by the simulator
+// so a full set lifts its own run about 4 points for the typical hero at its level.
+export const SET_HOME_POWER = 0.02;
 
 // A piece's name: the set's word and the style's word for the slot ("Rimelock Greaves", "Tidebell Robes").
 export const SET_NOUNS = {

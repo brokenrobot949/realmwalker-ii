@@ -141,7 +141,9 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   worn of each set (`setsWorn`, `setCount`, a sealed piece counting at once), the traits answered by two (`setAnswers`,
   `setAnswering`), the role of four at a rank-1 companion's strength (`setRole`; `roleOf` in `js/guild.js` takes the stronger of it
   and the companion's), the words (`setName`, `setRoleWords`, `setLine`). `answers` in `js/runs.js` counts a set's answer after the
-  companion's ('set'; in a chapter before the escort's), never twice; `suggestFor` counts it as answered. In `js/sim.js` a cleared
+  companion's ('set'; in a chapter before the escort's), never twice; `suggestFor` counts it as answered. Four pieces also add
+  `SET_HOME_POWER` (+2%) power in the set's own run and its Ascended tiers (`setHome`, counted in `runPower`; Rob's option C after
+  Phase 5). In `js/sim.js` a cleared
   run's boss's first find is a set piece with `SET_CHANCE` (`setPiece` in `js/loot.js`: Epic at least, Legendary at an Ascended
   tier); `takeDrop` never auto-salvages one, a full bag salvages its weakest piece of no set first. Look ids of set pieces add the
   set ("helm:3:plate:rimelock").
@@ -1021,6 +1023,10 @@ word list were written by Claude and told to Rob):
   Stronghold); with step 4's check that every rarity changes the sprite, Phase 5's done-when.
 - Save version 11 (`UPGRADES[10]`, `tools/fixtures/save-v10.json`: a level-44 Orc Paladin in the Frozen Host with six sealed finds);
   `check.mjs` section 19.
+- Decided by Rob before Phase 6 (8 December 2026), option C of three: four pieces of a set also add +2% power in the set's own run
+  and its Ascended tiers (`SET_HOME_POWER`, set by the simulator), so a full set lifts its own run by +4.4 points in the middle (+3.2
+  to +6.2), the plan's 3 to 5; it was +2.0 (answering both traits is worth less since the skills' moves). Nowhere else. Sets still
+  sit above the baseline: nothing retuned. The words: "Guard, 15% fewer injuries, and +2% power in the Frostbound Vault".
 
 ## Status
 - Current phase: 5 (Gear and town). Rob approved the plan (8 December 2026; see the Phase 5 decisions). Step 1 (the sets'

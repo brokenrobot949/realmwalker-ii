@@ -101,7 +101,7 @@ import { BLESSINGS, FLOOR, REST_ONE, REST_BOTH, APPROACH_IDS, APPROACHES, TITHE,
 import { HOUR, NIGHT, fresh, play, visitsEvery, spend } from './play.mjs';
 import { career as playCareer, IDLE_GOLD_HOURS, PACING_MARKS, pacing, gearSurvey, typicalOdds, runTarget, RUN_SLACK, runnerCareer, typicalHourly, tunePays, forkPlayed, playedAgrees, FORK_PLAYS, middleGear } from './simulate.mjs';
 import { forkTable, FORKS, FORK_SLACK, GOLD_WEIGHTS } from './forks.mjs';
-import { SETS, SET_BY_ID, SET_BY_RUN, SET_SLOTS, SET_CHANCE, SET_RARITIES, setPieceName } from '../data/sets.js';
+import { SETS, SET_BY_ID, SET_BY_RUN, SET_SLOTS, SET_CHANCE, SET_RARITIES, SET_HOME_POWER, setPieceName } from '../data/sets.js';
 import { setsWorn, setAnswers, setLine, setRole } from '../js/sets.js';
 import { outclassed } from '../js/loot.js';
 import { keepLooks } from '../js/looks.js';
@@ -2271,8 +2271,17 @@ console.log('\n19. Phase 5, step 5: the sets');
     check(guard === 0.85 && strongerGarrick === 0.75 && withStriker.injury === 0.85 && withStriker.power === 1.02 &&
       Math.abs(restSeconds(h2, 1) / restBefore - 0.85) < 0.01 && setRole(h3).treasure === 1 && setRole(h4).power === 1.02 && roleOf(h4).power === 1.02,
       'four pieces add the role at a rank-1 companion\'s strength: a Guard set 15% fewer injuries (Garrick at rank 3 counts instead, 25%; with another companion both work), a Mender set rests 15% shorter, a Delver set Treasure-room finds a rarity better, a Striker set +2% power');
-    check(setLine(h, SET_BY_ID.rimelock) === 'Your Rimelock set: 4 of 4, answers Armoured; Guard, 15% fewer injuries.' &&
-      setLine(h2, SET_BY_ID.rimelock) === 'Your Rimelock set: 0 of 4. Two answer Armoured; four add Guard, 15% fewer injuries.',
+    // and power in the set's own run, any tier of it, nowhere else (Rob's option C after Phase 5)
+    {
+      const p4 = (d) => runPower(h, d), three = { ...h, gear: { ...h.gear, boots: { ...h.gear.boots, set: null } } };
+      const v1 = ascend(vault, 1);
+      check(Math.abs(p4(vault) / runPower(three, vault) - (1 + SET_HOME_POWER)) < 0.01 &&
+        Math.abs(p4(v1) / runPower(three, v1) - (1 + SET_HOME_POWER)) < 0.01 &&
+        Math.abs(p4(kingsbarrow) / runPower(three, kingsbarrow) - 1) < 0.01,
+        `four Rimelock pieces add +${Math.round(SET_HOME_POWER * 100)}% power in the Frostbound Vault and its Ascended tiers (power ${p4(vault)}), none in Kingsbarrow; three pieces add none`);
+    }
+    check(setLine(h, SET_BY_ID.rimelock) === 'Your Rimelock set: 4 of 4, answers Armoured; Guard, 15% fewer injuries, and +2% power in the Frostbound Vault.' &&
+      setLine(h2, SET_BY_ID.rimelock) === 'Your Rimelock set: 0 of 4. Two answer Armoured; four add Guard, 15% fewer injuries, and +2% power in the Frostbound Vault.',
       `the run card's line: "${setLine(h, SET_BY_ID.rimelock)}"`);
     // a sealed set piece counts at once, as its power does
     const h5 = fresh('human', 'squire', 19304).hero;

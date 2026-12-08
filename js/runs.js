@@ -31,7 +31,7 @@ import { ZONES } from '../data/zones.js';
 import { RACE_BONUS } from '../data/heroes.js';
 import { bonuses, classAnswers } from './rules.js';
 import { companionIn, roleOf } from './guild.js';
-import { setAnswers } from './sets.js';
+import { setAnswers, setHome } from './sets.js';
 import { fxOf, fits } from './skills.js';
 import { COMPANIONS } from '../data/companions.js';
 
@@ -118,8 +118,8 @@ export function gearPower(hero) {
 }
 // The hero's power going into run `d` (with no run named: into a dungeon), with a Striker companion's share; a campaign
 // chapter's story companion adds none.
-// The Warlord's Warband adds its power in raids.
-export const runPower = (hero, d = null) => Math.round((10 + 5 * hero.level + gearPower(hero)) * bonuses(hero).power * roleOf(hero, d).power * (d?.type === 'raid' ? 1 + fxOf(hero).raid : 1));
+// The Warlord's Warband adds its power in raids; a full set its own in its own run (js/sets.js setHome).
+export const runPower = (hero, d = null) => Math.round((10 + 5 * hero.level + gearPower(hero)) * bonuses(hero).power * roleOf(hero, d).power * (d?.type === 'raid' ? 1 + fxOf(hero).raid : 1) * setHome(hero, d));
 
 // The traits the hero answers, and who answers each of a run's traits: the hero's class (its current class only: one
 // trait, two from level 40), then the companion in the slot, who answers their own trait if the class does not (the same

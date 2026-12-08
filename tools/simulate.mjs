@@ -33,7 +33,7 @@ import { HOUR, DAY, fresh, visit, schedule, PATTERNS, MISSED, readyFor, nextSkil
 import { fxOf } from '../js/skills.js';
 import { COMPANIONS, ROLES, GUILD_LEVEL, STRONGER_AT, BOND_HOURS } from '../data/companions.js';
 import { COMPANION_IDS, roleOf, rankFor } from '../js/guild.js';
-import { SETS, SET_CHANCE, SET_ANSWER_AT, SET_ROLE_AT } from '../data/sets.js';
+import { SETS, SET_CHANCE, SET_ANSWER_AT, SET_ROLE_AT, SET_HOME_POWER } from '../data/sets.js';
 import { setsWorn } from '../js/sets.js';
 import { forkTable, FORK_SLACK, GOLD_WEIGHTS, BUILDS as FORK_BUILDS, heroOf, readyHero, runValue, playValue } from './forks.mjs';
 
@@ -508,7 +508,7 @@ function forkSection(gear, say, table, check) {
 // sit above the baseline: difficulty is set without them, so a hero who wears the right set clears more often.
 // With the set's trait answered, the companion along answers the run's other trait (the run card suggests the one who does);
 // at four pieces a Striker set's power counts with the companion's (the stronger where both are Strikers).
-export function setOdds(gear, set, pieces) {
+export function setOdds(gear, set, pieces, home = 1 + SET_HOME_POWER) {
   const d = RUN_BY_ID[set.run], L = d.level;
   let ans = typicalAnswers(d, L);
   if (pieces >= SET_ANSWER_AT) {
@@ -523,6 +523,7 @@ export function setOdds(gear, set, pieces) {
     const withSet = L < GUILD_LEVEL ? setP : 1 + STRIKERS * (Math.max(cs, setP) - 1) + (1 - STRIKERS) * (setP - 1);
     raw *= withSet / typicalCompanion(L, d);
   }
+  if (pieces >= SET_ROLE_AT) raw *= home;
   return skilledOdds(d, L, raw, ans);
 }
 // Pieces found until `k` of the four slots are filled, on average (each piece a slot at random).
@@ -534,9 +535,9 @@ function setSection(gear, say, table, check, runners) {
     "Phase 5, step 5 (Rob's choices 11 and 13). Each dungeon and raid drops its own set: when a run is cleared, its boss's first find is one",
     "of the set's four pieces (helm, armour, gloves, boots), 1 in 4 from a dungeon and 1 in 2 from a raid; Epic at least, Legendary at an",
     "Ascended tier; none from a failed run. Two pieces worn answer the set's trait everywhere; four add its role at a rank-1 companion's",
-    "strength. Sets sit above the baseline: every run is set for the typical hero without one. The columns are the typical hero at the run's",
+    `strength and, Rob's option C after Phase 5, +${Math.round(SET_HOME_POWER * 100)}% power in the set's own run and its Ascended tiers. Sets sit above the baseline: every run is set for the typical hero without one. The columns are the typical hero at the run's`,
     "level in the set's own run (worked out): as the run is set, with two pieces (the set answers its trait and the companion along answers",
-    "the other, as the run card then suggests), and with four (a Striker set's power on top; the other roles change injuries, rests or",
+    "the other, as the run card then suggests), and with four (the power at home on top, and a Striker set's; the other roles change injuries, rests or",
     "finds, not the odds). The pieces' own power is left out (a set piece is judged by power like any piece). \"Clears\" is the clears it",
     "takes on average for two and for all four slots, each piece a slot at random.", '');
   const rows = [], lifts = [];
@@ -551,10 +552,10 @@ function setSection(gear, say, table, check, runners) {
   table(['Set', 'Run', 'Level', 'Answers, role', "Run's traits", 'As set', 'Two pieces', 'Four pieces', 'Clears for 2, 4'], rows);
   const two = lifts.filter((x) => x.d.traits.length > 1).map((x) => x.lift);
   const lone = lifts.filter((x) => x.d.traits.length === 1).map((x) => x.set.word);
-  say(`A full set lifts its own run by ${pts(median(two))} points in the middle (${pts(Math.min(...two))} to ${pts(Math.max(...two))}) over the runs with two traits: what`,
-    "answering both traits does there, as the plan said, though the plan guessed 3 to 5 points. Since Phase 4 the skills' moves roll a",
-    'failed room again, which carries much of what an answered trait carried in Phase 3, so answering one more trait is worth less near a',
-    `run's target. The set's answer also works in every other run with its trait. ${lone.length ? `${lone.join(', ')} drops from a run with one trait, which the companion answers already: its pieces lift it at an Ascended tier, where a second trait comes in, and in every other run with its trait.` : ''}`, '');
+  say(`A full set lifts its own run by ${pts(median(two))} points in the middle (${pts(Math.min(...two))} to ${pts(Math.max(...two))}) over the runs with two traits. Answering both`,
+    "traits alone was worth about 2 points (the skills' moves, since Phase 4, roll a failed room again and carry much of what an answered trait",
+    `carried), so Rob chose option C: four pieces add +${Math.round(SET_HOME_POWER * 100)}% power in their own run, set for about 4 points there, the plan's 3 to 5.`,
+    `The set's answer also works in every other run with its trait. ${lone.length ? `${lone.join(', ')} drops from a run with one trait, which the companion answers already: its pieces lift it at an Ascended tier, where a second trait comes in, and in every other run with its trait.` : ''}`, '');
   const found = runners.map((c) => c.setFound);
   const wornTwo = runners.filter((c) => Object.values(c.sets ?? {}).some((n) => n >= SET_ANSWER_AT)).length;
   say(`Careers that run the newest dungeon or raid on every look (${runners.length}, morning and evening, to level 60, wearing what has the most power): ` +
