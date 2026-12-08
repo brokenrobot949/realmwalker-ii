@@ -32,10 +32,12 @@ const BEARD_LAYERS = {
 
 // What each role does, [at bond ranks 1 and 2, from rank 3]: a Guard's injury chance and a Mender's rests times this (never
 // below half, with everything else), a Striker's power in runs times this; a Delver's Treasure-room finds come a rarity
-// better, and from rank 3 the boss's too (never Mythic).
+// better, and from rank 3 the boss's too (never Mythic). The Striker's power was 5% (8%) as first planned; Rob lowered it
+// after step 3 so a Striker is worth about what answering a trait is: power counts in every room, an answer only in its
+// trait's rooms, and 2% more power cuts a room's failure about as much as answering one of a run's two traits.
 export const ROLES = {
   guard: { name: 'Guard', does: 'fewer injuries', injury: [0.85, 0.75] },
-  striker: { name: 'Striker', does: 'more power', power: [1.05, 1.08] },
+  striker: { name: 'Striker', does: 'more power', power: [1.02, 1.035] },
   mender: { name: 'Mender', does: 'shorter rests', rest: [0.85, 0.75] },
   delver: { name: 'Delver', does: 'better loot rooms' },
 };

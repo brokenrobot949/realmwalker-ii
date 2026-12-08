@@ -53,7 +53,16 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   Mythic weapon). So a run in one call equals it a second at a time.
 - `js/actions.js` the player's actions (begin a hero, quest in a zone, go into a run with an approach and a tier, rest, wear,
   sell, the temple: `tithe` heals at once, `halveRest` halves a rest, and from Phase 4 `evolve`: one of the two classes
-  of the fork the hero has reached, never in a run), returning events like `advance`; `runBlocked` says why a run cannot start.
+  of the fork the hero has reached, never in a run; from step 3 `hire` at the Guild and `takeAlong`, free, never in a run),
+  returning events like `advance`; `runBlocked` says why a run cannot start.
+- `js/guild.js` the Adventurers' Guild and the companion slot (Phase 4, step 3), shared by the simulation, the screens, the
+  checks and the simulator: the Guild open from level 5 (`guildOpen`), the next fee (`hireFee`), bond and its rank
+  (`bondOf`, `rankFor`, `rankOf`, `toNextRank`), the companion in the slot for a run (`companionIn`: none in a chapter,
+  where its story companion travels), what their role does there (`roleOf`: power, injuries, rests, a Delver's better
+  finds), whose move is ready (`moverIn`), the role in words (`roleText`) and the companion a run card suggests
+  (`suggestFor`: the one answering the first trait the class does not; none in a chapter or the Forgotten Beyond).
+  In `js/sim.js` each room's time adds to the bond of the companion along (`together`, a `bond` event at a new rank),
+  and the eight moves of bond rank 5 each fire at most once a run (`ready`, `moved`, a `move` event), none changing a roll.
 - `js/runs.js` the rules of runs, shared by the simulation, the run card, the checks and the simulator (no page, no
   clock, no dice): power, who answers which trait, each room's chance and the run's (`clearChance`, exact, with
   Halfling luck), surplus (speed, safety), injury chance and its floor, rest length, the run's length and pay,
@@ -74,7 +83,10 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   step 4: the chapters told, `hero.chapters`, and a finished chapter's ending still to show, `hero.ending`;
   `UPGRADES[4]` a version-4 save, step 5: how far the hero has taken each dungeon and raid, `hero.ascents` (a boss
   already beaten opens that run's Ascended I), the run's tier, `activity.tier`, and an expedition's hidden length,
-  `activity.until`; `tools/fixtures/save-v1.json` to `save-v4.json` are real saves of each that the checks load);
+  `activity.until`; `UPGRADES[5]` a version-5 save, Phase 4 step 3: those hired, `hero.hired`, each one's bond in
+  seconds, `hero.bond`, the one along, `hero.companion`, the Guild's takings, and a move used this run, `activity.moved`,
+  all starting empty so the first hire is free; `tools/fixtures/save-v1.json` to `save-v5.json` are real saves of each that
+  the checks load);
   `migrate` cleans any loaded save;
   `exportSave`/`importSave` the save string (`RW2.` + base64 JSON). Stored in localStorage under `realmwalker2.save`.
 - `js/rng.js` the seeded dice (mulberry32), state in `save.rng`. `js/rules.js` the numbers (XP curve
@@ -133,7 +145,11 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   the rooms done and the chance to clear from here), `sheet.js` (that card: a strip of the zone's backdrop, the
   region's thread, its zones with "Quest here"), `temple.js` (the temple's offers, in the town's card and the hurt
   card: heal now, or rest half as long, each with its price), `hero-tab.js` (also the hurt card with its rest, the
-  temple, power and renown, and the story card: chapters told, the next one, each told chapter to read again),
+  temple, power and renown, the companion's card: who goes along, their role, bond and move, and the story card: chapters
+  told, the next one, each told chapter to read again), `guild.js` (Phase 4, step 3: the Guild's card in the keep, the
+  eight drawn at their bond rank with their trait, role, bond, move and "Hire" or "Take along"; `alongPart`, the run
+  card's "Who goes along": the hired companions with this hero's chance with each, what the one along does there, the
+  suggestion and "To the Guild"),
   `tale.js` (a chapter's scenes over the game, the wolf left out: the speaker's sprite facing the hero's in the zone's backdrop, the line
   beneath; its opening when the hero sets out, its ending the next time the player looks after it is told, the whole
   chapter when read again), `bag.js`,
@@ -144,7 +160,8 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   chapter and the Forgotten Beyond are played outdoors, in their zone's own backdrop; `stillRun` for the run card's
   strip), `foes.js` (Tavernborn's twelve pixel-art foe shapes, in any colours and
   size; `foeBitmap` the same drawing for an animal beside an LPC figure, the Beastmaster's wolf), `dom.js` (also `gearKey`; `attackOf`, the attack the weapon held plays, the class's own with its signature weapon;
-  `noPet`, a look without the wolf, for the map's walker; `PET_REACH`, the stage the wolf needs: the Hero tab and a run widen theirs), `icons.js` (also each kind's mark: `markOf`, `KMARK`, the chapter's scroll, the Beyond's rift).
+  `noPet`, a look without the wolf, for the map's walker; `PET_REACH`, the stage the wolf needs: the Hero tab and a run widen theirs;
+  `partnerOf`, who walks beside the hero: a chapter's story companion, else the companion along at their bond rank; `castLook`), `icons.js` (also each kind's mark: `markOf`, `KMARK`, the chapter's scroll, the Beyond's rift).
 - `css/runs.css` the run interiors (six templates: crypt, cave, fortress, chapel, fire and, from step 5, the ice vault;
   each run in its own colours with one feature of its own: the raids' banners, chandelier and altar, and from step 5
   the Vault's cells, the resin, the frost, the ink, the mirror, the crag, the throne, the aurora, the orrery and the
@@ -196,7 +213,8 @@ eight at bond ranks 1, 3 and 5), Foes, Credits.
   from Phase 4 runs are set against the average class power of a hero's level, `rosterPower`, and careers evolve, the
   seed picking each side, `chooser`),
   `play.mjs` (the player both use: a hero made as the creation screen makes one, visits at set times, evolving as soon as
-  a fork opens, the play patterns), `model.mjs` (what is not built yet: the class forks, modelled from the doc and Realmwalker on the real
+  a fork opens, taking along the companion a run card suggests and hiring them when the fee can be paid, `readyFor`, the
+  play patterns), `model.mjs` (what is not built yet: the class forks, modelled from the doc and Realmwalker on the real
   run rules; reported apart from the real results), `fixtures/` (saves made by older versions, for the checks),
   `sprites.mjs`, `png.mjs`, `serve.py`.
 
@@ -561,7 +579,7 @@ the typical hero, who now has class power, skills and a companion); how far a we
 7. The Guild opens in the keep at level 5. Old saves start with no one hired; the first hire is free.
 8. Hiring fees, flat and rising with the number hired: free, 1,000, 2,000, 4,000, 7,000, 11,000, 16,000, 22,000.
 9. Switching is free outside a run; the run card suggests the companion who answers a trait the class does not.
-10. Roles (rank 3 in brackets): Guard 15% fewer injuries (25%); Striker 5% more power (8%); Mender rests 15% shorter
+10. Roles (rank 3 in brackets): Guard 15% fewer injuries (25%); Striker 5% more power (8%; lowered by Rob after step 3 to 2% and 3.5%, see below); Mender rests 15% shorter
     (25%); Delver Treasure finds a rarity better (and the boss's). The half floor holds.
 11. Bond: time in runs finished together, each companion their own; the companion used most reaches rank 3 about level
     30 and rank 5 about level 60 (set by the simulator).
@@ -615,6 +633,38 @@ were chosen by Claude and told to Rob):
   40). Every run is at its target worked out and played (2,000 each); the campaign is told on day 8.7, 88% of chapters at
   the first try.
 
+Step 3, the Adventurers' Guild and its eight companions, as built (7 December 2026, within the choices above; the moves'
+wording and the numbers not in the doc were chosen by Claude and told to Rob):
+- The Guild is the keep's card on the map: before level 5 it lists the eight and says when it opens; from 5 each has "Hire"
+  (the first free, then the fees above) or "Take along". A hire made in a run waits to go along until it is over. The Warden
+  escort is retired; old saves start with nobody hired. In a chapter its story companion (Mira, Ilse or Corwen, as
+  `escort` in `data/campaign.js`) answers the first trait the class does not and the hired companion waits at camp: no
+  answer, power, bond or move there. Liesl in the story is drawn as the Guild's Elf at rank 1.
+- The companion along walks beside the hero on the map (on whichever side keeps the zones' names clear, else behind), in
+  the questing scene (behind while walking, by the fire at camp, sitting while the hero rests) and in run scenes (their
+  own attack in fights). Every run card has "Who goes along": the hired companions as a picker, each with this hero's
+  chance with them, the one along's answer and role, and the suggestion ("Durra answers Armoured here", with "To the
+  Guild" if not hired). The Forgotten Beyond suggests nobody (each place has a trait at random); the chances say who
+  helps most there. The Hero tab has the companion's card (role, bond with its pips, move).
+- Bond is the time in runs together, each companion their own: 1, 2.5, 5.5 and 8 hours to ranks 2 to 5 (`BOND_HOURS`,
+  set by `node tools/simulate.mjs tune` so the companion a morning-and-evening runner takes most reaches rank 3 about level
+  30 and rank 5 about level 60; one kept along every run gets there sooner). Ranks 3 and 5 are highlights in the Chronicle.
+- The moves of bond rank 5 (Claude's wording, sent to Rob): Osric's Last Rites (after a cleared run, an injury the hero
+  carried in heals; first built after any run, which left a hero with Osric never hurt at all), Sable's Ashfire (the boss
+  pays a quarter more), Durra's Breach (the first fight won pays twice), Garrick's Shield Wall (no second wound, so no rest
+  forced), Liesl's Unseal (one more find from the boss), Tamsin's Keen Eye (two finds in the first Treasure room), Rusk's
+  Drag Clear (a lost boss fight never wounds), Nell's Poultice (a forced rest halved, never below half its length).
+- Retuned with the simulator: the typical hero has, from level 5, a companion answering one trait, and a quarter of heroes'
+  Striker power at the rank expected at their level (`typicalCompanion` in `tools/simulate.mjs`); every run's difficulty,
+  the approaches' loot and the Ascended pay levels set again; every run at its target worked out and played.
+- Decided by Rob after step 3 (7 December 2026): the Striker lowered from 5% (8% at rank 3) to 2% (3.5%) more power, so a
+  Striker is worth about what a companion answering a trait is. Power counts in every room, an answer only in its trait's
+  rooms: at 5% a Striker answering nothing beat the companion answering the run's trait (a test Knight in the Drowned Chapel
+  34% to 30%). Now, over the fourteen dungeons and raids from level 5 without Swarm, a typical hero clears 70.2% with the
+  companion answering the first trait and 68.1% with a Striker answering nothing (70.7% and 69.4% at rank 3). Runs retuned
+  again: dungeons 42.86 (Wolfsbane Hollow) to 646.6 (the Shattered Throne), raids 69.91 to 654.73, chapters 4 to 10 206.97 to
+  524.48, the Forgotten Beyond 458.05; the bond hours unchanged.
+
 ## Status
 - Current phase: 4 (Growth). Step 3 (the Adventurers' Guild and its eight companions) built and pushed (7 December 2026),
   waiting for Rob's phone test: the Guild in the keep from level 5 (fees free, 1,000 ... 22,000), the companion along on the
@@ -622,8 +672,7 @@ were chosen by Claude and told to Rob):
   bond hours 1, 2.5, 5.5 and 8 to ranks 2 to 5 (set by the simulator), a move at rank 5 (`data/companions.js`; Osric's Last
   Rites works only after a cleared run, so no companion wipes out injuries), the chapter's story companion in its slot,
   save version 6 (`UPGRADES[5]`, `tools/fixtures/save-v5.json`), `js/guild.js` and `js/ui/guild.js`; `check.mjs` section 13.
-  Rob still to decide: the Striker's +5% (+8%) power is worth more than answering a trait. The architecture notes above
-  are still to be brought up to date for step 3. Step 2 (evolutions at 20 and 40) is still waiting for Rob's phone test too. Step 1 (the looks, in the sprite lab
+  The Striker lowered to +2% (+3.5%) after Rob's decision (see the step 3 decisions). Step 2 (evolutions at 20 and 40) is still waiting for Rob's phone test too. Step 1 (the looks, in the sprite lab
   only) approved by Rob on his phone (7 December 2026), with the wand for the Warlock. Phase 3 passed Rob's phone test (7 December 2026); its five steps
   and the Ascended pay Rob chose after step 5 are recorded below.
   Phase 2 passed (Rob answered the report's questions). Phase 1 passed Rob's phone test (a hero levelled overnight

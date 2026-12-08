@@ -1122,7 +1122,7 @@ console.log('\n13. Phase 4, step 3: the Adventurers\' Guild and its eight compan
     const near = (x, y, e = 1e-9) => Math.abs(x - y) < e;
     const pw = (h) => runPower(h, d), inj = (h) => injuryMult(h, d, 100), rest = (h) => restSeconds(h, 1);
     const r3 = BOND_HOURS[STRONGER_AT];
-    const roles = near(rel(pw, 'sable'), 1.05, 0.005) && near(rel(pw, 'durra', r3), 1.08, 0.005) && near(rel(inj, 'garrick'), 0.85) && near(rel(inj, 'rusk', r3), 0.75) &&
+    const roles = near(rel(pw, 'sable'), 1.02, 0.005) && near(rel(pw, 'durra', r3), 1.035, 0.005) && near(rel(inj, 'garrick'), 0.85) && near(rel(inj, 'rusk', r3), 0.75) &&
       near(rel(rest, 'osric'), 0.85) && near(rel(rest, 'nell', r3), 0.75) && rel(pw, 'liesl', 9) === 1 && rel(inj, 'sable', 9) === 1 && rel(rest, 'garrick', 9) === 1 &&
       roleOf(at('liesl'), d).treasure === 1 && roleOf(at('liesl'), d).boss === 0 && roleOf(at('tamsin', r3), d).boss === 1 && roleOf(at('osric', r3), d).treasure === 0;
     let up = 0;
@@ -1132,7 +1132,7 @@ console.log('\n13. Phase 4, step 3: the Adventurers\' Guild and its eight compan
       if (y.slot === x.slot && y.rarity === Math.min(MYTHIC - 1, x.rarity + 1)) up += 1;
     }
     check(roles && up === 500,
-      'the roles: a Striker +5% power (+8% from bond rank 3), a Guard 15% fewer injuries (25%), a Mender rests 15% shorter (25%), out of runs too; a Delver\'s Treasure-room finds a rarity better (500 finds rolled again from the same dice, each one better, never Mythic), the boss\'s too from rank 3; nothing else changes');
+      'the roles: a Striker +2% power (+3.5% from bond rank 3), a Guard 15% fewer injuries (25%), a Mender rests 15% shorter (25%), out of runs too; a Delver\'s Treasure-room finds a rarity better (500 finds rolled again from the same dice, each one better, never Mythic), the boss\'s too from rank 3; nothing else changes');
   }
 
   // The moves (bond rank 5, once a run): each run played twice from the same dice, the companion at bond rank 4 (the same

@@ -22,7 +22,7 @@ export function roleLine(id, rank) {
   if (rank >= STRONGER_AT) return now;
   const later = roleText(id, STRONGER_AT);
   const c = COMPANIONS[id];
-  const more = c.role === 'delver' ? 'the boss\'s finds too' : later.match(/[+\d%]+/)[0];
+  const more = c.role === 'delver' ? 'the boss\'s finds too' : later.match(/\+?[\d.]+%/)[0];
   return `${now} (${more} from bond rank ${STRONGER_AT})`;
 }
 

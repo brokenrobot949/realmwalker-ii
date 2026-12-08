@@ -56,12 +56,13 @@ export function roleOf(hero, d = null) {
 // not used yet this run.)
 export const moverIn = (hero, d) => { const id = companionIn(hero, d); return id && rankOf(hero, id) >= MOVE_AT ? id : null; };
 
-// A role's effect in words, at a bond rank: "25% fewer injuries", "+5% power in runs".
+// A role's effect in words, at a bond rank: "25% fewer injuries", "+3.5% power in runs".
+const pct = (x) => `${+(x * 100).toFixed(1)}%`;
 export function roleText(id, rank) {
   const c = COMPANIONS[id], role = ROLES[c.role], v = (pair) => roleValue(pair, rank);
-  const off = (x) => `${Math.round((1 - x) * 100)}%`;
+  const off = (x) => pct(1 - x);
   if (c.role === 'guard') return `${off(v(role.injury))} fewer injuries in runs`;
-  if (c.role === 'striker') return `+${Math.round((v(role.power) - 1) * 100)}% power in runs`;
+  if (c.role === 'striker') return `+${pct(v(role.power) - 1)} power in runs`;
   if (c.role === 'mender') return `rests ${off(v(role.rest))} shorter`;
   return rank >= STRONGER_AT ? 'Treasure-room and boss finds a rarity better' : 'Treasure-room finds a rarity better';
 }
