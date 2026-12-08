@@ -30,7 +30,8 @@ import { ZONES, ZONE_BY_ID } from '../data/zones.js';
 import { BEAT, SESSION, MOMENT_CHANCE, RECENT_MOMENTS, xpToNext, xpRate, goldRate, dropChance, bonuses } from './rules.js';
 import { TREASURE_DUST } from '../data/loot.js';
 import { gainXp } from './hero.js';
-import { rollDrop, takeDrop, mythicWeapon } from './loot.js';
+import { rollDrop, takeDrop, mythicWeapon, setPiece } from './loot.js';
+import { SET_BY_RUN, SET_CHANCE } from '../data/sets.js';
 import { chance, randInt, random } from './rng.js';
 import { roomsOf, roomTime, heroRoll, injuryChance, isLucky, shares, bossDrops, restSeconds, chapterState, campaignDone, playing, isEndless, canAscend, ascentsOf,
   mythicChance, runPay, blessed, wisdomOf, BLESSINGS, MAX_INJURIES, REST_ONE, REST_BOTH, FLOOR } from './runs.js';
@@ -115,9 +116,11 @@ function pay(save, xp, gold, events, where) {
 
 // A found piece from a run, at the run's tier (`better`: a Delver's rarity better): a chest from its rooms, a coffer from
 // its boss (Hidden Cache's find, made as the hero reaches the boss, is a chest).
-function runDrop(save, d, events, room, better = 0, more = {}) {
+// `set`: the run's set, when this find is one of its pieces (Phase 5, step 5).
+function runDrop(save, d, events, room, better = 0, more = {}, set = null) {
   const from = roomsOf(d)[room]?.kind === 'boss' && !more.cache ? 'boss' : 'room';
-  const found = takeDrop(save.hero, rollDrop(save, { tier: d.tier, id: d.zone }, better), save.salvage, from);
+  const piece = set ? setPiece(save, d, set, save.activity.tier, better) : rollDrop(save, { tier: d.tier, id: d.zone }, better);
+  const found = takeDrop(save.hero, piece, save.salvage, from);
   save.hero.stats.found += 1;
   save.activity.bank.finds += 1;
   events.push({ type: 'drop', ...found, zone: d.zone, run: d.id, ...tierOf(save.activity), room, ...more, at: save.clock });
@@ -235,7 +238,9 @@ function clearRun(save, events, s, wise) {
   // finds count in runs too (Phase 5, step 2): +10% finds is a one-in-ten chance of one more piece from the boss
   const more = bonuses(hero).drop - 1;
   const drops = bossDrops(d) + fortune + unseal + (maybe(save, more) ? 1 : 0);
-  for (let n = 0; n < drops; n++) runDrop(save, d, events, a.room, roleOf(hero, d).boss);
+  // a dungeon's or raid's set (Phase 5, step 5): the boss's first find is one of its pieces, 1 in 4 (a raid 1 in 2)
+  const set = SET_BY_RUN[d.id] && chance(save, SET_CHANCE[d.type] ?? 0) ? SET_BY_RUN[d.id] : null;
+  for (let n = 0; n < drops; n++) runDrop(save, d, events, a.room, roleOf(hero, d).boss, {}, n === 0 ? set : null);
   hero.renown += s.boss.renown;
   hero.stats.renown += s.boss.renown;
   hero.stats.clears += 1;

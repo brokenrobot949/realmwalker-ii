@@ -110,7 +110,9 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   stocked (`save.shop`: its window and pieces), nothing spent in town (`stats.shop`, `smith`, `tavern`); `UPGRADES[9]` a
   version-9 save, step 4: every piece opened (`sealed` and `veil` null), the wardrobe holding the looks worn now
   (`hero.wardrobe`, the level-40 signature pieces among them), each slot showing what is worn (`hero.show`), no dust spent on
-  looks (`stats.wardrobe`); `tools/fixtures/save-v1.json` to `save-v9.json` are real saves of each that the checks load);
+  looks (`stats.wardrobe`); `UPGRADES[10]` a version-10 save, step 5: no piece of a set (`set` null on every piece and veil;
+  a set piece is a helm, armour, gloves or boots, Epic or Legendary, in a style, else tidied on load); `tools/fixtures/save-v1.json`
+  to `save-v10.json` are real saves of each that the checks load);
   `migrate` cleans any loaded save;
   `exportSave`/`importSave` the save string (`RW2.` + base64 JSON). Stored in localStorage under `realmwalker2.save`.
 - `js/rng.js` the seeded dice (mulberry32), state in `save.rng`. `js/rules.js` the numbers (XP curve
@@ -135,6 +137,14 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   replaces into the bag; `js/sim.js` says where each find came from; the actions `openFind` and `show` (allowed in a run: they
   change nothing but the look); the smith and the enchanter refuse a sealed piece ("Open it first."). No dice are rolled for
   any of it, so the simulation's results are unchanged.
+- `js/sets.js` the sets in play (Phase 5, step 5), shared by the simulation, the screens, the checks and the simulator: the pieces
+  worn of each set (`setsWorn`, `setCount`, a sealed piece counting at once), the traits answered by two (`setAnswers`,
+  `setAnswering`), the role of four at a rank-1 companion's strength (`setRole`; `roleOf` in `js/guild.js` takes the stronger of it
+  and the companion's), the words (`setName`, `setRoleWords`, `setLine`). `answers` in `js/runs.js` counts a set's answer after the
+  companion's ('set'; in a chapter before the escort's), never twice; `suggestFor` counts it as answered. In `js/sim.js` a cleared
+  run's boss's first find is a set piece with `SET_CHANCE` (`setPiece` in `js/loot.js`: Epic at least, Legendary at an Ascended
+  tier); `takeDrop` never auto-salvages one, a full bag salvages its weakest piece of no set first. Look ids of set pieces add the
+  set ("helm:3:plate:rimelock").
 - `js/town.js` the town's rules (Phase 5, step 3), shared by the actions, the screens, the checks and the simulator: every price
   in hours of the best open zone's gold (`goldHour`, `townPrice`, a Tiefling's 10% off, `discountOf`), the shop (`shopWindow`,
   `restockIn`, `shopFresh`, `stockShop`: four pieces from `rollDrop` with the rarity the better of two rolls, `shopPrice`), the
@@ -150,7 +160,7 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   ranks whose ranks 1 and 2 give `base` and ranks 3 to 5 the version picked, `a` or `b`; the class's signature move; a
   level-40 tree's capstone; 96 skills; the effects' keys listed at its top; tools/skill-list.md is the list Rob read),
   `data/sets.js` the nineteen sets (Phase 5: each dungeon's and raid's, its word, trait, role and colours; `setLayers` draws a
-  piece in any style, Epic or Legendary; `setPieceName`), `data/heroes.js` race bonuses, starting classes, the evolved classes in play (`CLASS_PLAY`: each one's answers, run
+  piece in any style, Epic or Legendary; `setPieceName`; from step 5 `SET_BY_RUN`, `SET_CHANCE`, `SET_ANSWER_AT`, `SET_ROLE_AT`), `data/heroes.js` race bonuses, starting classes, the evolved classes in play (`CLASS_PLAY`: each one's answers, run
   bonuses and blurb), name parts, `data/map.js`
   the world map's layout (a spot for each zone, the town and the keep; each region's outline, colour, name and
   padlock; the Ossuary's spur off the road; each run's small mark near its zone, `RUN_SPOTS`; 530 tall since the
@@ -978,11 +988,44 @@ lines not in the list were written by Claude and told to Rob):
 - Save version 10 (`UPGRADES[9]`, `tools/fixtures/save-v9.json`: a level-68 Elf Beastmaster in the Mirror Grotto); `check.mjs`
   section 18.
 
+Step 5, sets in the game and the final balance report, as built (8 December 2026, within the choices above; the lines not in the
+word list were written by Claude and told to Rob):
+- Each of the nineteen dungeons and raids drops its own set (`data/sets.js`, `js/sets.js`): when a run is cleared, its boss's first
+  find is one of the set's four pieces (a helm, armour, gloves or boots at random) 1 time in 4 from a dungeon and 1 in 2 from a raid;
+  Epic at least, Legendary at an Ascended tier; none from a failed run, a chapter or the Forgotten Beyond. Its power is a find's at
+  the run's tier, in the hero's own style, named for the set ("Rimelock Coif"). It goes on if it has more power, as any find
+  (sealed, in a coffer), else to the bag; it is never auto-salvaged, nor salvaged by the bag's buttons for everything no better than
+  worn, and a full bag salvages a piece of no set first. The smith upgrades and reforges it (reforging keeps the set); evolving
+  refits it to the new style, still in its set ("Tidebell Hauberk" to "Tidebell Plate").
+- Two pieces of a set worn (a sealed one counts) answer its trait in every run, after the companion's answer, never counting twice
+  (in a chapter before the story companion's). Four add its role at a rank-1 companion's strength (Guard 15% fewer injuries, Striker
+  +2% power, Mender rests 15% shorter, Delver Treasure finds a rarity better); with a companion of the same role along, the stronger
+  counts. The run card suggests a companion for a trait the set does not answer.
+- Where it shows: the run card's set part (the set, how many are worn and what they do, what it drops), the Gear and Bag rows ("Rimelock
+  set, 4 of 4 worn: answers Armoured; Guard, 15% fewer injuries"), the Record's bonuses, the reveal ("A set piece: ..."), the wardrobe
+  (each set look kept). Chronicle (Claude's lines): "From {boss}'s hoard: a {piece} ({rarity}, set piece). {name} kept it in the
+  bag." and, opened, "Light spills out of it: {piece}, a piece of the {set} set ({n} of 4 worn)."
+- Sets sit above the baseline (choice 11): nothing retuned. The simulated player judges a set piece by power, as any piece. The
+  report's sets section, worked out for the typical hero at the run's level in the set's own run: two pieces lift it about 1.5 points
+  (a raid 2), all four +1.3 to +3.9 (+2.0 in the middle, Striker sets the most); the plan guessed 3 to 5. The skills' rerolls since
+  Phase 4 carry much of what an answered trait carried, so one more answer is worth less near a run's target. Two pieces take about
+  9 clears of a dungeon (5 of a raid), all four about 33 (17). Careers wearing what has the most power find 3 set pieces by 60 (1 to
+  5) and none wears two of one set without choosing to.
+- The final balance report (`node tools/simulate.mjs`): pacing 16.0, 34.6, 74.1, 143.5 hours; careers morning and evening to 60 in 9.2
+  days; every run at its target; every class fork within 3% (widest 2.9%, the Archmage and Warlock from 60); the gold rule met (at
+  most 1.4 hours of best-zone gold held at any visit to 60 in the middle career, 3.2 the unlucky tenth; past 60 it piles up, for the
+  Stronghold); with step 4's check that every rarity changes the sprite, Phase 5's done-when.
+- Save version 11 (`UPGRADES[10]`, `tools/fixtures/save-v10.json`: a level-44 Orc Paladin in the Frozen Host with six sealed finds);
+  `check.mjs` section 19.
+
 ## Status
 - Current phase: 5 (Gear and town). Rob approved the plan (8 December 2026; see the Phase 5 decisions). Step 1 (the sets'
   looks, in the sprite lab only, and `tools/phase5-words.md`) approved by Rob with no changes to the sets or the words (8
-  December 2026). Step 4 (sealed finds, the reveal and the wardrobe, save version 10) built and pushed, waiting for Rob's phone
-  test. Tested at 375 x 812 in the browser: a level-20 Tiefling Scout back from Gallows Hill with six bundles (the welcome-back
+  December 2026). Step 5 (sets in the game and the final balance report, save version 11) built and pushed, waiting for Rob's
+  phone test; with it every step of Phase 5 is built. Tested at 375 x 812 in the browser: a hero with set pieces (the run card's set
+  part, the reveal's set line, the Gear and Bag rows, wearing the fourth piece and the Record's line), a real Frostbound Vault clear
+  that dropped a Rimelock piece told on the away card; Rob's own hero upgraded to version 11; no console errors. Step 4 (sealed
+  finds, the reveal and the wardrobe, save version 10) built and pushed, waiting for Rob's phone test. Tested at 375 x 812 in the browser: a level-20 Tiefling Scout back from Gallows Hill with six bundles (the welcome-back
   card's "Open 6 finds.", the reveal one at a time, the Map's and the Hero tab's notices counting down, the parcels on the doll
   and in Gear, opening from a row, the new looks on the sprite; the wardrobe's tiles, showing the Common bow for 4 dust and going
   back free); a level-40 Elf Beastmaster in the Drowned Chapel carrying two chests and a coffer (the chests in the run scene, the

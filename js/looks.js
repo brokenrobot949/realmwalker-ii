@@ -11,12 +11,14 @@
 // rarity's salvage in dust; showing what is worn again is free. A weapon shows only the class's own family (a bow on a
 // Knight would make him shoot). The glow, the emblem and the wolf always show: they come with the class, not a slot.
 //
-// A look id: "helm:3:plate" (slot, rarity, kind; the kind empty for a relic or cloak), or "helm:sig:warlord", a level-40
-// class's signature piece for that slot.
+// A look id: "helm:3:plate" (slot, rarity, kind; the kind empty for a relic or cloak), "helm:4:plate:rimelock" (a set
+// piece, Phase 5, step 5: its set's look at Epic or Legendary), or "helm:sig:warlord", a level-40 class's signature piece
+// for that slot.
 
 import { CLASSES } from '../data/classes.js';
 import { SLOTS, STYLES, WEAPONS, RARITIES } from '../data/items.js';
 import { SALVAGE_DUST } from '../data/loot.js';
+import { SET_BY_ID, SET_SLOTS, SET_RARITIES } from '../data/sets.js';
 
 export const WRAPS = ['bundle', 'chest', 'coffer'];
 const LEGENDARY = 4;
@@ -28,25 +30,30 @@ const ARMOUR = ['helm', 'armour', 'gloves', 'boots'];
 export const wrapFor = (item, from) => (from === 'boss' || item.rarity >= LEGENDARY ? 'coffer' : from === 'room' ? 'chest' : 'bundle');
 
 // ----- look ids -----
-export const lookId = (slot, look) => (look.sig ? `${slot}:sig:${look.sig}` : `${slot}:${look.rarity}:${look.kind ?? ''}`);
-// { slot, rarity, kind, sig }, or null for an id that is not a look.
+export const lookId = (slot, look) => (look.sig ? `${slot}:sig:${look.sig}` : `${slot}:${look.rarity}:${look.kind ?? ''}${look.set ? `:${look.set}` : ''}`);
+// { slot, rarity, kind, sig, set }, or null for an id that is not a look.
 export function lookFrom(id) {
   if (typeof id !== 'string') return null;
-  const [slot, r, k = '', extra] = id.split(':');
+  const [slot, r, k = '', set, extra] = id.split(':');
   if (!SLOT_IDS.includes(slot) || extra != null) return null;
-  if (r === 'sig') return CLASSES[k]?.level >= 40 && CLASSES[k].signature?.[slot] ? { slot, rarity: LEGENDARY, kind: null, sig: k } : null;
+  if (r === 'sig') return set == null && CLASSES[k]?.level >= 40 && CLASSES[k].signature?.[slot] ? { slot, rarity: LEGENDARY, kind: null, sig: k, set: null } : null;
+  if (set != null) {
+    const rarity = Number(r);
+    const ok = SET_BY_ID[set] && SET_SLOTS.includes(slot) && SET_RARITIES.includes(rarity) && String(rarity) === r && STYLES.some((s) => s.id === k);
+    return ok ? { slot, rarity, kind: k, sig: null, set } : null;
+  }
   const rarity = Number(r);
   if (!Number.isInteger(rarity) || rarity < 0 || rarity > MYTHIC || String(rarity) !== r) return null;
   if (rarity === MYTHIC && slot !== 'weapon') return null;
   const kinds = slot === 'weapon' ? Object.keys(WEAPONS) : ARMOUR.includes(slot) ? STYLES.map((s) => s.id) : [''];
-  return kinds.includes(k) ? { slot, rarity, kind: k || null, sig: null } : null;
+  return kinds.includes(k) ? { slot, rarity, kind: k || null, sig: null, set: null } : null;
 }
 export const isLook = (id) => lookFrom(id) != null;
 
 // ----- what is drawn -----
 // The look a worn piece gives its slot before the wardrobe: its own, or while sealed the look the slot had before it came
 // (null: the slot was empty).
-export const wornLook = (item) => (!item ? null : item.sealed ? item.veil : { rarity: item.rarity, kind: item.kind });
+export const wornLook = (item) => (!item ? null : item.sealed ? item.veil : { rarity: item.rarity, kind: item.kind, set: item.set ?? null });
 // The class's signature piece covers this slot (from 40, whenever something is worn there).
 const sigFor = (cls, slot) => (CLASSES[cls].level >= 40 && CLASSES[cls].signature?.[slot] ? cls : null);
 // The id of what the slot shows with no look picked from the wardrobe: the signature piece, else the worn look; null when
@@ -62,9 +69,9 @@ export function wornId(hero, slot) {
 export function drawnGear(hero, gear = hero.gear, show = hero.show) {
   return Object.fromEntries(Object.keys(gear).map((slot) => {
     const shown = lookFrom(show?.[slot]);
-    if (shown) return [slot, { rarity: shown.rarity, kind: shown.kind, sig: shown.sig }];
+    if (shown) return [slot, { rarity: shown.rarity, kind: shown.kind, sig: shown.sig, set: shown.set }];
     const w = wornLook(gear[slot]);
-    return [slot, w ? { rarity: w.rarity, kind: w.kind } : null];
+    return [slot, w ? { rarity: w.rarity, kind: w.kind, set: w.set ?? null } : null];
   }));
 }
 // Finds still sealed, in slot order.
@@ -79,7 +86,7 @@ export function keepLooks(hero) {
   for (const slot of SLOT_IDS) {
     const item = hero.gear[slot];
     if (!item || item.sealed) continue;
-    keep(lookId(slot, item));
+    keep(lookId(slot, wornLook(item)));
     const sig = sigFor(hero.cls, slot);
     if (sig) keep(lookId(slot, { sig }));
   }

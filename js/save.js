@@ -21,9 +21,10 @@ import { COMPANIONS } from '../data/companions.js';
 import { PROP_IDS, AUTO_SALVAGE, AUTO_SALVAGE_START } from '../data/loot.js';
 import { SHOP, SMITH, DRINK_IDS, DRINK_HOURS } from '../data/town.js';
 import { WRAPS, isLook, keepLooks, tidyShow } from './looks.js';
+import { SETS, SET_SLOTS, SET_RARITIES } from '../data/sets.js';
 import { SKILL_IDS, BRANCH_IDS, SKILLS, treesOf, spentIn, pointsEarned, tierOf as treeTier, treeSize, maxRank, FORK_AT, MOVE_POINTS, CAPSTONE_POINTS } from './skills.js';
 
-export const SAVE_VERSION = 10;
+export const SAVE_VERSION = 11;
 const SAVE_KEY = 'realmwalker2.save';
 const EXPORT_PREFIX = 'RW2.';
 
@@ -59,6 +60,8 @@ const MAX_ROOMS = 30; // a run's rooms, the boss and an Ascended tier's rooms, o
 const BIG = Number.MAX_SAFE_INTEGER;
 const KINDS = ['sword', 'bow', 'staff', 'dagger', 'axe', 'cloth', 'leather', 'mail', 'plate'];
 const COMPANION_IDS = Object.keys(COMPANIONS);
+const SET_IDS = SETS.map((s) => s.id);
+const STYLE_IDS = ['cloth', 'leather', 'mail', 'plate'];
 
 // A piece of gear.
 const ITEM = {
@@ -76,7 +79,8 @@ const ITEM = {
   reforged: flag(), // reforged once already
   // a find not opened yet (Phase 5, step 4): how it came wrapped, and the look its slot had before it came (none: empty)
   sealed: maybe(oneOf(WRAPS)),
-  veil: maybe(record({ rarity: whole(0, RARITIES.length - 1), kind: maybe(oneOf(KINDS)) })),
+  veil: maybe(record({ rarity: whole(0, RARITIES.length - 1), kind: maybe(oneOf(KINDS)), set: maybe(oneOf(SET_IDS)) })),
+  set: maybe(oneOf(SET_IDS)), // the set it belongs to (Phase 5, step 5), or none
 };
 const item = record(ITEM, (i) => i.name.length > 0);
 // a look kept in the wardrobe (js/looks.js: "helm:3:plate", "helm:sig:warlord"); anything else reads as nothing
@@ -278,6 +282,12 @@ export const UPGRADES = {
     if (h.stats) h.stats.wardrobe = 0;
     if (h.gear && CLASSES[h.cls]) keepLooks(h);
   },
+  // Version 11 (Phase 5, step 5: the sets): no piece belongs to a set yet (a veil neither).
+  10(save) {
+    const h = save.hero;
+    if (!h) return;
+    for (const i of [...Object.values(h.gear ?? {}), ...(h.bag ?? [])]) if (i) { i.set = null; if (i.veil) i.veil.set = null; }
+  },
 };
 
 export function newSave(now = Date.now(), seed = newSeed()) {
@@ -339,6 +349,12 @@ function tidyHero(save) {
   // only a worn piece can be sealed (one in the bag is opened); a look shown must be one kept that the hero may show
   for (const i of h.bag) Object.assign(i, { sealed: null, veil: null });
   for (const i of Object.values(h.gear)) if (i && !i.sealed) i.veil = null;
+  // a set piece is armour of a style, Epic or Legendary (a veil's set look the same)
+  const setOk = (x) => SET_SLOTS.includes(x.slot) && x.rarity >= SET_RARITIES[0] && x.rarity <= SET_RARITIES[1] && STYLE_IDS.includes(x.kind);
+  for (const i of [...Object.values(h.gear).filter(Boolean), ...h.bag]) {
+    if (i.set && !setOk(i)) i.set = null;
+    if (i.veil?.set && !setOk({ ...i.veil, slot: i.slot })) i.veil.set = null;
+  }
   tidyShow(h);
   // ids stay unique and below the counter
   const ids = new Set();

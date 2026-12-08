@@ -21,6 +21,8 @@
 // the chance to come back whole and of a Mythic weapon, and while the hero is out there nothing on screen gives away
 // how long the expedition will be.
 
+import { SET_BY_RUN } from '../../data/sets.js';
+import { setLine, setAnswering, setAnswers } from '../sets.js';
 import { ZONES, ZONE_BY_ID, REGIONS } from '../../data/zones.js';
 import { RUNS, RUN_BY_ID, CHAPTERS } from '../../data/dungeons.js';
 import { CAST, CAMPAIGN } from '../../data/campaign.js';
@@ -682,7 +684,20 @@ export function mountMap(section, app) {
   // ----- the run card -----
   // Who answers a trait, in words: the class, the companion along or nobody. (A chapter's card names its story companion.)
   const answerer = (who, x, cls, hero) => (who[x] === 'class' ? `${cls} answers ${x}` : who[x] === 'companion' ? `${COMPANIONS[hero.companion].short} answers ${x}`
-    : `nobody answers ${x}`);
+    : who[x] === 'set' ? `the ${setAnswering(hero, x).word} set answers ${x}` : `nobody answers ${x}`);
+  // The run's own set (Phase 5, step 5): how many of its pieces are worn, what two and four do, and how its pieces are found.
+  function setPart(d) {
+    const set = SET_BY_RUN[d.id];
+    if (!set) return null;
+    const odds = d.type === 'raid' ? 'One clear in two' : 'One clear in four';
+    // the same trait never counts twice: say who answers it here when the set's answer is not needed
+    const by = answers(save.hero, d)[set.trait];
+    const already = setAnswers(save.hero).includes(set.trait) && by !== 'set'
+      ? ` Here ${by === 'class' ? `the ${CLASSES[save.hero.cls].name}` : COMPANIONS[save.hero.companion]?.short ?? 'another'} answers it already.` : '';
+    return el('div', { className: 'card-part set-part' }, el('h3', {}, icon('hanger', 'icon'), el('span', { textContent: `The ${set.word} set` })),
+      el('p', { className: 'sub', textContent: setLine(save.hero, set) + already }),
+      el('p', { className: 'sub', textContent: `${odds} brings one of its pieces (a helm, armour, gloves or boots, in ${save.hero.name}'s own style): Epic, or Legendary at an Ascended tier. A failed run brings none.` }));
+  }
   // The run card's "Who goes along": pick a hired companion (free, not in a run), or go to the Guild in the keep.
   const alongCard = (d) => el('div', { className: 'card-part along-part' }, el('h3', {}, icon('guild', 'icon gmark'), el('span', { textContent: 'Who goes along' })),
     alongPart(save, app, d, { toGuild: () => openCard({ place: 'keep' }) }));
@@ -752,6 +767,7 @@ export function mountMap(section, app) {
       hero.level >= d.level ? el('p', { className: 'odds' + (d.type === 'raid' ? ' raid' : '') }, `${Math.round(chance * 100)}%`, el('small', { textContent: `to clear${t ? ` ${ASCENDED[t].name}` : ''}${lucky}` })) : null,
       el('p', { className: 'matchup', textContent: `Traits: ${D.traits.join(' and ')}. ${sentence(matchup).replace(/^./, (c) => c.toUpperCase())}.` }),
       alongCard(D),
+      setPart(d),
       movesLine(hero),
       el('ol', { className: 'room-list' },
         D.rooms.map((room, i) => el('li', { className: i >= d.rooms.length ? 'deeper' : '' }, `${room.name[0].toUpperCase()}${room.name.slice(1)} `, el('span', { textContent: `(${KIND_NAME[room.kind]})` }))),
@@ -785,7 +801,8 @@ export function mountMap(section, app) {
     // "Paladin answers Undead and Infernal; Garrick answers Swarm"
     const by = (k) => d.traits.filter((x) => who[x] === k);
     const answered = [['class', cls], ['companion', COMPANIONS[hero.companion]?.short]].filter(([k]) => by(k).length)
-      .map(([k, name]) => `${name} answers ${by(k).join(' and ')}`);
+      .map(([k, name]) => `${name} answers ${by(k).join(' and ')}`)
+      .concat(by('set').map((x) => `the ${setAnswering(hero, x).word} set answers ${x}`));
     const others = d.traits.filter((x) => !who[x]).length;
     const lucky = isLucky(hero) ? ' (with Halfling luck)' : '';
     const inside = a.kind === 'run' && a.run === d.id;
@@ -826,7 +843,8 @@ export function mountMap(section, app) {
     const pay = runPay(d, hero, choice);
     const who = answers(hero, d);
     const cls = CLASSES[hero.cls].name, escort = d.escort ? CAST[d.escort].short : 'the Warden escort';
-    const matchup = d.traits.map((t) => (who[t] === 'class' ? `${cls} answers ${t}` : who[t] === 'escort' ? `${escort} answers ${t}` : `nobody answers ${t}`));
+    const matchup = d.traits.map((t) => (who[t] === 'class' ? `${cls} answers ${t}` : who[t] === 'escort' ? `${escort} answers ${t}`
+      : who[t] === 'set' ? `the ${setAnswering(hero, t).word} set answers ${t}` : `nobody answers ${t}`));
     const sentence = (list) => (list.length === 1 ? list[0] : `${list.slice(0, -1).join(', ')}; ${list.at(-1)}`);
     const lucky = isLucky(hero) ? ' (with Halfling luck)' : '';
     const minutes = Math.round(heroRunSeconds(hero, d, power, choice) / 60);

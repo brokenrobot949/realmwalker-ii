@@ -4,6 +4,7 @@
 // trees, Phase 4, step 4), Companion (who goes along: bond, role and move, and the way to the Guild) and Record (how far
 // the campaign has come with its finished chapters to read again, the hero's numbers and their bonuses).
 
+import { setsWorn } from '../sets.js';
 import { RACES } from '../../data/races.js';
 import { CLASSES } from '../../data/classes.js';
 import { SLOTS } from '../../data/items.js';
@@ -15,7 +16,7 @@ import { runPower, restSeconds, nextChapter } from '../runs.js';
 import { CHAPTERS, CAMPAIGN } from '../../data/campaign.js';
 import { templeCard } from './temple.js';
 import { pointsToSpend } from '../skills.js';
-import { dollTile, gearRow } from './gear.js';
+import { dollTile, gearRow, setWords } from './gear.js';
 import { el, put, btn, num, duration, lookOf, gearKey, PET_REACH } from './dom.js';
 import { drinksOn } from '../town.js';
 import { sealedSlots } from '../looks.js';
@@ -118,7 +119,7 @@ export function mountHero(section, app) {
       tabs.skills.classList.toggle('dot', !!pointsToSpend(hero) && !evolveOptions(hero).length);
       // the rest changes slowly: redraw it only when something shown has changed
       const a = save.activity;
-      const shown = `${key}|${hero.name}|${hero.level}|${hero.xp}|${hero.gold}|${Math.floor(hero.stats.questSeconds / 60)}|${hero.stats.found}|${hero.injuries}|${hero.renown}|${a.kind}|${hero.stats.runs}|${hero.chapters}|${hero.cls}|${JSON.stringify(hero.skills)}|${JSON.stringify(hero.forks)}|${hero.gear.weapon?.prop}|${hero.gear.relic?.prop}|${Object.values(hero.drinks).map((n) => n > 0).join()}`;
+      const shown = `${key}|${hero.name}|${hero.level}|${hero.xp}|${hero.gold}|${Math.floor(hero.stats.questSeconds / 60)}|${hero.stats.found}|${hero.injuries}|${hero.renown}|${a.kind}|${hero.stats.runs}|${hero.chapters}|${hero.cls}|${JSON.stringify(hero.skills)}|${JSON.stringify(hero.forks)}|${hero.gear.weapon?.prop}|${hero.gear.relic?.prop}|${Object.values(hero.drinks).map((n) => n > 0).join()}|${Object.values(hero.gear).map((i) => i?.set ?? '').join()}`;
       if (shown === shownKey) return;
       shownKey = shown;
       const chip = (value, label) => el('span', { className: 'chip' }, el('b', { textContent: value }), el('small', { textContent: label }));
@@ -202,6 +203,8 @@ export function mountHero(section, app) {
           race.later ? el('span', { className: 'later', textContent: ' (once runs are built)' }) : race.laterText ? el('span', { className: 'later', textContent: ` (${race.laterText} once it is built)` }) : null),
         el('p', { className: 'bonus' }, el('b', { textContent: `${c.name}: ` }), classBonusText(hero.cls)),
         gearProps.length ? el('p', { className: 'bonus' }, el('b', { textContent: 'Gear: ' }), gearProps.join(', ')) : null,
+        // the sets worn (Phase 5, step 5): two pieces answer the set's trait, four add its role
+        ...Object.keys(setsWorn(hero)).map((id) => el('p', { className: 'bonus' }, el('b', { textContent: 'Set: ' }), setWords(hero, id))),
         // the tavern's drinks still working (Phase 5, step 3)
         drinksOn(hero).length ? el('p', { className: 'bonus' }, el('b', { textContent: 'Drinks: ' }),
           drinksOn(hero).map((d) => `${d.name}, ${d.does} (${duration(hero.drinks[d.id], 1)} left)`).join('; ')) : null,

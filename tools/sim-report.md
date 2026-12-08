@@ -224,7 +224,7 @@ player questing only. 90 careers, middle values.
 | Play | Days to 12 | Days to 25 | Days to 40 | Days to 60 | Runs to 60 | Cleared | Injuries a run | Hours resting | Renown at 60 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Questing only | 0.9 | 2.1 | 4.9 | 9.2 | - | - | - | - | - |
-| Runs, then questing | 0.9 | 2.1 | 4.3 | 7.9 | 15 | 79% | 0.07 | 0.0 | 237 |
+| Runs, then questing | 0.9 | 2.1 | 4.6 | 7.9 | 15 | 75% | 0.07 | 0.0 | 223 |
 
 The runner goes into the newest dungeon or raid of any region, so from level 30 the far regions' runs (step 5). These careers leave
 the campaign and the Forgotten Beyond alone (see below).
@@ -235,17 +235,17 @@ From level 5 the runner above takes along the companion each run's card suggests
 not), hiring them at the Guild when the fee can be paid (Phase 4, step 3). Bond is the time in runs a companion spends with the hero,
 each their own. Rob's choice: the companion used most reaches rank 3 about level 30 and rank 5 about level 60. The hours each rank
 takes (`BOND_HOURS` in `data/companions.js`, set by `node tools/simulate.mjs tune`): rank 2 1, rank 3 2, rank 4 5, rank 5 8
-(measured now: 1, 2, 5, 8). The bond of the companion used most, in hours, as the hero first stands at each level:
+(measured now: 0.5, 1.5, 4.5, 7.5). The bond of the companion used most, in hours, as the hero first stands at each level:
 
 | Level | 10 | 20 | 30 | 40 | 50 | 60 |
 | --- | --- | --- | --- | --- | --- | --- |
-| 10th percentile | 0.3 | 0.4 | 0.9 | 1.6 | 3.1 | 4.5 |
-| Middle | 0.3 | 0.7 | 1.9 | 2.5 | 4.3 | 7.9 |
-| 90th percentile | 0.3 | 0.9 | 3.3 | 3.8 | 6.5 | 10.3 |
+| 10th percentile | 0.3 | 0.4 | 0.9 | 1.6 | 3.3 | 4.5 |
+| Middle | 0.3 | 0.7 | 1.5 | 2.4 | 4.2 | 7.5 |
+| 90th percentile | 0.3 | 0.9 | 3.3 | 3.7 | 6.4 | 10.2 |
 | Rank of the middle | 1 | 1 | 2 | 3 | 3 | 4 |
 
 By level 60 the runner has hired 6 of the eight (middle) and spent 25,000 gold at the Guild.
-The companion used most: Osric in 66, Tamsin in 19, Rusk in 3, Garrick in 2 careers.
+The companion used most: Osric in 66, Tamsin in 18, Rusk in 3, Garrick in 2, Nell in 1 careers.
 
 ### The Forgotten Beyond (Real game code)
 
@@ -382,17 +382,57 @@ the chapter at the first attempt.
 | 1. The Cart on the North Road | 1 | 95% | 96% | 1, 2 | 7 | 0.6 |
 | 2. In Step | 8 | 82% | 98% | 1, 2 | 12 | 1.0 |
 | 3. The Stride in the Archive | 16 | 82% | 90% | 1, 2 | 19 | 1.7 |
-| 4. The Open Vault | 30 | 82% | 94% | 1, 3 | 32 | 3.6 |
-| 5. Names in the Pines | 34 | 82% | 92% | 1, 3 | 35.5 | 4.0 |
-| 6. The Gathering at the Barrows | 38 | 82% | 88% | 1, 3 | 39 | 4.6 |
-| 7. The Land That Moves | 42 | 82% | 88% | 1, 2 | 43 | 5.0 |
-| 8. What the Water Shows | 47 | 82% | 81% | 1, 4 | 48 | 6.0 |
-| 9. Past the Seal | 56 | 82% | 89% | 1, 3 | 57 | 7.6 |
-| 10. The Unmade Country | 60 | 82% | 83% | 1, 3 | 61 | 8.1 |
+| 4. The Open Vault | 30 | 82% | 96% | 1, 3 | 32 | 3.3 |
+| 5. Names in the Pines | 34 | 82% | 83% | 1, 3 | 35 | 4.0 |
+| 6. The Gathering at the Barrows | 38 | 82% | 89% | 1, 3 | 39 | 4.6 |
+| 7. The Land That Moves | 42 | 82% | 88% | 1, 3 | 43 | 5.1 |
+| 8. What the Water Shows | 47 | 82% | 89% | 1, 3 | 48 | 6.0 |
+| 9. Past the Seal | 56 | 82% | 81% | 1, 3 | 57 | 7.7 |
+| 10. The Unmade Country | 60 | 82% | 77% | 1, 3 | 61 | 8.1 |
 
-The whole campaign: told in 11 tries (middle; 10 to 18), 90% of chapters finished at the first
-try, the tenth chapter told on day 8.1 (middle; 7.0 to 9.6 for the 10th to 90th percentile). Renown at the end:
-211 (middle).
+The whole campaign: told in 11 tries (middle; 10 to 16), 89% of chapters finished at the first
+try, the tenth chapter told on day 8.1 (middle; 7.1 to 9.7 for the 10th to 90th percentile). Renown at the end:
+227 (middle).
+
+## The sets (Worked out, and Real game code)
+
+Phase 5, step 5 (Rob's choices 11 and 13). Each dungeon and raid drops its own set: when a run is cleared, its boss's first find is one
+of the set's four pieces (helm, armour, gloves, boots), 1 in 4 from a dungeon and 1 in 2 from a raid; Epic at least, Legendary at an
+Ascended tier; none from a failed run. Two pieces worn answer the set's trait everywhere; four add its role at a rank-1 companion's
+strength. Sets sit above the baseline: every run is set for the typical hero without one. The columns are the typical hero at the run's
+level in the set's own run (worked out): as the run is set, with two pieces (the set answers its trait and the companion along answers
+the other, as the run card then suggests), and with four (a Striker set's power on top; the other roles change injuries, rests or
+finds, not the odds). The pieces' own power is left out (a set piece is judged by power like any piece). "Clears" is the clears it
+takes on average for two and for all four slots, each piece a slot at random.
+
+| Set | Run | Level | Answers, role | Run's traits | As set | Two pieces | Four pieces | Clears for 2, 4 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Ashwarden | The Ashen Crypt | 1 | Undead, Guard | Undead | 95% | 96% (+0.9) | 96% (+0.9) | 9.3, 33.3 |
+| Nightshade | Wolfsbane Hollow | 6 | Venomous, Delver | Beasts, Venomous | 75% | 76% (+1.5) | 76% (+1.5) | 9.3, 33.3 |
+| Hangman's | Gallows Hill | 12 | Elusive, Striker | Undead, Elusive | 75% | 76% (+1.4) | 78% (+2.8) | 9.3, 33.3 |
+| Tidebell | The Drowned Chapel | 18 | Undead, Mender | Undead, Venomous | 75% | 76% (+1.4) | 76% (+1.4) | 9.3, 33.3 |
+| Cinderseal | Emberfall Catacombs | 24 | Warded, Guard | Armoured, Warded | 75% | 76% (+1.4) | 76% (+1.4) | 9.3, 33.3 |
+| Mawfire | The Cinder Maw | 28 | Infernal, Striker | Infernal, Swarm | 75% | 76% (+1.3) | 78% (+2.7) | 9.3, 33.3 |
+| Thornwall | The Siege of Thornwood Keep | 10 | Swarm, Guard | Armoured, Swarm | 66% | 68% (+2.1) | 68% (+2.1) | 4.7, 16.7 |
+| Silt Court | The Sunken Court | 20 | Warded, Delver | Undead, Warded | 66% | 68% (+2.0) | 68% (+2.0) | 4.7, 16.7 |
+| Cantor's | The Ember Conclave | 26 | Infernal, Striker | Infernal, Warded | 66% | 68% (+2.0) | 70% (+3.8) | 4.7, 16.7 |
+| Rimelock | The Frostbound Vault | 30 | Armoured, Guard | Armoured, Warded | 75% | 76% (+1.4) | 76% (+1.4) | 9.3, 33.3 |
+| Amberheart | The Resin Halls | 35 | Venomous, Mender | Venomous, Swarm | 75% | 76% (+1.3) | 76% (+1.3) | 9.3, 33.3 |
+| Barrowgold | Kingsbarrow | 39 | Undead, Delver | Undead, Armoured | 75% | 76% (+1.3) | 76% (+1.3) | 9.3, 33.3 |
+| Auroral | The Frozen Host | 40 | Swarm, Striker | Undead, Swarm | 66% | 68% (+2.1) | 70% (+3.9) | 4.7, 16.7 |
+| Inkbound | The Inkwell | 43 | Warded, Delver | Elusive, Warded | 75% | 76% (+1.3) | 76% (+1.3) | 9.3, 33.3 |
+| Mirrorscale | The Mirror Grotto | 48 | Beasts, Mender | Beasts, Warded | 75% | 76% (+1.5) | 76% (+1.5) | 9.3, 33.3 |
+| Starless | The Sunless Observatory | 50 | Elusive, Mender | Undead, Elusive | 66% | 68% (+2.2) | 68% (+2.2) | 4.7, 16.7 |
+| Wyvernstep | The Split Stair | 53 | Beasts, Striker | Beasts, Elusive | 75% | 76% (+1.5) | 78% (+2.9) | 9.3, 33.3 |
+| Brokencrown | The Shattered Throne | 60 | Infernal, Guard | Armoured, Infernal | 60% | 62% (+2.3) | 62% (+2.3) | 9.3, 33.3 |
+| Watchfire | The Shattered Vigil | 60 | Armoured, Mender | Undead, Armoured | 52% | 54% (+2.5) | 54% (+2.5) | 4.7, 16.7 |
+
+A full set lifts its own run by +2.0 points in the middle (+1.3 to +3.9) over the runs with two traits: what
+answering both traits does there, as the plan said, though the plan guessed 3 to 5 points. Since Phase 4 the skills' moves roll a
+failed room again, which carries much of what an answered trait carried in Phase 3, so answering one more trait is worth less near a
+run's target. The set's answer also works in every other run with its trait. Ashwarden drops from a run with one trait, which the companion answers already: its pieces lift it at an Ascended tier, where a second trait comes in, and in every other run with its trait.
+
+Careers that run the newest dungeon or raid on every look (90, morning and evening, to level 60, wearing what has the most power): 3 set pieces found by level 60 in the middle (1 to 5), and 0 of them (0%) wear two or more of one set at 60 without choosing to. A player who goes back for a set clears its run more often than the tables above.
 
 ## Class forks (Worked out)
 
@@ -407,21 +447,21 @@ chain over the injury carried into a run), not rolled, so a 3% gap is not lost i
 
 | Fork | Levels | First an hour (runs, gold 1) | Second | Runs, gold 0 | Runs, gold 0.5 | Runs, gold 1 | Runs, gold 2 | Mixed, gold 0 | Mixed, gold 0.5 | Mixed, gold 1 | Mixed, gold 2 |  |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Knight / Berserker | 20 to 39 | 97,343 | 98,743 | -1.5% | -1.4% | -1.4% | -1.4% | -1.0% | -0.9% | -0.9% | -0.9% | within 3% |
-| Paladin / Dragoon | 40 to 59 | 180,485 | 178,221 | +1.3% | +1.3% | +1.3% | +1.3% | +0.8% | +0.8% | +0.8% | +0.8% | within 3% |
-| Paladin / Dragoon | 60 to 72 | 251,170 | 256,026 | -1.9% | -1.9% | -1.9% | -1.9% | -1.2% | -1.2% | -1.2% | -1.2% | within 3% |
-| Warlord / Raider | 40 to 59 | 209,450 | 209,186 | +0.2% | +0.2% | +0.1% | +0.1% | +0.1% | +0.1% | +0.1% | +0.1% | within 3% |
-| Warlord / Raider | 60 to 72 | 302,378 | 303,283 | -0.3% | -0.3% | -0.3% | -0.3% | -0.2% | -0.2% | -0.2% | -0.2% | within 3% |
-| Ranger / Thief | 20 to 39 | 102,972 | 104,645 | -1.6% | -1.6% | -1.6% | -1.6% | -1.1% | -1.1% | -1.1% | -1.1% | within 3% |
-| Beastmaster / Sharpshooter | 40 to 59 | 207,258 | 210,161 | -1.4% | -1.4% | -1.4% | -1.4% | -1.0% | -0.9% | -0.9% | -0.9% | within 3% |
-| Beastmaster / Sharpshooter | 60 to 72 | 270,530 | 265,579 | +1.7% | +1.8% | +1.9% | +1.9% | +1.1% | +1.2% | +1.2% | +1.2% | within 3% |
-| Assassin / Shadowdancer | 40 to 59 | 201,050 | 200,876 | +0.2% | +0.1% | +0.1% | +0.1% | +0.1% | +0.1% | +0.1% | +0.0% | within 3% |
-| Assassin / Shadowdancer | 60 to 72 | 277,256 | 269,401 | +2.9% | +2.9% | +2.9% | +2.9% | +1.9% | +1.9% | +1.9% | +1.9% | within 3% |
-| Mage / Acolyte | 20 to 39 | 99,356 | 98,638 | +0.7% | +0.7% | +0.7% | +0.7% | +0.5% | +0.5% | +0.5% | +0.5% | within 3% |
-| Archmage / Warlock | 40 to 59 | 200,874 | 197,101 | +1.9% | +1.9% | +1.9% | +1.9% | +1.3% | +1.3% | +1.3% | +1.3% | within 3% |
-| Archmage / Warlock | 60 to 72 | 270,059 | 278,180 | -2.9% | -2.9% | -2.9% | -2.9% | -1.9% | -1.9% | -1.9% | -1.9% | within 3% |
-| Cleric / Necromancer | 40 to 59 | 181,188 | 182,919 | -1.0% | -0.9% | -0.9% | -0.9% | -0.6% | -0.6% | -0.6% | -0.6% | within 3% |
-| Cleric / Necromancer | 60 to 72 | 254,090 | 253,228 | +0.4% | +0.4% | +0.3% | +0.3% | +0.2% | +0.2% | +0.2% | +0.2% | within 3% |
+| Knight / Berserker | 20 to 39 | 97,484 | 98,848 | -1.5% | -1.4% | -1.4% | -1.3% | -1.0% | -0.9% | -0.9% | -0.9% | within 3% |
+| Paladin / Dragoon | 40 to 59 | 180,620 | 178,350 | +1.3% | +1.3% | +1.3% | +1.3% | +0.8% | +0.8% | +0.8% | +0.8% | within 3% |
+| Paladin / Dragoon | 60 to 72 | 251,298 | 256,244 | -1.9% | -1.9% | -1.9% | -1.9% | -1.2% | -1.2% | -1.2% | -1.2% | within 3% |
+| Warlord / Raider | 40 to 59 | 209,551 | 209,327 | +0.2% | +0.1% | +0.1% | +0.1% | +0.1% | +0.1% | +0.1% | +0.0% | within 3% |
+| Warlord / Raider | 60 to 72 | 302,497 | 303,389 | -0.3% | -0.3% | -0.3% | -0.3% | -0.2% | -0.2% | -0.2% | -0.2% | within 3% |
+| Ranger / Thief | 20 to 39 | 103,061 | 104,733 | -1.6% | -1.6% | -1.6% | -1.6% | -1.1% | -1.1% | -1.1% | -1.0% | within 3% |
+| Beastmaster / Sharpshooter | 40 to 59 | 207,396 | 210,268 | -1.4% | -1.4% | -1.4% | -1.3% | -1.0% | -0.9% | -0.9% | -0.9% | within 3% |
+| Beastmaster / Sharpshooter | 60 to 72 | 270,649 | 265,709 | +1.7% | +1.8% | +1.9% | +1.9% | +1.1% | +1.2% | +1.2% | +1.2% | within 3% |
+| Assassin / Shadowdancer | 40 to 59 | 201,112 | 200,976 | +0.2% | +0.1% | +0.1% | +0.0% | +0.1% | +0.1% | +0.0% | +0.0% | within 3% |
+| Assassin / Shadowdancer | 60 to 72 | 277,399 | 269,542 | +2.9% | +2.9% | +2.9% | +2.9% | +1.9% | +1.9% | +1.9% | +1.9% | within 3% |
+| Mage / Acolyte | 20 to 39 | 99,456 | 98,735 | +0.7% | +0.7% | +0.7% | +0.7% | +0.5% | +0.5% | +0.5% | +0.5% | within 3% |
+| Archmage / Warlock | 40 to 59 | 200,976 | 197,196 | +1.9% | +1.9% | +1.9% | +1.9% | +1.3% | +1.3% | +1.3% | +1.3% | within 3% |
+| Archmage / Warlock | 60 to 72 | 270,174 | 278,306 | -2.9% | -2.9% | -2.9% | -2.9% | -1.9% | -1.9% | -1.9% | -1.9% | within 3% |
+| Cleric / Necromancer | 40 to 59 | 181,312 | 183,042 | -1.0% | -0.9% | -0.9% | -0.9% | -0.6% | -0.6% | -0.6% | -0.6% | within 3% |
+| Cleric / Necromancer | 60 to 72 | 254,204 | 253,335 | +0.4% | +0.4% | +0.3% | +0.3% | +0.2% | +0.2% | +0.2% | +0.2% | within 3% |
 
 The class bonuses that do it (data/heroes.js; they work only in runs). The level-20 forks came out within 2% with the bonuses of step 2;
 the level-40 classes were set again here, with four skills (see CLAUDE.md, Phase 4 step 5):
@@ -451,10 +491,10 @@ Worked out against played: each hero sent into the run 6,000 times through `catc
 
 | Hero | Run | XP (worked / played) | Gold | Finds sell for | Minutes | Wounded | Cleared |  |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Knight, level 25 | Emberfall Catacombs | 31,248 / 31,146 | 1,420 / 1,416 | 19 / 19 | 36.1 / 35.9 | 10.0% / 10.0% | 82.3% / 82.0% | agree |
-| Raider, level 45 | The Frozen Host | 387,717 / 386,651 | 17,624 / 17,575 | 36 / 37 | 199.4 / 199.3 | 8.7% / 8.8% | 88.2% / 88.0% | agree |
-| Warlock, level 50 | The Mirror Grotto | 119,264 / 118,644 | 5,421 / 5,393 | 40 / 40 | 59.6 / 59.5 | 4.1% / 4.6% | 94.1% / 93.6% | agree |
-| Necromancer, level 66 | The Sunken Court, Ascended III | 358,729 / 356,488 | 16,306 / 16,203 | 154 / 154 | 200.2 / 199.6 | 3.0% / 3.1% | 94.1% / 93.5% | agree |
+| Knight, level 25 | Emberfall Catacombs | 31,248 / 31,314 | 1,420 / 1,423 | 24 / 24 | 36.1 / 36.2 | 10.0% / 9.9% | 82.3% / 82.2% | agree |
+| Raider, level 45 | The Frozen Host | 387,717 / 387,863 | 17,624 / 17,630 | 47 / 47 | 199.4 / 199.4 | 8.7% / 9.0% | 88.2% / 88.0% | agree |
+| Warlock, level 50 | The Mirror Grotto | 119,264 / 119,219 | 5,421 / 5,419 | 46 / 46 | 59.6 / 59.5 | 4.1% / 4.3% | 94.1% / 94.2% | agree |
+| Necromancer, level 66 | The Sunken Court, Ascended III | 358,729 / 358,998 | 16,306 / 16,315 | 189 / 190 | 200.2 / 199.7 | 3.0% / 2.9% | 94.1% / 93.9% | agree |
 | Cleric, level 64 | The Forgotten Beyond | 247,104 / 248,107 | 11,229 / 11,275 | 67 / 70 | 150.8 / 151.3 | 12.9% / 12.4% | 64.2% / 65.2% | agree |
 
 ## Not measured yet
@@ -568,7 +608,7 @@ Worked out against played: each hero sent into the run 6,000 times through `catc
 | met | Chapter 10, The Unmade Country: Cautious pays 100% of Steady an hour, rest included (within 3%) |
 | met | Chapter 10, The Unmade Country: Bold pays 100% of Steady an hour, rest included (within 3%) |
 | met | the companion used most is at bond rank 3 or more by level 30 in 49% of 90 runner careers (about half) |
-| met | the companion used most is at bond rank 5 or more by level 60 in 43% of 90 runner careers (about half) |
+| met | the companion used most is at bond rank 5 or more by level 60 in 40% of 90 runner careers (about half) |
 | met | The Forgotten Beyond: 75% of expeditions come back whole for a typical hero at level 60, every length alike (target 75%, within 3 points) |
 | met | The Forgotten Beyond: 2,000 real expeditions came back whole 75% (worked out 75%) |
 | met | Chapter 1, The Cart on the North Road: 95% to finish for a typical hero at level 1 (target 95%, within 3 points) |
@@ -594,7 +634,7 @@ Worked out against played: each hero sent into the run 6,000 times through `catc
 | met | every one of 90 careers that follow the story tells all ten chapters within 120 days (90 did) |
 | met | the Knight–Berserker fork, levels 20 to 39: within 3% in every play and gold worth (widest -1.5%, runs, gold 0) |
 | met | the Paladin–Dragoon fork, levels 40 to 59: within 3% in every play and gold worth (widest +1.3%, runs, gold 0) |
-| met | the Paladin–Dragoon fork, levels 60 to 72: within 3% in every play and gold worth (widest -1.9%, runs, gold 0) |
+| met | the Paladin–Dragoon fork, levels 60 to 72: within 3% in every play and gold worth (widest -1.9%, runs, gold 2) |
 | met | the Warlord–Raider fork, levels 40 to 59: within 3% in every play and gold worth (widest +0.2%, runs, gold 0) |
 | met | the Warlord–Raider fork, levels 60 to 72: within 3% in every play and gold worth (widest -0.3%, runs, gold 0) |
 | met | the Ranger–Thief fork, levels 20 to 39: within 3% in every play and gold worth (widest -1.6%, runs, gold 0) |
@@ -607,10 +647,10 @@ Worked out against played: each hero sent into the run 6,000 times through `catc
 | met | the Archmage–Warlock fork, levels 60 to 72: within 3% in every play and gold worth (widest -2.9%, runs, gold 0) |
 | met | the Cleric–Necromancer fork, levels 40 to 59: within 3% in every play and gold worth (widest -1.0%, runs, gold 0) |
 | met | the Cleric–Necromancer fork, levels 60 to 72: within 3% in every play and gold worth (widest +0.4%, runs, gold 0) |
-| met | forks: a level-25 Knight's Emberfall Catacombs worked out as played (XP 31,248 / 31,146, cleared 82.3% / 82.0%) |
-| met | forks: a level-45 Raider's The Frozen Host worked out as played (XP 387,717 / 386,651, cleared 88.2% / 88.0%) |
-| met | forks: a level-50 Warlock's The Mirror Grotto worked out as played (XP 119,264 / 118,644, cleared 94.1% / 93.6%) |
-| met | forks: a level-66 Necromancer's The Sunken Court, Ascended III worked out as played (XP 358,729 / 356,488, cleared 94.1% / 93.5%) |
+| met | forks: a level-25 Knight's Emberfall Catacombs worked out as played (XP 31,248 / 31,314, cleared 82.3% / 82.2%) |
+| met | forks: a level-45 Raider's The Frozen Host worked out as played (XP 387,717 / 387,863, cleared 88.2% / 88.0%) |
+| met | forks: a level-50 Warlock's The Mirror Grotto worked out as played (XP 119,264 / 119,219, cleared 94.1% / 94.2%) |
+| met | forks: a level-66 Necromancer's The Sunken Court, Ascended III worked out as played (XP 358,729 / 358,998, cleared 94.1% / 93.9%) |
 | met | forks: a level-64 Cleric's The Forgotten Beyond worked out as played (XP 247,104 / 248,107, cleared 64.2% / 65.2%) |
 
-Took 154.5 seconds.
+Took 157.9 seconds.

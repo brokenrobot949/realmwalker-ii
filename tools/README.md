@@ -101,7 +101,7 @@ the agreed target, days to each level by play pattern, gold earned and held, gea
 3: each one's odds worked out and played, its pay, the approaches' pay an hour with rest counted, and careers that run
 them; all real game code; from step 5 every region's, with the Forgotten Beyond's lengths and Mythic chances and each
 run's Ascended tiers reported), the campaign (Phase 3's done-when: each chapter's odds worked out and played, and 90
-careers that follow the story), and the class forks (from Phase 4, step 5: each fork worked out with the run rules, every span, play and gold worth, within 3%, and checked against runs played). From Phase 4, step 2 every career's player evolves the hero at each fork as soon as it
+careers that follow the story), the sets (from Phase 5, step 5: what two and four pieces lift each set's own run, worked out, the clears it takes to gather them, and the set pieces careers find), and the class forks (from Phase 4, step 5: each fork worked out with the run rules, every span, play and gold worth, within 3%, and checked against runs played). From Phase 4, step 2 every career's player evolves the hero at each fork as soon as it
 opens (the seed picks which side, so a starting class's five careers cover all four of its lines), and runs are set
 against the average class power of the classes a hero is at that level. It prints one line per target (`ok`, `FAIL`, or `Ph N` for a target that waits for a later phase) and
 exits with an error only if a Phase 2 target is missed. About forty seconds since step 5 (the far regions' runs and the Beyond are played thousands of times each).
@@ -144,8 +144,9 @@ node tools/simulate.mjs tune
   `fixtures/save-v5.json` one made by version 5 (a level-40 Dwarf Knight in Kingsbarrow, going Cautious) and
   `fixtures/save-v6.json` one made by version 6 (a level-68 Human Paladin in the Shattered Throne, going Bold) and
   `fixtures/save-v7.json` one made by version 7 (a level-41 Tiefling Ranger in the Drowned Chapel, going Bold, with relics),
-  `fixtures/save-v8.json` one made by version 8 (a level-36 Dwarf Knight in the Frostbound Vault, with dust) and
-  `fixtures/save-v9.json` one made by version 9 (a level-68 Elf Beastmaster in the Mirror Grotto, its gear at +4 and +5);
+  `fixtures/save-v8.json` one made by version 8 (a level-36 Dwarf Knight in the Frostbound Vault, with dust),
+  `fixtures/save-v9.json` one made by version 9 (a level-68 Elf Beastmaster in the Mirror Grotto, its gear at +4 and +5) and
+  `fixtures/save-v10.json` one made by version 10 (a level-44 Orc Paladin in the Frozen Host, six finds sealed);
   `check.mjs` loads each to prove every upgrade step still brings an old hero across.
 
 ## serve.py: local test server

@@ -3,6 +3,7 @@
 // Epic and better finds, the hero's first lines) are kept longest. "While you were away" is told from the lines
 // written while the player was gone. Nothing here touches the page or the random numbers.
 
+import { SET_BY_ID } from '../data/sets.js';
 import { ZONE_BY_ID } from '../data/zones.js';
 import { CAST, CAMPAIGN } from '../data/campaign.js';
 import { LINES, AWAY, RUN, CHAPTER, BEYOND_LINES, BLESSING_NAMES, APPROACH_HOW, GUILD_LINES, SKILL_LINES } from '../data/story.js';
@@ -121,6 +122,12 @@ function lineFor(save, e) {
       // a find that went on sealed (Phase 5, step 4) is told by its wrapping alone: opening it is how the player sees it
       if (e.sealed) return line('find', LINES.sealed[e.sealed]);
       v.it = /[^s]s$/.test(e.item.name) ? 'them' : 'it'; // Gauntlets, Robes; not a Cuirass
+      // a set piece that does not beat what is worn (Phase 5, step 5): from the boss's hoard, to the bag
+      if (e.item.set && d && !e.worn && !e.salvaged) {
+        const out = [line('find', fill(LINES.setBagged, { boss: d.boss.name, a: v.it === 'them' ? '' : /^[AEIOU]/.test(e.item.name) ? 'an ' : 'a ', piece: e.item.name, rarity: RARITIES[e.item.rarity].name }), { r: e.item.rarity, hl: true })];
+        if (e.scrapped) out.push(line('trade', fill(LINES.salvagedFull, { item: itemName(e.scrapped), dust: e.dust })));
+        return out;
+      }
       const hl = e.item.rarity >= 3 ? { hl: true } : {};
       const words = d ? [RUN.foundIn, RUN.foundInOver, RUN.baggedIn, RUN.salvagedIn] : [LINES.worn, LINES.wornOver, LINES.bagged, LINES.salvaged];
       const out = [line('find', e.worn ? (e.replaced ? words[1] : words[0]) : e.salvaged ? words[3] : words[2], { r: e.item.rarity, ...hl })];
@@ -140,7 +147,10 @@ function lineFor(save, e) {
       const k = DRINK_BY_ID[e.drink];
       return line('trade', fill(LINES.drink, { drink: k.name, a: /^[AEIOU]/.test(k.name) ? 'an' : 'a', does: k.does, gold: num(e.gold) }));
     }
-    case 'open': return line('find', fill(e.item.rarity >= 3 ? LINES.unwrapBright : LINES.unwrap, { item: itemName(e.item) }), { r: e.item.rarity, ...(e.item.rarity >= 3 ? { hl: true } : {}) });
+    case 'open': {
+      const words = e.item.set ? fill(LINES.unwrapSet, { set: SET_BY_ID[e.item.set].word, count: e.count ?? 1 }) : e.item.rarity >= 3 ? LINES.unwrapBright : LINES.unwrap;
+      return line('find', fill(words, { item: itemName(e.item) }), { r: e.item.rarity, ...(e.item.rarity >= 3 ? { hl: true } : {}) });
+    }
     case 'wear': return line('trade', fill(LINES.wear, { item: itemName(e.item) }), { r: e.item.rarity });
     case 'sell': return line('trade', e.sold.length === 1
       ? fill(LINES.sell, { item: itemName(e.sold[0]), gold: e.gold })

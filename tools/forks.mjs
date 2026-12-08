@@ -28,6 +28,7 @@ import { ZONES } from '../data/zones.js';
 import { CLASSES } from '../data/classes.js';
 import { COMPANIONS, BOND_HOURS, GUILD_LEVEL } from '../data/companions.js';
 import { RARITY_WEIGHTS, SELL_VALUE } from '../data/loot.js';
+import { SET_BY_RUN, SET_CHANCE, SET_RARITIES } from '../data/sets.js';
 import { RARITIES } from '../data/items.js';
 import { roomsOf, roomChances, shares, runPower, answers, injuryChance, restSeconds, shareSeconds, roomTime, bossDrops, wisdomOf,
   blessed, isRolled, isEndless, ascend, canAscend, isLucky, mythicChance, REST_BOTH, FLOOR, clearChance, heroRunSeconds } from '../js/runs.js';
@@ -86,6 +87,14 @@ export function findValue(tier, better = 0) {
   findWorth.set(key, v);
   return v;
 }
+// What a set piece sells for on average (Phase 5, step 5): the rarity rolled, at least Epic (Legendary at an Ascended tier),
+// `better` on top, never past Legendary, as js/loot.js setPiece makes it.
+export function setValue(tier, ascended = 0, better = 0) {
+  const w = RARITY_WEIGHTS(tier), total = w.reduce((a, b) => a + b, 0);
+  return w.reduce((a, x, r) => a + (x / total) * SELL_VALUE[Math.min(SET_RARITIES[1], Math.max(r, SET_RARITIES[0] + (ascended ? 1 : 0)) + better)], 0);
+}
+// The chance the boss's first find is one of the run's set pieces.
+const setChance = (d) => (SET_BY_RUN[d.id] ? SET_CHANCE[d.type] ?? 0 : 0);
 
 // ----- one run, worked out -------------------------------------------------------------------------------------------
 // The DP over the moves still unused (a bit each) and Halfling luck, as `clearFrom` in js/runs.js, but keeping, room by
@@ -158,7 +167,8 @@ function runWith(h, d, carried, blessing, places = null) {
       xp += st.pass * Math.round(s.boss.xp * wise * ash);
       gold += st.pass * Math.round(s.boss.gold * wise * ash);
       const fortune = blessed(hero, b, 'fortune') ? 1 + Math.min(1, fx.blessing) : 0;
-      finds += st.pass * (bossDrops(d) + fortune + (mover === 'liesl' ? 1 : 0)) * findValue(d.tier, role.boss);
+      finds += st.pass * ((bossDrops(d) + fortune + (mover === 'liesl' ? 1 : 0)) * findValue(d.tier, role.boss)
+        + setChance(d) * (setValue(d.tier, d.ascended ?? 0, role.boss) - findValue(d.tier, role.boss)));
       clear = st.pass;
     } else if (room.kind === 'fight' || isEndless(d)) {
       const twice = room.kind === 'fight' && mover === 'durra' && i === firstFight ? 2 : 1;

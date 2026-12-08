@@ -31,6 +31,7 @@ import { ZONES } from '../data/zones.js';
 import { RACE_BONUS } from '../data/heroes.js';
 import { bonuses, classAnswers } from './rules.js';
 import { companionIn, roleOf } from './guild.js';
+import { setAnswers } from './sets.js';
 import { fxOf, fits } from './skills.js';
 import { COMPANIONS } from '../data/companions.js';
 
@@ -123,12 +124,15 @@ export const runPower = (hero, d = null) => Math.round((10 + 5 * hero.level + ge
 // The traits the hero answers, and who answers each of a run's traits: the hero's class (its current class only: one
 // trait, two from level 40), then the companion in the slot, who answers their own trait if the class does not (the same
 // trait never counts twice). In a campaign chapter the chapter's story companion (from level 5) answers the first trait
-// the class does not, as the Warden escort did.
+// the class does not, as the Warden escort did. Two pieces of a set answer its trait, everywhere (Phase 5, step 5): after the
+// companion in a dungeon, a raid or the Forgotten Beyond, before a chapter's story companion, who then takes the next.
 export function answers(hero, d) {
   const out = {};
   const own = [...classAnswers(hero.cls), ...fxOf(hero).answers]; // the Paladin's Aura of Devotion answers Armoured too
   for (const t of d.traits) if (own.includes(t)) out[t] = 'class';
+  const sets = setAnswers(hero);
   if (d.type === 'chapter') {
+    for (const t of d.traits) if (!out[t] && sets.includes(t)) out[t] = 'set';
     const left = hero.level >= ESCORT_LEVEL && d.traits.find((t) => !out[t]);
     if (left) out[left] = 'escort';
     return out;
@@ -136,6 +140,7 @@ export function answers(hero, d) {
   const c = companionIn(hero, d);
   const t = c && COMPANIONS[c].answers;
   if (t && d.traits.includes(t) && !out[t]) out[t] = 'companion';
+  for (const t of d.traits) if (!out[t] && sets.includes(t)) out[t] = 'set';
   return out;
 }
 

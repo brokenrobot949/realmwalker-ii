@@ -33,6 +33,8 @@ import { HOUR, DAY, fresh, visit, schedule, PATTERNS, MISSED, readyFor, nextSkil
 import { fxOf } from '../js/skills.js';
 import { COMPANIONS, ROLES, GUILD_LEVEL, STRONGER_AT, BOND_HOURS } from '../data/companions.js';
 import { COMPANION_IDS, roleOf, rankFor } from '../js/guild.js';
+import { SETS, SET_CHANCE, SET_ANSWER_AT, SET_ROLE_AT } from '../data/sets.js';
+import { setsWorn } from '../js/sets.js';
 import { forkTable, FORK_SLACK, GOLD_WEIGHTS, BUILDS as FORK_BUILDS, heroOf, readyHero, runValue, playValue } from './forks.mjs';
 
 // The agreed pacing target (Rob, Phase 2), from the design doc's Pacing section: questing alone, before any bonus,
@@ -417,12 +419,13 @@ export function runnerCareer(race, cls, s, { days = CAREER_DAYS, onVisit, campai
   const visits = schedule('twice', NIGHT_MONDAY, days + 7, seed);
   const start = visits[0];
   const save = fresh(race, cls, seed, start);
-  const out = { race, cls, seed, day: {}, runs: 0, clears: 0, hurt: 0, restHours: 0, tries: {}, firstClear: {}, told: {}, level: {}, bond: {} };
+  const out = { race, cls, seed, day: {}, runs: 0, clears: 0, hurt: 0, restHours: 0, tries: {}, firstClear: {}, told: {}, level: {}, bond: {}, setFound: 0 };
   for (const t of visits.slice(1).filter((x) => x <= start + days * DAY)) {
     if (campaign ? campaignDone(save.hero) : save.hero.level >= 60) break;
     const r = visit(save, t, null, (sv, at) => catchUp(sv, at), chooser(s));
     for (const e of r.events) {
       if (e.type === 'level' && out.day[e.level] == null) out.day[e.level] = (e.at - start) / DAY;
+      if (e.type === 'drop' && e.item?.set) out.setFound += 1;
       if (e.type === 'runEnd' && RUN_BY_ID[e.run].type === 'chapter') {
         const id = e.run;
         out.tries[id] = (out.tries[id] ?? 0) + 1;
@@ -446,7 +449,7 @@ export function runnerCareer(race, cls, s, { days = CAREER_DAYS, onVisit, campai
     }
   }
   const h = save.hero;
-  Object.assign(out, { runs: h.stats.runs, clears: h.stats.clears, hurt: h.stats.hurt, restHours: h.stats.restSeconds / 3600, runHours: h.stats.runSeconds / 3600, renown: h.renown, reached: h.level, chapters: h.chapters, save });
+  Object.assign(out, { sets: setsWorn(h), runs: h.stats.runs, clears: h.stats.clears, hurt: h.stats.hurt, restHours: h.stats.restSeconds / 3600, runHours: h.stats.runSeconds / 3600, renown: h.renown, reached: h.level, chapters: h.chapters, save });
   return out;
 }
 
@@ -500,6 +503,65 @@ function forkSection(gear, say, table, check) {
 
 // ---------------------------------------------------------------------------------------------------------------
 // The report.
+// The sets (Phase 5, step 5; Rob's choices 11 and 13): what a set's two and four pieces do to its own run for the typical
+// hero at its level (worked out), how many clears its pieces take, and what careers that run dungeons and raids find. Sets
+// sit above the baseline: difficulty is set without them, so a hero who wears the right set clears more often.
+// With the set's trait answered, the companion along answers the run's other trait (the run card suggests the one who does);
+// at four pieces a Striker set's power counts with the companion's (the stronger where both are Strikers).
+export function setOdds(gear, set, pieces) {
+  const d = RUN_BY_ID[set.run], L = d.level;
+  let ans = typicalAnswers(d, L);
+  if (pieces >= SET_ANSWER_AT) {
+    ans = { [set.trait]: 'set' };
+    const other = d.traits.find((t) => t !== set.trait);
+    if (other && L >= ESCORT_LEVEL) ans[other] = 'companion';
+  }
+  let raw = rawPower(gear, L, 0.5, 1, d);
+  if (pieces >= SET_ROLE_AT && set.role === 'striker') {
+    const cs = L < GUILD_LEVEL ? 1 : ROLES.striker.power[expectedRank(L) >= STRONGER_AT ? 1 : 0];
+    const setP = ROLES.striker.power[0];
+    const withSet = L < GUILD_LEVEL ? setP : 1 + STRIKERS * (Math.max(cs, setP) - 1) + (1 - STRIKERS) * (setP - 1);
+    raw *= withSet / typicalCompanion(L, d);
+  }
+  return skilledOdds(d, L, raw, ans);
+}
+// Pieces found until `k` of the four slots are filled, on average (each piece a slot at random).
+const piecesFor = (k) => Array.from({ length: k }, (_, i) => 4 / (4 - i)).reduce((a, b) => a + b, 0);
+function setSection(gear, say, table, check, runners) {
+  const pct = (x) => `${Math.round(x * 100)}%`;
+  const pts = (x) => `${x >= 0 ? '+' : ''}${(x * 100).toFixed(1)}`;
+  say('## The sets (Worked out, and Real game code)', '',
+    "Phase 5, step 5 (Rob's choices 11 and 13). Each dungeon and raid drops its own set: when a run is cleared, its boss's first find is one",
+    "of the set's four pieces (helm, armour, gloves, boots), 1 in 4 from a dungeon and 1 in 2 from a raid; Epic at least, Legendary at an",
+    "Ascended tier; none from a failed run. Two pieces worn answer the set's trait everywhere; four add its role at a rank-1 companion's",
+    "strength. Sets sit above the baseline: every run is set for the typical hero without one. The columns are the typical hero at the run's",
+    "level in the set's own run (worked out): as the run is set, with two pieces (the set answers its trait and the companion along answers",
+    "the other, as the run card then suggests), and with four (a Striker set's power on top; the other roles change injuries, rests or",
+    "finds, not the odds). The pieces' own power is left out (a set piece is judged by power like any piece). \"Clears\" is the clears it",
+    "takes on average for two and for all four slots, each piece a slot at random.", '');
+  const rows = [], lifts = [];
+  for (const set of SETS) {
+    const d = RUN_BY_ID[set.run];
+    const base = setOdds(gear, set, 0), two = setOdds(gear, set, 2), four = setOdds(gear, set, 4);
+    lifts.push({ set, d, lift: four - base });
+    const p = SET_CHANCE[d.type];
+    rows.push([set.word, d.name, d.level, `${set.trait}, ${ROLES[set.role].name}`, d.traits.join(', '), pct(base), `${pct(two)} (${pts(two - base)})`, `${pct(four)} (${pts(four - base)})`,
+      `${one(piecesFor(2) / p)}, ${one(piecesFor(4) / p)}`]);
+  }
+  table(['Set', 'Run', 'Level', 'Answers, role', "Run's traits", 'As set', 'Two pieces', 'Four pieces', 'Clears for 2, 4'], rows);
+  const two = lifts.filter((x) => x.d.traits.length > 1).map((x) => x.lift);
+  const lone = lifts.filter((x) => x.d.traits.length === 1).map((x) => x.set.word);
+  say(`A full set lifts its own run by ${pts(median(two))} points in the middle (${pts(Math.min(...two))} to ${pts(Math.max(...two))}) over the runs with two traits: what`,
+    "answering both traits does there, as the plan said, though the plan guessed 3 to 5 points. Since Phase 4 the skills' moves roll a",
+    'failed room again, which carries much of what an answered trait carried in Phase 3, so answering one more trait is worth less near a',
+    `run's target. The set's answer also works in every other run with its trait. ${lone.length ? `${lone.join(', ')} drops from a run with one trait, which the companion answers already: its pieces lift it at an Ascended tier, where a second trait comes in, and in every other run with its trait.` : ''}`, '');
+  const found = runners.map((c) => c.setFound);
+  const wornTwo = runners.filter((c) => Object.values(c.sets ?? {}).some((n) => n >= SET_ANSWER_AT)).length;
+  say(`Careers that run the newest dungeon or raid on every look (${runners.length}, morning and evening, to level 60, wearing what has the most power): ` +
+    `${fmt(median(found))} set pieces found by level 60 in the middle (${fmt(quantile(found, 0.1))} to ${fmt(quantile(found, 0.9))}), and ` +
+    `${wornTwo} of them (${pct(wornTwo / runners.length)}) wear two or more of one set at 60 without choosing to. A player who goes back for a set clears its run more often than the tables above.`, '');
+}
+
 function report() {
   const t0 = performance.now();
   const md = [];
@@ -827,6 +889,9 @@ function report() {
   say(`The whole campaign: told in ${median(allTries)} tries (middle; ${Math.min(...allTries)} to ${Math.max(...allTries)}), ${pct(firsts.reduce((x, y) => x + y, 0) / firsts.length)} of chapters finished at the first`,
     `try, the tenth chapter told on day ${one(median(done))} (middle; ${one(quantile(done, 0.1))} to ${one(quantile(done, 0.9))} for the 10th to 90th percentile). Renown at the end:`,
     `${fmt(median(story.map((c) => c.renown)))} (middle).`, '');
+
+  // ----- the sets (Phase 5, step 5)
+  setSection(gear, say, table, check, runners);
 
   // ----- class forks
   forkSection(gear, say, table, check);

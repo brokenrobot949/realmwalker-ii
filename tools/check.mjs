@@ -56,6 +56,13 @@
 //      and reforging; the tavern's drinks lasting eight hours of the hero's time, one of each, in one call against a second
 //      at a time and through the save string; nothing in a run; a save from version 8 loads; careers spend their gold; the
 //      gold rule; the Chronicle's lines).
+//  18. Phase 5, step 4: sealed finds (the wrappings, one a slot, power counting at once, the smith and enchanter waiting), the
+//      wardrobe (prices, refusals, nothing but the look), every rarity changing the sprite, a save from version 9 loads.
+//  19. Phase 5, step 5: the sets (nineteen, one a dungeon and raid; a piece from 1 clear in 4, a raid 1 in 2, none from a
+//      failure or a chapter, Epic or better, Legendary at an Ascended tier; two pieces answer, never twice, everywhere; four add
+//      the role, the stronger with a companion of the same role; never salvaged on its own; the smith and reforging; evolving
+//      refits a set piece; its look on the sprite and in the wardrobe; a run with a set piece in one call against a second at a
+//      time; a save from version 10 loads; the Chronicle's lines).
 // Prints what it found and exits with an error if any check fails. The careers, gold, gear, dungeons and the class forks
 // are in tools/simulate.mjs; both use the same player (tools/play.mjs).
 
@@ -94,6 +101,10 @@ import { BLESSINGS, FLOOR, REST_ONE, REST_BOTH, APPROACH_IDS, APPROACHES, TITHE,
 import { HOUR, NIGHT, fresh, play, visitsEvery, spend } from './play.mjs';
 import { career as playCareer, IDLE_GOLD_HOURS, PACING_MARKS, pacing, gearSurvey, typicalOdds, runTarget, RUN_SLACK, runnerCareer, typicalHourly, tunePays, forkPlayed, playedAgrees, FORK_PLAYS, middleGear } from './simulate.mjs';
 import { forkTable, FORKS, FORK_SLACK, GOLD_WEIGHTS } from './forks.mjs';
+import { SETS, SET_BY_ID, SET_BY_RUN, SET_SLOTS, SET_CHANCE, SET_RARITIES, setPieceName } from '../data/sets.js';
+import { setsWorn, setAnswers, setLine, setRole } from '../js/sets.js';
+import { outclassed } from '../js/loot.js';
+import { keepLooks } from '../js/looks.js';
 
 let failures = 0;
 function check(ok, what) {
@@ -631,7 +642,7 @@ console.log('\n9. Runs (Phase 3): the dungeons and raids, the approaches, injuri
   // A save from version 1 (before runs) loads: the hero comes across unhurt and carries on. (Gear is compared without the
   // properties version 8 adds.)
   // the fields later versions add to a piece (the property; the smith's base, upgrades and reforging) left out
-  const bareGear = (g) => JSON.stringify(Object.values(g).map((i) => i && Object.fromEntries(Object.entries(i).filter(([k]) => !['prop', 'base', 'up', 'reforged', 'sealed', 'veil'].includes(k)))));
+  const bareGear = (g) => JSON.stringify(Object.values(g).map((i) => i && Object.fromEntries(Object.entries(i).filter(([k]) => !['prop', 'base', 'up', 'reforged', 'sealed', 'veil', 'set'].includes(k)))));
   {
     const v1 = JSON.parse(readFileSync(new URL('./fixtures/save-v1.json', import.meta.url), 'utf8'));
     const save = migrate(v1);
@@ -1584,7 +1595,7 @@ console.log('\n16. Phase 5, step 2: dust, salvage and the enchanter');
 {
   const told = []; // every line written below, checked at the end for words left unfilled
   const written = (ev, save) => told.push(...act(save, ev).map((w) => w.line ?? w));
-  const piece = (h, slot, rarity, power, more = {}) => ({ id: ++h.nextItem, slot, rarity, power, name: 'Test Piece', kind: h.gear.weapon.kind, zone: null, at: NIGHT, prop: null, base: power, up: 0, reforged: false, sealed: null, veil: null, ...more });
+  const piece = (h, slot, rarity, power, more = {}) => ({ id: ++h.nextItem, slot, rarity, power, name: 'Test Piece', kind: h.gear.weapon.kind, zone: null, at: NIGHT, prop: null, base: power, up: 0, reforged: false, sealed: null, veil: null, set: null, ...more });
 
   // Realmwalker's numbers, as the plan has them.
   check(SALVAGE_DUST.join() === '2,5,14,40,100,250' && ENCHANT_COST.join() === '25,50,110,240,500,900' &&
@@ -1770,7 +1781,7 @@ console.log('\n17. Phase 5, step 3: the shop, the blacksmith and the tavern');
 {
   const told = [];
   const keep = (save, events) => told.push(...act(save, events).map((w) => w.line ?? w));
-  const piece = (h, slot, rarity, power, more = {}) => ({ id: ++h.nextItem, slot, rarity, power, name: 'Test Piece', kind: h.gear.weapon.kind, zone: null, at: NIGHT, prop: null, base: power, up: 0, reforged: false, sealed: null, veil: null, ...more });
+  const piece = (h, slot, rarity, power, more = {}) => ({ id: ++h.nextItem, slot, rarity, power, name: 'Test Piece', kind: h.gear.weapon.kind, zone: null, at: NIGHT, prop: null, base: power, up: 0, reforged: false, sealed: null, veil: null, set: null, ...more });
   const at = (race, cls, level, seed = 1) => { const sv = fresh(race, cls, seed); Object.assign(sv.hero, { level, gold: 10_000_000 }); return sv; };
 
   // The plan's numbers.
@@ -1953,7 +1964,7 @@ console.log('\n18. Phase 5, step 4: sealed finds, the wardrobe, and every rarity
 {
   const told = [];
   const written = (ev, save) => told.push(...act(save, ev).map((w) => w.line ?? w));
-  const piece = (h, slot, rarity, power, more = {}) => ({ id: ++h.nextItem, slot, rarity, power, name: 'Test Piece', kind: slot === 'weapon' ? h.gear.weapon.kind : ['helm', 'armour', 'gloves', 'boots'].includes(slot) ? CLASSES[h.cls].style : null, zone: null, at: NIGHT, prop: null, base: power, up: 0, reforged: false, sealed: null, veil: null, ...more });
+  const piece = (h, slot, rarity, power, more = {}) => ({ id: ++h.nextItem, slot, rarity, power, name: 'Test Piece', kind: slot === 'weapon' ? h.gear.weapon.kind : ['helm', 'armour', 'gloves', 'boots'].includes(slot) ? CLASSES[h.cls].style : null, zone: null, at: NIGHT, prop: null, base: power, up: 0, reforged: false, sealed: null, veil: null, set: null, ...more });
   const drawn = (h, slot) => JSON.stringify(drawnGear(h)[slot]);
 
   // The wrappings: a bundle from questing, a chest from a run's rooms, a coffer from a boss or anything Legendary or better.
@@ -1988,7 +1999,7 @@ console.log('\n18. Phase 5, step 4: sealed finds, the wardrobe, and every rarity
     const before = h.wardrobe.length;
     written(openFind(save, 'armour'), save);
     written(openFind(save, 'helm'), save);
-    check(!h.gear.armour.sealed && drawn(h, 'armour') === JSON.stringify({ rarity: 4, kind: 'mail' }) && h.wardrobe.includes('armour:4:mail') && h.wardrobe.includes('helm:1:mail') &&
+    check(!h.gear.armour.sealed && drawn(h, 'armour') === JSON.stringify({ rarity: 4, kind: 'mail', set: null }) && h.wardrobe.includes('armour:4:mail') && h.wardrobe.includes('helm:1:mail') &&
       h.wardrobe.length === before + 3 && h.wardrobe.includes('relic:1:') && !openFind(save, 'armour').length && told.some((l) => /^Light spills out of it: Legendary /.test(l.text)) && told.some((l) => /unwraps it: Uncommon /.test(l.text)),
       `opening a find shows it on the sprite and keeps its look in the wardrobe, with every look worn and not kept yet (the relic bought) ("${told[0]?.text}")`);
   }
@@ -2046,7 +2057,7 @@ console.log('\n18. Phase 5, step 4: sealed finds, the wardrobe, and every rarity
     h.wardrobe.push('helm:4:mail');
     const poor = show(save, 'helm', 'helm:4:mail');
     check(kit.join() === 'weapon:0:sword,armour:0:mail' && SALVAGE_DUST.map((_, r) => showCost(`weapon:${r}:sword`)).join() === '4,10,28,80,200,500' &&
-      shown[0]?.dust === 4 && look1 === JSON.stringify({ rarity: 0, kind: 'mail', sig: null }) && free[0]?.dust === 0 && h.show.weapon === null &&
+      shown[0]?.dust === 4 && look1 === JSON.stringify({ rarity: 0, kind: 'mail', sig: null, set: null }) && free[0]?.dust === 0 && h.show.weapon === null &&
       !notKept.length && plate[0]?.dust === 28 && h.show.armour === otherStyle && !bow.length && !canShow(h, 'weapon:2:bow') && !poor.length &&
       h.stats.wardrobe === 4 + 28 && h.dust === 10,
       'the wardrobe keeps the starting kit; showing a look costs twice its rarity\'s salvage (4 to 200 dust, a Mythic weapon 500) and going back is free; armour shows any style, a weapon only the class\'s family; a look never worn, or without the dust, is refused');
@@ -2146,6 +2157,255 @@ console.log('\n18. Phase 5, step 4: sealed finds, the wardrobe, and every rarity
 
   const bad = told.filter((l) => !l || /[{}]|undefined|NaN/.test(l.text));
   check(told.length >= 4 && !bad.length, `the Chronicle's lines for sealed finds and opening them are whole (${told.length} told above)${bad.length ? `; unfilled: ${bad[0]?.text}` : ''}`);
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+console.log('\n19. Phase 5, step 5: the sets');
+{
+  const told = [];
+  const written = (ev, save) => told.push(...act(save, ev).map((w) => w.line ?? w));
+  const setItem = (h, set, slot, rarity = 3, power = 60, more = {}) => {
+    const kind = CLASSES[h.cls].style;
+    return { id: ++h.nextItem, slot, rarity, power, name: setPieceName(SET_BY_ID[set], slot, kind), kind, zone: null, at: NIGHT, prop: null, base: power, up: 0, reforged: false, sealed: null, veil: null, set, ...more };
+  };
+  const wear = (h, set, slots, more = {}) => { for (const slot of slots) h.gear[slot] = setItem(h, set, slot, 3, 60, more); };
+
+  // Nineteen sets, one for each dungeon and raid, each answering one of its run's traits (the Ashen Crypt's its one).
+  {
+    const runs = RUNS.filter((d) => d.type === 'dungeon' || d.type === 'raid');
+    check(SETS.length === 19 && runs.length === 19 && runs.every((d) => SET_BY_RUN[d.id]) && SETS.every((x) => RUN_BY_ID[x.run].traits.includes(x.trait) && ['guard', 'striker', 'mender', 'delver'].includes(x.role)),
+      'nineteen sets, one for each dungeon and raid, each answering one of its run\'s traits with one of the four roles');
+  }
+
+  // Where set pieces come from: a cleared dungeon 1 in 4, a raid 1 in 2, the boss's first find; none from a failure.
+  {
+    const clears = (id, n, tier = 0, seed = 1) => {
+      const save = fresh('human', 'squire', 19000 + seed), h = save.hero;
+      Object.assign(h, { level: 60 });
+      h.gear.weapon = { ...h.gear.weapon, power: 20000, base: 20000 };
+      if (tier) h.ascents = { ...h.ascents, [id]: tier };
+      let cleared = 0, pieces = 0;
+      const got = [];
+      for (let i = 0; i < n; i++) {
+        h.injuries = 0;
+        act(save, startRun(save, id, 'steady', tier));
+        const r = catchUp(save, save.clock + 9 * HOUR);
+        const end = r.events.find((e) => e.type === 'runEnd');
+        if (end?.cleared) cleared += 1;
+        const sets = r.events.filter((e) => e.type === 'drop' && e.item.set);
+        pieces += sets.length;
+        got.push(...sets.map((e) => e.item));
+        h.bag = [];
+      }
+      return { cleared, pieces, got, h };
+    };
+    const dun = clears('frostbound_vault', 600), raid = clears('frozen_host', 300, 0, 2), asc = clears('frostbound_vault', 120, 1, 3);
+    const rate = (x) => x.pieces / x.cleared;
+    const okPiece = (i, h, set, min) => SET_SLOTS.includes(i.slot) && i.set === set && i.rarity >= min && i.rarity <= SET_RARITIES[1] && i.kind === CLASSES[h.cls].style && i.name === setPieceName(SET_BY_ID[set], i.slot, i.kind);
+    check(dun.cleared > 500 && Math.abs(rate(dun) - SET_CHANCE.dungeon) < 0.05 && raid.cleared > 250 && Math.abs(rate(raid) - SET_CHANCE.raid) < 0.08 &&
+      dun.got.every((i) => okPiece(i, dun.h, 'rimelock', 3)) && raid.got.every((i) => okPiece(i, raid.h, 'auroral', 3)) && asc.got.length && asc.got.every((i) => okPiece(i, asc.h, 'rimelock', 4)) &&
+      new Set(dun.got.map((i) => i.slot)).size === 4,
+      `a cleared dungeon brings a set piece ${(rate(dun) * 100).toFixed(1)}% of the time (want 25%), a raid ${(rate(raid) * 100).toFixed(1)}% (want 50%): helm, armour, gloves or boots in the hero's own style, Epic or better, Legendary at an Ascended tier (${asc.got.length} at Ascended I)`);
+    // a failed run, a chapter and questing bring none
+    const weak = fresh('human', 'squire', 19100), w = weak.hero;
+    Object.assign(w, { level: 60 });
+    let failed = 0, setFromFail = 0;
+    for (let i = 0; i < 40; i++) {
+      w.injuries = 0;
+      act(weak, startRun(weak, 'shattered_vigil', 'steady'));
+      const r = catchUp(weak, weak.clock + 30 * HOUR);
+      if (r.events.some((e) => e.type === 'runEnd' && !e.cleared)) failed += 1;
+      setFromFail += r.events.filter((e) => e.type === 'drop' && e.item.set).length;
+    }
+    const story = fresh('human', 'squire', 19200), sh = story.hero;
+    sh.gear.weapon = { ...sh.gear.weapon, power: 20000, base: 20000 };
+    let fromStory = 0;
+    for (let n = 0; n < 6; n++) {
+      const next = nextChapter(sh);
+      sh.level = Math.max(sh.level, next.level);
+      act(story, startRun(story, next.id, 'steady'));
+      fromStory += catchUp(story, story.clock + 30 * HOUR).events.filter((e) => e.type === 'drop' && e.item.set).length;
+    }
+    check(failed >= 35 && setFromFail === 0 && sh.chapters >= 5 && fromStory === 0, `a failed run (${failed} lost) and a chapter (${sh.chapters} told) and the questing after them bring no set piece`);
+  }
+
+  // Two pieces answer the set's trait, everywhere, never twice; four add the role at a rank-1 companion's strength.
+  {
+    const save = fresh('human', 'squire', 19300), h = save.hero;
+    Object.assign(h, { level: 30, gold: 1e6 });
+    const vault = RUN_BY_ID.frostbound_vault; // Armoured, Warded
+    h.gear.weapon = { ...h.gear.weapon, power: Math.round(vault.difficulty * 1.15) - 160, base: 1 };
+    const before = clearChance(h, vault);
+    wear(h, 'rimelock', ['helm']);
+    const one = answers(h, vault);
+    wear(h, 'rimelock', ['boots']);
+    const two = answers(h, vault);
+    const kingsbarrow = RUN_BY_ID.kingsbarrow; // Undead, Armoured: the set answers there too
+    const chapter = CHAPTERS.find((d) => d.traits.includes('Armoured'));
+    check(!one.Armoured && two.Armoured === 'set' && answers(h, kingsbarrow).Armoured === 'set' && answers(h, chapter).Armoured === 'set' &&
+      setAnswers(h).join() === 'Armoured' && clearChance(h, vault) > before,
+      `two Rimelock pieces answer Armoured in the Frostbound Vault, in Kingsbarrow and in ${chapter.title} (one piece does not); the chance goes from ${(before * 100).toFixed(1)}% to ${(clearChance(h, vault) * 100).toFixed(1)}%`);
+    // never twice: a Knight answers Armoured himself; the run card then suggests the companion for Warded
+    act(save, hire(save, 'durra'));
+    act(save, takeAlong(save, 'durra'));
+    const knight = { ...h, cls: 'knight' };
+    check(answers(knight, vault).Armoured === 'class' && suggestFor(h, vault) === 'liesl' && answers(h, vault).Armoured === 'companion' && !answers(h, vault).Warded,
+      'the same trait never counts twice (a Knight answers Armoured himself; Durra along answers it before the set), and with the set on, the run card suggests the companion who answers Warded');
+    // four pieces: the role
+    wear(h, 'rimelock', SET_SLOTS);
+    const guard = roleOf(h, vault).injury;
+    act(save, hire(save, 'garrick'));
+    act(save, takeAlong(save, 'garrick'));
+    h.bond.garrick = BOND_HOURS[STRONGER_AT] * 3600;
+    const strongerGarrick = roleOf(h, vault).injury;
+    act(save, takeAlong(save, 'durra'));
+    const withStriker = roleOf(h, vault);
+    const h2 = fresh('elf', 'scout', 19301).hero;
+    Object.assign(h2, { level: 30 });
+    const restBefore = restSeconds(h2, 1);
+    wear(h2, 'tidebell', SET_SLOTS);
+    const h3 = fresh('elf', 'scout', 19302).hero;
+    wear(h3, 'silt' + 'court', SET_SLOTS);
+    const h4 = fresh('elf', 'scout', 19303).hero;
+    wear(h4, 'mawfire', SET_SLOTS);
+    check(guard === 0.85 && strongerGarrick === 0.75 && withStriker.injury === 0.85 && withStriker.power === 1.02 &&
+      Math.abs(restSeconds(h2, 1) / restBefore - 0.85) < 0.01 && setRole(h3).treasure === 1 && setRole(h4).power === 1.02 && roleOf(h4).power === 1.02,
+      'four pieces add the role at a rank-1 companion\'s strength: a Guard set 15% fewer injuries (Garrick at rank 3 counts instead, 25%; with another companion both work), a Mender set rests 15% shorter, a Delver set Treasure-room finds a rarity better, a Striker set +2% power');
+    check(setLine(h, SET_BY_ID.rimelock) === 'Your Rimelock set: 4 of 4, answers Armoured; Guard, 15% fewer injuries.' &&
+      setLine(h2, SET_BY_ID.rimelock) === 'Your Rimelock set: 0 of 4. Two answer Armoured; four add Guard, 15% fewer injuries.',
+      `the run card's line: "${setLine(h, SET_BY_ID.rimelock)}"`);
+    // a sealed set piece counts at once, as its power does
+    const h5 = fresh('human', 'squire', 19304).hero;
+    wear(h5, 'rimelock', ['helm', 'boots'], { sealed: 'coffer', veil: null });
+    check(setAnswers(h5).join() === 'Armoured', 'a set piece still sealed counts toward its set at once, as its power does');
+    // the floors hold with a Guard and a Mender set and everything else
+    const low = fresh('dwarf', 'squire', 19305).hero;
+    Object.assign(low, { level: 60, cls: 'cleric' });
+    wear(low, 'rimelock', SET_SLOTS);
+    check(injuryMult(low, ascend(RUN_BY_ID.frostbound_vault, 0), 1e6, 'mending', 'cautious') >= FLOOR, 'injuries never below half with a Guard set on top of everything else');
+  }
+
+  // Never salvaged on its own: not as found, not by a full bag while anything else is there, not by "no better than worn".
+  {
+    const save = fresh('human', 'squire', 19400), h = save.hero;
+    h.gear.helm = setItem(h, 'rimelock', 'helm', 4, 500);
+    const weak = setItem(h, 'ashwarden', 'helm', 3, 5);
+    for (let i = 0; i < BAG_SIZE; i++) h.bag.push({ ...setItem(h, 'rimelock', 'helm', 1, 1 + i), set: null, name: 'Plain Coif' });
+    const r = takeDrop(h, weak, 3, 'boss');
+    check(!r.salvaged && !r.worn && h.bag.some((i) => i.id === weak.id) && h.bag.length === BAG_SIZE && !outclassed(h).some((i) => i.id === weak.id),
+      'a set piece that does not beat what is worn goes to the bag even with auto-salvage up to Epic, a full bag salvages something else first, and "salvage all no better than worn" leaves it out');
+  }
+
+  // The smith works on set pieces; reforging an Epic one makes it Legendary and keeps the set; evolving refits it.
+  {
+    const save = fresh('human', 'squire', 19500), h = save.hero;
+    Object.assign(h, { level: 20, gold: 1e9 });
+    h.gear.armour = setItem(h, 'tidebell', 'armour', 3, 40);
+    for (let i = 0; i < 5; i++) act(save, upgrade(save, 'armour'));
+    act(save, reforge(save, 'armour'));
+    const a = h.gear.armour;
+    const look = drawnGear(h).armour;
+    act(save, evolve(save, 'knight'));
+    check(a.up === 5 && a.rarity === 4 && a.set === 'tidebell' && look.set === 'tidebell' && look.rarity === 4 && h.wardrobe.includes('armour:4:mail:tidebell') &&
+      h.gear.armour.kind === 'plate' && h.gear.armour.name === 'Tidebell Plate' && h.gear.armour.set === 'tidebell' && a.name === 'Tidebell Hauberk',
+      'the smith takes a set piece to +5 and reforging makes the Epic Tidebell Hauberk Legendary, still of its set; evolving into a Knight refits it to the Tidebell Plate');
+  }
+
+  // Its look: every set piece draws differently from the plain piece of its rarity, Epic from Legendary, in every style.
+  {
+    const body = { race: 'human', build: 'male', skin: 'light', hairStyle: 'plain', hairColor: 'chestnut', beard: null, tail: false, cls: 'squire' };
+    const at = (slot, rarity, kind, set = null) => JSON.stringify(heroLook({ ...body, gear: { [slot]: { rarity, kind, set } } }).refs);
+    let n = 0;
+    const same = [];
+    for (const x of SETS) for (const st of STYLES) for (const slot of SET_SLOTS) {
+      n += 1;
+      if (at(slot, 3, st.id, x.id) === at(slot, 3, st.id) || at(slot, 4, st.id, x.id) === at(slot, 4, st.id) || at(slot, 3, st.id, x.id) === at(slot, 4, st.id, x.id)) same.push(`${x.word} ${st.id} ${slot}`);
+    }
+    // in the wardrobe: kept, shown over a plain piece (it changes the look, never the set's bonus)
+    const save = fresh('human', 'squire', 19600), h = save.hero;
+    h.gear.helm = setItem(h, 'rimelock', 'helm');
+    h.gear.boots = setItem(h, 'rimelock', 'boots');
+    keepLooks(h);
+    h.gear.helm = { ...setItem(h, 'rimelock', 'helm'), set: null, name: 'Plain Coif' };
+    h.dust = 1000;
+    act(save, show(save, 'helm', 'helm:3:mail:rimelock'));
+    check(!same.length && n === 304 && lookFrom('helm:3:mail:rimelock')?.set === 'rimelock' && !lookFrom('helm:2:mail:rimelock') && !lookFrom('relic:3::rimelock') && !lookFrom('helm:3:mail:nosuch') &&
+      drawnGear(h).helm.set === 'rimelock' && !setAnswers(h).length,
+      `every set piece looks its own: ${n} pieces (19 sets, four styles, four slots) differ from the plain Epic and Legendary pieces and Epic from Legendary${same.length ? `; the same: ${same.slice(0, 3).join('; ')}` : ''}; a set look shown from the wardrobe changes the look, never the set's answer`);
+  }
+
+  // A run whose boss gives a set piece: one call equals a second at a time and the save string; the Chronicle tells it.
+  {
+    let found = null;
+    for (let seed = 1; seed < 400 && !found; seed++) {
+      const save = fresh('dwarf', 'squire', 19700 + seed), h = save.hero;
+      Object.assign(h, { level: 40 });
+      h.gear.weapon = { ...h.gear.weapon, power: 900, base: 900 };
+      act(save, startRun(save, 'frozen_host', 'steady'));
+      const probe = structuredClone(save);
+      const r = catchUp(probe, probe.clock + 9 * HOUR);
+      if (r.events.some((e) => e.type === 'drop' && e.item.set)) found = save;
+    }
+    if (!found) throw new Error('no run found for section 19');
+    const jump = structuredClone(found), ticks = structuredClone(found), half = importSave(exportSave(structuredClone(found)));
+    const r = catchUp(jump, found.clock + 9 * HOUR);
+    for (let t = found.clock; t < found.clock + 9 * HOUR;) { t += 1000; catchUp(ticks, t); }
+    catchUp(half, found.clock + 4 * HOUR);
+    const mid = importSave(exportSave(half));
+    catchUp(mid, found.clock + 9 * HOUR);
+    const piece = r.events.find((e) => e.type === 'drop' && e.item.set);
+    const lines = act(structuredClone(found), r.events).map((w) => w.line ?? w);
+    check(same(jump, ticks) && same(jump, mid),
+      `a Frozen Host cleared with a set piece from the boss (${piece.item.name}, ${piece.sealed ? 'sealed' : 'kept in the bag'}): one call equals a second at a time and the save string half way`);
+    told.push(...lines);
+    for (const slot of sealedSlots(jump.hero)) written(openFind(jump, slot), jump);
+  }
+
+  // The Chronicle: a set piece kept in the bag is named from the boss's hoard; opened, it says how much of the set is worn.
+  {
+    const save = fresh('human', 'squire', 19800), h = save.hero;
+    h.gear.helm = setItem(h, 'rimelock', 'helm', 4, 900);
+    const d = RUN_BY_ID.frostbound_vault;
+    const bag = takeDrop(h, setItem(h, 'rimelock', 'helm', 3, 50), save.salvage, 'boss');
+    written([{ type: 'drop', ...bag, zone: d.zone, run: d.id, room: d.rooms.length, at: save.clock }], save);
+    h.gear.gloves = setItem(h, 'rimelock', 'gloves', 4, 900);
+    const pair = takeDrop(h, setItem(h, 'rimelock', 'gloves', 3, 50), save.salvage, 'boss');
+    written([{ type: 'drop', ...pair, zone: d.zone, run: d.id, room: d.rooms.length, at: save.clock }], save);
+    h.gear.boots = setItem(h, 'rimelock', 'boots', 3, 50, { sealed: 'coffer', veil: null });
+    written(openFind(save, 'boots'), save);
+    check(told.some((l) => l.text === `From the Rime Gaoler's hoard: a Rimelock Coif (Epic, set piece). ${h.name} kept it in the bag.`) &&
+      told.some((l) => l.text === `From the Rime Gaoler's hoard: Rimelock Grips (Epic, set piece). ${h.name} kept them in the bag.`) &&
+      told.some((l) => l.text === 'Light spills out of it: Epic Rimelock Boots, a piece of the Rimelock set (3 of 4 worn).'),
+      `the Chronicle's lines: "${told.filter((l) => /hoard/.test(l.text)).map((l) => l.text).join(" / ")}" and "${told.find((l) => /piece of the/.test(l.text))?.text}"`);
+  }
+
+  // A version-10 save loads as version 11: no piece of any set yet, the run going on.
+  {
+    const v10 = JSON.parse(readFileSync(new URL('./fixtures/save-v10.json', import.meta.url), 'utf8'));
+    const up = migrate(v10);
+    const later = structuredClone(up);
+    const r = catchUp(later, later.clock + 10 * HOUR);
+    const all = [...Object.values(up.hero.gear).filter(Boolean), ...up.hero.bag];
+    check(v10.version === 10 && up.version === SAVE_VERSION && all.every((i) => i.set === null && (!i.veil || i.veil.set === null)) && sealedSlots(up.hero).length === sealedSlots(v10.hero).length &&
+      up.activity.run === v10.activity.run && r.events.some((e) => e.type === 'runEnd') && unlisted(toStored(later)).length === 0,
+      `a version-10 save (a level-${v10.hero.level} ${v10.hero.race} ${v10.hero.cls} in ${RUN_BY_ID[v10.activity.run].name}, ${sealedSlots(v10.hero).length} finds sealed) loads as version ${SAVE_VERSION}: no piece of a set, the sealed finds still sealed, the run going on`);
+    // a broken set piece loads tidied: a relic of a set, a Common set piece and a set that does not exist lose their set
+    const bad = structuredClone(toStored(up));
+    bad.hero.gear.relic = bad.hero.gear.relic ? { ...bad.hero.gear.relic, set: 'rimelock' } : null;
+    if (bad.hero.gear.helm) bad.hero.gear.helm = { ...bad.hero.gear.helm, rarity: 0, set: 'rimelock' };
+    if (bad.hero.gear.boots) bad.hero.gear.boots = { ...bad.hero.gear.boots, set: 'nosuch' };
+    const fixed = migrate(bad);
+    check(Object.values(fixed.hero.gear).every((i) => !i || i.set === null), 'a damaged set piece loads tidied: a relic, a Common piece or a set that does not exist belongs to no set');
+  }
+
+  // Careers that run dungeons and raids find set pieces.
+  {
+    const c = runnerCareer('human', 'squire', 2, { days: 10 });
+    check(c.setFound > 0, `a morning-and-evening career that runs the newest dungeon or raid finds set pieces (${c.setFound} in 10 days, level ${c.reached})`);
+  }
+
+  const bad = told.filter((l) => !l || /[{}]|undefined|NaN/.test(l.text));
+  check(told.length >= 4 && !bad.length, `the Chronicle's lines for set pieces are whole (${told.length} told above)${bad.length ? `; unfilled: ${bad[0]?.text}` : ''}`);
 }
 
 console.log(failures ? `\n${failures} check(s) failed.` : '\nAll checks passed.');

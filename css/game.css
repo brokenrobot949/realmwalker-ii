@@ -444,6 +444,9 @@ select.pick:focus, input.text-input:focus { outline: none; border-color: var(--s
 .piece .acts { grid-column: 1 / -1; grid-row: auto; justify-content: flex-end; flex-wrap: wrap; }
 .piece .prop, .gear-prop, .ench-prop { color: var(--arcane); }
 .gear-prop { font-size: 0.74rem; }
+/* a set piece's line (Phase 5, step 5) */
+.gear-set, .piece .set { color: var(--gold-bright); font-size: 0.74rem; }
+.set-part h3 .icon { color: var(--gold); }
 .salvage-pick { display: flex; flex-wrap: wrap; gap: 6px; }
 .emark { color: var(--arcane); }
 .enchanter { display: grid; gap: 10px; }

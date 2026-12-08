@@ -14,6 +14,7 @@
 
 import { COMPANIONS, ROLES, FEES, GUILD_LEVEL, BOND_HOURS, BOND_RANKS, STRONGER_AT, MOVE_AT } from '../data/companions.js';
 import { classAnswers } from './rules.js';
+import { setAnswers, setRole } from './sets.js';
 
 export const COMPANION_IDS = Object.keys(COMPANIONS);
 export const guildOpen = (hero) => hero.level >= GUILD_LEVEL;
@@ -44,13 +45,17 @@ export function companionIn(hero, d = null) {
 const roleValue = (pair, rank) => (pair ? pair[rank >= STRONGER_AT ? 1 : 0] : 1);
 // What the companion in the slot does to power, injuries and rests (each times this), and to finds (a rarity better:
 // `treasure` for Treasure rooms, `boss` for the boss's).
+// A full set's role (Phase 5, step 5) works with it, everywhere, at a rank-1 companion's strength: where the companion along
+// has the same role the stronger counts (never both), and different roles each do their own thing.
 export function roleOf(hero, d = null) {
   const id = companionIn(hero, d);
-  if (!id) return { id: null, power: 1, injury: 1, rest: 1, treasure: 0, boss: 0 };
+  const set = setRole(hero);
+  if (!id) return { id: null, rank: 0, ...set };
   const role = ROLES[COMPANIONS[id].role], rank = rankOf(hero, id);
   const delver = COMPANIONS[id].role === 'delver';
-  return { id, rank, power: roleValue(role.power, rank), injury: roleValue(role.injury, rank), rest: roleValue(role.rest, rank),
-    treasure: delver ? 1 : 0, boss: delver && rank >= STRONGER_AT ? 1 : 0 };
+  return { id, rank, set: set.set, role: set.role,
+    power: Math.max(set.power, roleValue(role.power, rank)), injury: Math.min(set.injury, roleValue(role.injury, rank)),
+    rest: Math.min(set.rest, roleValue(role.rest, rank)), treasure: Math.max(set.treasure, delver ? 1 : 0), boss: Math.max(set.boss, delver && rank >= STRONGER_AT ? 1 : 0) };
 }
 // The companion whose move is ready in this run: in the slot at bond rank 5. (The simulation also checks the move is
 // not used yet this run.)
@@ -67,13 +72,13 @@ export function roleText(id, rank) {
   return rank >= STRONGER_AT ? 'Treasure-room and boss finds a rarity better' : 'Treasure-room finds a rarity better';
 }
 
-// The companion the run card suggests: the one who answers the first of the run's traits the hero's class does not (the
+// The companion the run card suggests: the one who answers the first of the run's traits the hero's class and sets do not (the
 // boss carries a run's first trait). Null for a chapter; for the Forgotten Beyond, where each place takes one of the eight
 // traits at random, so that no one companion is the answer (the card gives the chance with each); or when the class
 // answers them all.
 export function suggestFor(hero, d) {
   if (d.type === 'chapter' || d.type === 'beyond') return null;
-  const own = classAnswers(hero.cls);
+  const own = [...classAnswers(hero.cls), ...setAnswers(hero)]; // a set of two pieces answers its trait already
   const t = d.traits.find((x) => !own.includes(x));
   return t ? COMPANION_IDS.find((id) => COMPANIONS[id].answers === t) ?? null : null;
 }

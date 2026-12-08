@@ -163,4 +163,4 @@ export function partnerOf(save) {
 
 // What the hero wears, as a short key: a sprite is redrawn only when it changes.
 export const gearKey = (hero) => [hero.race, hero.build, hero.skin, hero.hairStyle, hero.hairColor, hero.beard, hero.tail, hero.cls,
-  ...Object.values(drawnGear(hero)).map((g) => (g ? `${g.rarity}${g.kind}${'sig' in g ? `/${g.sig}` : ''}` : '-'))].join('|');
+  ...Object.values(drawnGear(hero)).map((g) => (g ? `${g.rarity}${g.kind}${'sig' in g ? `/${g.sig}` : ''}${g.set ? `:${g.set}` : ''}` : '-'))].join('|');

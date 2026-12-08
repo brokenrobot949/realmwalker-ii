@@ -8,6 +8,8 @@ import { POWER_RANGES, TIER_STEP, RARITY_WEIGHTS, SELL_VALUE, NAMES, STARTING_NA
 import { BAG_SIZE } from './rules.js';
 import { random, randInt, pick, pickWeighted } from './rng.js';
 import { wrapFor, wornLook } from './looks.js';
+import { SET_SLOTS, SET_RARITIES } from '../data/sets.js';
+import { setName } from './sets.js';
 
 export const SLOT_IDS = SLOTS.map((s) => s.id);
 export const ARMOUR_SLOTS = ['helm', 'armour', 'gloves', 'boots'];
@@ -31,6 +33,7 @@ export function refit(piece, cls) {
   const veil = piece.veil?.kind && kind && piece.veil.kind !== kind ? { ...piece.veil, kind } : piece.veil ?? null;
   const item = veil === (piece.veil ?? null) ? piece : { ...piece, veil };
   if (!item.kind || !kind || item.kind === kind) return item;
+  if (item.set) return { ...item, kind, name: setName(item, kind) };
   if (STARTING_NAMES[item.slot]?.[item.kind] === item.name) return { ...item, kind, name: STARTING_NAMES[item.slot][kind] };
   const from = NAMES[item.slot][item.kind] ?? [], to = NAMES[item.slot][kind];
   return { ...item, kind, name: to[Math.max(0, from.indexOf(item.name)) % to.length] };
@@ -65,8 +68,8 @@ export function startingGear(hero) {
 }
 
 // What every piece starts with for the smith (Phase 5, step 3): the power it was found with, no upgrades, never reforged;
-// and (step 4) not sealed.
-const FRESH = (power) => ({ base: power, up: 0, reforged: false, sealed: null, veil: null });
+// (step 4) not sealed; (step 5) of no set.
+const FRESH = (power) => ({ base: power, up: 0, reforged: false, sealed: null, veil: null, set: null });
 // A sealed piece opened as it leaves the hero's back for the bag.
 const opened = (item) => (item.sealed ? { ...item, sealed: null, veil: null } : item);
 
@@ -87,6 +90,20 @@ export function rollDrop(save, zone, better = 0, rolls = 1) {
   // a relic is found with a property (Phase 5, step 2); a weapon takes one only from the enchanter
   const prop = slot === 'relic' ? pick(save, PROP_IDS) : null;
   return { id: nextId(hero), slot, rarity, power, name, kind, zone: zone.id, at: save.clock, prop, ...FRESH(power) };
+}
+
+// A piece of a run's set (Phase 5, step 5): the helm, armour, gloves or boots, in the hero's own armour style; its rarity
+// rolled at the run's tier as any find's, then at least Epic (Legendary at an Ascended tier) and `better` (a Delver's) on
+// top, never past Legendary; its power in that rarity's range at the run's tier.
+export function setPiece(save, d, set, ascended = 0, better = 0) {
+  const hero = save.hero;
+  const slot = pick(save, SET_SLOTS);
+  const rolled = pickWeighted(save, RARITIES.map((_, i) => i), RARITY_WEIGHTS(d.tier));
+  const rarity = Math.min(SET_RARITIES[1], Math.max(rolled, SET_RARITIES[0] + (ascended ? 1 : 0)) + better);
+  const [lo, hi] = POWER_RANGES[rarity];
+  const power = Math.max(1, Math.round((lo + random(save) * (hi - lo)) * (1 + TIER_STEP * (d.tier - 1))));
+  const kind = kindFor(hero.cls, slot);
+  return { id: nextId(hero), slot, rarity, power, name: setName({ set: set.id, slot }, kind), kind, zone: d.zone, at: save.clock, prop: null, ...FRESH(power), set: set.id };
 }
 
 // A Mythic weapon, the only way one is ever made (doc: "Mythic is still weapons only, from the Forgotten Beyond alone"):
@@ -116,7 +133,7 @@ export function takeDrop(hero, item, autoUpTo = -1, from = null) {
     out.worn = true;
     out.sealed = item.sealed ?? null;
     if (worn) { out.replaced = opened(worn); putInBag(hero, out.replaced, out); }
-  } else if (item.rarity <= autoUpTo) {
+  } else if (item.rarity <= autoUpTo && !item.set) { // a set piece is never salvaged as it is found
     out.salvaged = true;
     out.dust = salvaged(hero, [item]);
   } else putInBag(hero, item, out);
@@ -126,9 +143,10 @@ export function takeDrop(hero, item, autoUpTo = -1, from = null) {
 function putInBag(hero, item, out) {
   hero.bag.push(item);
   if (hero.bag.length <= BAG_SIZE) return;
-  // the weakest piece (lowest power, then the oldest) is salvaged to make room
+  // the weakest piece (lowest power, then the oldest) is salvaged to make room; a set piece only when the bag holds nothing else
   let weakest = 0;
-  for (let i = 1; i < hero.bag.length; i++) if (hero.bag[i].power < hero.bag[weakest].power) weakest = i;
+  const worse = (a, b) => (!!a.set !== !!b.set ? !a.set : a.power < b.power);
+  for (let i = 1; i < hero.bag.length; i++) if (worse(hero.bag[i], hero.bag[weakest])) weakest = i;
   const [gone] = hero.bag.splice(weakest, 1);
   out.scrapped = gone;
   out.dust = salvaged(hero, [gone]);
@@ -200,5 +218,6 @@ export function enchantPiece(save, slot, way, key = null) {
   return { item: hero.gear[slot], was, way, dust: cost };
 }
 
-// Pieces in the bag weaker than (or as strong as) what is worn in their slot: the "sell what you won't wear" button.
-export const outclassed = (hero) => hero.bag.filter((i) => hero.gear[i.slot] && i.power <= hero.gear[i.slot].power);
+// Pieces in the bag weaker than (or as strong as) what is worn in their slot: the "sell what you won't wear" button. Set
+// pieces are left out (worth keeping for the set); each has its own Salvage and Sell.
+export const outclassed = (hero) => hero.bag.filter((i) => !i.set && hero.gear[i.slot] && i.power <= hero.gear[i.slot].power);

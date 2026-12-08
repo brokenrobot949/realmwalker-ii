@@ -21,7 +21,7 @@ import { treesOf, learnBlocked, pointsToSpend, rankOf, forkOf, FORK_AT } from '.
 import { suggestFor, guildOpen, isHired, hireFee } from '../js/guild.js';
 import { catchUp, act } from '../js/game.js';
 import { defaultLook } from '../js/hero.js';
-import { outclassed, enchantBlocked } from '../js/loot.js';
+import { enchantBlocked } from '../js/loot.js';
 import { SESSION, evolveOptions } from '../js/rules.js';
 
 export const HOUR = 3600e3;
@@ -52,7 +52,8 @@ export function visit(save, at, next = null, step = (s, t) => catchUp(s, t), cho
   const ending = a.kind === 'quest' && next != null && (SESSION - a.secs) * 1000 < next - at;
   if (a.kind === 'camp' || ending) act(save, startQuest(save, a.zone));
   const h = save.hero;
-  if (h.bag.length > 20) act(save, salvage(save, outclassed(h).map((i) => i.id)));
+  // set pieces (Phase 5, step 5) are judged by power alone, as any piece: the typical hero sets difficulty without sets
+  if (h.bag.length > 20) act(save, salvage(save, h.bag.filter((i) => h.gear[i.slot] && i.power <= h.gear[i.slot].power).map((i) => i.id)));
   const better = h.bag.find((i) => (h.gear[i.slot]?.power ?? 0) < i.power);
   if (better) act(save, wear(save, better.id));
   // dust (Phase 5, step 2): a weapon with no property is inscribed as soon as the dust is there

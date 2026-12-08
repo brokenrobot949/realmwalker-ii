@@ -5,6 +5,7 @@
 // the save and returns events, as `advance` does, so the Chronicle tells them the same way. Nothing here touches
 // the page. The game runs the simulation up to the present before any action.
 
+import { setCount } from './sets.js';
 import { ZONE_BY_ID, START_ZONE } from '../data/zones.js';
 import { RUN_BY_ID } from '../data/dungeons.js';
 import { COMPANIONS } from '../data/companions.js';
@@ -310,7 +311,7 @@ export function openFind(save, slot) {
   const wrap = item.sealed;
   hero.gear[slot] = { ...item, sealed: null, veil: null };
   keepLooks(hero);
-  return [{ type: 'open', item: hero.gear[slot], wrap, at: save.clock }];
+  return [{ type: 'open', item: hero.gear[slot], wrap, ...(item.set ? { count: setCount(hero, item.set) } : {}), at: save.clock }];
 }
 // Show a look from the wardrobe over `slot` (or what is worn: null), for its dust.
 export function show(save, slot, id) {

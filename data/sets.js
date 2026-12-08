@@ -102,6 +102,14 @@ export const SET_BY_ID = Object.fromEntries(SETS.map((s) => [s.id, s]));
 export const SET_SLOTS = ['helm', 'armour', 'gloves', 'boots'];
 // The two rarities a set piece is drawn at: Epic (index 3) and Legendary (4). A piece is never below Epic.
 export const SET_RARITIES = [3, 4];
+// The set each dungeon and raid drops.
+export const SET_BY_RUN = Object.fromEntries(SETS.map((s) => [s.run, s]));
+// In the game (Phase 5, step 5, Rob's choice 13): one find of a cleared run is one of its set's pieces, 1 in 4 from a
+// dungeon, 1 in 2 from a raid; none from a failed run. At least Epic, at least Legendary at an Ascended tier.
+export const SET_CHANCE = { dungeon: 0.25, raid: 0.5 };
+// Pieces worn for the set's answer (its trait, everywhere) and for its role (at a rank-1 companion's strength).
+export const SET_ANSWER_AT = 2;
+export const SET_ROLE_AT = 4;
 
 // A piece's name: the set's word and the style's word for the slot ("Rimelock Greaves", "Tidebell Robes").
 export const SET_NOUNS = {

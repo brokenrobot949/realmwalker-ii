@@ -8,7 +8,7 @@ import { LINES } from '../../data/story.js';
 import { SpriteView } from '../sprite.js';
 import { itemName, propWords } from '../loot.js';
 import { sealedSlots } from '../looks.js';
-import { lookArt, SLOT_NAME, WRAP_NAME } from './gear.js';
+import { setWords, lookArt, SLOT_NAME, WRAP_NAME } from './gear.js';
 import { el, btn, lookOf, PET_REACH } from './dom.js';
 import { icon } from './icons.js';
 
@@ -58,7 +58,7 @@ export function showReveal(root, { save, app, first = null }) {
     const bright = item.rarity >= EPIC;
     const color = RARITIES[item.rarity].color;
     const art = el('canvas', { className: 'reveal-piece', attrs: { width: 64, height: 64, 'aria-hidden': 'true' } });
-    lookArt(hero, slot, { rarity: item.rarity, kind: item.kind }).then((pic) => {
+    lookArt(hero, slot, { rarity: item.rarity, kind: item.kind, set: item.set ?? null }).then((pic) => {
       if (!pic) return;
       const ctx = art.getContext('2d');
       const k = Math.max(1, Math.floor(Math.min(64 / pic.width, 64 / pic.height)));
@@ -76,7 +76,8 @@ export function showReveal(root, { save, app, first = null }) {
     title.style.color = color;
     text.replaceChildren(
       el('p', { className: 'reveal-line', textContent: fill(bright ? LINES.unwrapBright : LINES.unwrap, { name: hero.name, item: itemName(item) }) }),
-      el('p', { className: 'sub', textContent: `${SLOT_NAME[slot]}, power ${item.power}${item.prop ? `, ${propWords(item)}` : ''}.` }));
+      el('p', { className: 'sub', textContent: `${SLOT_NAME[slot]}, power ${item.power}${item.prop ? `, ${propWords(item)}` : ''}.` }),
+      item.set ? el('p', { className: 'gear-set', textContent: `A set piece: ${setWords(hero, item.set)}.` }) : null);
     const next = sealedSlots(hero);
     const more = next.length ? btn(`Open the next (${next.length} left)`, () => { title.style.color = ''; sealed(next[0]); }, 'btn primary wide') : null;
     acts.replaceChildren(...[more, btn('Done', close, more ? 'btn small wide' : 'btn primary wide')].filter(Boolean));

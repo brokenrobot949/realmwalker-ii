@@ -8,6 +8,16 @@ import { drawStill, heroLook } from '../sprite.js';
 import { itemName, propWords, upMark } from '../loot.js';
 import { el, btn } from './dom.js';
 import { icon } from './icons.js';
+import { SET_BY_ID, SET_ANSWER_AT, SET_ROLE_AT } from '../../data/sets.js';
+import { setCount, setRoleWords } from '../sets.js';
+import { ROLES } from '../../data/companions.js';
+
+// A set piece's line in Gear and the Bag (Phase 5, step 5): "Rimelock set, 2 of 4 worn: answers Armoured".
+export function setWords(hero, id) {
+  const set = SET_BY_ID[id], n = setCount(hero, id);
+  const does = n >= SET_ROLE_AT ? `: answers ${set.trait}; ${ROLES[set.role].name}, ${setRoleWords(set)}` : n >= SET_ANSWER_AT ? `: answers ${set.trait}` : '';
+  return `${set.word} set, ${n} of 4 worn${does}`;
+}
 
 export const SLOT_NAME = Object.fromEntries(SLOTS.map((s) => [s.id, s.name]));
 // How each wrapping is named in Gear and on the reveal card.
@@ -33,7 +43,7 @@ function slotLook(hero, slot, g) {
 // A look's art, cut to its own pixels (a canvas one sprite pixel to a pixel), kept per look and body.
 const cache = new Map();
 export function lookArt(hero, slot, g) {
-  const key = [hero.race, hero.build, hero.cls, slot, g.rarity, g.kind, 'sig' in g ? `/${g.sig}` : ''].join('|');
+  const key = [hero.race, hero.build, hero.cls, slot, g.rarity, g.kind, 'sig' in g ? `/${g.sig}` : '', g.set ?? ''].join('|');
   if (!cache.has(key)) {
     cache.set(key, (async () => {
       const look = slotLook(hero, slot, g);
@@ -61,7 +71,7 @@ export function lookArt(hero, slot, g) {
 // The art of the piece worn in `slot` as it really is (sealed or not, whatever the wardrobe shows).
 export function pieceArt(hero, slot) {
   const item = hero.gear[slot];
-  return item ? lookArt(hero, slot, { rarity: item.rarity, kind: item.kind }) : Promise.resolve(null);
+  return item ? lookArt(hero, slot, { rarity: item.rarity, kind: item.kind, set: item.set ?? null }) : Promise.resolve(null);
 }
 
 // Draw a piece's art as big as fits the canvas in whole pixels, centred, sharp.
@@ -124,6 +134,7 @@ export function gearRow(hero, slot, onOpen = null) {
     el('div', { className: 'gear-text' },
       el('span', { className: 'gear-name', textContent: item ? `${itemName(item)}${upMark(item)}` : 'Nothing yet' }),
       el('span', { className: 'gear-kind', textContent: item ? [SLOT_NAME[slot], rarityOf(item).name, kindName(item)].filter(Boolean).join(' · ') : SLOT_NAME[slot] }),
-      item?.prop ? el('span', { className: 'gear-prop', textContent: propWords(item) }) : null),
+      item?.prop ? el('span', { className: 'gear-prop', textContent: propWords(item) }) : null,
+      item?.set ? el('span', { className: 'gear-set', textContent: setWords(hero, item.set) }) : null),
     item ? el('span', { className: 'gear-power' }, el('b', { textContent: String(item.power) }), el('small', { textContent: 'power' })) : null), item);
 }
