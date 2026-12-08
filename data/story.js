@@ -34,6 +34,11 @@ export const LINES = {
   salvageMany: '{name} salvaged {count} pieces from the bag for {dust} dust.',
   treasureDust: "Among the coins, a pouch of enchanter's dust ({dust}).",
   enchant: "The enchanter bound {prop} into {name}'s {item} ({dust} dust).",
+  // the town (Phase 5, step 3)
+  buy: 'Bought: {item} ({gold} gold).',
+  upgrade: 'The smith took the {item} to +{up} ({gold} gold).',
+  reforge: 'Reforged: the {piece} is {rarity} now ({gold} gold).',
+  drink: '{name} drank {a} {drink} before setting out ({does} for the outing).',
   // the classes (Phase 4, step 2): the fork reached, and the choice made (both highlights)
   paths: 'The road forks at level {level}: {name} may become {options}. The choice waits until you make it.',
   evolve: '{name} became {a}, and answers {answers} in runs from now on.',

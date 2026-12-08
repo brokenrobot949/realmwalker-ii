@@ -9,7 +9,7 @@ export const RACE_BONUS = {
   elf: { text: '+10% power for magical classes, -10% rest time', power: { magical: 1.1 }, rest: 0.9 },
   orc: { text: '+10% power for martial classes, +1 safe Arena fight', power: { martial: 1.1 }, laterText: 'the Arena fight' },
   halfling: { text: 'Lucky: once per run, a failed room is rolled again at half its chance' },
-  tiefling: { text: '+10% gold, 10% shop discount', gold: 1.1, laterText: 'the shop discount' },
+  tiefling: { text: '+10% gold, 10% off at the shop, the smith and the tavern', gold: 1.1 },
 };
 
 // The three starting classes. `type` is martial or magical (the Elf's and Orc's power bonus, the name generator's

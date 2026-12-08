@@ -1,0 +1,106 @@
+// The town's shops in Millbrook's card (Phase 5, step 3): the shop (four pieces, fresh every six hours), the blacksmith
+// (+1 to +5 on what is worn, and reforging once at +5) and the tavern (a drink for the outing). Every price is in gold; a
+// Tiefling pays 10% less at all three. None of them opens while the hero is in a run.
+
+import { RARITIES } from '../../data/items.js';
+import { DRINKS } from '../../data/town.js';
+import { SLOT_IDS, itemName, upMark, propWords } from '../loot.js';
+import { shopPrice, restockIn, upgradePrice, upgradeGain, upgradeBlocked, reforgePrice, reforgeGain, reforgeBlocked, drinkPrice, discountOf,
+  shopFresh } from '../town.js';
+import { SMITH } from '../../data/town.js';
+import { el, btn, num, duration } from './dom.js';
+import { SLOT_NAME, kindName } from './gear.js';
+
+const away = (save, what) => el('p', { className: 'sub', textContent: `${save.hero.name} is in a run; ${what} once they are back.` });
+const priced = (hero, text, n) => `${text}: ${num(n)} gold${hero.gold >= n ? '' : ` (${num(n - hero.gold)} short)`}`;
+const tinted = (node, item) => { node.style.setProperty('--r', RARITIES[item.rarity].color); return node; };
+
+// "A Tiefling pays 10% less here."
+export const discountLine = (hero) => (discountOf(hero) < 1 ? el('p', { className: 'hint town-discount', textContent: 'A Tiefling pays 10% less here.' }) : null);
+
+// The shop: its four pieces (fewer once bought), each against what is worn in its slot.
+export function shopCard(save, app) {
+  const hero = save.hero;
+  if (save.activity.kind === 'run') return away(save, 'the shop opens');
+  if (shopFresh(save)) app.stockShop();
+  const items = save.shop?.items ?? [];
+  const hours = Math.max(1, Math.ceil(restockIn(save) / 3600e3));
+  return el('div', { className: 'town-part' },
+    el('p', { className: 'sub' }, `Pieces in ${hero.name}'s own kind, never better than a find in their best zone. `, el('b', { textContent: `Fresh stock in ${hours} hour${hours === 1 ? '' : 's'}.` })),
+    discountLine(hero),
+    items.length ? items.map((item) => {
+      const worn = hero.gear[item.slot];
+      const gain = item.power - (worn?.power ?? 0);
+      const price = shopPrice(hero, item);
+      const vs = !worn ? 'nothing worn there' : gain > 0 ? `+${num(gain)} over ${itemName(worn)}${upMark(worn)}` : `weaker than ${itemName(worn)}${upMark(worn)}`;
+      return tinted(el('div', { className: 'town-row' },
+        el('div', { className: 'town-head' }, el('span', { className: 'n rarity', textContent: itemName(item) }), el('span', { className: 'town-power', textContent: `${num(item.power)} power` })),
+        el('span', { className: 'hint', textContent: [SLOT_NAME[item.slot], RARITIES[item.rarity].name, kindName(item), propWords(item)].filter(Boolean).join(' · ') }),
+        el('span', { className: gain > 0 ? 'town-vs up' : 'town-vs', textContent: vs }),
+        el('div', { className: 'town-ways' }, btn(priced(hero, 'Buy', price), () => app.buy(item.id), 'btn small town-btn', { disabled: hero.gold < price }))), item);
+    }) : el('p', { className: 'hint', textContent: 'Sold out until the fresh stock comes in.' }));
+}
+
+// The blacksmith: each worn piece, its next upgrade and, at +5, reforging.
+export function smithCard(save, app) {
+  const hero = save.hero;
+  if (save.activity.kind === 'run') return away(save, 'the smith works');
+  const rows = SLOT_IDS.map((slot) => hero.gear[slot] && smithRow(hero, slot, app)).filter(Boolean);
+  return el('div', { className: 'town-part' },
+    el('p', { className: 'sub', textContent: `The smith works on what ${hero.name} wears: each upgrade adds a tenth of the power it was found with, up to +${SMITH.max}.` }),
+    discountLine(hero), rows);
+}
+function smithRow(hero, slot, app) {
+  const item = hero.gear[slot];
+  const ways = [];
+  if (item.up < SMITH.max) {
+    const price = upgradePrice(hero, item);
+    ways.push(btn(priced(hero, `Upgrade: +${item.up} to +${item.up + 1}, ${num(upgradeGain(item))} more power`, price), () => app.upgrade(slot), 'btn small town-btn',
+      { disabled: !!upgradeBlocked(hero, item) }));
+  }
+  const why = reforgeBlocked(hero, item);
+  const canReforge = !item.reforged && item.rarity < RARITIES.length - 2;
+  if (canReforge && item.up >= SMITH.max) {
+    const price = reforgePrice(hero, item);
+    ways.push(btn(priced(hero, `Reforge: ${RARITIES[item.rarity].name} to ${RARITIES[item.rarity + 1].name}, ${num(reforgeGain(item))} more power`, price), () => app.reforge(slot), 'btn small town-btn reforge',
+      { disabled: !!why }));
+  }
+  const note = item.up >= SMITH.max
+    ? (item.reforged ? 'At +5 and reforged: as far as the smith goes.' : canReforge ? 'Reforge: once a piece, at +5, a rarity up. Its look changes with it.' : 'At +5: as far as the smith goes.')
+    : canReforge ? `Reforge: once a piece, at +${SMITH.max}: ${RARITIES[item.rarity].name} to ${RARITIES[item.rarity + 1].name}. Its look changes with it.` : null;
+  return tinted(el('div', { className: 'town-row' },
+    el('div', { className: 'town-head' },
+      el('span', { className: 'n rarity', textContent: `${itemName(item)}${upMark(item)}` }),
+      el('span', { className: 'town-power', textContent: `${num(item.power)} power` })),
+    el('span', { className: 'hint', textContent: [SLOT_NAME[slot], RARITIES[item.rarity].name, item.reforged ? 'reforged' : null].filter(Boolean).join(' · ') }),
+    note ? el('span', { className: 'hint', textContent: note }) : null,
+    ways.length ? el('div', { className: 'town-ways' }, ways) : null), item);
+}
+
+// The tavern: the four drinks, each for one outing; one still working shows how long it has left.
+export function tavernCard(save, app) {
+  const hero = save.hero;
+  if (save.activity.kind === 'run') return away(save, 'the tavern pours');
+  return el('div', { className: 'town-part' },
+    el('p', { className: 'sub', textContent: 'Each drink lasts one outing (eight hours of the hero\'s time; not at camp), one of each at a time. None touches power or a run\'s odds.' }),
+    discountLine(hero),
+    DRINKS.map((d) => {
+      const left = hero.drinks[d.id], price = drinkPrice(hero, d.id);
+      return el('div', { className: 'town-row drink' },
+        el('div', { className: 'town-head' }, el('span', { className: 'n', textContent: d.name }), el('span', { className: 'town-does', textContent: d.does })),
+        el('span', { className: 'hint drink-line', textContent: d.line }),
+        el('div', { className: 'town-ways' }, left > 0
+          ? el('span', { className: 'town-left', textContent: `Working: ${duration(left)} left` })
+          : btn(priced(hero, 'Drink', price), () => app.drink(d.id), 'btn small town-btn', { disabled: hero.gold < price })));
+    }));
+}
+
+// What the town's card shows changes with: the dust and gold that can be afforded, what is worn and how far upgraded, the
+// shop's stock and the drinks working (by the hour).
+export function townKey(save) {
+  const h = save.hero;
+  const gear = SLOT_IDS.map((s) => { const i = h.gear[s]; return i ? `${i.id}.${i.rarity}.${i.up}.${i.prop}.${h.gold >= upgradePrice(h, i)}.${!reforgeBlocked(h, i)}` : '-'; }).join(',');
+  const shop = save.shop ? `${save.shop.window}:${save.shop.items.map((i) => `${i.id}.${h.gold >= shopPrice(h, i)}`).join(',')}` : '';
+  const drinks = DRINKS.map((d) => (h.drinks[d.id] > 0 ? Math.ceil(h.drinks[d.id] / 60) : h.gold >= drinkPrice(h, d.id) ? 'y' : 'n')).join(',');
+  return `${h.dust}|${gear}|${shop}|${drinks}|${shopFresh(save)}`;
+}

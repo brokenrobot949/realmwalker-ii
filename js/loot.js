@@ -38,7 +38,10 @@ export const refitGear = (gear, cls) => Object.fromEntries(Object.entries(gear).
 export const itemName = (item) => (item.slot === 'relic' ? item.name : `${RARITIES[item.rarity].name} ${item.name}`);
 export const sellValue = (item) => SELL_VALUE[item.rarity] ?? 1;
 // Salvaging pays enchanter's dust by rarity (Phase 5, step 2).
-export const salvageValue = (item) => SALVAGE_DUST[item.rarity] ?? 1;
+// Each smith's upgrade on a piece adds a quarter (Phase 5, step 3).
+export const salvageValue = (item) => Math.round((SALVAGE_DUST[item.rarity] ?? 1) * (1 + 0.25 * (item.up ?? 0)));
+// The smith's mark after the name: " +3", or '' for none.
+export const upMark = (item) => (item?.up ? ` +${item.up}` : '');
 // A piece's property in words ("+6% XP"), or '' for none.
 export const propWords = (item) => (item?.prop ? propText(item.prop, propSize(item.prop, item.slot, item.rarity)) : '');
 
@@ -52,18 +55,22 @@ export function startingGear(hero) {
   const gear = Object.fromEntries(SLOT_IDS.map((id) => [id, null]));
   for (const slot of ['weapon', 'armour']) {
     const kind = kindFor(hero.cls, slot);
-    gear[slot] = { id: nextId(hero), slot, rarity: 0, power: STARTING_POWER, name: STARTING_NAMES[slot][kind], kind, zone: null, at: hero.born, prop: null };
+    gear[slot] = { id: nextId(hero), slot, rarity: 0, power: STARTING_POWER, name: STARTING_NAMES[slot][kind], kind, zone: null, at: hero.born, prop: null, ...FRESH(STARTING_POWER) };
   }
   return gear;
 }
 
+// What every piece starts with for the smith (Phase 5, step 3): the power it was found with, no upgrades, never reforged.
+const FRESH = (power) => ({ base: power, up: 0, reforged: false });
+
 // A drop from questing in `zone`: a slot, a rarity from the zone tier's odds, a power rolled in the rarity's range
 // and raised by the tier, and a name. `better` raises the rarity rolled (a Delver companion's finds in a run), never to
-// Mythic.
-export function rollDrop(save, zone, better = 0) {
+// Mythic; `rolls` rolls the rarity that many times and keeps the best (the shop's two).
+export function rollDrop(save, zone, better = 0, rolls = 1) {
   const hero = save.hero;
   const slot = pick(save, SLOT_IDS);
-  const rolled = pickWeighted(save, RARITIES.map((_, i) => i), RARITY_WEIGHTS(zone.tier));
+  let rolled = 0;
+  for (let i = 0; i < rolls; i++) rolled = Math.max(rolled, pickWeighted(save, RARITIES.map((_, i) => i), RARITY_WEIGHTS(zone.tier)));
   const rarity = better ? Math.max(rolled, Math.min(MYTHIC - 1, rolled + better)) : rolled;
   const [lo, hi] = POWER_RANGES[rarity];
   const power = Math.max(1, Math.round((lo + random(save) * (hi - lo)) * (1 + TIER_STEP * (zone.tier - 1))));
@@ -72,7 +79,7 @@ export function rollDrop(save, zone, better = 0) {
   const name = list[randInt(save, 0, list.length - 1)];
   // a relic is found with a property (Phase 5, step 2); a weapon takes one only from the enchanter
   const prop = slot === 'relic' ? pick(save, PROP_IDS) : null;
-  return { id: nextId(hero), slot, rarity, power, name, kind, zone: zone.id, at: save.clock, prop };
+  return { id: nextId(hero), slot, rarity, power, name, kind, zone: zone.id, at: save.clock, prop, ...FRESH(power) };
 }
 
 // A Mythic weapon, the only way one is ever made (doc: "Mythic is still weapons only, from the Forgotten Beyond alone"):
@@ -84,7 +91,7 @@ export function mythicWeapon(save, d) {
   const power = Math.max(1, Math.round((lo + random(save) * (hi - lo)) * (1 + TIER_STEP * (d.tier - 1))));
   const kind = kindFor(hero.cls, 'weapon');
   const list = NAMES.weapon[kind];
-  return { id: nextId(hero), slot: 'weapon', rarity: MYTHIC, power, name: list[randInt(save, 0, list.length - 1)], kind, zone: d.zone, at: save.clock, prop: null };
+  return { id: nextId(hero), slot: 'weapon', rarity: MYTHIC, power, name: list[randInt(save, 0, list.length - 1)], kind, zone: d.zone, at: save.clock, prop: null, ...FRESH(power) };
 }
 
 // A found piece goes on if it is stronger than what is worn in its slot (Rob's choice for Phase 1: drops that beat

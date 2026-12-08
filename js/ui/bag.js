@@ -5,7 +5,7 @@
 import { SLOTS, RARITIES } from '../../data/items.js';
 import { AUTO_SALVAGE } from '../../data/loot.js';
 import { BAG_SIZE } from '../rules.js';
-import { itemName, sellValue, salvageValue, outclassed, propWords } from '../loot.js';
+import { itemName, sellValue, salvageValue, outclassed, propWords, upMark } from '../loot.js';
 import { el, put, btn, pressBtn, confirmBtn, num } from './dom.js';
 
 const SLOT_ORDER = Object.fromEntries(SLOTS.map((s, i) => [s.id, i]));
@@ -38,7 +38,7 @@ export function mountBag(section, app) {
         const worn = hero.gear[item.slot];
         const diff = worn ? item.power - worn.power : item.power;
         const row = el('div', { className: 'piece' },
-          el('span', { className: 'n rarity', textContent: itemName(item) }),
+          el('span', { className: 'n rarity', textContent: `${itemName(item)}${upMark(item)}` }),
           el('span', { className: 'd' }, `${SLOT_NAME[item.slot]}, ${RARITIES[item.rarity].name}, power ${item.power} `,
             el('span', { className: diff > 0 ? 'up' : diff < 0 ? 'down' : '', textContent: worn ? `(${diff > 0 ? '+' : ''}${diff} on worn)` : '(slot empty)' })),
           item.prop ? el('span', { className: 'd prop', textContent: propWords(item) }) : null,

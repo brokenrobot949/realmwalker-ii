@@ -9,9 +9,12 @@
 //   PATTERNS                       the play patterns the simulator plays
 //   readyFor(save, d)              before a run: hire or take along the companion its card suggests
 //   nextSkill(hero, rand)          the skill a player spends their next point on (`spend` spends them all on a visit)
+//   shopping(save)                 gold spent on a visit (Phase 5, step 3); `reserveOf` the gold kept for the next hire
 
 import { newSave } from '../js/save.js';
-import { beginHero, startQuest, wear, salvage, enchant, evolve, hire, takeAlong, learn } from '../js/actions.js';
+import { beginHero, startQuest, wear, salvage, enchant, evolve, hire, takeAlong, learn, tithe, lookInShop, buy, upgrade, reforge, drink } from '../js/actions.js';
+import { shopPrice, upgradeBlocked, upgradePrice, upgradeGain, reforgeBlocked, reforgePrice, reforgeGain, drinkBlocked, drinkPrice } from '../js/town.js';
+import { healPrice } from '../js/runs.js';
 import { TREES } from '../data/skills.js';
 import { treesOf, learnBlocked, pointsToSpend, rankOf, forkOf, FORK_AT } from '../js/skills.js';
 import { suggestFor, guildOpen, isHired, hireFee } from '../js/guild.js';
@@ -42,6 +45,7 @@ export function visit(save, at, next = null, step = (s, t) => catchUp(s, t), cho
   const options = evolveOptions(save.hero);
   if (options.length) act(save, evolve(save, choose(options, save)));
   spend(save);
+  shopping(save);
   const a = save.activity;
   const ending = a.kind === 'quest' && next != null && (SESSION - a.secs) * 1000 < next - at;
   if (a.kind === 'camp' || ending) act(save, startQuest(save, a.zone));
@@ -62,6 +66,37 @@ export function play(save, visits, { step, planned = false, onVisit, choose } = 
     const out = visit(save, t, planned ? visits[i + 1] ?? null : null, step, choose);
     onVisit?.(out, before, save);
   });
+}
+
+// Gold (Phase 5, step 3, Rob's choice 10), on each visit outside a run: heal if hurt; keep the next Guild hire's fee (saving for
+// it counts as having something to buy); then the smith or the shop, whatever gives the most power a coin, again and again
+// while the gold lasts; then a drink each of the Emberroot Ale and the Foxglove Tonic, the Widow's Brew once the hero runs, and
+// the Hearthmoss Posset when hurt.
+export const reserveOf = (hero) => (guildOpen(hero) ? hireFee(hero) ?? 0 : 0);
+export function shopping(save) {
+  const h = save.hero;
+  if (!h || save.activity.kind === 'run') return;
+  if (h.injuries && h.gold >= healPrice(h, save.activity)) act(save, tithe(save));
+  act(save, lookInShop(save));
+  for (let deal = bestDeal(save); deal; deal = bestDeal(save)) act(save, deal());
+  const want = ['ale', 'tonic', ...(h.stats.runs ? ['brew'] : []), ...(h.injuries ? ['posset'] : [])];
+  for (const id of want) if (!drinkBlocked(save, id) && h.gold - drinkPrice(h, id) >= reserveOf(h)) act(save, drink(save, id));
+}
+// The most power a coin among the smith's upgrades and reforging of what is worn and the shop's pieces better than what is
+// worn, within the gold over the reserve: the action, or null.
+function bestDeal(save) {
+  const h = save.hero, purse = h.gold - reserveOf(h);
+  let best = null, worth = 0;
+  const consider = (gain, price, go) => {
+    if (gain > 0 && price <= purse && gain / price > worth) { worth = gain / price; best = go; }
+  };
+  for (const [slot, item] of Object.entries(h.gear)) {
+    if (!item) continue;
+    if (!upgradeBlocked(h, item)) consider(upgradeGain(item), upgradePrice(h, item), () => upgrade(save, slot));
+    if (!reforgeBlocked(h, item)) consider(reforgeGain(item), reforgePrice(h, item), () => reforge(save, slot));
+  }
+  for (const item of save.shop?.items ?? []) consider(item.power - (h.gear[item.slot]?.power ?? 0), shopPrice(h, item), () => buy(save, item.id));
+  return best;
 }
 
 // Before a run, the player takes the companion the run card suggests (the one who answers the first trait the class does

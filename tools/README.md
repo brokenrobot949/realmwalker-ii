@@ -80,7 +80,8 @@ one call, careers that tell it all, old saves loading) and step 5 (the far regio
 tiers, the Forgotten Beyond and its Mythic weapons, each caught up in one call against a second at a time) and the
 evolutions (Phase 4, step 2: the classes' answers and bonuses, the fork at 20 and 40 waiting for the player, the new
 answers and finds, the Chronicle and the away story, an evolved hero's run caught up in one call, careers evolving), the
-Guild, the skill trees, the class forks, and dust, salvage and the enchanter (Phase 5, step 2).
+Guild, the skill trees, the class forks, dust, salvage and the enchanter (Phase 5, step 2), and the town (step 3: the shop,
+the smith and reforging, the tavern's drinks caught up in one call, careers spending their gold, the gold rule).
 It takes about a minute and a half and exits with an error if any check fails. Run it after any change to the simulation,
 the save or the content, and before every commit.
 
@@ -121,7 +122,10 @@ node tools/simulate.mjs tune
 ```
 
 - `play.mjs` is the player both tools use: makes a hero the way the creation screen does, opens the game at set
-  times and does what a player does (quests again, evolves at 20 and 40, wears better pieces, sells). The play patterns (morning and
+  times and does what a player does (quests again, evolves at 20 and 40, wears better pieces, sells; from Phase 5, step 3
+  spends gold on every visit, `shopping`: heals if hurt, keeps the next Guild hire's fee, then the smith or the shop by the
+  most power a coin, then the Emberroot Ale and the Foxglove Tonic, the Widow's Brew once the hero runs and the Hearthmoss
+  Posset when hurt). The gear survey spends the same way, so runs are set against heroes who spend. The play patterns (morning and
   evening, once a day, weekends only, keen) and their unevenness (an hour early or late, one look in ten missed)
   are here.
 - `forks.mjs` (Phase 4, step 5) works out what each class is worth an hour from the game's own run rules, exactly
@@ -135,7 +139,8 @@ node tools/simulate.mjs tune
   paid the temple), `fixtures/save-v4.json` one made by version 4 (a level-36 Elf Scout in Chapter 4, going Bold),
   `fixtures/save-v5.json` one made by version 5 (a level-40 Dwarf Knight in Kingsbarrow, going Cautious) and
   `fixtures/save-v6.json` one made by version 6 (a level-68 Human Paladin in the Shattered Throne, going Bold) and
-  `fixtures/save-v7.json` one made by version 7 (a level-41 Tiefling Ranger in the Drowned Chapel, going Bold, with relics);
+  `fixtures/save-v7.json` one made by version 7 (a level-41 Tiefling Ranger in the Drowned Chapel, going Bold, with relics),
+  `fixtures/save-v8.json` one made by version 8 (a level-36 Dwarf Knight in the Frostbound Vault, with dust);
   `check.mjs` loads each to prove every upgrade step still brings an old hero across.
 
 ## serve.py: local test server

@@ -11,7 +11,9 @@ import { COMPANIONS } from '../data/companions.js';
 import { guildOpen, isHired, hireFee } from './guild.js';
 import { createHero } from './hero.js';
 import { fxOf, learnBlocked, SKILLS, SKILL_IDS, FORK_AT, rankOf, forkOf } from './skills.js';
-import { wearFromBag, sellFromBag, salvageFromBag, refitGear, enchantBlocked, enchantPiece } from './loot.js';
+import { wearFromBag, sellFromBag, salvageFromBag, refitGear, enchantBlocked, enchantPiece, takeDrop } from './loot.js';
+import { shopFresh, stockShop, shopPrice, upgradeBlocked, upgradePrice, upPower, reforgeBlocked, reforgePrice, reforgeBase, drinkBlocked, drinkPrice,
+  DRINK_SECONDS } from './town.js';
 import { AUTO_SALVAGE } from '../data/loot.js';
 import { newTask, arrive, beginRest, carryOn } from './sim.js';
 import { pick, randInt } from './rng.js';
@@ -238,4 +240,56 @@ export function enchant(save, slot, way, key = null) {
   const hero = save.hero;
   if (!hero || save.activity.kind === 'run' || enchantBlocked(hero, slot, way, key)) return [];
   return [{ type: 'enchant', ...enchantPiece(save, slot, way, key), at: save.clock }];
+}
+
+// ----- the town (Phase 5, step 3): the shop, the blacksmith and the tavern; none while in a run -----
+const spend = (hero, where, gold) => {
+  hero.gold -= gold;
+  hero.stats[where] += gold;
+};
+// Looking in the shop: its stock is rolled the first time anyone looks in a six-hour window.
+export function lookInShop(save) {
+  if (save.hero && shopFresh(save)) stockShop(save);
+  return [];
+}
+// Buying a piece: it goes on if it is better than what is worn (as a find does), else in the bag.
+export function buy(save, id) {
+  const hero = save.hero;
+  if (!hero || save.activity.kind === 'run' || shopFresh(save)) return [];
+  const item = save.shop.items.find((i) => i.id === id);
+  if (!item) return [];
+  const price = shopPrice(hero, item);
+  if (hero.gold < price) return [];
+  spend(hero, 'shop', price);
+  save.shop.items = save.shop.items.filter((i) => i !== item);
+  const got = takeDrop(hero, { ...item, at: save.clock }, -1);
+  return [{ type: 'buy', ...got, gold: price, at: save.clock }];
+}
+// The smith: +1 on a worn piece, or reforging one at +5 a rarity up.
+export function upgrade(save, slot) {
+  const hero = save.hero, item = hero?.gear[slot];
+  if (!hero || save.activity.kind === 'run' || upgradeBlocked(hero, item)) return [];
+  const price = upgradePrice(hero, item);
+  spend(hero, 'smith', price);
+  const up = item.up + 1;
+  hero.gear[slot] = { ...item, up, power: upPower(item.base, up) };
+  return [{ type: 'upgrade', item: hero.gear[slot], gold: price, at: save.clock }];
+}
+export function reforge(save, slot) {
+  const hero = save.hero, item = hero?.gear[slot];
+  if (!hero || save.activity.kind === 'run' || reforgeBlocked(hero, item)) return [];
+  const price = reforgePrice(hero, item);
+  spend(hero, 'smith', price);
+  const base = reforgeBase(item);
+  hero.gear[slot] = { ...item, rarity: item.rarity + 1, base, power: upPower(base, item.up), reforged: true };
+  return [{ type: 'reforge', item: hero.gear[slot], gold: price, at: save.clock }];
+}
+// The tavern: a drink for this outing (eight hours of the hero's time), one of each at a time.
+export function drink(save, id) {
+  const hero = save.hero;
+  if (!hero || drinkBlocked(save, id)) return [];
+  const price = drinkPrice(hero, id);
+  spend(hero, 'tavern', price);
+  hero.drinks[id] = DRINK_SECONDS;
+  return [{ type: 'drink', drink: id, gold: price, at: save.clock }];
 }

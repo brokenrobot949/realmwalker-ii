@@ -13,6 +13,8 @@ import { roomsOf, runFor, playing, isEndless, ASCENDED } from './runs.js';
 import { itemName, propWords } from './loot.js';
 import { CHRONICLE_MAX, HIGHLIGHTS_KEPT, nextClasses, classAnswers } from './rules.js';
 import { CLASSES } from '../data/classes.js';
+import { RARITIES } from '../data/items.js';
+import { DRINK_BY_ID } from '../data/town.js';
 
 const fill = (text, vals) => text.replace(/\{(\w+)\}/g, (m, k) => (vals[k] ?? m));
 const a = (noun) => (/^[aeiou]/i.test(noun) ? 'an ' : 'a ') + noun;
@@ -128,6 +130,13 @@ function lineFor(save, e) {
       ? fill(LINES.salvage, { item: itemName(e.salvaged[0]), dust: num(e.dust) })
       : fill(LINES.salvageMany, { count: e.salvaged.length, dust: num(e.dust) }));
     case 'enchant': return line('trade', fill(LINES.enchant, { prop: propWords(e.item), item: itemName(e.item), dust: num(e.dust) }));
+    case 'buy': return line('trade', fill(LINES.buy, { item: itemName(e.item), gold: num(e.gold) }), { r: e.item.rarity });
+    case 'upgrade': return line('trade', fill(LINES.upgrade, { item: itemName(e.item), up: e.item.up, gold: num(e.gold) }), { r: e.item.rarity });
+    case 'reforge': return line('trade', fill(LINES.reforge, { piece: e.item.name, rarity: RARITIES[e.item.rarity].name, gold: num(e.gold) }), { r: e.item.rarity, hl: true });
+    case 'drink': {
+      const k = DRINK_BY_ID[e.drink];
+      return line('trade', fill(LINES.drink, { drink: k.name, a: /^[AEIOU]/.test(k.name) ? 'an' : 'a', does: k.does, gold: num(e.gold) }));
+    }
     case 'wear': return line('trade', fill(LINES.wear, { item: itemName(e.item) }), { r: e.item.rarity });
     case 'sell': return line('trade', e.sold.length === 1
       ? fill(LINES.sell, { item: itemName(e.sold[0]), gold: e.gold })

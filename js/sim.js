@@ -50,6 +50,7 @@ export function advance(save, seconds) {
       const d = playing(a), room = roomsOf(d)[a.room], len = roomTime(save.hero, d, a.share, a.room, room);
       const step = Math.min(left, len - a.elapsed);
       pass(save, step);
+      sip(save.hero, step);
       save.hero.stats.runSeconds += step;
       left -= step;
       if (a.elapsed >= len) endRoom(save, events);
@@ -58,18 +59,27 @@ export function advance(save, seconds) {
     if (a.kind === 'rest') {
       const step = Math.min(left, a.restFor - a.elapsed);
       pass(save, step);
+      sip(save.hero, step);
       save.hero.stats.restSeconds += step;
       left -= step;
       if (a.elapsed >= a.restFor) endRest(save, events);
       continue;
     }
-    const step = Math.min(left, BEAT - a.beat, SESSION - a.secs);
+    // a drink running out changes questing's pay, so a step ends there (as it would a second at a time)
+    const step = Math.min(left, BEAT - a.beat, SESSION - a.secs, drinkLeft(save.hero));
     work(save, step, events);
+    sip(save.hero, step);
     left -= step;
     if (a.beat >= BEAT) endBeat(save, events);
     if (a.secs >= SESSION) endSession(save, events);
   }
   return events;
+}
+
+// The tavern's drinks (Phase 5, step 3) wear off with the hero's time out (questing, a run, a rest; never camp).
+const drinkLeft = (hero) => Math.min(Infinity, ...Object.values(hero.drinks).filter((n) => n > 0));
+function sip(hero, step) {
+  for (const id of Object.keys(hero.drinks)) if (hero.drinks[id] > 0) hero.drinks[id] = Math.max(0, hero.drinks[id] - step);
 }
 
 // Time in a room or at rest: nothing happens until its end.

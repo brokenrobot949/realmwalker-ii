@@ -55,7 +55,9 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   sell, the temple: `tithe` heals at once, `halveRest` halves a rest, and from Phase 4 `evolve`: one of the two classes
   of the fork the hero has reached, never in a run; from step 3 `hire` at the Guild and `takeAlong`, free, never in a run; from
   step 4 `learn`, a skill point, and `respec`, the temple unbinding every skill, neither in a run; from Phase 5, step 2
-  `salvage` from the bag for dust, `setSalvage` (auto-salvage) and `enchant`, the worn weapon or relic, never in a run),
+  `salvage` from the bag for dust, `setSalvage` (auto-salvage) and `enchant`, the worn weapon or relic, never in a run; from
+  step 3 the town, none in a run: `lookInShop` (rolls the shop's stock the first time it is looked at in a six-hour window),
+  `buy`, `upgrade` and `reforge` at the smith, `drink` at the tavern),
   returning events like `advance`; `runBlocked` says why a run cannot start.
 - `js/guild.js` the Adventurers' Guild and the companion slot (Phase 4, step 3), shared by the simulation, the screens, the
   checks and the simulator: the Guild open from level 5 (`guildOpen`), the next fee (`hireFee`), bond and its rank
@@ -103,25 +105,36 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   empty, so every point earned waits to be spent (a skill outside the hero's line, a fork never picked or a tree with more
   spent than earned is tidied away on load); `UPGRADES[7]` a version-7 save, Phase 5 step 2: the dust, `hero.dust`, auto-salvage,
   `save.salvage`, up to Uncommon, each piece's property, `prop` (a relic already found takes one from its id, so the dice are
-  untouched; weapons none), and the dust gained, pieces salvaged and dust spent; `tools/fixtures/save-v1.json` to `save-v7.json`
-  are real saves of each that the checks load);
+  untouched; weapons none), and the dust gained, pieces salvaged and dust spent; `UPGRADES[8]` a version-8 save, step 3: every
+  piece as found (`base` its power, `up` 0, `reforged` false), no drinks (`hero.drinks`, seconds left of each), the shop not
+  stocked (`save.shop`: its window and pieces), nothing spent in town (`stats.shop`, `smith`, `tavern`);
+  `tools/fixtures/save-v1.json` to `save-v8.json` are real saves of each that the checks load);
   `migrate` cleans any loaded save;
   `exportSave`/`importSave` the save string (`RW2.` + base64 JSON). Stored in localStorage under `realmwalker2.save`.
 - `js/rng.js` the seeded dice (mulberry32), state in `save.rng`. `js/rules.js` the numbers (XP curve
   `100 x level^1.9`, each level past 60 costing more as in Realmwalker, step, session, bag, Chronicle sizes), the bonuses
   (`bonuses`: the race's, a starting class's perk until the hero evolves, an evolved class's run bonuses: power, speed,
   injury, rest, reward; from Phase 5, step 2, the properties of the worn weapon and relic, `propsOf`: XP, gold, finds, injury,
-  rest, everywhere) and the classes (`classAnswers`, `nextClasses`, `evolveOptions`: the fork open to this hero now,
+  rest, everywhere; from step 3 the tavern's drinks while they last, `drinkFx`: XP, finds, injury, rest) and the classes (`classAnswers`, `nextClasses`, `evolveOptions`: the fork open to this hero now,
   `lineOf`, `classBonusText`). `js/hero.js` creation, names, levels.
   `js/loot.js` drops (Realmwalker's rarity weights and power ranges, Mythic never; a relic found with a property), wearing,
   selling, the bag, salvage (`takeDrop` salvages a find no better than worn up to the auto-salvage rarity, a full bag its
   weakest; `salvageFromBag`), the enchanter (`enchantCost`, `enchantBlocked`, `enchantPiece`), `propWords`,
   `refit`/`refitGear` (evolving refits what is worn to the new class's family and style), and `mythicWeapon`, the only way
-  a Mythic piece is made (the Forgotten Beyond).
+  a Mythic piece is made (the Forgotten Beyond). From step 3 every piece carries the power it was found with (`base`), the
+  smith's upgrades (`up`, `upMark` " +3") and whether it was reforged; salvage pays a quarter more dust for each upgrade.
+- `js/town.js` the town's rules (Phase 5, step 3), shared by the actions, the screens, the checks and the simulator: every price
+  in hours of the best open zone's gold (`goldHour`, `townPrice`, a Tiefling's 10% off, `discountOf`), the shop (`shopWindow`,
+  `restockIn`, `shopFresh`, `stockShop`: four pieces from `rollDrop` with the rarity the better of two rolls, `shopPrice`), the
+  smith (`upPower`, `upgradePrice`, `upgradeGain`, `upgradeBlocked`; `reforgeBase`, `reforgeGain`, `reforgePrice`,
+  `reforgeBlocked`) and the tavern (`drinkPrice`, `drinkBlocked`, `drinksOn`). In `js/sim.js` the drinks wear off with the
+  hero's time (questing, a run, a rest; never camp), and a questing step ends where one runs out (`drinkLeft`, `sip`), so a
+  drink running out mid-step pays the same whether time runs a second at a time or all at once.
 - Content: `data/zones.js` the four regions (`REGIONS`: the Old Realm, the Frostmarch, the Unmapped Vale, the
   Threshold, each with its story thread) and their fifteen zones (region, rates, backdrop, tasks, story moments),
   `data/loot.js` gear numbers and names (from Phase 5, step 2, the dust: `SALVAGE_DUST`, `AUTO_SALVAGE`, `TREASURE_DUST`; the
-  properties: `PROP_IDS`, `PROP_SIZES`, `propSize`, `propText`; the enchanter's `ENCHANT_COST` and `ENCHANT_WAYS`), `data/skills.js` the 21 skill trees (`TREES`: three branches each, a skill of five
+  properties: `PROP_IDS`, `PROP_SIZES`, `propSize`, `propText`; the enchanter's `ENCHANT_COST` and `ENCHANT_WAYS`), `data/town.js`
+  (Phase 5, step 3: the shop's `SHOP`, the smith's `SMITH`, the tavern's `DRINKS` with their lines, `DISCOUNT`), `data/skills.js` the 21 skill trees (`TREES`: three branches each, a skill of five
   ranks whose ranks 1 and 2 give `base` and ranks 3 to 5 the version picked, `a` or `b`; the class's signature move; a
   level-40 tree's capstone; 96 skills; the effects' keys listed at its top; tools/skill-list.md is the list Rob read),
   `data/sets.js` the nineteen sets (Phase 5: each dungeon's and raid's, its word, trait, role and colours; `setLayers` draws a
@@ -193,7 +206,9 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   beneath; its opening when the hero sets out, its ending the next time the player looks after it is told, the whole
   chapter when read again), `bag.js` (Phase 5, step 2: the dust, each piece's Wear, Salvage and Sell, salvaging or selling
   all no better than worn, the auto-salvage picker), `enchanter.js` (the town's card: the worn weapon and relic, Inscribe,
-  Reroll, Choose with the five as buttons, each priced in dust),
+  Reroll, Choose with the five as buttons, each priced in dust), `town.js` (Phase 5, step 3: the town's card's Shop, its
+  pieces against what is worn with "Buy"; the Blacksmith, each worn piece's "Upgrade" and at +5 "Reforge"; the Tavern, the four
+  drinks with "Drink" or the time left; "A Tiefling pays 10% less here."; `townKey`, what redraws the card),
   `chronicle-tab.js`, `settings.js` (save now, save string out and in, the last catch-up's time, start over),
   `away.js` (While you were away), `scene.js` (the backdrop, day and night from the device's clock, the hero walking
   or at camp, or sitting by the fire to rest; `stillScene` for the card's strip), `run-scene.js` (a run's interior
@@ -260,7 +275,9 @@ style), Foes, Credits.
   `play.mjs` (the player both use: a hero made as the creation screen makes one, visits at set times, evolving as soon as
   a fork opens, taking along the companion a run card suggests and hiring them when the fee can be paid, `readyFor`,
   spending every skill point on each visit, `nextSkill` and `spend`: a move or capstone as soon as it opens, else a rank in
-  a branch picked at random, either way at a fork, from the tools' own dice; the play patterns), `forks.mjs` (Phase 4, step 5:
+  a branch picked at random, either way at a fork, from the tools' own dice; from Phase 5, step 3 spending gold on each visit,
+  `shopping`: heal if hurt, keep the next hire's fee (`reserveOf`), the smith or the shop by the most power a coin, then the
+  drinks; the play patterns), `forks.mjs` (Phase 4, step 5:
   what each class is worth an hour, worked out exactly from the run rules, `runValue`, for every fork in every span, play and
   gold worth, `forkTable`; `playValue` plays the same hero through `catchUp` to check it; it replaced `model.mjs`, which
   modelled the forks before they were built), `fixtures/` (saves made by older versions, for the checks),
@@ -368,11 +385,13 @@ Stand-ins until later phases (told to Rob):
   Phase 5, step 2: it is salvaged for dust.)
 - Gear power is shown and decides what is better (from Phase 3, step 2, runs set their odds by it).
   Relics and weapons have no effects of their own. (Ended in Phase 5, step 2: properties.)
-- Nothing to spend gold on but the temple (from Phase 3, step 3) until Phase 5: gold piles up.
+- Nothing to spend gold on but the temple (from Phase 3, step 3) until Phase 5: gold piles up. (Ended in Phase 5, step 3: the
+  shop, the smith and the tavern.)
 - Race and class bonuses for systems not built yet (Dwarf injuries, Elf rest, Orc Arena, Halfling luck, the
   Tiefling's discount, the Squire's fewer injuries) show their text and do nothing yet. The Human's XP, the
   Tiefling's gold, the Apprentice's XP and the Scout's drops work; Elf and Orc power counts in the power shown.
-  (From Phase 3, step 2, Dwarf injuries, Elf rest, Halfling luck and the Squire's fewer injuries work too.)
+  (From Phase 3, step 2, Dwarf injuries, Elf rest, Halfling luck and the Squire's fewer injuries work too; from Phase 5,
+  step 3, the Tiefling's discount.)
 - The backdrops are simple CSS drawings. Day, dusk, dawn and night follow the device's clock; no weather.
 - No crest badge yet (the doc keeps Realmwalker's crest as the hero's badge in the interface).
 - The Gilded Ossuary is listed, locked until level 60, with Realmwalker's numbers.
@@ -873,10 +892,52 @@ doc were chosen by Claude and told to Rob):
 - Save version 8 (`UPGRADES[7]`, `tools/fixtures/save-v7.json`: a Tiefling Ranger in the Drowned Chapel going Bold); `check.mjs`
   section 16.
 
+Step 3, the town: the shop, the blacksmith and the tavern, as built (8 December 2026, within the choices above; the numbers not
+in the doc were chosen by Claude with the simulator and told to Rob):
+- Millbrook's card on the map, in sections: the Shop, the Blacksmith, the Tavern, the Enchanter, the Temple, each with "A
+  Tiefling pays 10% less here." where it applies. None of the three opens in a run.
+- The shop (`js/town.js`, `data/town.js`): four pieces in the hero's own kind, rolled with the game's dice the first time the
+  card is looked at in a six-hour window of the hero's life (`save.shop`), so a week away brings one fresh stock; the best open
+  zone's tier, the rarity the better of two rolls, never Mythic; prices 0.1, 0.25, 0.58, 1.25, 2.5 hours of the best zone's
+  gold. A piece bought goes on if it beats what is worn, else in the bag. In play the shop fills gaps early; later the
+  upgraded gear outclasses it (5% of the gold a career spends).
+- The smith: each upgrade a tenth of the power the piece was found with (`base`), +1 to +5, the Mythic weapon too. Set by the
+  simulator at three times the plan's first prices: a Legendary piece 0.75, 1.5, 2.7, 4.2 and 6 hours for +1 to +5 (15 hours in
+  all); other rarities 0.1, 0.2, 0.35, 0.6 of that, Mythic 1.25. At the plan's first prices every piece reached +5 by about
+  level 48 and gold piled up to 11 to 28 hours held by 60; at three times, about 1.4. Reforging, once a piece at +5, a rarity up
+  (Legendary at most, never the Mythic weapon): the found power moved by the middles of the two rarities' ranges, the +5 kept,
+  the look changing with the rarity; priced 1.4 times buying that rarity and taking it to +5. Salvage pays a quarter more dust
+  for each upgrade.
+- The tavern: the four drinks of `tools/phase5-words.md`, an hour of gold each, for eight hours of the hero's time (questing, a
+  run, a rest; not camp), one of each at a time (`hero.drinks`, seconds left); the ale's XP and the tonic's finds count
+  everywhere, the brew's injuries and the posset's rest where those happen; none changes power, gold or a run's odds. A
+  questing step ends where a drink runs out, so one call equals a second at a time.
+- The Tiefling's discount works at the shop, the smith (upgrades and reforging) and the tavern; its "once it is built" note is
+  gone.
+- The simulated player (`shopping` in `tools/play.mjs`) spends on every visit as choice 10 says; the drinks it buys: the ale and
+  the tonic, the brew once the hero runs, the posset when hurt. Where the gold to 60 goes in the middle career: the smith 85%,
+  the shop 5%, the tavern 9%. The gold rule, measured after spending (less the fee kept for the next hire): the middle career
+  holds at most 1.4 hours of best-zone gold at any visit to 60, the unlucky tenth 3.2; keen players 2.5 (4.0). Past 60
+  (reported): a month of morning and evening reaches level 101 and gold piles up, 165 hours held by the month's end, once
+  every piece is at +5 and reforged; the Stronghold (Phase 7) is the plan's answer.
+- Careers: morning and evening to 60 in 9.2 days (9.8 before Phase 5), once a day 18.1 (19.1): within the 10% of choice 12.
+  Pacing (questing alone, no bonuses) unchanged: 16.0, 34.6, 74.1, 143.5 hours.
+- Every run retuned against heroes who spend (the gear survey spends the same way): from level 12 on runs are about a fifth
+  harder. Dungeons 43.53 (Wolfsbane Hollow) to 990.39 (the Shattered Throne), raids 81.7 to 1,012.95, chapters 2 to 10 67.35 to
+  806.64, the Forgotten Beyond 720.85; the approaches' loot and the Ascended pay levels set again; bond hours 1, 2, 5 and 8 to
+  ranks 2 to 5 (were 1, 2.5, 5.5, 8). Every run at its target; every class fork still within 3% (widest 2.9%, the
+  Assassin–Shadowdancer and Archmage–Warlock from 60).
+- Save version 9 (`UPGRADES[8]`, `tools/fixtures/save-v8.json`: a Dwarf Knight in the Frostbound Vault); `check.mjs` section 17.
+
 ## Status
 - Current phase: 5 (Gear and town). Rob approved the plan (8 December 2026; see the Phase 5 decisions). Step 1 (the sets'
-  looks, in the sprite lab only, and `tools/phase5-words.md`) built and pushed, waiting for Rob's look on his phone and his
-  read of the words. Step 2 (dust, salvage and the enchanter, save version 8) built and pushed while he looks, waiting for his
+  looks, in the sprite lab only, and `tools/phase5-words.md`) approved by Rob with no changes to the sets or the words (8
+  December 2026). Step 3 (the shop, the blacksmith and the tavern, save version 9) built and pushed, waiting for Rob's phone
+  test. Tested at 375 x 812 in the browser: a level-40 Tiefling Ranger (the town's card in its five sections, the discount
+  line, buying from the shop, upgrading, reforging a Rare hood to Epic and its look changing on the Hero tab, an ale with its
+  time left and in the map's rates and the Record's bonuses, the Chronicle's lines, every section waiting while the hero is in
+  a run); Rob's own hero upgraded to version 9; no console errors. Step 2 (dust, salvage and the enchanter, save version 8)
+  built and pushed, waiting for his
   phone test. Tested at 375 x 812 in the browser: a level-31 Elf Ranger (the Bag's dust, Salvage, Sell and auto-salvage; the
   enchanter in Millbrook's card, Inscribe and Choose; the property on the Hero tab's gear row and in the Record's bonuses; the
   Chronicle's lines); Rob's own hero upgraded to version 8 (his relic took +XP); no console errors. Phase 4 passed Rob's phone test (8 December 2026), step 5 (balance) included.

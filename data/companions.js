@@ -49,7 +49,7 @@ export const GUILD_LEVEL = 5; // the Guild opens in the keep when the hero reach
 export const FEES = [0, 1000, 2000, 4000, 7000, 11000, 16000, 22000];
 // Hours in runs together to reach each bond rank (index 1 to 5), set with the simulator so the companion a hero takes
 // most reaches rank 3 about level 30 and rank 5 about level 60 (node tools/simulate.mjs).
-export const BOND_HOURS = [null, 0, 1, 2.5, 5.5, 8];
+export const BOND_HOURS = [null, 0, 1, 2, 5, 8];
 
 export const COMPANIONS = {
   osric: {

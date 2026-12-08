@@ -19,9 +19,10 @@ import { MAX_INJURIES, BLESSINGS, APPROACH_IDS, ASCENDED, canAscend, runFor, roo
 import { newSeed } from './rng.js';
 import { COMPANIONS } from '../data/companions.js';
 import { PROP_IDS, AUTO_SALVAGE, AUTO_SALVAGE_START } from '../data/loot.js';
+import { SHOP, SMITH, DRINK_IDS, DRINK_HOURS } from '../data/town.js';
 import { SKILL_IDS, BRANCH_IDS, SKILLS, treesOf, spentIn, pointsEarned, tierOf as treeTier, treeSize, maxRank, FORK_AT, MOVE_POINTS, CAPSTONE_POINTS } from './skills.js';
 
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 9;
 const SAVE_KEY = 'realmwalker2.save';
 const EXPORT_PREFIX = 'RW2.';
 
@@ -69,6 +70,9 @@ const ITEM = {
   zone: maybe(oneOf(Object.keys(ZONE_BY_ID))), // where it was found (none for the starting kit)
   at: time(),
   prop: maybe(oneOf(PROP_IDS)), // its property (Phase 5, step 2): a relic's from the start, a weapon's from the enchanter
+  base: whole(1, 100000, 1), // the power it was found with (Phase 5, step 3), which the smith's upgrades add to
+  up: whole(0, SMITH.max, 0), // the smith's upgrades, +0 to +5
+  reforged: flag(), // reforged once already
 };
 const item = record(ITEM, (i) => i.name.length > 0);
 const goodItem = (slot) => ({ ...maybe(item), read: (v) => { const i = v == null ? null : item.read(v); return i && i.slot === slot ? i : null; } });
@@ -81,6 +85,8 @@ export const FIELDS = record({
   beaten: listOf(oneOf(RUN_IDS, null), 100), // runs whose boss has been beaten on this save: only these bosses are named
   approach: oneOf(APPROACH_IDS, 'steady'), // the approach the player last chose for a run: the run card starts on it
   salvage: oneOf(AUTO_SALVAGE.map((o) => o.id), AUTO_SALVAGE_START), // auto-salvage: finds no better than worn, up to this rarity (-1 off)
+  // the shop's stock (Phase 5, step 3): the six-hour window it was rolled for, and the pieces still for sale
+  shop: maybe(record({ window: whole(0, BIG, 0), items: listOf(maybe(item), SHOP.size) })),
   hero: maybe(record({
     id: text('h0', 40),
     name: text('Nameless', 20),
@@ -97,6 +103,7 @@ export const FIELDS = record({
     xp: whole(0, Number.MAX_SAFE_INTEGER, 0), // XP into the current level
     gold: whole(0, Number.MAX_SAFE_INTEGER, 0),
     dust: whole(0, BIG, 0), // enchanter's dust (Phase 5, step 2), from salvage and Treasure rooms
+    drinks: record(Object.fromEntries(DRINK_IDS.map((id) => [id, whole(0, DRINK_HOURS * 3600, 0)]))), // the tavern's: seconds left
     injuries: whole(0, MAX_INJURIES, 0), // from failed runs; two, and the hero must rest
     renown: whole(0, BIG, 0), // from cleared runs
     chapters: whole(0, CHAPTERS.length, 0), // campaign chapters finished, in order
@@ -136,6 +143,9 @@ export const FIELDS = record({
       dust: whole(0, BIG, 0), // dust gained, pieces salvaged, and dust paid to the enchanter (Phase 5, step 2)
       salvaged: whole(0, BIG, 0),
       enchant: whole(0, BIG, 0),
+      shop: whole(0, BIG, 0), // gold paid at the shop, the smith and the tavern (Phase 5, step 3)
+      smith: whole(0, BIG, 0),
+      tavern: whole(0, BIG, 0),
     }),
   })),
   // An outing: eight hours from the moment the player sends the hero out. A run or a rest comes first, then questing
@@ -236,6 +246,16 @@ export const UPGRADES = {
     h.dust = 0;
     if (h.stats) Object.assign(h.stats, { dust: 0, salvaged: 0, enchant: 0 });
     for (const i of [...Object.values(h.gear ?? {}), ...(h.bag ?? [])]) if (i) i.prop = i.slot === 'relic' && Number.isInteger(i.id) ? PROP_IDS[i.id % PROP_IDS.length] : null;
+  },
+  // Version 9 (Phase 5, step 3: the shop, the smith and the tavern): every piece as found (its power its base, +0, never
+  // reforged), no drinks, the shop not stocked yet, nothing spent in town.
+  8(save) {
+    save.shop = null;
+    const h = save.hero;
+    if (!h) return;
+    h.drinks = Object.fromEntries(DRINK_IDS.map((id) => [id, 0]));
+    if (h.stats) Object.assign(h.stats, { shop: 0, smith: 0, tavern: 0 });
+    for (const i of [...Object.values(h.gear ?? {}), ...(h.bag ?? [])]) if (i) Object.assign(i, { base: i.power, up: 0, reforged: false });
   },
 };
 

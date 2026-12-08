@@ -29,7 +29,7 @@ import { RUNS, RUN_BY_ID, CHAPTERS, BEYOND } from '../data/dungeons.js';
 import { roomChances, clearFrom, runSeconds, runPay, renownFor, surplus, speedOf, roomsOf, roomSeconds, shareSeconds, injuryChance, payZone,
   ESCORT_LEVEL, ROOM_SHARE, REST_BOTH, APPROACHES, APPROACH_IDS, nextChapter, campaignDone, oddsOf, isEndless, canAscend, ascend, ASCENDED, mythicChance,
   PAY_RATE, answers } from '../js/runs.js';
-import { HOUR, DAY, fresh, visit, schedule, PATTERNS, MISSED, readyFor, nextSkill, dice } from './play.mjs';
+import { HOUR, DAY, fresh, visit, schedule, PATTERNS, MISSED, readyFor, nextSkill, dice, shopping, reserveOf } from './play.mjs';
 import { fxOf } from '../js/skills.js';
 import { COMPANIONS, ROLES, GUILD_LEVEL, STRONGER_AT, BOND_HOURS } from '../data/companions.js';
 import { COMPANION_IDS, roleOf, rankFor } from '../js/guild.js';
@@ -87,14 +87,15 @@ export function pacing(race = 'dwarf', cls = 'squire', seed = 77, upTo = 60) {
 // One career: a hero played by a pattern's player until level 60 or CAREER_DAYS days. Returns what happened.
 const careerSeed = (pattern, race, cls, s) => 1000 * (Object.keys(PATTERNS).indexOf(pattern) + 1) + 100 * RACE_IDS.indexOf(race) + 10 * CLASS_IDS.indexOf(cls) + s;
 
-export function career(pattern, race, cls, s, { log = false } = {}) {
+// `upTo` and `days` play on past 60 (the gold past 60, reported to a month).
+export function career(pattern, race, cls, s, { log = false, upTo = 60, days = CAREER_DAYS } = {}) {
   const seed = careerSeed(pattern, race, cls, s);
-  const visits = schedule(pattern, NIGHT_MONDAY, CAREER_DAYS + 7, seed);
+  const visits = schedule(pattern, NIGHT_MONDAY, days + 7, seed);
   const start = visits[0];
   const save = fresh(race, cls, seed, start);
-  const out = { pattern, race, cls, seed, day: {}, hours: {}, gold: {}, levelAt: {}, idlePeak: 0, idlePeakAt: null, lines: [] };
-  const rest = visits.slice(1).filter((t) => t <= start + CAREER_DAYS * DAY);
-  for (let i = 0; i < rest.length && save.hero.level < 60; i++) {
+  const out = { pattern, race, cls, seed, day: {}, hours: {}, gold: {}, levelAt: {}, idlePeak: 0, idlePeakAt: null, idleLate: 0, lines: [] };
+  const rest = visits.slice(1).filter((t) => t <= start + days * DAY);
+  for (let i = 0; i < rest.length && save.hero.level < upTo; i++) {
     const before = { clock: save.clock, quest: save.hero.stats.questSeconds };
     let zone = save.activity.zone; // where the hero is as each event happens (they move on during a catch-up)
     const r = visit(save, rest[i], rest[i + 1] ?? null, undefined, chooser(s));
@@ -107,19 +108,33 @@ export function career(pattern, race, cls, s, { log = false } = {}) {
       out.hours[e.level] = (before.quest + (e.at - before.clock) / 1000) / 3600;
       if (log) out.lines.push(`day ${one(out.day[e.level])}, ${one(out.hours[e.level])} questing hours: level ${e.level} in ${ZONE_BY_ID[zone].name}`);
     }
-    for (const L of MILESTONES) if (h.level >= L && !out.gold[L]) out.gold[L] = { held: h.gold, earned: h.stats.gold };
-    const idle = h.gold / goldRate(h, bestZone(h.level));
-    if (idle > out.idlePeak) { out.idlePeak = idle; out.idlePeakAt = h.level; }
+    // gold held with nothing to buy: what is left after spending, less what is kept for the next hire (Phase 5, step 3); the
+    // rule holds to level 60, and past it is reported
+    const idle = Math.max(0, h.gold - reserveOf(h)) / bestZone(h.level).goldPerHour;
+    for (const L of MILESTONES) if (h.level >= L && !out.gold[L]) out.gold[L] = { held: h.gold, earned: h.stats.gold, idle };
+    if (h.level <= 60 && idle > out.idlePeak) { out.idlePeak = idle; out.idlePeakAt = h.level; }
+    if (h.level > 60) out.idleLate = Math.max(out.idleLate, idle);
   }
+  const st = save.hero.stats;
+  out.spent = { earned: st.gold, smith: st.smith, shop: st.shop, tavern: st.tavern, temple: st.temple, guild: st.guild };
+  out.held = save.hero.gold;
   // the level reached by day 1, 7, 14 and 30 (a career ends at 60)
   for (const d of [1, 7, 14, 30]) out.levelAt[d] = Math.max(1, ...Object.keys(out.day).filter((L) => out.day[L] <= d).map(Number));
   out.finalLevel = save.hero.level;
+  out.idleEnd = Math.max(0, save.hero.gold - reserveOf(save.hero)) / bestZone(save.hero.level).goldPerHour;
   out.finds = save.hero.stats.found;
   out.salvaged = save.hero.stats.salvaged;
   out.dust = save.hero.stats.dust;
   return out;
 }
 const NIGHT_MONDAY = Date.UTC(2026, 0, 5, 0, 0);
+
+// The gold past 60 (Phase 5, step 3, reported): a morning-and-evening career of each race and starting class played for a month.
+export function goldPast60() {
+  const out = [];
+  for (const race of RACE_IDS) for (const cls of CLASS_IDS) out.push(career('twice', race, cls, 1, { upTo: Infinity, days: 30 }));
+  return out;
+}
 
 export function careers() {
   const all = [];
@@ -141,7 +156,8 @@ export function gearSurvey(upTo = 60) {
       catchUp(save, save.clock + HOUR);
       const options = evolveOptions(save.hero);
       if (options.length) act(save, evolve(save, chooser(s)(options)));
-      if (save.activity.kind === 'camp') act(save, startQuest(save, save.activity.zone));
+      // gold is spent as a player spends it on a visit (Phase 5, step 3), each time the hero is sent out again
+      if (save.activity.kind === 'camp') { shopping(save); act(save, startQuest(save, save.activity.zone)); }
       const h = save.hero;
       while (seen < h.level) {
         seen += 1;
@@ -552,17 +568,28 @@ function report() {
 
   // ----- gold
   say('## Gold (Real game code)', '',
-    'Gold earned and still held, by level, across all careers (middle value). Nothing can be bought until Phase 5, so every coin',
-    'earned is still held, apart from pieces sold. "Hours of income" is the gold held divided by an hour of gold in the hero\'s best zone.', '');
-  table(['Level', 'Gold earned', 'Gold held', 'Hours of income held'], MILESTONES.map((L) => {
+    "From Phase 5, step 3 the player spends gold on every visit (`shopping` in `tools/play.mjs`, Rob's choice 10): heal if hurt, keep the",
+    "next Guild hire's fee, then the smith or the shop, whatever gives the most power a coin, while the gold lasts, then the tavern's",
+    "drinks. \"Hours of income held\" is the gold left after spending, less the fee kept, over an hour of gold in the hero's best zone.", '');
+  table(['Level', 'Gold earned', 'Gold held', 'Hours of income held (middle)', 'Unlucky tenth'], MILESTONES.map((L) => {
     const g = all.map((c) => c.gold[L]).filter(Boolean);
-    const held = median(g.map((x) => x.held));
-    return [L, fmt(median(g.map((x) => x.earned))), fmt(held), one(held / goldRate({ race: 'dwarf', cls: 'squire' }, bestZone(L)))];
+    return [L, fmt(median(g.map((x) => x.earned))), fmt(median(g.map((x) => x.held))), one(median(g.map((x) => x.idle))), one(quantile(g.map((x) => x.idle), 0.9))];
   }));
-  const peak = median(all.map((c) => c.idlePeak));
-  const goldOk = check(peak <= IDLE_GOLD_HOURS, `gold: at most ${IDLE_GOLD_HOURS} hours of income held with nothing to buy (a typical hero peaks at ${one(peak)} hours; nothing to buy until Phase 5)`, 5);
-  say(`The doc's rule, read as at most ${IDLE_GOLD_HOURS} hours of best-zone income held: ${goldOk ? 'met' : `**not met yet** (a typical hero's gold peaks at ${one(peak)} hours of income, just before a new zone raises the hourly rate). ` +
-    'This is expected: Phase 5 brings the shop, blacksmith, enchanter, temple and Stronghold. It is reported, not counted as a failure, until then.'}`, '');
+  const peak = median(all.map((c) => c.idlePeak)), unlucky = quantile(all.map((c) => c.idlePeak), 0.9);
+  const goldOk = check(peak <= IDLE_GOLD_HOURS, `gold: at most ${IDLE_GOLD_HOURS} hours of income held after spending, at every level to 60 (the middle career's most is ${one(peak)} hours; the unlucky tenth's ${one(unlucky)})`);
+  say(`The doc's rule, read as at most ${IDLE_GOLD_HOURS} hours of best-zone income held after spending at every level to 60: ${goldOk ? 'met' : '**not met**'}. ` +
+    `The most a career holds at any visit to 60: ${one(peak)} hours in the middle career, ${one(unlucky)} for the unlucky tenth; by pattern:`, '');
+  table(['Pattern', 'Most held, middle', 'Unlucky tenth'], Object.keys(PATTERNS).map((p) => {
+    const c = all.filter((x) => x.pattern === p);
+    return [PATTERNS[p].name, one(median(c.map((x) => x.idlePeak))), one(quantile(c.map((x) => x.idlePeak), 0.9))];
+  }));
+  const share = (k) => `${Math.round(median(all.map((c) => c.spent[k] / c.spent.earned)) * 100)}%`;
+  say(`Where the gold earned to 60 goes (middle career): the smith ${share('smith')}, the shop ${share('shop')}, the tavern ${share('tavern')}, ` +
+    `the temple ${share('temple')}, the Guild ${share('guild')}.`, '');
+  const late = goldPast60();
+  say(`Past 60 (reported, not held): ${late.length} morning-and-evening careers played for a month reach level ${one(median(late.map((c) => c.finalLevel)))}; ` +
+    `past 60 they hold at most ${one(median(late.map((c) => c.idleLate)))} hours of income (the unlucky tenth ${one(quantile(late.map((c) => c.idleLate), 0.9))}), ` +
+    `and ${one(median(late.map((c) => c.idleEnd)))} hours at the month's end. ${median(late.map((c) => c.idleLate)) > IDLE_GOLD_HOURS ? 'Gold piles up past 60 once every piece is at +5 and reforged: the Stronghold (Phase 7) is the answer the plan gave.' : ''}`, '');
   say(`Dust (Phase 5, step 2): a typical career finds ${fmt(median(all.map((c) => c.finds)))} pieces by level 60 and salvages ${fmt(median(all.map((c) => c.salvaged)))} of them, for ${fmt(median(all.map((c) => c.dust)))} dust in all.`, '');
 
   // ----- gear

@@ -5,7 +5,7 @@
 
 import { SLOTS, RARITIES, STYLES } from '../../data/items.js';
 import { drawStill } from '../sprite.js';
-import { itemName, propWords } from '../loot.js';
+import { itemName, propWords, upMark } from '../loot.js';
 import { el, lookOf } from './dom.js';
 import { icon } from './icons.js';
 
@@ -88,7 +88,7 @@ function tint(node, item) {
 // Gear list.
 export function dollTile(hero, slot, onTap) {
   const item = hero.gear[slot];
-  const label = item ? `${SLOT_NAME[slot]}: ${itemName(item)}, ${rarityOf(item).name}, power ${item.power}` : `${SLOT_NAME[slot]}: nothing yet`;
+  const label = item ? `${SLOT_NAME[slot]}: ${itemName(item)}${upMark(item)}, ${rarityOf(item).name}, power ${item.power}` : `${SLOT_NAME[slot]}: nothing yet`;
   return tint(el('button', { type: 'button', className: 'doll-tile' + (item ? '' : ' empty'), onclick: () => onTap(slot), attrs: { 'aria-label': label } },
     artBox(hero, slot, 44, 36),
     item ? el('span', { className: 'doll-power', textContent: String(item.power) }) : el('span', { className: 'doll-slot', textContent: SLOT_NAME[slot] })), item);
@@ -100,7 +100,7 @@ export function gearRow(hero, slot) {
   return tint(el('div', { className: 'gear-row' + (item ? '' : ' empty'), attrs: { 'data-slot': slot } },
     el('div', { className: 'gear-frame' }, artBox(hero, slot, 46, 46)),
     el('div', { className: 'gear-text' },
-      el('span', { className: 'gear-name', textContent: item ? itemName(item) : 'Nothing yet' }),
+      el('span', { className: 'gear-name', textContent: item ? `${itemName(item)}${upMark(item)}` : 'Nothing yet' }),
       el('span', { className: 'gear-kind', textContent: item ? [SLOT_NAME[slot], rarityOf(item).name, kindName(item)].filter(Boolean).join(' · ') : SLOT_NAME[slot] }),
       item?.prop ? el('span', { className: 'gear-prop', textContent: propWords(item) }) : null),
     item ? el('span', { className: 'gear-power' }, el('b', { textContent: String(item.power) }), el('small', { textContent: 'power' })) : null), item);

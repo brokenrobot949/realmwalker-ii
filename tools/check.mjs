@@ -51,12 +51,21 @@
 //      dust; relics found with a property and weapons only from the enchanter; the properties counting in questing and runs,
 //      finds as a boss's extra piece, the half floors holding; Inscribe, Reroll and Choose; a run with dust in one call
 //      against a second at a time; a save from version 7 loads; careers salvage and inscribe; the Chronicle's lines).
+//  17. Phase 5, step 3: the town (the plan's numbers; prices in hours of best-zone gold and the Tiefling's 10% off where it
+//      applies; the shop's stock, once a six-hour window, in the hero's own kind, never Mythic; buying; the smith's +1 to +5
+//      and reforging; the tavern's drinks lasting eight hours of the hero's time, one of each, in one call against a second
+//      at a time and through the save string; nothing in a run; a save from version 8 loads; careers spend their gold; the
+//      gold rule; the Chronicle's lines).
 // Prints what it found and exits with an error if any check fails. The careers, gold, gear, dungeons and the class forks
 // are in tools/simulate.mjs; both use the same player (tools/play.mjs).
 
 import { readFileSync } from 'node:fs';
 import { exportSave, importSave, migrate, unlisted, toStored, SAVE_VERSION } from '../js/save.js';
-import { startQuest, startRun, startRest, tithe, halveRest, runBlocked, seenEnding, evolve, hire, takeAlong, learn, respec, salvage, setSalvage, enchant } from '../js/actions.js';
+import { startQuest, startRun, startRest, tithe, halveRest, runBlocked, seenEnding, evolve, hire, takeAlong, learn, respec, salvage, setSalvage, enchant,
+  lookInShop, buy, upgrade, reforge, drink } from '../js/actions.js';
+import { SHOP, SMITH, DRINKS, DRINK_IDS, DRINK_HOURS, DISCOUNT } from '../data/town.js';
+import { goldHour, townPrice, shopPrice, shopWindow, upPower, upgradePrice, reforgePrice, reforgeBase, drinkPrice, DRINK_SECONDS } from '../js/town.js';
+import { POWER_RANGES, TIER_STEP } from '../data/loot.js';
 import { TREES } from '../data/skills.js';
 import { SKILLS, SKILL_IDS, BRANCH_IDS, treeSize, pointsEarned, pointsToSpend, pointsWaiting, pointsLeft, learnBlocked, fxOf, fxWords, rankOf } from '../js/skills.js';
 import { catchUp, act } from '../js/game.js';
@@ -79,7 +88,7 @@ import { BLESSINGS, FLOOR, REST_ONE, REST_BOTH, APPROACH_IDS, APPROACHES, TITHE,
   bestZone, runSeconds, answers, chapterState, campaignDone, nextChapter, ascend, canAscend, isEndless, tierOpen, ASCENDED, TIERS, runPay, mythicChance, MYTHIC_LOW,
   MYTHIC_HIGH, shareSeconds, renownFor, PAY_RATE, gearPower, roomsOf, injuryChance, respecPrice, INJURY_ON_FAIL, INJURY_ON_TRAP, shares, wisdomOf, WISDOM, bossDrops } from '../js/runs.js';
 import { HOUR, NIGHT, fresh, play, visitsEvery, spend } from './play.mjs';
-import { PACING_MARKS, pacing, gearSurvey, typicalOdds, runTarget, RUN_SLACK, runnerCareer, typicalHourly, tunePays, forkPlayed, playedAgrees, FORK_PLAYS, middleGear } from './simulate.mjs';
+import { career as playCareer, IDLE_GOLD_HOURS, PACING_MARKS, pacing, gearSurvey, typicalOdds, runTarget, RUN_SLACK, runnerCareer, typicalHourly, tunePays, forkPlayed, playedAgrees, FORK_PLAYS, middleGear } from './simulate.mjs';
 import { forkTable, FORKS, FORK_SLACK, GOLD_WEIGHTS } from './forks.mjs';
 
 let failures = 0;
@@ -438,7 +447,7 @@ console.log('\n8. Realmwalker\'s hard rules (design doc, The simulator and check
     for (let n = 0; n < 300; n++) {
       const save = fresh('human', 'squire', 9000 + n);
       save.hero.level = 60;
-      save.hero.gear.weapon = { ...save.hero.gear.weapon, power: 560 };
+      save.hero.gear.weapon = { ...save.hero.gear.weapon, power: 700 };
       act(save, startRun(save, BEYOND.id));
       const r = catchUp(save, save.clock + 7 * HOUR);
       const end = r.events.find((e) => e.type === 'runEnd');
@@ -510,7 +519,7 @@ console.log('\n9. Runs (Phase 3): the dungeons and raids, the approaches, injuri
   };
   // A clear: a strong hero in the Drowned Chapel.
   {
-    const save = runner('elf', 'apprentice', 11, 'drowned_chapel', 30);
+    const save = runner('elf', 'apprentice', 11, 'drowned_chapel', 36);
     const { same: ok, events } = both(save);
     const end = events.find((e) => e.type === 'runEnd');
     check(ok && end?.cleared && events.some((e) => e.type === 'questOn') && events.at(-1).type === 'sessionEnd',
@@ -617,7 +626,8 @@ console.log('\n9. Runs (Phase 3): the dungeons and raids, the approaches, injuri
 
   // A save from version 1 (before runs) loads: the hero comes across unhurt and carries on. (Gear is compared without the
   // properties version 8 adds.)
-  const bareGear = (g) => JSON.stringify(Object.values(g).map((i) => i && Object.fromEntries(Object.entries(i).filter(([k]) => k !== 'prop'))));
+  // the fields later versions add to a piece (the property; the smith's base, upgrades and reforging) left out
+  const bareGear = (g) => JSON.stringify(Object.values(g).map((i) => i && Object.fromEntries(Object.entries(i).filter(([k]) => !['prop', 'base', 'up', 'reforged'].includes(k)))));
   {
     const v1 = JSON.parse(readFileSync(new URL('./fixtures/save-v1.json', import.meta.url), 'utf8'));
     const save = migrate(v1);
@@ -694,9 +704,9 @@ console.log('\n10. The campaign (Phase 3, step 4): the Footprints North');
       act(save, startRun(save, 'ch4'));
       return save;
     };
-    const clearSeed = [...Array(40).keys()].find((n) => { const sv = into(500 + n, 52); catchUp(sv, sv.clock + 2 * HOUR); return sv.hero.chapters === 4; });
+    const clearSeed = [...Array(40).keys()].find((n) => { const sv = into(500 + n, 60); catchUp(sv, sv.clock + 2 * HOUR); return sv.hero.chapters === 4; });
     const failSeed = [...Array(40).keys()].find((n) => { const sv = into(600 + n, 30); catchUp(sv, sv.clock + 2 * HOUR); return sv.hero.chapters === 3; });
-    const told = into(500 + clearSeed, 52);
+    const told = into(500 + clearSeed, 60);
     const a = (() => { const jump = structuredClone(told), ticks = structuredClone(told); const r = catchUp(jump, told.clock + 9 * HOUR);
       for (let t = 1; t <= 9 * 3600; t++) catchUp(ticks, told.clock + t * 1000); return { ok: same(jump, ticks), r, jump }; })();
     const lines = a.r.written.map((w) => w.line);
@@ -860,7 +870,7 @@ console.log('\n11. Step 5: the far regions\' dungeons and raids, the Ascended ti
   // are at their target for the typical hero; the Mythic chance runs from 5% after the shortest to 75% after the longest;
   // an expedition caught up in one call equals the same a second at a time, through the save string half way.
   {
-    const strong = (seed, power = 560) => { const sv = fresh('human', 'squire', seed); sv.hero.level = 60; sv.hero.gear.weapon = { ...sv.hero.gear.weapon, power }; return sv; };
+    const strong = (seed, power = 700) => { const sv = fresh('human', 'squire', seed); sv.hero.level = 60; sv.hero.gear.weapon = { ...sv.hero.gear.weapon, power }; return sv; };
     const lengths = [], shares = new Set();
     let kept = true;
     for (let n = 0; n < 300; n++) {
@@ -1570,7 +1580,7 @@ console.log('\n16. Phase 5, step 2: dust, salvage and the enchanter');
 {
   const told = []; // every line written below, checked at the end for words left unfilled
   const written = (ev, save) => told.push(...act(save, ev).map((w) => w.line ?? w));
-  const piece = (h, slot, rarity, power, more = {}) => ({ id: ++h.nextItem, slot, rarity, power, name: 'Test Piece', kind: h.gear.weapon.kind, zone: null, at: NIGHT, prop: null, ...more });
+  const piece = (h, slot, rarity, power, more = {}) => ({ id: ++h.nextItem, slot, rarity, power, name: 'Test Piece', kind: h.gear.weapon.kind, zone: null, at: NIGHT, prop: null, base: power, up: 0, reforged: false, ...more });
 
   // Realmwalker's numbers, as the plan has them.
   check(SALVAGE_DUST.join() === '2,5,14,40,100,250' && ENCHANT_COST.join() === '25,50,110,240,500,900' &&
@@ -1750,6 +1760,188 @@ console.log('\n16. Phase 5, step 2: dust, salvage and the enchanter');
 
   const bad = told.filter((l) => !l || /[{}]|undefined|NaN/.test(l.text));
   check(told.length >= 6 && !bad.length, `the Chronicle's lines for salvage, dust and the enchanter are whole (${told.length} told above)${bad.length ? `; unfilled: ${bad[0]?.text}` : ''}`);
+}
+
+console.log('\n17. Phase 5, step 3: the shop, the blacksmith and the tavern');
+{
+  const told = [];
+  const keep = (save, events) => told.push(...act(save, events).map((w) => w.line ?? w));
+  const piece = (h, slot, rarity, power, more = {}) => ({ id: ++h.nextItem, slot, rarity, power, name: 'Test Piece', kind: h.gear.weapon.kind, zone: null, at: NIGHT, prop: null, base: power, up: 0, reforged: false, ...more });
+  const at = (race, cls, level, seed = 1) => { const sv = fresh(race, cls, seed); Object.assign(sv.hero, { level, gold: 10_000_000 }); return sv; };
+
+  // The plan's numbers.
+  check(SHOP.size === 4 && SHOP.restockHours === 6 && SHOP.hours.join() === '0.1,0.25,0.58,1.25,2.5' && SMITH.max === 5 && SMITH.step === 0.1 &&
+    SMITH.reforge === 1.4 && DRINK_HOURS === 8 && DRINKS.length === 4 && DRINKS.every((d) => d.hours === 1) && DISCOUNT.tiefling === 0.9 && !DRINKS.some((d) => d.fx.gold) &&
+    DRINKS.map((d) => Object.entries(d.fx).map(([k, n]) => `${k}${n}`).join()).join() === 'xp0.1,drop0.2,injury0.2,rest0.2',
+    `the plan's numbers: four pieces in the shop every six hours at ${SHOP.hours.join(', ')} hours of gold (Common to Legendary); the smith +1 to +${SMITH.max}, a tenth each, at ${SMITH.hours.join(', ')} hours for a Legendary piece (set by the simulator); four drinks of an hour's gold each, for eight hours: +10% XP, +20% finds, 20% fewer injuries, rests 20% shorter, none for gold`);
+
+  // Prices: hours of the best open zone's gold, a Tiefling 10% less at the shop, the smith and the tavern only.
+  {
+    const dwarf = at('dwarf', 'squire', 30), tief = at('tiefling', 'squire', 30);
+    dwarf.hero.injuries = tief.hero.injuries = 1;
+    const g = bestZone(dwarf.hero).goldPerHour;
+    const ale = drinkPrice(dwarf.hero, 'ale'), aleT = drinkPrice(tief.hero, 'ale');
+    const w = piece(dwarf.hero, 'helm', 4, 100), wT = piece(tief.hero, 'helm', 4, 100);
+    check(goldHour(dwarf.hero) === g && ale === g && aleT === Math.ceil(g * 0.9) && upgradePrice(dwarf.hero, w) === Math.ceil(SMITH.hours[0] * g) &&
+      upgradePrice(tief.hero, wT) === Math.ceil(SMITH.hours[0] * g * 0.9) && shopPrice(dwarf.hero, w) === Math.ceil(2.5 * g) &&
+      healPrice(tief.hero, { kind: 'quest' }) === healPrice(dwarf.hero, { kind: 'quest' }) && hireFee(tief.hero) === hireFee(dwarf.hero),
+      `prices are hours of the best open zone's gold (level 30: ${fmt(g)} an hour; an ale ${fmt(ale)}, a Legendary +1 ${fmt(upgradePrice(dwarf.hero, w))}, a Legendary in the shop ${fmt(shopPrice(dwarf.hero, w))}); a Tiefling pays 10% less there (an ale ${fmt(aleT)}) but not at the temple or the Guild`);
+  }
+
+  // The shop: rolled the first time it is looked at in a window, the same until the next; one fresh stock however long away;
+  // four pieces in the hero's own kind at the best zone's tier, never Mythic, never above Legendary's range there.
+  {
+    let mythic = 0, kindOk = true, top = true, n = 0, rarer = 0, rolled = 0;
+    for (let seed = 1; seed <= 150; seed++) {
+      const sv = at('human', ['squire', 'scout', 'apprentice'][seed % 3], 20 + (seed % 40), seed);
+      act(sv, lookInShop(sv));
+      const z = bestZone(sv.hero);
+      for (const i of sv.shop.items) {
+        n += 1;
+        if (i.rarity >= MYTHIC) mythic += 1;
+        if (i.kind && i.kind !== (i.slot === 'weapon' ? CLASSES[sv.hero.cls].weapon : CLASSES[sv.hero.cls].style)) kindOk = false;
+        if (i.power > Math.round(POWER_RANGES[MYTHIC - 1][1] * (1 + TIER_STEP * (z.tier - 1)))) top = false;
+        if (i.rarity >= 2) rarer += 1;
+      }
+      const probe = structuredClone(sv);
+      for (let k = 0; k < 40; k++) { probe.rng = seed * 100 + k; rolled += rollDrop(probe, z).rarity >= 2 ? 1 : 0; }
+    }
+    const sv = at('elf', 'apprentice', 40, 3);
+    act(sv, lookInShop(sv));
+    const first = JSON.stringify(sv.shop);
+    sv.clock += 2 * HOUR; act(sv, lookInShop(sv));
+    const kept = JSON.stringify(sv.shop) === first;
+    const w0 = shopWindow(sv);
+    sv.clock += 7 * 24 * HOUR; act(sv, lookInShop(sv));
+    check(n === 600 && !mythic && kindOk && top && kept && sv.shop.window === w0 + 28 && JSON.stringify(sv.shop) !== first && rarer / n > rolled / 6000,
+      `the shop: four pieces in the hero's own kind, never Mythic nor above Legendary at the best zone's tier (${n} looked at); Rare or better ${Math.round((rarer / n) * 100)}% of the time against ${Math.round((rolled / 6000) * 100)}% for a find (the better of two rolls); the same stock all through its six hours, and one fresh stock after a week away`);
+  }
+
+  // Buying: gold paid, the piece on if it is better (the old one to the bag), else in the bag; gone from the shop.
+  {
+    const sv = at('dwarf', 'squire', 25, 4), h = sv.hero;
+    act(sv, lookInShop(sv));
+    const item = sv.shop.items[0], price = shopPrice(h, item), gold = h.gold, worn = h.gear[item.slot];
+    h.gear[item.slot] = worn ? { ...worn, power: 1, base: 1 } : null;
+    const e = buy(sv, item.id);
+    keep(sv, e);
+    const sv2 = at('dwarf', 'squire', 25, 4), h2 = sv2.hero;
+    act(sv2, lookInShop(sv2));
+    const item2 = sv2.shop.items[0];
+    h2.gear[item2.slot] = piece(h2, item2.slot, 4, 99999);
+    const e2 = buy(sv2, item2.id);
+    check(e[0]?.worn && h.gear[item.slot].id === item.id && h.gold === gold - price && h.stats.shop === price && sv.shop.items.length === 3 &&
+      !sv.shop.items.some((i) => i.id === item.id) && !e2[0]?.worn && h2.bag.some((i) => i.id === item2.id) && !buy(sv, item.id).length,
+      `buying: ${fmt(price)} gold for a ${RARITIES[item.rarity].name} ${item.slot}, put on as it beats what was worn (a weaker one goes in the bag), and gone from the shop`);
+  }
+
+  // The smith: +1 to +5, each a tenth of the power the piece was found with (1.5 times at +5); no further.
+  {
+    const sv = at('human', 'squire', 50, 5), h = sv.hero;
+    h.gear.helm = piece(h, 'helm', 3, 80);
+    const powers = [];
+    for (let k = 0; k < 5; k++) { keep(sv, upgrade(sv, 'helm')); powers.push(h.gear.helm.power); }
+    const more = upgrade(sv, 'helm').length;
+    h.gear.weapon = { ...h.gear.weapon, rarity: MYTHIC, power: 180, base: 180 };
+    keep(sv, upgrade(sv, 'weapon'));
+    check(powers.join() === '88,96,104,112,120' && h.gear.helm.up === 5 && !more && h.gear.weapon.power === 198 && h.gear.weapon.up === 1 && h.stats.smith > 0 &&
+      salvageValue(h.gear.helm) === Math.round(SALVAGE_DUST[3] * 2.25) && upPower(80, 5) === 120,
+      `the smith: a found power of 80 goes ${powers.join(', ')} from +1 to +5 and no further; the Mythic weapon too (180 to 198); salvaging a +5 piece pays twice and a quarter the dust`);
+    // Reforging: once, at +5, a rarity up (Legendary at most), the +5 kept, the power moved to the same place in the new range.
+    const before = h.gear.helm;
+    const notYet = (() => { const t = structuredClone(sv); t.hero.gear.helm = { ...before, up: 4, power: upPower(80, 4) }; return reforge(t, 'helm').length; })();
+    const price = reforgePrice(h, before);
+    keep(sv, reforge(sv, 'helm'));
+    const after = h.gear.helm;
+    const again = reforge(sv, 'helm').length;
+    const legendary = (() => { const t = structuredClone(sv); t.hero.gear.boots = piece(t.hero, 'boots', 4, 100, { up: 5, power: 150 }); return reforge(t, 'boots').length; })();
+    const mythicRe = (() => { const t = structuredClone(sv); t.hero.gear.weapon = { ...t.hero.gear.weapon, up: 5, power: 270 }; return reforge(t, 'weapon').length; })();
+    check(!notYet && after.rarity === 4 && after.up === 5 && after.reforged && after.base === reforgeBase(before) && after.base === Math.round((80 * 40) / 23) &&
+      after.power === upPower(after.base, 5) && !again && !legendary && !mythicRe && price > 0,
+      `reforging: only at +5, once, an Epic helm (80, +5: 120) to Legendary at ${fmt(price)} gold (found power ${after.base}, +5 kept: ${after.power}); never past Legendary, never the Mythic weapon`);
+  }
+
+  // The tavern: a drink lasts eight hours of the hero's time (questing, a run, a rest; not camp), one of each at a time.
+  {
+    const sv = at('human', 'squire', 30, 6), h = sv.hero;
+    act(sv, startQuest(sv, 'pale_road'));
+    const plainXp = xpRate(h, ZONE_BY_ID.pale_road);
+    keep(sv, drink(sv, 'ale'));
+    const twice = drink(sv, 'ale').length;
+    const aleXp = xpRate(h, ZONE_BY_ID.pale_road);
+    sv.activity.secs = SESSION - 2 * 3600; // two hours of the outing left: then six hours at camp
+    catchUp(sv, sv.clock + 6 * HOUR);
+    const leftAtCamp = h.drinks.ale;
+    catchUp(sv, sv.clock + 10 * HOUR);
+    const still = h.drinks.ale === leftAtCamp && sv.activity.kind === 'camp';
+    act(sv, startQuest(sv, 'pale_road'));
+    catchUp(sv, sv.clock + 6 * HOUR);
+    check(Math.abs(aleXp / plainXp - 1.1) < 0.001 && !twice && leftAtCamp === DRINK_SECONDS - 2 * 3600 && still && h.drinks.ale === 0,
+      `the tavern: an Emberroot Ale makes questing pay 10% more XP (${fmt(plainXp)} to ${fmt(aleXp)} an hour); one at a time; it wears off over eight hours of the hero's time, not at camp`);
+    // A drink running out part way through questing, and others through a run: one call equals a second at a time, and the save string.
+    const sv2 = at('human', 'scout', 40, 7);
+    sv2.hero.gear.weapon = { ...sv2.hero.gear.weapon, power: 600, base: 600 };
+    for (const id of DRINK_IDS) act(sv2, drink(sv2, id));
+    act(sv2, startRun(sv2, 'frostbound_vault', 'bold'));
+    sv2.hero.drinks.tonic = 1234; sv2.hero.drinks.posset = 5 * 3600 + 17;
+    const jump = structuredClone(sv2), ticks = structuredClone(sv2), half = structuredClone(sv2);
+    const r = catchUp(jump, sv2.clock + 9 * HOUR);
+    for (let t = 1; t <= 9 * 3600; t++) catchUp(ticks, sv2.clock + t * 1000);
+    catchUp(half, sv2.clock + 3 * HOUR + 7000);
+    const back = importSave(exportSave(half));
+    catchUp(back, sv2.clock + 9 * HOUR);
+    check(same(jump, ticks) && same(jump, back) && r.events.some((e) => e.type === 'runEnd') && DRINK_IDS.every((id) => jump.hero.drinks[id] === 0),
+      `drinks wearing off part way through a run and questing: one call equals a second at a time, and through the save string (${r.events.filter((e) => e.type === 'room').length} rooms)`);
+    // Drinks count where they say: the tonic's finds, the brew's injuries, the posset's rest; never power.
+    const plain = at('dwarf', 'squire', 40, 8), drunk = at('dwarf', 'squire', 40, 8);
+    for (const id of DRINK_IDS) act(drunk, drink(drunk, id));
+    const b0 = bonuses(plain.hero), b1 = bonuses(drunk.hero);
+    check(Math.abs(b1.drop / b0.drop - 1.2) < 1e-9 && Math.abs(b1.injury / b0.injury - 0.8) < 1e-9 && Math.abs(b1.rest / b0.rest - 0.8) < 1e-9 && b1.power === b0.power &&
+      b1.gold === b0.gold && runPower(drunk.hero, RUN_BY_ID.kingsbarrow) === runPower(plain.hero, RUN_BY_ID.kingsbarrow) &&
+      clearChance(drunk.hero, RUN_BY_ID.kingsbarrow) === clearChance(plain.hero, RUN_BY_ID.kingsbarrow),
+      'the Foxglove Tonic +20% finds, the Widow\'s Brew 20% fewer injuries, the Hearthmoss Posset rests 20% shorter; no drink changes power, gold or a run\'s odds');
+  }
+
+  // Nothing in a run: the shop, the smith and the tavern wait until the hero is back.
+  {
+    const sv = at('human', 'squire', 30, 9);
+    act(sv, lookInShop(sv));
+    sv.hero.gear.helm = piece(sv.hero, 'helm', 4, 50, { up: 5, power: 75 });
+    sv.hero.gear.boots = piece(sv.hero, 'boots', 3, 50, { up: 5, power: 75 });
+    act(sv, startRun(sv, 'frostbound_vault'));
+    check(!buy(sv, sv.shop.items[0].id).length && !upgrade(sv, 'weapon').length && !reforge(sv, 'boots').length && !drink(sv, 'ale').length,
+      'in a run nothing can be bought, upgraded, reforged or drunk');
+  }
+
+  // A save from version 8 (a Dwarf Knight in the Frostbound Vault) loads as version 9: every piece as found, no drinks, the
+  // shop not stocked yet, the run going on.
+  {
+    const v8 = JSON.parse(readFileSync(new URL('./fixtures/save-v8.json', import.meta.url), 'utf8'));
+    const up = migrate(v8);
+    const all = [...Object.values(up.hero.gear).filter(Boolean), ...up.hero.bag];
+    const later = structuredClone(up);
+    const r = catchUp(later, later.clock + 10 * HOUR);
+    check(v8.version === 8 && up.version === SAVE_VERSION && all.every((i) => i.base === i.power && i.up === 0 && !i.reforged) && up.shop === null &&
+      DRINK_IDS.every((id) => up.hero.drinks[id] === 0) && up.hero.stats.smith === 0 && up.activity.run === v8.activity.run && r.events.some((e) => e.type === 'runEnd') &&
+      unlisted(toStored(later)).length === 0,
+      `a version-8 save (a level-${v8.hero.level} ${v8.hero.race} ${v8.hero.cls} in ${RUN_BY_ID[v8.activity.run].name}) loads as version ${SAVE_VERSION}: ${all.length} pieces as found (+0), no drinks, the shop to be stocked, the run going on`);
+  }
+
+  // Careers spend their gold (tools/play.mjs): the smith, the shop, the tavern; and the gold rule holds for them.
+  {
+    const c = runnerCareer('tiefling', 'scout', 2, { days: 20 });
+    const h = c.save.hero;
+    const ups = Object.values(h.gear).filter(Boolean).map((i) => i.up);
+    check(h.stats.smith > 0 && h.stats.tavern > 0 && ups.every((n) => n >= 2) && h.stats.smith > h.stats.tavern,
+      `a morning-and-evening career spends its gold (level ${c.reached} after 20 days: ${fmt(h.stats.smith)} at the smith, ${fmt(h.stats.shop)} at the shop, ${fmt(h.stats.tavern)} at the tavern; worn at +${ups.join(', +')})`);
+    const peaks = [];
+    for (const race of ['human', 'dwarf', 'tiefling']) for (const cls of ['squire', 'scout', 'apprentice']) peaks.push(playCareer('twice', race, cls, 1).idlePeak);
+    check(median(peaks) <= IDLE_GOLD_HOURS, `gold held after spending: the middle of nine careers holds at most ${median(peaks).toFixed(1)} hours of best-zone gold at any visit to level 60 (the rule: ${IDLE_GOLD_HOURS})`);
+  }
+
+  const bad = told.filter((l) => !l || /[{}]|undefined|NaN/.test(l.text));
+  check(told.length >= 9 && !bad.length && told.some((l) => /^Bought: /.test(l.text)) && told.some((l) => /to \+3/.test(l.text)) && told.some((l) => /^Reforged: /.test(l.text)) && told.some((l) => /drank an Emberroot Ale/.test(l.text)),
+    `the Chronicle's lines for the shop, the smith and the tavern are whole (${told.length} told above: "${told.find((l) => /^Reforged/.test(l.text))?.text}")${bad.length ? `; unfilled: ${bad[0]?.text}` : ''}`);
 }
 
 console.log(failures ? `\n${failures} check(s) failed.` : '\nAll checks passed.');

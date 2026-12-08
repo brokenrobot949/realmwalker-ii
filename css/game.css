@@ -459,3 +459,23 @@ select.pick:focus, input.text-input:focus { outline: none; border-color: var(--s
 .ench-btn { border-color: color-mix(in srgb, var(--arcane) 55%, var(--line)); }
 .ench-btn.on { border-color: var(--arcane); color: var(--text); }
 .ench-pick .btn { border-color: var(--arcane); }
+
+/* ----- the town: the shop, the blacksmith and the tavern (Phase 5, step 3) ----- */
+.smark { color: var(--gold); }
+.town-part { display: grid; gap: 8px; }
+.town-part > .sub, .town-part > .hint { margin: 0; }
+.town-row { display: grid; gap: 4px; padding: 8px 10px; border-radius: 8px; background: var(--bg-1); border: 1px solid var(--line); }
+.town-row .hint { margin: 0; }
+.town-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.town-head .n { font-family: var(--display); }
+.town-power, .town-does { font-size: 0.85rem; color: var(--muted); white-space: nowrap; }
+.town-does { color: var(--gold); }
+.town-vs { font-size: 0.8rem; color: var(--muted); }
+.town-vs.up { color: var(--green); }
+.town-ways { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.town-btn { border-color: color-mix(in srgb, var(--gold) 50%, var(--line)); }
+.town-btn.reforge { border-color: var(--gold); }
+.town-left { font-size: 0.85rem; color: var(--gold); }
+.drink-line { font-style: italic; }
+.town-discount { color: var(--gold); }
+.town-btn { white-space: normal; text-align: left; }

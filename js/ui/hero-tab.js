@@ -17,6 +17,7 @@ import { templeCard } from './temple.js';
 import { pointsToSpend } from '../skills.js';
 import { dollTile, gearRow } from './gear.js';
 import { el, put, btn, num, duration, lookOf, gearKey, PET_REACH } from './dom.js';
+import { drinksOn } from '../town.js';
 import { icon } from './icons.js';
 import { COMPANIONS, ROLES, GUILD_LEVEL } from '../../data/companions.js';
 import { companionIn, guildOpen, rankOf, bondOf } from '../guild.js';
@@ -91,7 +92,7 @@ export function mountHero(section, app) {
     update(save) {
       const hero = save.hero;
       // (the pieces' ids and properties too: a find of the same rarity, or the enchanter's work, redraws the rows)
-      const key = `${gearKey(hero)}|${Object.values(hero.gear).map((i) => (i ? `${i.id}${i.prop ?? ''}` : '-')).join()}`;
+      const key = `${gearKey(hero)}|${Object.values(hero.gear).map((i) => (i ? `${i.id}.${i.rarity}.${i.up}${i.prop ?? ''}` : '-')).join()}`;
       if (key !== lookKey) {
         lookKey = key;
         const look = lookOf(hero);
@@ -111,7 +112,7 @@ export function mountHero(section, app) {
       tabs.skills.classList.toggle('dot', !!pointsToSpend(hero) && !evolveOptions(hero).length);
       // the rest changes slowly: redraw it only when something shown has changed
       const a = save.activity;
-      const shown = `${key}|${hero.name}|${hero.level}|${hero.xp}|${hero.gold}|${Math.floor(hero.stats.questSeconds / 60)}|${hero.stats.found}|${hero.injuries}|${hero.renown}|${a.kind}|${hero.stats.runs}|${hero.chapters}|${hero.cls}|${JSON.stringify(hero.skills)}|${JSON.stringify(hero.forks)}|${hero.gear.weapon?.prop}|${hero.gear.relic?.prop}`;
+      const shown = `${key}|${hero.name}|${hero.level}|${hero.xp}|${hero.gold}|${Math.floor(hero.stats.questSeconds / 60)}|${hero.stats.found}|${hero.injuries}|${hero.renown}|${a.kind}|${hero.stats.runs}|${hero.chapters}|${hero.cls}|${JSON.stringify(hero.skills)}|${JSON.stringify(hero.forks)}|${hero.gear.weapon?.prop}|${hero.gear.relic?.prop}|${Object.values(hero.drinks).map((n) => n > 0).join()}`;
       if (shown === shownKey) return;
       shownKey = shown;
       const chip = (value, label) => el('span', { className: 'chip' }, el('b', { textContent: value }), el('small', { textContent: label }));
@@ -195,6 +196,9 @@ export function mountHero(section, app) {
           race.later ? el('span', { className: 'later', textContent: ' (once runs are built)' }) : race.laterText ? el('span', { className: 'later', textContent: ` (${race.laterText} once it is built)` }) : null),
         el('p', { className: 'bonus' }, el('b', { textContent: `${c.name}: ` }), classBonusText(hero.cls)),
         gearProps.length ? el('p', { className: 'bonus' }, el('b', { textContent: 'Gear: ' }), gearProps.join(', ')) : null,
+        // the tavern's drinks still working (Phase 5, step 3)
+        drinksOn(hero).length ? el('p', { className: 'bonus' }, el('b', { textContent: 'Drinks: ' }),
+          drinksOn(hero).map((d) => `${d.name}, ${d.does} (${duration(hero.drinks[d.id], 1)} left)`).join('; ')) : null,
         el('p', { className: 'hint', textContent: `${line.length > 1 ? `${line.map((id) => CLASSES[id].name).join(', then ')}. ` : ''}${an(c.name).replace(/^a/, 'A')} answers ${classAnswers(hero.cls).join(' and ')} in runs.${ahead}` }));
     },
     show,
