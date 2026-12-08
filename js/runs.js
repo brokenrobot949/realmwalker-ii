@@ -49,7 +49,7 @@ export const REST_BOTH = 6 * 3600; // six heal both
 export const FLOOR = 0.5; // rest time and injury chance never below half their base (doc, Economy)
 export const ESCORT_LEVEL = 5; // a chapter's story companion answers one trait from level 5 (as the Warden escort did before Phase 4)
 export const BLESSINGS = ['mending', 'fortune', 'wisdom']; // a Shrine offers two of these for the rest of the run
-export const WISDOM = 1.25; // the blessing of wisdom: the rest of the run's XP
+export const WISDOM = 1.25; // the blessing of wisdom: the rest of the run's XP and gold (XP alone until Phase 4, step 5)
 // The approaches: the run's length and the injury chance on a failed roll, each times this (and the run's loot).
 export const APPROACHES = {
   cautious: { name: 'Cautious', length: 1.1, injury: 0.5 },
@@ -278,7 +278,7 @@ export function blessed(hero, blessing, name) {
   const fx = fxOf(hero);
   return blessing === name || (!!blessing && fx.allBlessings) || (name === 'mending' && fx.mending);
 }
-// The blessing of wisdom's XP, a little more for a skill that makes blessings work better.
+// The blessing of wisdom's XP and gold, a little more for a skill that makes blessings work better.
 export const wisdomOf = (hero, blessing) => (blessed(hero, blessing, 'wisdom') ? 1 + (WISDOM - 1) * (1 + fxOf(hero).blessing) : 1);
 
 // How long a rest takes to heal `injuries` (one: four hours, two: six), shortened by the Elf, by a class that mends

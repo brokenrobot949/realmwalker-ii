@@ -93,7 +93,7 @@ export const APPROACH_HOW = { cautious: ', taking it carefully', steady: '', bol
 // What the blessings are called in a line.
 export const BLESSING_NAMES = { mending: 'the blessing of mending', fortune: 'the blessing of fortune', wisdom: 'the blessing of wisdom' };
 // What each blessing does, for the run card and the scene.
-export const BLESSING_TEXT = { mending: 'half the injury chance', fortune: 'one more piece from the boss', wisdom: 'a quarter more XP' };
+export const BLESSING_TEXT = { mending: 'half the injury chance', fortune: 'one more piece from the boss', wisdom: 'a quarter more XP and gold' };
 
 // The Adventurers' Guild (Phase 4, step 3): hiring, who goes along, bond ranks reached (rank 3 and 5 are highlights), and
 // the moves of rank 5 as they happen. {c} is the companion's short name, {full} their whole name.

@@ -186,7 +186,7 @@ function endRoom(save, events) {
     if (room.kind === 'fight' || isEndless(d)) {
       const twice = room.kind === 'fight' && ready(save, 'durra');
       if (twice) moved(save, events, 'durra', { room: i });
-      pay(save, Math.round(s.room.xp * wise) * (twice ? 2 : 1), s.room.gold * (twice ? 2 : 1), events, d.id);
+      pay(save, Math.round(s.room.xp * wise) * (twice ? 2 : 1), Math.round(s.room.gold * wise) * (twice ? 2 : 1), events, d.id);
     }
     events.push({ type: 'room', ...base, kind: room.kind, trait });
     // the Necromancer's Raise the Fallen: the first foe beaten in a Fight room helps with the next room
@@ -207,7 +207,7 @@ function clearRun(save, events, s, wise) {
   // Sable's Ashfire: the boss pays a quarter more; Liesl's Unseal: one more find from its hoard
   const ash = ready(save, 'sable') ? 1.25 : 1;
   if (ash > 1) moved(save, events, 'sable', { room: a.room });
-  pay(save, Math.round(s.boss.xp * wise * ash), Math.round(s.boss.gold * ash), events, d.id);
+  pay(save, Math.round(s.boss.xp * wise * ash), Math.round(s.boss.gold * wise * ash), events, d.id);
   const unseal = ready(save, 'liesl') ? 1 : 0;
   if (unseal) moved(save, events, 'liesl', { room: a.room });
   const fx = fxOf(hero);

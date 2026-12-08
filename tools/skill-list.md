@@ -162,7 +162,7 @@ Each has a capstone as well, which opens at 10 points in the tree (as early as l
 - **Raider's Hide**: ranks 1 and 2, 3% fewer injuries each. Then pick: **Scars**, a lost boss fight wounds 15% less
   each rank; or **Shake It Off**, a failed Trap wounds 15% less each rank.
 - Signature move, **Grab and Run**: the first failed roll of a run still banks its room's share of XP and gold.
-- Capstone, **Sack**: every Treasure room gives one more find, and runs pay 10% more XP and gold (changed while
+- Capstone, **Sack**: every Treasure room gives one more find, and runs pay 8% more XP and gold (10% until step 5; changed while
   building from "a cleared run": the shares a failed run has banked count too, as every other XP and gold bonus does).
 
 ### Beastmaster · answers Beasts and Elusive · a wolf at heel and the wild on their side
@@ -170,10 +170,11 @@ Each has a capstone as well, which opens at 10 points in the tree (as early as l
   With the Pack**, runs 2% shorter each rank.
 - **Wild Tracker**: ranks 1 and 2, +4% power against Beasts each. Then pick: **Beast Lord**, another +4% against
   Beasts each rank; or **Scent**, +4% power against Elusive each rank.
-- **Den**: ranks 1 and 2, +2% XP and gold from runs each. Then pick: **Pelts**, another +2% each rank; or **Lair**,
-  rests 4% shorter each rank.
+- **Den**: ranks 1 and 2, rests 3% shorter each. Then pick: **Pelts**, +1% XP and gold from runs each rank; or **Lair**,
+  rests 4% shorter each rank. (Step 5: Den gave +2% XP and gold a rank and Pelts another 2%, which left the Beastmaster
+  far ahead of the Sharpshooter from level 60.)
 - Signature move, **Pounce**: the wolf takes the first room: it is fought with 30% more power.
-- Capstone, **The Pack**: the wolf fights beside the hero, and every Fight room is fought with 15% more power.
+- Capstone, **The Pack**: the wolf fights beside the hero, and every Fight room is fought with 5% more power (15% until step 5).
 
 ### Sharpshooter · answers Elusive and Armoured · a great bow and a sure eye
 - **Deadeye**: ranks 1 and 2, +1.5% power each. Then pick: **Steady Aim**, another +1.5% power each rank; or
@@ -226,7 +227,7 @@ Each has a capstone as well, which opens at 10 points in the tree (as early as l
   rank; or **Hex Ward**, 3% fewer injuries each rank.
 - Signature move, **The Pact Called In**: the first failed roll of a run is rolled again; if it fails again, the hero
   is always wounded.
-- Capstone, **Infernal Contract**: a run that fails still pays half of what the boss would have paid in XP and gold.
+- Capstone, **Infernal Contract**: a run that fails still pays a third of what the boss would have paid in XP and gold (half until step 5).
 
 ### Cleric · answers Undead and Venomous · hardy, and quick to mend
 - **Healing Light**: ranks 1 and 2, rests 4% shorter each. Then pick: **Restoration**, another 4% shorter each rank;
@@ -234,7 +235,7 @@ Each has a capstone as well, which opens at 10 points in the tree (as early as l
 - **Holy Mace**: ranks 1 and 2, +1.5% power each. Then pick: **Smite the Dead**, +4% power against Undead each
   rank; or **Purify**, +4% power against Venomous each rank.
 - **Faith**: ranks 1 and 2, 3% fewer injuries each. Then pick: **Divine Shield**, a lost boss fight wounds 15% less
-  each rank; or **Blessed Path**, a shrine's blessing works 20% better each rank.
+  each rank; or **Blessed Path**, a shrine's blessing works 10% better each rank (20% until step 5).
 - Signature move, **Healing Prayer**: a rest a run forces is cut to half its length (never below half, with everything
   else). (Healing the wound outright would leave a Cleric never hurt at all, the problem Osric's Last Rites had.)
 - Capstone, **Divine Favour**: a shrine gives all three of its blessings (mending, fortune and wisdom), not one.

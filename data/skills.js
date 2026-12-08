@@ -150,16 +150,16 @@ export const TREES = {
       B('raiders_hide', 'Raider\'s Hide', { injury: -0.03 }, V('scars', 'Scars', { bossWound: -0.15 }), V('shake_it_off', 'Shake It Off', { trapWound: -0.15 })),
     ],
     move: M('grab_and_run', 'Grab and Run', 'The first failed roll of a run still banks a Fight room\'s share of XP and gold.', { grab: true }),
-    capstone: M('sack', 'Sack', 'Every Treasure room gives one more find, and runs pay 10% more XP and gold.', { treasure: 1, reward: 0.1 }),
+    capstone: M('sack', 'Sack', 'Every Treasure room gives one more find, and runs pay 8% more XP and gold.', { treasure: 1, reward: 0.08 }),
   },
   beastmaster: {
     branches: [
       B('pack_bond', 'Pack Bond', { power: 0.015 }, V('alpha', 'Alpha', { power: 0.015 }), V('run_with_the_pack', 'Run With the Pack', { speed: -0.02 })),
       B('wild_tracker', 'Wild Tracker', { vs: { Beasts: 0.04 } }, V('beast_lord', 'Beast Lord', { vs: { Beasts: 0.04 } }), V('scent', 'Scent', { vs: { Elusive: 0.04 } })),
-      B('den', 'Den', { reward: 0.02 }, V('pelts', 'Pelts', { reward: 0.02 }), V('lair', 'Lair', { rest: -0.04 })),
+      B('den', 'Den', { rest: -0.03 }, V('pelts', 'Pelts', { reward: 0.01 }), V('lair', 'Lair', { rest: -0.04 })),
     ],
     move: M('pounce', 'Pounce', 'The wolf takes the first room: it is fought with 30% more power.', { first: 0.3 }),
-    capstone: M('the_pack', 'The Pack', 'The wolf fights beside the hero: every Fight room is fought with 15% more power.', { fight: 0.15 }),
+    capstone: M('the_pack', 'The Pack', 'The wolf fights beside the hero: every Fight room is fought with 5% more power.', { fight: 0.05 }),
   },
   sharpshooter: {
     branches: [
@@ -204,13 +204,13 @@ export const TREES = {
       B('dark_recovery', 'Dark Recovery', { rest: -0.04 }, V('soul_leech', 'Soul Leech', { rest: -0.04 }), V('hex_ward', 'Hex Ward', { injury: -0.03 })),
     ],
     move: M('the_pact_called_in', 'The Pact Called In', 'The first failed roll of a run is rolled again; if it fails again, the hero is always wounded.', { reroll: { frac: 1, wound: true } }),
-    capstone: M('infernal_contract', 'Infernal Contract', 'A run that fails still pays half of what the boss would have paid in XP and gold.', { contract: 0.5 }),
+    capstone: M('infernal_contract', 'Infernal Contract', 'A run that fails still pays a third of what the boss would have paid in XP and gold.', { contract: 1 / 3 }),
   },
   cleric: {
     branches: [
       B('healing_light', 'Healing Light', { rest: -0.04 }, V('restoration', 'Restoration', { rest: -0.04 }), V('sanctuary_cleric', 'Sanctuary', { injury: -0.03 })),
       B('holy_mace', 'Holy Mace', { power: 0.015 }, V('smite_the_dead', 'Smite the Dead', { vs: { Undead: 0.04 } }), V('purify', 'Purify', { vs: { Venomous: 0.04 } })),
-      B('faith', 'Faith', { injury: -0.03 }, V('divine_shield', 'Divine Shield', { bossWound: -0.15 }), V('blessed_path', 'Blessed Path', { blessing: 0.2 })),
+      B('faith', 'Faith', { injury: -0.03 }, V('divine_shield', 'Divine Shield', { bossWound: -0.15 }), V('blessed_path', 'Blessed Path', { blessing: 0.1 })),
     ],
     move: M('healing_prayer', 'Healing Prayer', 'A rest a run forces is cut to half its length (never below half, with everything else).', { halfRest: true }),
     capstone: M('divine_favour', 'Divine Favour', 'A shrine gives all three of its blessings (mending, fortune and wisdom), not one.', { allBlessings: true }),

@@ -238,8 +238,10 @@ eight at bond ranks 1, 3 and 5), Foes, Credits.
   `play.mjs` (the player both use: a hero made as the creation screen makes one, visits at set times, evolving as soon as
   a fork opens, taking along the companion a run card suggests and hiring them when the fee can be paid, `readyFor`,
   spending every skill point on each visit, `nextSkill` and `spend`: a move or capstone as soon as it opens, else a rank in
-  a branch picked at random, either way at a fork, from the tools' own dice; the play patterns), `model.mjs` (what is not built yet: the class forks, modelled from the doc and Realmwalker on the real
-  run rules; reported apart from the real results), `fixtures/` (saves made by older versions, for the checks),
+  a branch picked at random, either way at a fork, from the tools' own dice; the play patterns), `forks.mjs` (Phase 4, step 5:
+  what each class is worth an hour, worked out exactly from the run rules, `runValue`, for every fork in every span, play and
+  gold worth, `forkTable`; `playValue` plays the same hero through `catchUp` to check it; it replaced `model.mjs`, which
+  modelled the forks before they were built), `fixtures/` (saves made by older versions, for the checks),
   `sprites.mjs`, `png.mjs`, `serve.py`.
 
 ## Sprites
@@ -434,7 +436,7 @@ Step 2, the Old Realm's dungeons, as built (6 December 2026, within the rules ab
   answers its trait, then the Warden escort (from level 5) the first trait the class does not.
 - Treasure rooms bank one of the drops each; the boss gives the rest. A Shrine offers two of three blessings for the
   rest of the run: mending (half the injury chance, still never below half its base), fortune (one more piece from
-  the boss), wisdom (a quarter more XP). The hero takes mending when hurt, else fortune, else wisdom. Blessings never
+  the boss), wisdom (a quarter more XP; XP and gold from Phase 4, step 5). The hero takes mending when hurt, else fortune, else wisdom. Blessings never
   change the odds, so the card's chance stays exact.
 - Halfling luck: once a run, any failed roll, the boss's included, is rolled again at half its chance.
 - Injuries: one, and the hero keeps questing and may still go into runs (and may rest four hours from the map or the
@@ -714,18 +716,58 @@ asked for no suggested build; the numbers on the passives are placeholders for s
   Retuned: dungeons 43.53 (Wolfsbane Hollow) to 789.3 (the Shattered Throne), raids 70.76 to 808.03, chapters 2 to 10 55.37 to
   643.16, the Forgotten Beyond 576.74; the approaches' loot and the Ascended pay levels set again; save version 7.
 
+Step 5, balance, as built (7 December 2026, within the choices above; the readings and numbers not in the doc were chosen by
+Claude and told to Rob):
+- The forks are measured by `tools/forks.mjs` (it replaced `tools/model.mjs`): what a class is worth an hour, worked out exactly
+  from the run rules (each room's chance with every skill and move, the companion's role and move, the shrine's blessing as
+  the hero picks it, the wounds and the rest they force, as a chain over the injury carried into a run), not rolled. Played
+  runs could not show a 3% gap: rest is over a quarter of a dungeon hour and the dice swing it about 2%. The working out is
+  held to runs played through `catchUp` (five heroes, 6,000 runs each: XP, gold, time within 1%, wounds and clears within a
+  point; the report and `check.mjs` section 15).
+- Choice 6 as read: no suggested build (Rob), so each class is 12 builds spent as the player spends, a human, the middle of
+  the real gear, the companion the run card suggests at the bond expected, Steady, every level of the span. From 60 (to 72,
+  the last skill point): half the Forgotten Beyond, and the Ascended half split a quarter each between a dungeon tier and a
+  raid tier, each the tier the hero clears two times in three that pays best an hour (raids pay more an hour, so one tier
+  alone swung a class by 30% on whether its answers suited a raid; the hardest tier often pays no more, its pay level held at
+  60, and clears less often, so more power sometimes measured as less). Mixed play is half questing by time. Finds count at
+  what they sell for.
+- Found: the Forgotten Beyond pays for every place crossed, so its worth an hour hardly depends on the odds, only on a class's
+  pay; power counts most at 40 to 59, where runs sit near their targets. Classes leaning on power led at 40 to 59 and those
+  leaning on pay led from 60, and skills that fill after 60 (a level-40 tree reaches 10 points about level 58) widened it.
+- The blessing of wisdom now adds a quarter more XP and gold (XP alone before): with the Cleric's Divine Favour it made the
+  Cleric 7 points better off when gold counts for nothing than when it counts double, the thing choice 5 rules out for class
+  bonuses. Since then every fork's gap is the same at every gold worth.
+- The level-20 forks were within 2% with step 2's numbers and are unchanged. The level-40 classes set again (in runs): Paladin
+  power 1.18 to 1.22; Dragoon 1.08 to 1.02 (runs still 0.8 as long); Warlord reward 1.1 to 1.13; Raider reward 1.25 to 1.22;
+  Beastmaster power 1.13 to 1.2, its reward 1.1 gone; Assassin power 1.13 to 1.1, reward 1.14 to 1.16; Shadowdancer power 1.12
+  to 1.19, reward 1.06 to 1.04; Archmage reward 1.1 added (power 1.22 kept, still the most of any caster); Warlock reward 1.15
+  to 1.05; Cleric power 1.05 to 1.12. Sharpshooter and Necromancer unchanged.
+- Skills set again (`tools/skill-list.md` notes each): The Pack 15% to 5% power in Fight rooms; Den now rests 3% shorter a rank
+  (it was +2% XP and gold) and Pelts +1% (was 2%), since a pay branch filling after 60 left the Beastmaster far ahead of the
+  Sharpshooter there; Sack 10% to 8%; Infernal Contract half to a third of the boss's pay; Blessed Path 20% to 10% a rank.
+  The other passives keep step 4's numbers (doubling a tree's passives moves a class about 2%).
+- Results (runs only, gold worth 1; mixed play is about two thirds of each): Knight / Berserker -1.3%; Ranger / Thief -1.6%;
+  Mage / Acolyte +0.7%; Paladin / Dragoon +1.5% and -2.1% from 60; Warlord / Raider +0.1% and -0.3%; Beastmaster / Sharpshooter
+  -1.4% and +2.3%; Assassin / Shadowdancer +0.1% and -0.1%; Archmage / Warlock +1.9% and -2.4%; Cleric / Necromancer -1.0% and
+  +2.5%. Every fork within 3% in every span, play and gold worth.
+- Retuned: dungeons 43.53 (Wolfsbane Hollow) to 796.99 (the Shattered Throne), raids 70.76 to 815.14, chapters 2 to 10 55.37 to
+  649.12, the Forgotten Beyond 580.08; the approaches' loot and the Ascended pay levels set again; bond hours unchanged.
+
 ## Status
-- Current phase: 4 (Growth). Step 4 (the skill trees) built and pushed (7 December 2026), waiting for Rob's phone test: 21
+- Current phase: 4 (Growth). Step 5 (balance) built and pushed (7 December 2026), waiting for Rob's look at the report and his
+  phone test: every class fork within 3% in every span, play and gold worth, worked out by `tools/forks.mjs` (the model
+  retired) and held by `check.mjs` section 15; the level-40 classes' bonuses and five skills set again, the blessing of wisdom
+  paying XP and gold, every run retuned. See the step 5 decisions. That is Phase 4's done-when ("every class fork is balanced
+  in the simulator"). Steps 2, 3 and 4 passed Rob's phone test (7 December 2026). Step 4 (the skill trees): 21
   trees and 96 skills (`data/skills.js`, `js/skills.js`), the skill card on the Hero tab (`js/ui/skills.js`), points waiting
   noted on the Map, moves named on the run cards and told in the Chronicle as they happen, unbinding at the temple, save
   version 7 (`UPGRADES[6]`, `tools/fixtures/save-v6.json`), every run retuned for heroes with skills; `check.mjs` section 14.
-  See the step 4 decisions. Step 3 (the Adventurers' Guild and its eight companions) built and pushed (7 December 2026),
-  waiting for Rob's phone test: the Guild in the keep from level 5 (fees free, 1,000 ... 22,000), the companion along on the
+  See the step 4 decisions. Step 3 (the Adventurers' Guild and its eight companions): the Guild in the keep from level 5 (fees free, 1,000 ... 22,000), the companion along on the
   map, in every scene and on the run card ("Who goes along", each with this hero's chance), roles stronger from bond rank 3,
   bond hours 1, 2.5, 5.5 and 8 to ranks 2 to 5 (set by the simulator), a move at rank 5 (`data/companions.js`; Osric's Last
   Rites works only after a cleared run, so no companion wipes out injuries), the chapter's story companion in its slot,
   save version 6 (`UPGRADES[5]`, `tools/fixtures/save-v5.json`), `js/guild.js` and `js/ui/guild.js`; `check.mjs` section 13.
-  The Striker lowered to +2% (+3.5%) after Rob's decision (see the step 3 decisions). Step 2 (evolutions at 20 and 40) is still waiting for Rob's phone test too. Step 1 (the looks, in the sprite lab
+  The Striker lowered to +2% (+3.5%) after Rob's decision (see the step 3 decisions). Step 1 (the looks, in the sprite lab
   only) approved by Rob on his phone (7 December 2026), with the wand for the Warlock. Phase 3 passed Rob's phone test (7 December 2026); its five steps
   and the Ascended pay Rob chose after step 5 are recorded below.
   Phase 2 passed (Rob answered the report's questions). Phase 1 passed Rob's phone test (a hero levelled overnight

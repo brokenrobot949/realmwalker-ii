@@ -122,7 +122,7 @@ const DUNGEON_LIST = [
     id: 'emberfall_catacombs', name: 'Emberfall Catacombs', zone: 'emberfall', level: 24, minutes: 40, drops: 3, tier: 6,
     traits: ['Armoured', 'Warded'], difficulty: 168.09, loot: { cautious: 0.82, bold: 1.13 },
     deeper: ['the legion\'s ossuary', 'the sliding stones', 'the deepest archive'],
-    paysLike: [30, 39, 49],
+    paysLike: [30, 39, 48],
     blurb: 'Beneath the ruins, tunnels the old empire dug for reasons no one wrote down.',
     look: { template: 'crypt', feature: 'sconces', wall: '#6a4e3a', wall2: '#4a3628', floor: '#3a2a20', glow: '#ff9a4a' },
     rooms: [
@@ -142,7 +142,7 @@ const DUNGEON_LIST = [
     id: 'cinder_maw', name: 'The Cinder Maw', zone: 'emberfall', level: 28, minutes: 45, drops: 4, tier: 6,
     traits: ['Infernal', 'Swarm'], difficulty: 215.67, loot: { cautious: 0.84, bold: 1.12 },
     deeper: ['the magma shelf', 'the venting floor', 'the burning throat'],
-    paysLike: [36, 46, 58],
+    paysLike: [36, 45, 58],
     blurb: 'A fissure of permanent fire at Emberfall\'s heart, said to breathe like something alive.',
     look: { template: 'fire', feature: 'fissure', wall: '#4a2a22', wall2: '#2e1a16', floor: '#2a1a14', glow: '#ff6a2a' },
     rooms: [
@@ -184,7 +184,7 @@ const DUNGEON_LIST = [
     id: 'resin_halls', name: 'The Resin Halls', zone: 'hollowpine', level: 35, minutes: 50, drops: 3, tier: 6.5,
     traits: ['Venomous', 'Swarm'], difficulty: 302.84, loot: { cautious: 0.85, bold: 1.11 },
     deeper: ['the amber deeps', 'the sap-pits', 'the brood chambers'],
-    paysLike: [44, 57, 60],
+    paysLike: [44, 56, 60],
     blurb: 'Under Hollowpine\'s oldest trees, halls of amber where the sap has caught things that are not quite dead.',
     look: { template: 'cave', feature: 'resin', wall: '#5a4a2e', wall2: '#3a2e1c', floor: '#4a3a22', glow: '#e8a83a' },
     rooms: [
@@ -223,7 +223,7 @@ const DUNGEON_LIST = [
   // ----- the Unmapped Vale (step 5)
   {
     id: 'inkwell', name: 'The Inkwell', zone: 'margins', level: 43, minutes: 55, drops: 3, tier: 7.5,
-    traits: ['Elusive', 'Warded'], difficulty: 437.31, loot: { cautious: 0.87, bold: 1.1 },
+    traits: ['Elusive', 'Warded'], difficulty: 442.44, loot: { cautious: 0.87, bold: 1.1 },
     deeper: ['the unfinished tunnels', 'the spreading blot', 'the margin\'s edge'],
     paysLike: [55, 60, 60],
     blurb: 'A cave on the Margins where the land is only inked in, and the ink still runs. Things drawn there do not stay where they were drawn.',
@@ -243,7 +243,7 @@ const DUNGEON_LIST = [
   },
   {
     id: 'mirror_grotto', name: 'The Mirror Grotto', zone: 'stillwater', level: 48, minutes: 60, drops: 4, tier: 7.5,
-    traits: ['Beasts', 'Warded'], difficulty: 516.4, loot: { cautious: 0.88, bold: 1.09 },
+    traits: ['Beasts', 'Warded'], difficulty: 522.45, loot: { cautious: 0.88, bold: 1.09 },
     deeper: ['the upside-down cave', 'the cracked mirror-floor', 'the hall of second selves'],
     paysLike: [60, 60, 60],
     blurb: 'A cave behind Stillwater\'s falls where every pool shows a different sky, and what lives in the reflections can climb out.',
@@ -264,7 +264,7 @@ const DUNGEON_LIST = [
   // ----- the Threshold (step 5): the Shattered Throne is its level-60 finale
   {
     id: 'split_stair', name: 'The Split Stair', zone: 'shattered_peaks', level: 53, minutes: 60, drops: 4, tier: 8.5,
-    traits: ['Beasts', 'Elusive'], difficulty: 597.91, loot: { cautious: 0.88, bold: 1.09 },
+    traits: ['Beasts', 'Elusive'], difficulty: 604.93, loot: { cautious: 0.88, bold: 1.09 },
     deeper: ['the high ledges', 'the ice-chute', 'the wyvern roost'],
     paysLike: [60, 60, 60],
     blurb: 'A stair cut up the inside of a split summit, where wyverns nest in the crack and the wind tries for you on every step.',
@@ -284,7 +284,7 @@ const DUNGEON_LIST = [
   },
   {
     id: 'shattered_throne', name: 'The Shattered Throne', zone: 'shattered_peaks', level: 60, minutes: 60, drops: 4, tier: 8.5,
-    traits: ['Armoured', 'Infernal'], difficulty: 789.3, loot: { cautious: 0.8, bold: 1.15 },
+    traits: ['Armoured', 'Infernal'], difficulty: 796.99, loot: { cautious: 0.8, bold: 1.15 },
     deeper: ['the hall of oaths', 'the shattered floor', 'the king\'s champions'],
     paysLike: [60, 60, 60],
     blurb: 'The Peaks\' broken summit hides a throne room that was never meant to be found again.',
@@ -352,7 +352,7 @@ const RAID_LIST = [
     id: 'ember_conclave', name: 'The Ember Conclave', zone: 'emberfall', level: 26, minutes: 200, drops: 5, tier: 6,
     traits: ['Infernal', 'Warded'], difficulty: 200, loot: { cautious: 0.98, bold: 1.01 },
     deeper: ['the penitents\' cells', 'the burning nave', 'the cantor\'s choir'],
-    paysLike: [33, 42, 54],
+    paysLike: [33, 41, 53],
     blurb: 'A gathering of the Hollow Choir\'s faithful, deep in Emberfall\'s burning heart.',
     look: { template: 'fire', feature: 'altar', wall: '#4a2622', wall2: '#2a1414', floor: '#2a1612', glow: '#ff8a3a' },
     rooms: [
@@ -374,7 +374,7 @@ const RAID_LIST = [
   // ----- the far regions' raids (step 5): one a region, the Shattered Vigil the Threshold's level-60 finale
   {
     id: 'frozen_host', name: 'The Frozen Host', zone: 'rime_barrows', level: 40, minutes: 210, drops: 5, tier: 6.5,
-    traits: ['Undead', 'Swarm'], difficulty: 409.25, loot: { cautious: 0.99, bold: 1.01 },
+    traits: ['Undead', 'Swarm'], difficulty: 414.05, loot: { cautious: 0.99, bold: 1.01 },
     deeper: ['the rearguard', 'the breaking floe', 'the marshal\'s guard'],
     paysLike: [52, 60, 60],
     blurb: 'On the longest nights the barrows empty, and the old army of the north musters on the frozen lake as if the war never ended.',
@@ -396,7 +396,7 @@ const RAID_LIST = [
   },
   {
     id: 'sunless_observatory', name: 'The Sunless Observatory', zone: 'stillwater', level: 50, minutes: 225, drops: 5, tier: 7.5,
-    traits: ['Undead', 'Elusive'], difficulty: 575.04, loot: { cautious: 0.99, bold: 1.01 },
+    traits: ['Undead', 'Elusive'], difficulty: 581.79, loot: { cautious: 0.99, bold: 1.01 },
     deeper: ['the dark-room', 'the pendulum hall', 'the astronomers\' cells'],
     paysLike: [60, 60, 60],
     blurb: 'An observatory on Stillwater\'s far shore, built to map the stars. Its keepers never came down, and it maps something else now.',
@@ -418,7 +418,7 @@ const RAID_LIST = [
   },
   {
     id: 'shattered_vigil', name: 'The Shattered Vigil', zone: 'threshold_watch', level: 60, minutes: 240, drops: 6, tier: 8.5,
-    traits: ['Undead', 'Armoured'], difficulty: 808.03, loot: { cautious: 0.95, bold: 1.03 },
+    traits: ['Undead', 'Armoured'], difficulty: 815.14, loot: { cautious: 0.95, bold: 1.03 },
     deeper: ['the forgotten trench', 'the breaking rampart', 'the general\'s guard'],
     paysLike: [60, 60, 60],
     blurb: 'What is left of an army that marched into the Peaks to hold the seal, and forgot to march back out.',
@@ -455,7 +455,7 @@ const RAID_LIST = [
 export const BEYOND = {
   id: 'forgotten_beyond', type: 'beyond', name: 'The Forgotten Beyond', zone: 'unmade_country', level: 60,
   roomMinutes: 15, shortest: 2, longest: 24, drops: 0, tier: 8.5,
-  traits: TRAITS, difficulty: 576.74,
+  traits: TRAITS, difficulty: 580.08,
   blurb: 'Past the last cairn the land goes on unfinished, and the hours do not keep step. An expedition may be gone half an hour or six, and nobody can say which until it comes back.',
   look: { backdrop: 'unmade_country' },
   rooms: [

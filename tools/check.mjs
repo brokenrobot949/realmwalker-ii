@@ -45,8 +45,10 @@
 //      (each move once a run), skills changing nothing in questing, the half floor with every skill, a run with moves in
 //      one call against a second at a time and through the save string, unbinding at the temple, a save from version 6
 //      loads, careers spend their points.
-// Prints what it found and exits with an error if any check fails. The careers, gold, gear, dungeons and the model of
-// class forks are in tools/simulate.mjs; both use the same player (tools/play.mjs).
+//  15. Phase 4, step 5: every class fork within 3% (tools/forks.mjs: each span, mixed play and runs only, every gold
+//      worth), the working out against runs played through catchUp, the blessing of wisdom paying XP and gold alike.
+// Prints what it found and exits with an error if any check fails. The careers, gold, gear, dungeons and the class forks
+// are in tools/simulate.mjs; both use the same player (tools/play.mjs).
 
 import { readFileSync } from 'node:fs';
 import { exportSave, importSave, migrate, unlisted, toStored, SAVE_VERSION } from '../js/save.js';
@@ -71,9 +73,10 @@ import { RACE_BONUS, CLASS_PLAY } from '../data/heroes.js';
 import { CLASSES } from '../data/classes.js';
 import { BLESSINGS, FLOOR, REST_ONE, REST_BOTH, APPROACH_IDS, APPROACHES, TITHE, injuryMult, restSeconds, bossLabel, runPower, clearChance, healPrice, halving,
   bestZone, runSeconds, answers, chapterState, campaignDone, nextChapter, ascend, canAscend, isEndless, tierOpen, ASCENDED, TIERS, runPay, mythicChance, MYTHIC_LOW,
-  MYTHIC_HIGH, shareSeconds, renownFor, PAY_RATE, gearPower, roomsOf, injuryChance, respecPrice, INJURY_ON_FAIL, INJURY_ON_TRAP } from '../js/runs.js';
+  MYTHIC_HIGH, shareSeconds, renownFor, PAY_RATE, gearPower, roomsOf, injuryChance, respecPrice, INJURY_ON_FAIL, INJURY_ON_TRAP, shares, wisdomOf, WISDOM } from '../js/runs.js';
 import { HOUR, NIGHT, fresh, play, visitsEvery, spend } from './play.mjs';
-import { PACING_MARKS, pacing, gearSurvey, typicalOdds, runTarget, RUN_SLACK, runnerCareer, typicalHourly, tunePays } from './simulate.mjs';
+import { PACING_MARKS, pacing, gearSurvey, typicalOdds, runTarget, RUN_SLACK, runnerCareer, typicalHourly, tunePays, forkPlayed, playedAgrees, FORK_PLAYS, middleGear } from './simulate.mjs';
+import { forkTable, FORKS, FORK_SLACK, GOLD_WEIGHTS } from './forks.mjs';
 
 let failures = 0;
 function check(ok, what) {
@@ -955,15 +958,15 @@ console.log('\n12. Phase 4, step 2: evolutions at levels 20 and 40');
     who('dragoon', catacombs, 40, 'liesl') === '{"Armoured":"class","Warded":"companion"}',
     `only the current class's answers count: in Emberfall Catacombs (Armoured, Warded) a Squire has Durra's answer, a Knight answers Armoured and Liesl Warded; a Paladin answers Undead in Kingsbarrow but no longer Armoured`);
 
-  // The run bonuses: a Dragoon's runs are 20% shorter, a Raider's pay a quarter more, a Cleric rests a quarter less, a
-  // Raider is hurt 30% more often (all never past half, section 8).
+  // The run bonuses: a Dragoon's runs are 20% shorter, a Raider's pay more (22% since step 5), a Cleric rests a quarter
+  // less, a Raider is hurt 30% more often (all never past half, section 8).
   const low = { race: 'human', level: 40, gear: {} };
   const share = (cls) => shareSeconds(barrow, 100, 'steady', bonuses({ ...low, cls }).speed);
   const plainPay = runPay(barrow, { race: 'dwarf', cls: 'paladin' }), raiderPay = runPay(barrow, { race: 'dwarf', cls: 'raider' });
   const ratio = injuryMult({ ...low, cls: 'raider' }, barrow, 100) / injuryMult({ ...low, cls: 'archmage' }, barrow, 100);
-  check(Math.abs(share('dragoon') / share('paladin') - 0.8) < 0.01 && Math.abs(raiderPay.xp / plainPay.xp - 1.25) < 0.001 && Math.abs(raiderPay.gold / plainPay.gold - 1.25) < 0.01 &&
+  check(Math.abs(share('dragoon') / share('paladin') - 0.8) < 0.01 && Math.abs(raiderPay.xp / plainPay.xp - CLASS_PLAY.raider.bonus.reward) < 0.001 && Math.abs(raiderPay.gold / plainPay.gold - CLASS_PLAY.raider.bonus.reward) < 0.01 &&
     restSeconds({ race: 'dwarf', cls: 'cleric' }, 1) === REST_ONE * 0.75 && restSeconds({ race: 'elf', cls: 'cleric' }, 1) === Math.round(REST_ONE * 0.9 * 0.75) && Math.abs(ratio - 1.3) < 1e-9,
-    `the classes' run bonuses work: a Dragoon's run is 20% shorter, a Raider's pays a quarter more XP and gold (${fmt(raiderPay.xp)} XP from Kingsbarrow) and is hurt 30% more often, a Cleric rests a quarter less (an Elf Cleric ${(REST_ONE * 0.675 / 3600).toFixed(1)} hours for one injury)`);
+    `the classes' run bonuses work: a Dragoon's run is 20% shorter, a Raider's pays ${Math.round((CLASS_PLAY.raider.bonus.reward - 1) * 100)}% more XP and gold (${fmt(raiderPay.xp)} XP from Kingsbarrow) and is hurt 30% more often, a Cleric rests a quarter less (an Elf Cleric ${(REST_ONE * 0.675 / 3600).toFixed(1)} hours for one injury)`);
 
   // Evolving refits what the hero wears to the new class's family and style at once (Rob, after step 2): a new Berserker's
   // sword becomes an axe, a new Knight's mail plate, each the same piece (rarity, power) with its name in the same place
@@ -1517,6 +1520,43 @@ console.log('\n14. Phase 4, step 4: the skill trees');
 
   const bad = skillLines.filter((l) => !l || /[{}]|undefined|NaN/.test(l.text));
   check(skillLines.length >= 8 && !bad.length, `the skills' Chronicle lines are whole (${skillLines.length} told above: a fork, a move, the moves as they happen, unbinding)${bad.length ? `; unfilled: ${bad[0]?.text}` : ''}`);
+}
+
+console.log('\n15. Phase 4, step 5: balance, every class fork within 3%');
+{
+  const gear = gearSurvey();
+  const middle = (L) => middleGear(gear, L);
+  // Every fork, in every span, play and gold worth (Rob's choice 6), worked out exactly from the run rules.
+  const rows = forkTable(middle);
+  const pc = (x) => `${x >= 0 ? '+' : ''}${(x * 100).toFixed(1)}%`;
+  check(rows.length === 15 && FORKS.length === 9 && rows.every((f) => f.cells.length === 2 * GOLD_WEIGHTS.length),
+    `the nine forks are judged in fifteen spans (the three level-20 forks over 20 to 39; the six level-40 forks over 40 to 59 and 60 to 72), mixed and runs only, at gold worth ${GOLD_WEIGHTS.join(', ')}`);
+  for (const f of rows) check(f.cells.every((c) => Math.abs(c.gap) <= FORK_SLACK),
+    `the ${CLASSES[f.a].name}–${CLASSES[f.b].name} fork, levels ${f.span.join(' to ')}: within ${FORK_SLACK * 100}% (runs ${pc(f.cells.find((c) => c.g === 1 && c.play === 'runs').gap)}; widest ${pc(f.worst.gap)})`);
+
+  // The working out against the game: heroes sent into runs through catchUp, thousands of times each.
+  for (const r of forkPlayed(gear)) check(playedAgrees(r),
+    `a level-${r.L} ${CLASSES[r.cls].name}'s ${r.d.name} worked out as played ${FORK_PLAYS.toLocaleString('en-GB')} times: XP a run ${Math.round(r.worked.xp).toLocaleString('en-GB')} / ${Math.round(r.played.xp).toLocaleString('en-GB')}, minutes ${(r.worked.secs / 60).toFixed(1)} / ${(r.played.secs / 60).toFixed(1)}, wounded ${pc(r.worked.wound).slice(1)} / ${pc(r.played.wound).slice(1)}, cleared ${pc(r.worked.clear).slice(1)} / ${pc(r.played.clear).slice(1)}`);
+
+  // The blessing of wisdom pays XP and gold alike (step 5; XP alone before): a Cleric with Divine Favour, every roll sure,
+  // through a dungeon with a Shrine before a Fight room.
+  {
+    const d = RUNS.find((x) => x.type === 'dungeon' && x.rooms.findIndex((r) => r.kind === 'shrine') >= 0 &&
+      x.rooms.findIndex((r) => r.kind === 'shrine') < x.rooms.map((r) => r.kind).lastIndexOf('fight'));
+    const save = fresh('human', 'apprentice', 4040);
+    Object.assign(save.hero, { level: Math.max(40, d.level), cls: 'cleric', skills: { divine_favour: 1 }, forks: {} });
+    save.hero.gear.weapon.power = 100000;
+    act(save, startRun(save, d.id, 'steady'));
+    const { events } = catchUp(save, save.clock + 3 * HOUR);
+    const s = shares(d, save.hero, 'steady'), wise = wisdomOf(save.hero, 'fortune');
+    const shrine = d.rooms.findIndex((r) => r.kind === 'shrine');
+    const pays = events.filter((e) => e.type === 'pay' && e.run);
+    const after = pays.slice(d.rooms.slice(0, shrine).filter((r) => r.kind === 'fight').length);
+    const boss = after.at(-1), rooms = after.slice(0, -1);
+    check(wise === WISDOM && rooms.length >= 1 && rooms.every((p) => p.xp === Math.round(s.room.xp * wise) && p.gold === Math.round(s.room.gold * wise)) &&
+      boss.xp === Math.round(s.boss.xp * wise) && boss.gold === Math.round(s.boss.gold * wise),
+      `the blessing of wisdom pays a quarter more XP and gold (a Cleric with Divine Favour in ${d.name}: each Fight room after the Shrine ${rooms[0]?.xp.toLocaleString('en-GB')} XP and ${rooms[0]?.gold.toLocaleString('en-GB')} gold, not ${s.room.gold.toLocaleString('en-GB')})`);
+  }
 }
 
 console.log(failures ? `\n${failures} check(s) failed.` : '\nAll checks passed.');

@@ -4,8 +4,9 @@
 //   Real game code   questing, levels, gold, drops, gear and (Phase 3) dungeons, raids, the campaign, injuries, rest and renown: every
 //                    hero is played through catchUp in js/game.js, the one function the phone calls, by the player in
 //                    tools/play.mjs. What these sections report is what happens on the phone.
-//   Model            the class forks, not built yet (Phase 4): tools/model.mjs works them out from Realmwalker's
-//                    bonuses under the real run rules, using the gear the real heroes here actually wear.
+//   Worked out       the class forks (Phase 4, step 5): tools/forks.mjs works out what each class is worth an hour
+//                    from the game's own run rules (js/runs.js, the skills, the companions), exactly, and checks the
+//                    working out against runs played through catchUp.
 //
 //   node tools/simulate.mjs                                   everything, and write tools/sim-report.md
 //   node tools/simulate.mjs replay <pattern> <race> <class> <seed>   one career again, level by level
@@ -18,7 +19,7 @@ import { writeFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { startQuest, startRun, runBlocked, evolve } from '../js/actions.js';
 import { catchUp, act } from '../js/game.js';
-import { SESSION, goldRate, xpToNext, evolveOptions, bonuses } from '../js/rules.js';
+import { SESSION, goldRate, xpToNext, evolveOptions, bonuses, classBonusText } from '../js/rules.js';
 import { RACES } from '../data/races.js';
 import { START_CLASSES, CLASS_PLAY } from '../data/heroes.js';
 import { CLASSES } from '../data/classes.js';
@@ -32,7 +33,7 @@ import { HOUR, DAY, fresh, visit, schedule, PATTERNS, MISSED, readyFor, nextSkil
 import { fxOf } from '../js/skills.js';
 import { COMPANIONS, ROLES, GUILD_LEVEL, STRONGER_AT, BOND_HOURS } from '../data/companions.js';
 import { COMPANION_IDS, roleOf, rankFor } from '../js/guild.js';
-import { forksModel, MODEL_NOTES } from './model.mjs';
+import { forkTable, FORK_SLACK, GOLD_WEIGHTS, BUILDS as FORK_BUILDS, heroOf, readyHero, runValue, playValue } from './forks.mjs';
 
 // The agreed pacing target (Rob, Phase 2), from the design doc's Pacing section: questing alone, before any bonus,
 // level 12 after about 16 hours, 25 after 35, 40 after 74, 60 after 143; the simulator holds them within 10%.
@@ -157,7 +158,7 @@ export function gearSurvey(upTo = 60) {
 export const RUN_TARGET = { ashen_crypt: 0.95, ch1: 0.95, shattered_throne: 0.6, shattered_vigil: 0.52, forgotten_beyond: 0.75 };
 export const runTarget = (d) => RUN_TARGET[d.id] ?? (d.type === 'raid' ? 0.66 : d.type === 'chapter' ? 0.82 : 0.75);
 export const RUN_SLACK = 0.03;
-const middleGear = (gear, L, q = 0.5) => quantile(gear[Math.min(60, Math.max(2, L))].map((g) => g.power), q);
+export const middleGear = (gear, L, q = 0.5) => quantile(gear[Math.min(60, Math.max(2, L))].map((g) => g.power), q);
 const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
 export const rosterPower = (L) => {
   const tier = L >= 40 ? 40 : L >= 20 ? 20 : 1;
@@ -428,6 +429,54 @@ export function runnerCareer(race, cls, s, { days = CAREER_DAYS, onVisit, campai
 }
 
 // ---------------------------------------------------------------------------------------------------------------
+// The class forks (Phase 4, step 5), worked out by tools/forks.mjs: each fork's two sides an hour, in every span, play and
+// gold worth (Rob's choice 6), held within FORK_SLACK; the class bonuses that do it; and the working out against runs
+// played through catchUp.
+export const FORK_PLAYED = [['knight', 25, 'emberfall_catacombs', 0], ['raider', 45, 'frozen_host', 0], ['warlock', 50, 'mirror_grotto', 0],
+  ['necromancer', 66, 'sunken_court', 3], ['cleric', 64, 'forgotten_beyond', 0]];
+export const FORK_PLAYS = 6000;
+export function forkPlayed(gear) {
+  return FORK_PLAYED.map(([cls, L, id, t], s) => {
+    const d = ascend(RUN_BY_ID[id], t), h = readyHero(heroOf(cls, L, s), d, middleGear(gear, L));
+    return { cls, L, d, worked: runValue(h, d), played: playValue(h, d, FORK_PLAYS, 61000 + s) };
+  });
+}
+export const playedAgrees = (r) => ['xp', 'gold', 'secs'].every((k) => Math.abs(r.played[k] / r.worked[k] - 1) < 0.02) &&
+  Math.abs(r.played.wound - r.worked.wound) < 0.01 && Math.abs(r.played.clear - r.worked.clear) < 0.015;
+function forkSection(gear, say, table, check) {
+  const pct = (x) => `${x >= 0 ? '+' : ''}${(x * 100).toFixed(1)}%`;
+  say('## Class forks (Worked out)', '',
+    'Phase 4, step 5 (Rob\'s choice 6): a fork\'s two classes within 3% an hour of each other, a level-20 fork over levels 20 to 39, a level-40',
+    'fork over 40 to 59 and, apart, 60 to 72; in mixed play (half questing, half runs) and runs only; at gold worth 0, 0.5, 1 and 2 (a coin',
+    'counted as that many times the 20 XP it comes with; finds at what they sell for). Runs: the newest dungeon and raid half each; from 60, half',
+    'the Forgotten Beyond and half Ascended tiers, a dungeon\'s and a raid\'s a quarter each, the tier the hero clears two times in three that',
+    'pays best an hour. Each class: a human at every level of the span, the middle of the real gear, ' + `${FORK_BUILDS} builds with every point spent as the player`,
+    'spends them (there is no suggested build), the companion the run card suggests at the bond expected, going Steady. A run\'s worth is',
+    'worked out exactly from the run rules (every skill, the companion\'s move, the shrine\'s blessing, wounds and the rest they force, as a',
+    'chain over the injury carried into a run), not rolled, so a 3% gap is not lost in the dice. Read "+2%" as: the first class earns 2% more.', '');
+  const rows = forkTable((L) => middleGear(gear, L));
+  table(['Fork', 'Levels', 'First an hour (runs, gold 1)', 'Second', ...GOLD_WEIGHTS.map((g) => `Runs, gold ${g}`), ...GOLD_WEIGHTS.map((g) => `Mixed, gold ${g}`), ''], rows.map((f) => {
+    const cell = (g, play) => f.cells.find((c) => c.g === g && c.play === play);
+    const ok = check(f.cells.every((c) => Math.abs(c.gap) <= FORK_SLACK),
+      `the ${CLASSES[f.a].name}–${CLASSES[f.b].name} fork, levels ${f.span.join(' to ')}: within ${FORK_SLACK * 100}% in every play and gold worth (widest ${pct(f.worst.gap)}, ${f.worst.play}, gold ${f.worst.g})`, 4);
+    return [`${CLASSES[f.a].name} / ${CLASSES[f.b].name}`, f.span.join(' to '), fmt(cell(1, 'runs').a), fmt(cell(1, 'runs').b),
+      ...GOLD_WEIGHTS.map((g) => pct(cell(g, 'runs').gap)), ...GOLD_WEIGHTS.map((g) => pct(cell(g, 'mixed').gap)), ok ? 'within 3%' : 'OFF'];
+  }));
+  say('The class bonuses that do it (data/heroes.js; they work only in runs). The level-20 forks came out within 2% with the bonuses of step 2;',
+    'the level-40 classes were set again here, with four skills (see CLAUDE.md, Phase 4 step 5):', '');
+  const evolved = Object.keys(CLASS_PLAY);
+  table(['Class', 'Level', 'Answers', 'In runs'], evolved.map((id) => [CLASSES[id].name, CLASSES[id].level, CLASS_PLAY[id].answers.join(', '), classBonusText(id)]));
+  const played = forkPlayed(gear);
+  say(`Worked out against played: each hero sent into the run ${fmt(FORK_PLAYS)} times through \`catchUp\`, half the runs begun with an injury, an average run:`, '');
+  table(['Hero', 'Run', 'XP (worked / played)', 'Gold', 'Finds sell for', 'Minutes', 'Wounded', 'Cleared', ''], played.map((r) => {
+    const ok = check(playedAgrees(r), `forks: a level-${r.L} ${CLASSES[r.cls].name}'s ${r.d.name} worked out as played (XP ${fmt(r.worked.xp)} / ${fmt(r.played.xp)}, cleared ${pct(r.worked.clear).slice(1)} / ${pct(r.played.clear).slice(1)})`, 4);
+    return [`${CLASSES[r.cls].name}, level ${r.L}`, r.d.name, `${fmt(r.worked.xp)} / ${fmt(r.played.xp)}`, `${fmt(r.worked.gold)} / ${fmt(r.played.gold)}`,
+      `${fmt(r.worked.finds)} / ${fmt(r.played.finds)}`, `${one(r.worked.secs / 60)} / ${one(r.played.secs / 60)}`, `${pct(r.worked.wound).slice(1)} / ${pct(r.played.wound).slice(1)}`,
+      `${pct(r.worked.clear).slice(1)} / ${pct(r.played.clear).slice(1)}`, ok ? 'agree' : 'APART'];
+  }));
+}
+
+// ---------------------------------------------------------------------------------------------------------------
 // The report.
 function report() {
   const t0 = performance.now();
@@ -444,8 +493,8 @@ function report() {
 
   say('# Realmwalker II: simulator report', '',
     'Generated by `node tools/simulate.mjs`; do not edit by hand. Sections marked **Real game code** play heroes through',
-    '`catchUp` in `js/game.js`, exactly as the phone does. The section marked **Model** works out what is not built yet',
-    '(class forks) from Realmwalker\'s bonuses under the real run rules, in `tools/model.mjs`.', '');
+    '`catchUp` in `js/game.js`, exactly as the phone does. The class forks are **Worked out** from the same rules',
+    '(`tools/forks.mjs`), exactly, and checked against runs played through `catchUp`.', '');
 
   // ----- pacing
   const base = pacing();
@@ -524,7 +573,7 @@ function report() {
   }));
   say('From level 25 on, real heroes wear far more than Realmwalker\'s table, which assumed the best of four drops a slot: by level 60 a',
     'hero has found about 60 pieces a slot and wears the best of them, usually Legendary. Realmwalker learned the same (its v7 re-anchor);',
-    'Phase 3 should set run difficulty against real gear like this, as the model below does.', '');
+    'Runs are set against real gear like this (Phase 3).', '');
 
   // ----- dungeons
   const pct = (x) => `${Math.round(x * 100)}%`;
@@ -745,14 +794,12 @@ function report() {
     `try, the tenth chapter told on day ${one(median(done))} (middle; ${one(quantile(done, 0.1))} to ${one(quantile(done, 0.9))} for the 10th to 90th percentile). Renown at the end:`,
     `${fmt(median(story.map((c) => c.renown)))} (middle).`, '');
 
-  // ----- model
+  // ----- class forks
+  forkSection(gear, say, table, check);
 
-  say('## Class forks (Model)', '', ...MODEL_NOTES.forks, '');
-  const forks = forksModel(gear);
-  for (const block of forks.tables) { say(block.title, ''); table(block.head, block.rows); for (const n of block.notes ?? []) say(n); if (block.notes) say(''); }
-  for (const c of forks.checks) checks.push(c);
-
-  say('## Not measured yet', '', ...MODEL_NOTES.later, '');
+  say('## Not measured yet', '',
+    "- Realmwalker's last hard rules (Arena gold never paying for healing, only rebirth boons carrying power across rebirths) are listed in",
+    '  `tools/check.mjs` and checked as their systems are built (Phases 6 and 7).', '');
 
   say('## Summary', '');
   table(['Result', 'What'], checks.map((c) => [status(c), c.what]));
