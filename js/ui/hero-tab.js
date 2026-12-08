@@ -17,6 +17,7 @@ import { icon } from './icons.js';
 import { COMPANIONS, ROLES, GUILD_LEVEL } from '../../data/companions.js';
 import { companionIn, guildOpen, rankOf, bondOf } from '../guild.js';
 import { portrait, bondPips, bondLine, roleLine, moveLine } from './guild.js';
+import { skillsCard } from './skills.js';
 
 const TURN = ['down', 'left', 'up', 'right'];
 const an = (name) => (/^[aeiou]/i.test(name) ? 'an ' : 'a ') + name;
@@ -33,14 +34,16 @@ export function mountHero(section, app) {
   const hurtCard = el('div', { className: 'card hurt-card' });
   const storyCard = el('div', { className: 'card story-card' });
   const compCard = el('div', { className: 'card comp-card' });
+  const skillCard = el('div', { className: 'card skill-card', id: 'skills' });
   const bonusCard = el('div', { className: 'card' });
   const slots = el('div', { className: 'slots' });
-  section.append(el('div', { className: 'pad' }, head, forkNote, hurtCard, compCard, storyCard, facts, el('h2', { className: 'section-title', textContent: 'Worn' }), slots, bonusCard));
+  section.append(el('div', { className: 'pad' }, head, forkNote, hurtCard, compCard, skillCard, storyCard, facts, el('h2', { className: 'section-title', textContent: 'Worn' }), slots, bonusCard));
 
   let lookKey = '';
   let shownKey = '';
   let hurtKey = ''; // the hurt card is redrawn only when it changes, so its button stays put under a finger
   let compKey = '';
+  let skillKey = ''; // the skill card is redrawn only when it changes, so a tree left open stays open
   return {
     update(save) {
       const hero = save.hero;
@@ -54,7 +57,7 @@ export function mountHero(section, app) {
       }
       // the rest changes slowly: redraw it only when something shown has changed
       const a = save.activity;
-      const shown = `${key}|${hero.name}|${hero.level}|${hero.xp}|${hero.gold}|${Math.floor(hero.stats.questSeconds / 60)}|${hero.stats.found}|${hero.injuries}|${hero.renown}|${a.kind}|${hero.stats.runs}|${hero.chapters}`;
+      const shown = `${key}|${hero.name}|${hero.level}|${hero.xp}|${hero.gold}|${Math.floor(hero.stats.questSeconds / 60)}|${hero.stats.found}|${hero.injuries}|${hero.renown}|${a.kind}|${hero.stats.runs}|${hero.chapters}|${hero.cls}|${JSON.stringify(hero.skills)}|${JSON.stringify(hero.forks)}`;
       if (shown === shownKey) return;
       shownKey = shown;
       put(head, el('h2', { textContent: hero.name }),
@@ -104,6 +107,14 @@ export function mountHero(section, app) {
             moveLine(hero, along),
             btn(hero.hired.length > 1 ? 'Change at the Guild' : 'To the Guild', () => app.guild(), 'btn wide'));
         }
+      }
+      // the skill trees (Phase 4, step 4)
+      const sk = `${hero.cls}|${hero.level}|${a.kind === 'run'}|${JSON.stringify(hero.skills)}|${JSON.stringify(hero.forks)}`;
+      if (sk !== skillKey) {
+        const open = [...skillCard.querySelectorAll('details')].map((d) => d.open);
+        skillKey = sk;
+        put(skillCard, skillsCard(save, app));
+        if (open.length) skillCard.querySelectorAll('details').forEach((d, i) => { if (i < open.length) d.open = open[i] || d.open; });
       }
       // the campaign: how far it has come, the next chapter, and the finished ones to read again
       const next = nextChapter(hero);

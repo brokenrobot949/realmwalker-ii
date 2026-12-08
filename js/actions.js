@@ -10,12 +10,13 @@ import { RUN_BY_ID } from '../data/dungeons.js';
 import { COMPANIONS } from '../data/companions.js';
 import { guildOpen, isHired, hireFee } from './guild.js';
 import { createHero } from './hero.js';
+import { fxOf, learnBlocked, SKILLS, SKILL_IDS, FORK_AT, rankOf, forkOf } from './skills.js';
 import { wearFromBag, sellFromBag, refitGear } from './loot.js';
 import { newTask, arrive, beginRest, carryOn } from './sim.js';
 import { pick, randInt } from './rng.js';
 import { bonuses, evolveOptions } from './rules.js';
 import { roomsOf, isRolled, traitsFor, runPower, shareSeconds, canRun, clearChance, healPrice, halving, chapterState, ascend, canAscend, tierOpen, isEndless,
-  MAX_INJURIES, APPROACHES, ASCENDED } from './runs.js';
+  respecPrice, MAX_INJURIES, APPROACHES, ASCENDED } from './runs.js';
 
 export const zoneOpen = (hero, zone) => hero.level >= zone.level;
 
@@ -31,7 +32,7 @@ export function beginHero(save, { name, cls, look }) {
 // An activity with nothing under way (the parts of a run and a rest cleared).
 const idle = () => ({
   kind: 'camp', zone: START_ZONE, secs: 0, beat: 0, task: 0, xpAcc: 0, goldAcc: 0, opened: null,
-  run: null, tier: 0, until: 0, room: 0, elapsed: 0, share: 0, power: 0, traits: [], lucky: false, blessing: null, approach: 'steady', moved: false, bank: { xp: 0, gold: 0, finds: 0 }, restFor: 0,
+  run: null, tier: 0, until: 0, room: 0, elapsed: 0, share: 0, power: 0, traits: [], lucky: false, blessing: null, approach: 'steady', moved: false, cast: 0, bank: { xp: 0, gold: 0, finds: 0 }, restFor: 0,
 });
 // A new outing keeps where the hero quests, the part-XP and part-gold, and a zone they are about to walk to.
 const outing = (was, more) => ({ ...idle(), zone: was.zone, task: was.task, xpAcc: was.xpAcc, goldAcc: was.goldAcc, opened: was.opened, ...more });
@@ -81,7 +82,7 @@ export function startRun(save, runId, approach = save.approach, t = 0) {
   const rooms = endless ? roomsOf(d).slice(0, until) : roomsOf(d);
   const traits = rooms.map((room) => (isRolled(room) ? pick(save, traitsFor(d, room)) : ''));
   if (!endless) save.approach = approach;
-  save.activity = outing(save.activity, { kind: 'run', run: d.id, tier: t, until, power, share: shareSeconds(d, power, way, bonuses(hero).speed), traits, approach: way });
+  save.activity = outing(save.activity, { kind: 'run', run: d.id, tier: t, until, power, share: shareSeconds(d, power, way, bonuses(hero).speed, fxOf(hero).surplus), traits, approach: way });
   hero.stats.runs += 1;
   return [{ type: 'runStart', run: d.id, ...(t ? { tier: t } : {}), chance, approach: way, at: save.clock }];
 }
@@ -99,6 +100,34 @@ export function evolve(save, cls) {
   hero.gear = refitGear(worn, cls);
   const refit = Object.keys(worn).filter((slot) => hero.gear[slot] !== worn[slot]);
   return [{ type: 'evolve', from, to: cls, refit, at: save.clock }];
+}
+
+// Spend a skill point (Phase 4, step 4): the next rank of a branch (at its fork, `pick` 'a' or 'b' chooses the version
+// for ranks 3 to 5), or a tree's move or capstone. Not in a run: it plays out with the odds its card showed.
+export function learn(save, id, pick = '') {
+  const hero = save.hero;
+  if (!hero || save.activity.kind === 'run' || learnBlocked(hero, id, pick)) return [];
+  const s = SKILLS[id], rank = rankOf(hero, id) + 1;
+  hero.skills = { ...hero.skills, [id]: rank };
+  if (s.kind === 'branch' && rank === FORK_AT && !forkOf(hero, id)) hero.forks = { ...hero.forks, [id]: pick };
+  return [{ type: 'learn', skill: id, rank, pick: s.kind === 'branch' && rank >= FORK_AT ? forkOf(hero, id) : '', at: save.clock }];
+}
+
+// The temple unbinds every skill the hero has learned, in all their trees, for two hours of their best zone's gold; the
+// points wait to be spent again. Not in a run.
+export function respec(save) {
+  const hero = save.hero;
+  if (!hero || save.activity.kind === 'run') return [];
+  const points = SKILL_IDS.reduce((n, id) => n + rankOf(hero, id), 0);
+  const price = respecPrice(hero);
+  if (!points || hero.gold < price) return [];
+  pay(hero, price);
+  hero.stats.respec += price;
+  hero.skills = {};
+  hero.forks = {};
+  // the field kinds fill every skill back in at 0 on the next load; here they are set now
+  for (const id of SKILL_IDS) { hero.skills[id] = 0; if (SKILLS[id].kind === 'branch') hero.forks[id] = ''; }
+  return [{ type: 'respec', gold: price, points, at: save.clock }];
 }
 
 // The Adventurers' Guild in the keep, from level 5: hire a companion for the fee the next hire costs (the first is free).

@@ -18,8 +18,9 @@ import { BEAT, SESSION } from './rules.js';
 import { MAX_INJURIES, BLESSINGS, APPROACH_IDS, ASCENDED, canAscend, runFor, roomsOf, isEndless } from './runs.js';
 import { newSeed } from './rng.js';
 import { COMPANIONS } from '../data/companions.js';
+import { SKILL_IDS, BRANCH_IDS, SKILLS, treesOf, spentIn, pointsEarned, tierOf as treeTier, treeSize, maxRank, FORK_AT, MOVE_POINTS, CAPSTONE_POINTS } from './skills.js';
 
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 const SAVE_KEY = 'realmwalker2.save';
 const EXPORT_PREFIX = 'RW2.';
 
@@ -103,6 +104,10 @@ export const FIELDS = record({
     hired: listOf(oneOf(COMPANION_IDS, null), COMPANION_IDS.length),
     bond: record(Object.fromEntries(COMPANION_IDS.map((id) => [id, whole(0, BIG, 0)]))),
     companion: maybe(oneOf(COMPANION_IDS)),
+    // the skill trees (Phase 4, step 4): each skill's rank (a branch 0 to 5, a move or capstone 0 or 1), and the version
+    // picked at each branch's fork ('' until rank 3)
+    skills: record(Object.fromEntries(SKILL_IDS.map((id) => [id, whole(0, maxRank(id), 0)]))),
+    forks: record(Object.fromEntries(BRANCH_IDS.map((id) => [id, oneOf(['', 'a', 'b'], '')]))),
     gear: record(Object.fromEntries(SLOT_IDS.map((id) => [id, goodItem(id)]))), // each slot: a piece for it, or nothing
     bag: rows(ITEM, (i) => i.name.length > 0, 200),
     nextItem: whole(0, Number.MAX_SAFE_INTEGER, 0), // the last piece's id
@@ -123,6 +128,7 @@ export const FIELDS = record({
       renown: whole(0, BIG, 0),
       temple: whole(0, BIG, 0), // gold paid to the temple
       guild: whole(0, BIG, 0), // gold paid to the Guild for hiring
+      respec: whole(0, BIG, 0), // gold paid to the temple to unlearn skills
     }),
   })),
   // An outing: eight hours from the moment the player sends the hero out. A run or a rest comes first, then questing
@@ -149,6 +155,7 @@ export const FIELDS = record({
     blessing: maybe(oneOf(BLESSINGS)), // from a Shrine, for the rest of the run
     approach: oneOf(APPROACH_IDS, 'steady'), // how the run is played: Cautious, Steady or Bold
     moved: flag(), // the companion's move (bond rank 5) already used on this run
+    cast: whole(0, 7, 0), // the class moves that roll a failed room again already used on this run: a bit for each tree's tier
     bank: record({ xp: whole(0, BIG, 0), gold: whole(0, BIG, 0), finds: whole(0, 50, 0) }), // banked so far
     // a rest under way
     restFor: whole(0, 4 * SESSION), // its length in seconds
@@ -203,6 +210,15 @@ export const UPGRADES = {
     }
     if (save.activity) save.activity.moved = false;
   },
+  // Version 7 (Phase 4, step 4: the skill trees): nothing learned yet, so every point earned waits to be spent; a run
+  // under way goes on with no move used.
+  6(save) {
+    if (save.hero) {
+      Object.assign(save.hero, { skills: {}, forks: {} });
+      if (save.hero.stats) save.hero.stats.respec = 0;
+    }
+    if (save.activity) save.activity.cast = 0;
+  },
 };
 
 export function newSave(now = Date.now(), seed = newSeed()) {
@@ -227,6 +243,28 @@ export function migrate(raw) {
   return out;
 }
 
+// Skills only in the trees of the hero's line; a fork picked only from rank 3 (a rank 3 or more with none picked goes back
+// to 2); and a tree with more spent in it than it has earned, or a move or capstone taken before its tree had the points
+// to open it, is unlearned (its points wait to be spent again).
+function tidySkills(h) {
+  const trees = treesOf(h);
+  for (const id of SKILL_IDS) {
+    const s = SKILLS[id];
+    if (!trees.includes(s.tree)) h.skills[id] = 0;
+    if (s.kind !== 'branch') continue;
+    if (h.skills[id] >= FORK_AT && !h.forks[id]) h.skills[id] = FORK_AT - 1;
+    if (h.skills[id] < FORK_AT) h.forks[id] = '';
+  }
+  for (const tree of trees) {
+    const ids = SKILL_IDS.filter((id) => SKILLS[id].tree === tree);
+    const branches = ids.filter((id) => SKILLS[id].kind === 'branch').reduce((n, id) => n + h.skills[id], 0);
+    const bad = spentIn(h, tree) > Math.min(pointsEarned(h.level, treeTier(tree)), treeSize(tree))
+      || ids.some((id) => SKILLS[id].kind === 'move' && h.skills[id] && branches < MOVE_POINTS)
+      || ids.some((id) => SKILLS[id].kind === 'capstone' && h.skills[id] && spentIn(h, tree) - 1 < CAPSTONE_POINTS);
+    if (bad) for (const id of ids) { h.skills[id] = 0; if (SKILLS[id].kind === 'branch') h.forks[id] = ''; }
+  }
+}
+
 // What the field kinds cannot check alone.
 function tidyHero(save) {
   const h = save.hero;
@@ -238,6 +276,7 @@ function tidyHero(save) {
   if (h.ending > h.chapters) h.ending = 0; // only a finished chapter's ending can wait to be seen
   h.hired = [...new Set(h.hired)]; // each companion hired once; only one of them goes along
   if (h.companion && !h.hired.includes(h.companion)) h.companion = null;
+  tidySkills(h);
   // ids stay unique and below the counter
   const ids = new Set();
   const all = [...Object.values(h.gear).filter(Boolean), ...h.bag];

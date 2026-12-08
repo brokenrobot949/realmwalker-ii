@@ -132,7 +132,9 @@ node tools/simulate.mjs tune
 - `fixtures/save-v1.json` is a save made by version 1 of the game (a level-40 Halfling Scout),
   `fixtures/save-v2.json` one made by version 2 (a level-29 Elf Apprentice halfway through the Drowned Chapel), and
   `fixtures/save-v3.json` one made by version 3 (a level-29 Dwarf Squire in the Sunken Court, going Cautious, who has
-  paid the temple), and `fixtures/save-v4.json` one made by version 4 (a level-36 Elf Scout in Chapter 4, going Bold);
+  paid the temple), `fixtures/save-v4.json` one made by version 4 (a level-36 Elf Scout in Chapter 4, going Bold),
+  `fixtures/save-v5.json` one made by version 5 (a level-40 Dwarf Knight in Kingsbarrow, going Cautious) and
+  `fixtures/save-v6.json` one made by version 6 (a level-68 Human Paladin in the Shattered Throne, going Bold);
   `check.mjs` loads each to prove every upgrade step still brings an old hero across.
 
 ## serve.py: local test server

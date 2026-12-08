@@ -5,7 +5,7 @@
 
 import { loadSave, newSave, storeSave, clearSave, importSave } from './save.js';
 import { catchUp, act } from './game.js';
-import { beginHero, startQuest, startRun, startRest, tithe, halveRest, seenEnding, wear, sell, evolve, hire, takeAlong } from './actions.js';
+import { beginHero, startQuest, startRun, startRest, tithe, halveRest, seenEnding, wear, sell, evolve, hire, takeAlong, learn, respec } from './actions.js';
 import { RUN_BY_ID } from '../data/dungeons.js';
 import { CHAPTERS } from '../data/campaign.js';
 import { AWAY_SECONDS } from './rules.js';
@@ -53,6 +53,10 @@ const app = {
   hire(id) { perform(() => hire(save, id)); },
   along(id) { perform(() => takeAlong(save, id)); },
   guild() { showTab('map'); screen?.views.map.guild(); },
+  // the skill trees on the Hero tab (Phase 4, step 4): spend a point, unbind them all at the temple
+  skills() { showTab('hero'); document.getElementById('skills')?.scrollIntoView({ block: 'start' }); },
+  learn(id, pick) { perform(() => learn(save, id, pick)); },
+  respec() { perform(() => respec(save)); },
   tithe() { perform(() => tithe(save)); },
   halve() { perform(() => halveRest(save)); },
   wear(id) { perform(() => wear(save, id)); },

@@ -27,8 +27,9 @@ import { RARITIES } from '../data/items.js';
 import { RUNS, RUN_BY_ID, CHAPTERS, BEYOND } from '../data/dungeons.js';
 import { roomChances, clearFrom, runSeconds, runPay, renownFor, surplus, speedOf, roomsOf, roomSeconds, shareSeconds, injuryChance, payZone,
   ESCORT_LEVEL, ROOM_SHARE, REST_BOTH, APPROACHES, APPROACH_IDS, nextChapter, campaignDone, oddsOf, isEndless, canAscend, ascend, ASCENDED, mythicChance,
-  PAY_RATE } from '../js/runs.js';
-import { HOUR, DAY, fresh, visit, schedule, PATTERNS, MISSED, readyFor } from './play.mjs';
+  PAY_RATE, answers } from '../js/runs.js';
+import { HOUR, DAY, fresh, visit, schedule, PATTERNS, MISSED, readyFor, nextSkill, dice } from './play.mjs';
+import { fxOf } from '../js/skills.js';
 import { COMPANIONS, ROLES, GUILD_LEVEL, STRONGER_AT, BOND_HOURS } from '../data/companions.js';
 import { COMPANION_IDS, roleOf, rankFor } from '../js/guild.js';
 import { forksModel, MODEL_NOTES } from './model.mjs';
@@ -171,8 +172,83 @@ export const expectedRank = (L) => (L >= BOND_LEVEL[5] ? 5 : L >= BOND_LEVEL[3] 
 const STRIKERS = COMPANION_IDS.filter((id) => COMPANIONS[id].role === 'striker').length / COMPANION_IDS.length;
 export const typicalCompanion = (L, d) =>
   (!d || d.type === 'chapter' || L < GUILD_LEVEL ? 1 : 1 + STRIKERS * (ROLES.striker.power[expectedRank(L) >= STRONGER_AT ? 1 : 0] - 1));
-// The typical hero's power at level L (`q`: the gear quantile; `mult`: a race's bonus), going into run `d`.
-export const typicalPower = (gear, L, q = 0.5, mult = 1, d = null) => Math.round((10 + 5 * L + middleGear(gear, L, q)) * rosterPower(L) * typicalCompanion(L, d) * mult);
+// Skills (Phase 4, step 4) are part of the typical hero too. There is no suggested build (Rob), so the typical hero has spent
+// their points as the player in tools/play.mjs does (`nextSkill`): BUILDS builds for every class a hero can be at level L,
+// each with every point of its line spent. What they are worth in run `d` is put as power (`typicalSkill`, a multiplier):
+// how much more power clears the run, without skills, as often as those heroes do on average with theirs (their passives,
+// moves, capstones and power counted exactly by the run rules). It is measured where the run is set, at the power that
+// clears it at its target without skills (or a little under the best the 99% cap allows), where the odds are steep;
+// far from there every power clears nearly always or nearly never and the comparison says nothing.
+export const BUILDS = 6;
+const skillBuilds = new Map();
+export function skillHeroes(L) {
+  if (skillBuilds.has(L)) return skillBuilds.get(L);
+  const tier = L >= 40 ? 40 : L >= 20 ? 20 : 1;
+  const heroes = Object.keys(CLASSES).filter((id) => CLASSES[id].level === tier).flatMap((cls) => Array.from({ length: BUILDS }, (_, s) => {
+    const h = { id: `build-${cls}-${s}`, race: 'human', cls, level: L, skills: {}, forks: {} };
+    const rand = dice(7000 + 100 * s + L);
+    for (let next = nextSkill(h, rand); next; next = nextSkill(h, rand)) {
+      const [id, pick] = next;
+      h.skills = { ...h.skills, [id]: (h.skills[id] ?? 0) + 1 };
+      if (pick) h.forks = { ...h.forks, [id]: pick };
+    }
+    return h;
+  }));
+  skillBuilds.set(L, heroes);
+  return heroes;
+}
+// The skilled heroes' average chance to clear run `d` at level L, at the power `raw` they would have without skills (each
+// build's own skill power on top), with `answered` answered. In the Forgotten Beyond, where every trait is met, each
+// build's class answers its own two traits there too, with the companion who answers the first of the rest (as played).
+// (`answered` empty: nobody answers anything, there too.) `places`: an expedition of that many places.
+export function skilledOdds(d, L, raw, answered, lucky = false, places = null) {
+  if (L < 2) return odds(d, raw, answered, lucky, places);
+  return mean(skillHeroes(L).map((h) => {
+    const fx = fxOf(h);
+    const power = raw * (1 + fx.power) * (d.type === 'raid' ? 1 + fx.raid : 1);
+    if (isEndless(d) && Object.keys(answered).length) {
+      const full = { ...h, ascents: {}, hired: [], bond: {} };
+      companionFor(full, d);
+      return oddsOf(d, power, answers(full, d), lucky, places, full);
+    }
+    const ans = Object.keys(answered).length ? { ...answered, ...Object.fromEntries(fx.answers.filter((t) => d.traits.includes(t)).map((t) => [t, 'skill'])) } : {};
+    return oddsOf(d, power, ans, lucky, places, h);
+  }));
+}
+const skillWorth = new Map();
+// Measured at the hero's own power `raw` where the odds there say something (between 5% and 97%, and reachable without
+// skills), else where the run is set.
+export function typicalSkill(L, d, raw = null) {
+  if (!d || L < 2) return 1;
+  const key = `${L}|${d.id}|${d.tier ?? 0}|${d.difficulty}|${Math.round(raw ?? 0)}`;
+  if (skillWorth.has(key)) return skillWorth.get(key);
+  const ans = typicalAnswers(d, L);
+  if (raw) {
+    const here = skilledOdds(d, L, raw, ans);
+    if (here > 0.05 && here < 0.97 && odds(d, raw * 3, ans) > here) {
+      let lo = 0.8, hi = 3;
+      for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (odds(d, raw * m, ans) < here) lo = m; else hi = m; }
+      skillWorth.set(key, (lo + hi) / 2);
+      return (lo + hi) / 2;
+    }
+  }
+  const want = Math.min(runTarget(d), odds(d, 1e9, ans) - 0.02);
+  let a = d.difficulty / 10, b = d.difficulty * 10;
+  for (let i = 0; i < 50; i++) { const p = Math.sqrt(a * b); if (odds(d, p, ans) < want) a = p; else b = p; }
+  const set = Math.sqrt(a * b);
+  const withSkills = skilledOdds(d, L, set, ans);
+  // (a power that cannot be reached, as in the Forgotten Beyond, where moves beat the 99% cap, is held at 3 times)
+  let lo = 0.8, hi = 3;
+  for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (odds(d, set * m, ans) < withSkills) lo = m; else hi = m; }
+  const m = (lo + hi) / 2;
+  skillWorth.set(key, m);
+  return m;
+}
+// The typical hero's power at level L (`q`: the gear quantile; `mult`: a race's bonus), going into run `d`: `rawPower`
+// without skills, `typicalPower` with what their skills are worth as power (for a run's length, pay an hour and the heroes
+// played without skills; the chance itself is `typicalOdds`, the skilled heroes' own).
+export const rawPower = (gear, L, q = 0.5, mult = 1, d = null) => (10 + 5 * L + middleGear(gear, L, q)) * rosterPower(L) * typicalCompanion(L, d) * mult;
+export const typicalPower = (gear, L, q = 0.5, mult = 1, d = null) => { const raw = rawPower(gear, L, q, mult, d); return Math.round(raw * typicalSkill(L, d, raw)); };
 // The companion answers the run's first trait from level 5 (in a chapter its story companion); `extra` answers the second
 // as well (a class that answers it).
 export const typicalAnswers = (d, L, extra = false) => (L >= ESCORT_LEVEL ? Object.fromEntries(d.traits.slice(0, extra ? 2 : 1).map((t) => [t, d.type === 'chapter' ? 'escort' : 'companion'])) : {});
@@ -189,16 +265,16 @@ function companionFor(h, d) {
 }
 export const odds = (d, power, answered, lucky = false, places = null) => oddsOf(d, power, answered, lucky, places);
 export const typicalOdds = (gear, d, L = d.level, more = {}) =>
-  odds(d, typicalPower(gear, L, more.q ?? 0.5, more.mult ?? 1, d), more.none ? {} : typicalAnswers(d, L, more.both), more.lucky);
+  skilledOdds(d, L, rawPower(gear, L, more.q ?? 0.5, more.mult ?? 1, d), more.none ? {} : typicalAnswers(d, L, more.both), more.lucky);
 
-// The difficulty that sets a run at its target for the typical hero at its level.
+// The difficulty that sets a run at its target for the typical hero at its level, their skills counted exactly.
 export function tune(gear) {
   return Object.fromEntries(RUNS.map((d) => {
-    const p = typicalPower(gear, d.level, 0.5, 1, d), ans = typicalAnswers(d, d.level);
+    const p = rawPower(gear, d.level, 0.5, 1, d), ans = typicalAnswers(d, d.level);
     let lo = p / 10, hi = p * 2;
-    for (let i = 0; i < 100; i++) {
+    for (let i = 0; i < 40; i++) {
       const mid = (lo + hi) / 2;
-      if (odds({ ...d, difficulty: mid }, p, ans) >= runTarget(d)) lo = mid; else hi = mid;
+      if (skilledOdds({ ...d, difficulty: mid }, d.level, p, ans) >= runTarget(d)) lo = mid; else hi = mid;
     }
     return [d.id, Math.round(lo * 100) / 100];
   }));
@@ -209,7 +285,7 @@ export function tune(gear) {
 // reach the target however strong the hero (the Ashen Crypt's deeper tiers, held under 95% by the 99% cap on each roll)
 // is matched to a point under the best it can reach.
 export function matchLevel(gear, base, t) {
-  const d = ascend(base, t), at = (L) => odds(d, typicalPower(gear, L, 0.5, 1, d), typicalAnswers(d, L));
+  const d = ascend(base, t), at = (L) => skilledOdds(d, L, rawPower(gear, L, 0.5, 1, d), typicalAnswers(d, L));
   const want = Math.min(runTarget(base), odds(d, 1e9, typicalAnswers(d, 60)) - 0.01);
   for (let L = base.level; L < 60; L++) if (at(L) >= want) return L;
   return 60;
@@ -263,10 +339,12 @@ export function tuneLoot(gear) {
 // power of that level and the typical companion's, worn as one weapon of that power; the hero keeps their starting class,
 // and takes along the companion who answers the run's first trait at the bond expected), sent into the run again and
 // again with fresh dice. Measures the game's own engine against the odds worked out.
-// An Ascended copy (`d.base`) is played at its tier, its tier opened first; the Forgotten Beyond rolls its own length.
+// An Ascended copy (`d.base`) is played at its tier, its tier opened first; the Forgotten Beyond rolls its own length. The
+// heroes have no skills, their power standing for them (`typicalPower`), but in the Forgotten Beyond, where moves are worth
+// more than any power, each plays one of the skilled builds the Beyond is set against (`skilledOdds`), in turn.
 export function playRuns(gear, d, times = 2000, { race = 'dwarf', cls = 'squire', level = d.level, approach = 'steady' } = {}) {
   let cleared = 0, hurt = 0, seconds = 0, renown = 0, mythic = 0, places = 0, xp = 0;
-  const want = typicalPower(gear, level, 0.5, 1, d);
+  const skilled = isEndless(d) ? skillHeroes(level) : null;
   const base = d.base ?? d, tier = d.ascended ?? 0;
   for (let n = 0; n < times; n++) {
     const save = fresh(race, cls, 100000 * (RUNS.indexOf(base) + 1) + 10000000 * tier + n); // each run its own dice
@@ -274,7 +352,10 @@ export function playRuns(gear, d, times = 2000, { race = 'dwarf', cls = 'squire'
     h.level = level;
     if (d.type === 'chapter') h.chapters = d.chapter - 1; // the chapters before it told
     if (tier) h.ascents[base.id] = tier;
+    const build = skilled?.[n % skilled.length];
+    if (build) Object.assign(h, { cls: build.cls, skills: { ...build.skills }, forks: { ...build.forks } });
     companionFor(h, d);
+    const want = build ? rawPower(gear, level, 0.5, 1, d) * (1 + fxOf(h).power) : typicalPower(gear, level, 0.5, 1, d);
     const gearPower = want / (bonuses(h).power * roleOf(h, d).power) - (10 + 5 * level); // a Striker's power counted in
     h.gear = { ...Object.fromEntries(Object.keys(h.gear).map((k) => [k, null])), weapon: { ...h.gear.weapon, power: Math.round(gearPower) } };
     const before = save.clock;
@@ -557,14 +638,15 @@ function report() {
 
   // ----- the Forgotten Beyond
   {
-    const d = BEYOND, L = d.level, p = typicalPower(gear, L, 0.5, 1, d), ans = typicalAnswers(d, L);
+    const d = BEYOND, L = d.level, raw = rawPower(gear, L, 0.5, 1, d), ans = typicalAnswers(d, L);
+    const back = (n) => skilledOdds(d, L, raw, ans, false, n);
     const target = runTarget(d), got = typicalOdds(gear, d);
     check(Math.abs(got - target) <= RUN_SLACK, `${d.name}: ${pct(got)} of expeditions come back whole for a typical hero at level ${L}, every length alike (target ${pct(target)}, within ${RUN_SLACK * 100} points)`, 3);
     const played = playRuns(gear, d, 2000, { cls: 'squire' });
     check(Math.abs(played.cleared - got) <= 0.03, `${d.name}: 2,000 real expeditions came back whole ${pct(played.cleared)} (worked out ${pct(got)})`, 3);
     // the Mythic chance an expedition carries: back whole from n places, then the roll at n places
     let mythic = 0;
-    for (let n = d.shortest; n <= d.longest; n++) mythic += odds(d, p, ans, false, n) * mythicChance(d, n);
+    for (let n = d.shortest; n <= d.longest; n++) mythic += back(n) * mythicChance(d, n);
     mythic /= d.longest - d.shortest + 1;
     const zone = payZone(d);
     say('### The Forgotten Beyond (Real game code)', '',
@@ -573,16 +655,18 @@ function report() {
       'never shown. Nothing shortens it. Every place rolls, any of the eight traits, and banks its pay as it is crossed: ' +
         `${PAY_RATE.beyond} times ${zone.name}'s questing XP an hour (${fmt(runPay(d).xp)} XP and ${fmt(runPay(d).gold)} gold a place).`,
       'No ordinary finds. Coming back whole pays renown for the time out there and rolls for a Mythic weapon, 5% after half an hour to 75%',
-      'after six; an expedition that does not come back whole brings nothing Mythic. Set so the typical level-60 hero (one trait answered',
-      'of the eight) comes back whole from about 75% of expeditions, averaged over every length.', '');
+      'after six; an expedition that does not come back whole brings nothing Mythic. Set so the typical level-60 hero comes back whole from',
+      'about 75% of expeditions, averaged over every length. Out there every trait is met, so the typical hero here is each level-40 class in',
+      `turn (its own two answers and a companion answering one more), with its skills: ${BUILDS} builds each, spent as a player does. Its moves`,
+      'roll failed places again, which no amount of power does past the 99% cap, so the Beyond is set against them.', '');
     table(['Length', 'Places', 'Back whole (typical hero)', 'Mythic if back whole', 'Mythic an expedition', 'Renown if back whole'],
-      [2, 4, 8, 12, 16, 20, 24].map((n) => [n * d.roomMinutes >= 60 ? `${n * d.roomMinutes / 60} hour${n * d.roomMinutes === 60 ? '' : 's'}` : `${n * d.roomMinutes} minutes`, n, pct(odds(d, p, ans, false, n)),
-        pct(mythicChance(d, n)), pct(odds(d, p, ans, false, n) * mythicChance(d, n)), renownFor(d, n * d.roomMinutes)]));
+      [2, 4, 8, 12, 16, 20, 24].map((n) => [n * d.roomMinutes >= 60 ? `${n * d.roomMinutes / 60} hour${n * d.roomMinutes === 60 ? '' : 's'}` : `${n * d.roomMinutes} minutes`, n, pct(back(n)),
+        pct(mythicChance(d, n)), pct(back(n) * mythicChance(d, n)), renownFor(d, n * d.roomMinutes)]));
     say(`Worked out, over every length: back whole ${pct(got)}, a Mythic weapon from ${pct(mythic)} of expeditions (one in about ${one(1 / mythic)}). Played,`,
-      `2,000 expeditions through \`catchUp\` (a Dwarf Squire): back whole ${pct(played.cleared)}, ${one(played.places)} places crossed on average, ${pct(played.hurt)} hurt, a Mythic`,
+      `2,000 expeditions through \`catchUp\` (Dwarves of every level-40 class in turn, with those builds): back whole ${pct(played.cleared)}, ${one(played.places)} places crossed on average, ${pct(played.hurt)} hurt, a Mythic`,
       `weapon from ${pct(played.mythic)}, ${one(played.hours)} hours out on average, ${(played.xpPerHour / zone.xpPerHour).toFixed(2)} times ${zone.name}'s questing XP an hour while out. Other heroes:`,
       `no trait answered ${pct(typicalOdds(gear, d, L, { none: true }))}, a Halfling ${pct(typicalOdds(gear, d, L, { lucky: true }))}, an Elf or Orc ${pct(typicalOdds(gear, d, L, { mult: 1.1 }))}, unlucky to lucky gear`,
-      `${pct(typicalOdds(gear, d, L, { q: 0.1 }))} to ${pct(typicalOdds(gear, d, L, { q: 0.9 }))}, 10 levels on ${pct(odds(d, typicalPower(gear, L + 10, 0.5, 1, d), typicalAnswers(d, L + 10)))}, 40 levels on (level 100) ${pct(odds(d, typicalPower(gear, L + 40, 0.5, 1, d), typicalAnswers(d, L + 40)))}.`, '');
+      `${pct(typicalOdds(gear, d, L, { q: 0.1 }))} to ${pct(typicalOdds(gear, d, L, { q: 0.9 }))}, 10 levels on ${pct(typicalOdds(gear, d, L + 10))}, 40 levels on (level 100) ${pct(typicalOdds(gear, d, L + 40))}.`, '');
   }
 
   // ----- Ascended tiers: reported, not targeted (Rob's Phase 3 decisions); paid as the level they match (Rob, after step 5)

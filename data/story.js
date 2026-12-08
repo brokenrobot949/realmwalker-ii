@@ -115,6 +115,25 @@ export const GUILD_LINES = {
   nell: "Poultice: Nell's poultice will have {name} on their feet in half the time.",
 };
 
+// The skill trees (Phase 4, step 4): a version picked at a branch's fork, a move or capstone learned (highlights), the
+// temple unbinding them all, and the class moves as they happen in a run. {skill} is the skill's name, {move} the move's.
+export const SKILL_LINES = {
+  fork: '{name} trained {skill} past its fork and took {version}.',
+  move: '{name} learned {skill}, a move of their own: {text}',
+  capstone: '{name} mastered {skill}: {text}',
+  respec: "The temple's priests unbound {name}'s training for {gold} gold. {points} points wait to be spent again.",
+  // the moves, as they happen
+  rerollSaved: '{move}: {name} tried {room} again and came through.',
+  rerollFailed: '{move}: {name} tried {room} again, and fell short.',
+  pactFailed: '{move}: the pact was called in at {room}, and it took its price.',
+  vanish: 'Vanish: {name} was gone before the trap {inRoom} could bite.',
+  grab_and_run: 'Grab and Run: {name} came away with {xp} XP and {gold} gold all the same.',
+  infernal_contract: 'Infernal Contract: the pact paid {xp} XP and {gold} gold for the run that failed.',
+  raise_the_fallen: 'Raise the Fallen: the dead of the last fight rose to follow {name} into {room}.',
+  healing_prayer: "Healing Prayer: {name}'s rest will take {hours} less.",
+  cache: 'Hidden Cache: {name} found {item} hidden {inRoom}, where nobody else would look.',
+};
+
 // "While you were away": what the card says when little happened.
 export const AWAY = {
   // a run told in one line: "The Drowned Chapel: cleared the flooded porch, the nave and the crypt, then fell to

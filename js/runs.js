@@ -31,6 +31,7 @@ import { ZONES } from '../data/zones.js';
 import { RACE_BONUS } from '../data/heroes.js';
 import { bonuses, classAnswers } from './rules.js';
 import { companionIn, roleOf } from './guild.js';
+import { fxOf, fits } from './skills.js';
 import { COMPANIONS } from '../data/companions.js';
 
 export const STEEP = 4.5;
@@ -116,7 +117,8 @@ export function gearPower(hero) {
 }
 // The hero's power going into run `d` (with no run named: into a dungeon), with a Striker companion's share; a campaign
 // chapter's story companion adds none.
-export const runPower = (hero, d = null) => Math.round((10 + 5 * hero.level + gearPower(hero)) * bonuses(hero).power * roleOf(hero, d).power);
+// The Warlord's Warband adds its power in raids.
+export const runPower = (hero, d = null) => Math.round((10 + 5 * hero.level + gearPower(hero)) * bonuses(hero).power * roleOf(hero, d).power * (d?.type === 'raid' ? 1 + fxOf(hero).raid : 1));
 
 // The traits the hero answers, and who answers each of a run's traits: the hero's class (its current class only: one
 // trait, two from level 40), then the companion in the slot, who answers their own trait if the class does not (the same
@@ -124,7 +126,7 @@ export const runPower = (hero, d = null) => Math.round((10 + 5 * hero.level + ge
 // the class does not, as the Warden escort did.
 export function answers(hero, d) {
   const out = {};
-  const own = classAnswers(hero.cls);
+  const own = [...classAnswers(hero.cls), ...fxOf(hero).answers]; // the Paladin's Aura of Devotion answers Armoured too
   for (const t of d.traits) if (own.includes(t)) out[t] = 'class';
   if (d.type === 'chapter') {
     const left = hero.level >= ESCORT_LEVEL && d.traits.find((t) => !out[t]);
@@ -138,56 +140,107 @@ export function answers(hero, d) {
 }
 
 // ----- rolls -----------------------------------------------------------------------------------------------------
-export function rollChance(d, power, kind, answered) {
-  const fail = Math.pow(d.difficulty / Math.max(1, power), STEEP) * (kind === 'boss' ? BOSS_FAIL : 1) * (answered ? ANSWERED : 1);
-  return clamp(1 - fail, ROLL_MIN, ROLL_MAX);
+// `k` (a hero's skills in this room, `skillRoom`): `mult` their power here; `killShot` the boss fails no more often than a
+// room; `twice` a Trap rolled twice, passing if either roll does.
+export function rollChance(d, power, kind, answered, k = null) {
+  const fail = Math.pow(d.difficulty / Math.max(1, power * (k?.mult ?? 1)), STEEP) * (kind === 'boss' && !k?.killShot ? BOSS_FAIL : 1) * (answered ? ANSWERED : 1);
+  const p = clamp(1 - fail, ROLL_MIN, ROLL_MAX);
+  return kind === 'trap' && k?.twice ? 1 - (1 - p) * (1 - p) : p;
 }
+
+// A hero's skills in room `i` of run `d` with trait `trait` (Phase 4, step 4): power in that kind of room, against that
+// trait, in the first room (Dragon's Charge, Pounce), in the room after the first Fight room (Raise the Fallen); the
+// Sharpshooter's Kill Shot and the Shadowdancer's Shadowmeld. Null for a hero with none.
+export function skillRoom(hero, d, i, kind, trait) {
+  const fx = fxOf(hero);
+  if (!fx.moves.length && !hasPassives(fx)) return null;
+  const rooms = roomsOf(d);
+  const firstFight = rooms.findIndex((r) => r.kind === 'fight');
+  const raised = fx.raise && firstFight >= 0 && i === firstFight + 1 ? fx.raise : 0;
+  const mult = 1 + (fx[kind] ?? 0) + (fx.vs[trait] ?? 0) + (i === 0 ? fx.first : 0) + raised;
+  return { mult, killShot: fx.killShot, twice: fx.trapTwice };
+}
+const hasPassives = (fx) => fx.fight || fx.trap || fx.boss || Object.keys(fx.vs).length;
+// Room `i`'s chance for this hero with the power they went in with.
+export const heroRoll = (hero, d, power, i, kind, trait) => rollChance(d, power, kind, !!answers(hero, d)[trait], skillRoom(hero, d, i, kind, trait));
 
 // The traits a room may carry, each as likely: the boss carries the first; in a one-trait run every room does.
 export const traitsFor = (d, room) => (room.kind === 'boss' ? [d.traits[0]] : d.traits);
 
 // Each rolled room's chance, given what is answered: `known` is the room's trait when it has been rolled already
-// (a run under way), else the chance is the average over the traits the room may carry.
-export function roomChances(d, power, answered, known = null) {
+// (a run under way), else the chance is the average over the traits the room may carry. `hero`: their skills too.
+export function roomChances(d, power, answered, known = null, hero = null) {
   return roomsOf(d).map((room, i) => {
     if (!isRolled(room)) return null;
     const ts = known?.[i] ? [known[i]] : traitsFor(d, room);
-    const each = ts.map((t) => rollChance(d, power, room.kind, !!answered[t]));
-    return { mean: each.reduce((a, b) => a + b, 0) / each.length, each };
+    const each = ts.map((t) => rollChance(d, power, room.kind, !!answered[t], hero ? skillRoom(hero, d, i, room.kind, t) : null));
+    return { mean: each.reduce((a, b) => a + b, 0) / each.length, each, ts, kind: room.kind };
   });
 }
 
 // The chance of clearing the whole run from room `from` on. Halfling luck: once a run (unless used), a failed room
-// is rolled again at half its chance.
-export function clearFrom(chances, lucky, from = 0) {
+// is rolled again at half its chance. `rerolls`: a hero's moves that roll a failed room again, once a run each, tried
+// first in their order (js/skills.js), those already used this run marked in `used` (bits by the tier of their tree).
+export function clearFrom(chances, lucky, from = 0, rerolls = [], used = 0) {
   const rest = chances.slice(from).filter(Boolean);
-  const all = rest.reduce((a, c) => a * c.mean, 1);
-  if (!lucky) return all;
-  let extra = 0;
-  rest.forEach((c, j) => {
-    const others = rest.reduce((a, o, i) => (i === j ? a : a * o.mean), 1);
-    const saved = c.each.reduce((a, p) => a + (1 - p) * (p / 2), 0) / c.each.length;
-    extra += saved * others;
-  });
-  return all + extra;
+  if (!rerolls.length) {
+    // no moves: every room passed, or one failed room saved by Halfling luck
+    const all = rest.reduce((a, c) => a * c.mean, 1);
+    if (!lucky) return all;
+    let extra = 0;
+    rest.forEach((c, j) => {
+      const others = rest.reduce((a, o, i) => (i === j ? a : a * o.mean), 1);
+      extra += (c.each.reduce((a, p) => a + (1 - p) * (p / 2), 0) / c.each.length) * others;
+    });
+    return all + extra;
+  }
+  // the chance of being here with each set of rerolls still to use (bit n: reroll n used) and luck still to use
+  let states = new Map([[key(0, lucky), 1]]);
+  const left = rerolls.map((r) => !(used & (1 << r.tier)));
+  for (const c of rest) {
+    const next = new Map();
+    const put = (k, w) => next.set(k, (next.get(k) ?? 0) + w);
+    for (const [k, w] of states) {
+      const [mask, luck] = unkey(k);
+      c.each.forEach((p, j) => {
+        const q = w / c.each.length;
+        put(k, q * p);
+        let failing = q * (1 - p), m = mask;
+        rerolls.forEach((r, n) => {
+          if (!left[n] || m & (1 << n) || !fits(r, c.kind, c.ts[j])) return;
+          m |= 1 << n;
+          put(key(m, luck), failing * p * r.frac);
+          failing *= 1 - p * r.frac;
+        });
+        if (luck) put(key(m, false), failing * (p / 2));
+      });
+    }
+    states = next;
+  }
+  let sum = 0;
+  for (const w of states.values()) sum += w;
+  return sum;
 }
+const key = (mask, luck) => `${mask}:${luck ? 1 : 0}`;
+const unkey = (k) => { const [m, l] = k.split(':'); return [Number(m), l === '1']; };
 
 export const isLucky = (hero) => hero.race === 'halfling';
 
 // The chance to clear a run; for the Forgotten Beyond, to come back whole from an expedition of `places` places, or
 // (by default) the average over every length it may have, each as likely.
-export function oddsOf(d, power, answered, lucky = false, places = null) {
-  const chances = roomChances(d, power, answered);
-  if (!isEndless(d)) return clearFrom(chances, lucky);
-  if (places) return clearFrom(chances.slice(0, places), lucky);
+export function oddsOf(d, power, answered, lucky = false, places = null, hero = null) {
+  const chances = roomChances(d, power, answered, null, hero);
+  const rerolls = hero ? fxOf(hero).rerolls : [];
+  if (!isEndless(d)) return clearFrom(chances, lucky, 0, rerolls);
+  if (places) return clearFrom(chances.slice(0, places), lucky, 0, rerolls);
   let sum = 0;
-  for (let n = d.shortest; n <= d.longest; n++) sum += clearFrom(chances.slice(0, n), lucky);
+  for (let n = d.shortest; n <= d.longest; n++) sum += clearFrom(chances.slice(0, n), lucky, 0, rerolls);
   return sum / (d.longest - d.shortest + 1);
 }
 
-// The headline: this hero's chance to clear the run, as the run card shows it.
+// The headline: this hero's chance to clear the run, as the run card shows it, their skills counted exactly.
 export function clearChance(hero, d, power = runPower(hero, d), places = null) {
-  return oddsOf(d, power, answers(hero, d), isLucky(hero), places);
+  return oddsOf(d, power, answers(hero, d), isLucky(hero), places, hero);
 }
 
 // ----- the Forgotten Beyond --------------------------------------------------------------------------------------
@@ -206,16 +259,27 @@ export const speedOf = (s) => Math.max(0.5, 1 - 0.2 * Math.log2(s)); // Realmwal
 export const safetyOf = (s) => Math.max(0.25, 1 - 0.25 * Math.log2(s)); // 25% fewer wounds for each doubling
 
 // Everything that changes how likely injuries are, together, never below half (Dwarf, the Squire until they evolve, an
-// evolved class, a Guard companion, surplus, a blessing, the approach: Cautious lowers it, Bold raises it; an Ascended tier
-// raises it).
-export function injuryMult(hero, d, power, blessing = null, approach = 'steady') {
+// evolved class, skills, a Guard companion, surplus, a blessing, the approach: Cautious lowers it, Bold raises it; an
+// Ascended tier raises it). `kind`: a failed Trap's or a lost boss fight's own skills (Phase 4, step 4).
+export function injuryMult(hero, d, power, blessing = null, approach = 'steady', kind = null) {
+  const fx = fxOf(hero);
   const race = RACE_BONUS[hero.race]?.injury ?? 1;
   const cls = bonuses(hero).injury;
-  const bless = blessing === 'mending' ? 0.5 : 1;
-  return Math.max(FLOOR, race * cls * roleOf(hero, d).injury * safetyOf(surplus(d, power)) * bless * approachOf(approach).injury * (d.injury ?? 1));
+  const bless = blessed(hero, blessing, 'mending') ? 0.5 / (1 + fx.blessing) : 1;
+  const ap = approach === 'bold' && fx.boldSafe ? 1 : approachOf(approach).injury;
+  const own = kind === 'trap' ? 1 + fx.trapWound : kind === 'boss' ? 1 + fx.bossWound : 1;
+  return Math.max(FLOOR, race * cls * own * roleOf(hero, d).injury * safetyOf(surplus(d, power) ** fx.surplus) * bless * ap * (d.injury ?? 1));
 }
 export const injuryChance = (hero, d, power, kind, blessing = null, approach = 'steady') =>
-  Math.min(1, (kind === 'trap' ? INJURY_ON_TRAP : INJURY_ON_FAIL) * injuryMult(hero, d, power, blessing, approach));
+  Math.min(1, (kind === 'trap' ? INJURY_ON_TRAP : INJURY_ON_FAIL) * injuryMult(hero, d, power, blessing, approach, kind));
+// Whether a blessing works on this run: the one a Shrine gave (`blessing`); all three once a Shrine is passed for a hero
+// with Divine Favour; mending from the start for one with Benediction.
+export function blessed(hero, blessing, name) {
+  const fx = fxOf(hero);
+  return blessing === name || (!!blessing && fx.allBlessings) || (name === 'mending' && fx.mending);
+}
+// The blessing of wisdom's XP, a little more for a skill that makes blessings work better.
+export const wisdomOf = (hero, blessing) => (blessed(hero, blessing, 'wisdom') ? 1 + (WISDOM - 1) * (1 + fxOf(hero).blessing) : 1);
 
 // How long a rest takes to heal `injuries` (one: four hours, two: six), shortened by the Elf, by a class that mends
 // quickly (the Acolyte, the Cleric, the Paladin) and by a Mender companion, never below half.
@@ -228,16 +292,26 @@ export function restSeconds(hero, injuries) {
 // ----- length and pay --------------------------------------------------------------------------------------------
 // Seconds in one share of the run: each room takes one share, the boss two. Surplus makes them shorter, and so do
 // Bold and a fast class (`classSpeed`, the Dragoon's; never below half the length together); Cautious makes them longer.
-export function shareSeconds(d, power, approach = 'steady', classSpeed = 1) {
+// `boost`: the Archmage's Celestial Power counts surplus twice.
+export function shareSeconds(d, power, approach = 'steady', classSpeed = 1, boost = 1) {
   if (isEndless(d)) return d.roomMinutes * 60; // nothing shortens the Forgotten Beyond
   const shares = d.rooms.length + 2;
-  const speed = Math.max(0.5, speedOf(surplus(d, power)) * approachOf(approach).length * classSpeed);
+  const speed = Math.max(0.5, speedOf(surplus(d, power) ** boost) * approachOf(approach).length * classSpeed);
   return Math.max(1, Math.round((d.minutes * 60 * speed) / shares));
 }
 export const roomSeconds = (share, room) => share * (room.kind === 'boss' ? 2 : 1);
 // The run's whole length; for the Forgotten Beyond, an expedition of `places` places (by default the longest).
-export const runSeconds = (d, power, approach = 'steady', places = d.longest, classSpeed = 1) =>
-  shareSeconds(d, power, approach, classSpeed) * (isEndless(d) ? places : d.rooms.length + 2);
+export const runSeconds = (d, power, approach = 'steady', places = d.longest, classSpeed = 1, boost = 1) =>
+  shareSeconds(d, power, approach, classSpeed, boost) * (isEndless(d) ? places : d.rooms.length + 2);
+// A room's time for this hero: the Dragoon's Dragon's Charge takes the first room in no time (not in the Forgotten
+// Beyond, which nothing shortens).
+export const roomTime = (hero, d, share, i, room) => (i === 0 && !isEndless(d) && fxOf(hero).fast ? 0 : roomSeconds(share, room));
+// The run's whole length for this hero going in now: their class's speed, their skills (Celestial Power, Dragon's Charge).
+export function heroRunSeconds(hero, d, power, approach = 'steady', places = d.longest) {
+  const share = shareSeconds(d, power, approach, bonuses(hero).speed, fxOf(hero).surplus);
+  if (isEndless(d)) return share * places;
+  return roomsOf(d).reduce((n, r, i) => n + roomTime(hero, d, share, i, r), 0);
+}
 
 // The best zone open at a run's level (the Gilded Ossuary aside): what the run's pay and drops are measured against.
 // For every dungeon it is the dungeon's own zone. An Ascended tier is paid at the level its difficulty matches.
@@ -249,8 +323,10 @@ export const payZone = (d) => ZONES.filter((z) => z.moveOn !== false && z.level 
 export function runPay(d, hero = null, approach = 'steady', places = 1) {
   const minutes = isEndless(d) ? d.roomMinutes : d.minutes;
   const xp = PAY_RATE[d.type] * payZone(d).xpPerHour * (minutes / 60) * lootOf(d, approach);
-  const b = hero ? bonuses(hero) : { xp: 1, gold: 1, reward: 1 };
-  return { xp: Math.round(xp * b.xp * b.reward), gold: Math.round((xp / 20) * b.gold * b.reward), renown: renownFor(d, isEndless(d) ? d.roomMinutes * places : d.minutes) };
+  const b = hero ? bonuses(hero) : { xp: 1, gold: 1, reward: 1, renown: 1 };
+  const raid = hero && d.type === 'raid' ? 1 + fxOf(hero).raid : 1; // the Warlord's Warband
+  return { xp: Math.round(xp * b.xp * b.reward * raid), gold: Math.round((xp / 20) * b.gold * b.reward * raid),
+    renown: Math.max(1, Math.round(renownFor(d, isEndless(d) ? d.roomMinutes * places : d.minutes) * b.renown)) };
 }
 // Renown grows with the run: paid by its level and its length (doc, Economy), 6 an hour at level 0 and a quarter
 // more for each level (times an Ascended tier's).
@@ -274,6 +350,9 @@ export const bossDrops = (d) => (isEndless(d) ? 0 : Math.max(1, d.drops - d.room
 // is priced the same way on the time it saves, and never takes a rest below half its base length (doc, Economy).
 export const TITHE = 2;
 export const bestZone = (hero) => ZONES.filter((z) => z.moveOn !== false && z.level <= hero.level).at(-1);
+// Unlearning every skill (Phase 4, Rob's choice 21): two hours of the best open zone's gold.
+export const RESPEC_HOURS = 2;
+export const respecPrice = (hero) => Math.max(1, Math.ceil(bestZone(hero).goldPerHour * RESPEC_HOURS));
 export const templePrice = (hero, secs) => Math.max(1, Math.ceil((TITHE * bestZone(hero).goldPerHour * secs) / 3600));
 // The rest still ahead: what is left of the one under way, or the whole rest the hero's injuries need.
 export const restAhead = (hero, a) => (a.kind === 'rest' ? Math.max(0, a.restFor - a.elapsed) : restSeconds(hero, hero.injuries));

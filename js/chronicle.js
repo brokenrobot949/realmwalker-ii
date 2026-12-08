@@ -5,7 +5,8 @@
 
 import { ZONE_BY_ID } from '../data/zones.js';
 import { CAST, CAMPAIGN } from '../data/campaign.js';
-import { LINES, AWAY, RUN, CHAPTER, BEYOND_LINES, BLESSING_NAMES, APPROACH_HOW, GUILD_LINES } from '../data/story.js';
+import { LINES, AWAY, RUN, CHAPTER, BEYOND_LINES, BLESSING_NAMES, APPROACH_HOW, GUILD_LINES, SKILL_LINES } from '../data/story.js';
+import { SKILLS } from './skills.js';
 import { COMPANIONS, STRONGER_AT, MOVE_AT } from '../data/companions.js';
 import { roleText } from './guild.js';
 import { roomsOf, runFor, playing, isEndless, ASCENDED } from './runs.js';
@@ -100,11 +101,20 @@ function lineFor(save, e) {
       return line('guild', fill(GUILD_LINES.bond, { ...guildWords(e), rank: e.rank, what }), e.rank >= STRONGER_AT ? { hl: true } : {});
     }
     case 'move': return line('guild', fill(GUILD_LINES[e.companion], { boss: d?.boss?.name ?? 'the boss' }));
+    // the skill trees (Phase 4, step 4)
+    case 'learn': {
+      const s = SKILLS[e.skill];
+      if (s.kind === 'branch') return e.rank === 3 ? line('level', fill(SKILL_LINES.fork, { skill: s.name, version: s[e.pick].name })) : null;
+      return line('level', fill(SKILL_LINES[s.kind], { skill: s.name, text: s.text }), { hl: true });
+    }
+    case 'respec': return line('trade', fill(SKILL_LINES.respec, { gold: num(e.gold), points: e.points }));
+    case 'cast': return castLine(e, d, v, line, num);
     case 'moveOn': return line('road', LINES.moveOn, { hl: true });
     case 'zoneOpens': return line('road', LINES.zoneOpens, { hl: true });
     case 'sessionEnd': return line('road', LINES.sessionEnd);
     case 'drop': {
       v.item = itemName(e.item);
+      if (e.cache) return line('find', SKILL_LINES.cache, { r: e.item.rarity, ...(e.item.rarity >= 3 ? { hl: true } : {}) });
       v.it = /[^s]s$/.test(e.item.name) ? 'them' : 'it'; // Gauntlets, Robes; not a Cuirass
       const hl = e.item.rarity >= 3 ? { hl: true } : {};
       const words = d ? [RUN.foundIn, RUN.foundInOver, RUN.baggedIn] : [LINES.worn, LINES.wornOver, LINES.bagged];
@@ -119,6 +129,15 @@ function lineFor(save, e) {
       : fill(LINES.sellMany, { count: e.sold.length, gold: e.gold }));
     default: return null;
   }
+}
+
+// A class move's line as it happens in a run (or at its end: Healing Prayer), marked as the run's other lines are.
+function castLine(e, d, v, line, num) {
+  const k = d ? kindOf(d) : 'hurt';
+  const move = SKILLS[e.move]?.name ?? '';
+  if (e.move === 'healing_prayer') return line('hurt', fill(SKILL_LINES.healing_prayer, { hours: hours(e.saved) }));
+  if (SKILLS[e.move]?.fx?.reroll) return line(k, fill(e.saved ? SKILL_LINES.rerollSaved : SKILLS[e.move].fx.reroll.wound ? SKILL_LINES.pactFailed : SKILL_LINES.rerollFailed, { move }));
+  return line(k, fill(SKILL_LINES[e.move] ?? '', { xp: num(e.xp), gold: num(e.gold) }));
 }
 
 // A campaign chapter's lines, marked with the campaign's scroll ('chapter'): its start, each scene as the hero comes

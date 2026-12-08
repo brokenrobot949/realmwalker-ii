@@ -53,7 +53,8 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   Mythic weapon). So a run in one call equals it a second at a time.
 - `js/actions.js` the player's actions (begin a hero, quest in a zone, go into a run with an approach and a tier, rest, wear,
   sell, the temple: `tithe` heals at once, `halveRest` halves a rest, and from Phase 4 `evolve`: one of the two classes
-  of the fork the hero has reached, never in a run; from step 3 `hire` at the Guild and `takeAlong`, free, never in a run),
+  of the fork the hero has reached, never in a run; from step 3 `hire` at the Guild and `takeAlong`, free, never in a run; from
+  step 4 `learn`, a skill point, and `respec`, the temple unbinding every skill, neither in a run),
   returning events like `advance`; `runBlocked` says why a run cannot start.
 - `js/guild.js` the Adventurers' Guild and the companion slot (Phase 4, step 3), shared by the simulation, the screens, the
   checks and the simulator: the Guild open from level 5 (`guildOpen`), the next fee (`hireFee`), bond and its rank
@@ -63,6 +64,17 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   (`suggestFor`: the one answering the first trait the class does not; none in a chapter or the Forgotten Beyond).
   In `js/sim.js` each room's time adds to the bond of the companion along (`together`, a `bond` event at a new rank),
   and the eight moves of bond rank 5 each fire at most once a run (`ready`, `moved`, a `move` event), none changing a roll.
+- `js/skills.js` the skill trees (Phase 4, step 4), shared by the simulation, the screens, the checks and the simulator: the
+  points (`pointsEarned`: a point every two levels for the tree of the class tier it was earned at, 9, 10, then 11 by 60 and
+  on to 17 at 72; `pointsLeft`, `pointsToSpend`, `pointsWaiting` for a class not chosen yet), `learnBlocked` (the fork at rank
+  3, the move at 5 points in its tree, the capstone at 10), `fxOf` (what a hero's skills add up to, over every tree of their
+  line: passives, flags, the moves that roll again, `rerolls`, each with its tree's tier) and the words (`fxWords`,
+  `branchNow`). Passives fold into `bonuses` (js/rules.js) and `skillRoom` (js/runs.js, power in a kind of room, a trait, the
+  first room, the room after the first Fight; Kill Shot; Shadowmeld); the run card's chance counts every skill exactly
+  (`clearFrom` tracks the moves still unused, then Halfling luck). In `js/sim.js` a failed roll tries the hero's moves in
+  order, once a run each (`activity.cast`, a bit for each tree's tier), and the other moves and capstones act at their moment
+  (a `cast` event): Vanish, Grab and Run, Infernal Contract, Raise the Fallen, Healing Prayer, Hidden Cache's find before the
+  boss, Lockpick, Lucky Find, Sack's finds, Benediction and Divine Favour's blessings.
 - `js/runs.js` the rules of runs, shared by the simulation, the run card, the checks and the simulator (no page, no
   clock, no dice): power, who answers which trait, each room's chance and the run's (`clearChance`, exact, with
   Halfling luck), surplus (speed, safety), injury chance and its floor, rest length, the run's length and pay,
@@ -85,7 +97,10 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   already beaten opens that run's Ascended I), the run's tier, `activity.tier`, and an expedition's hidden length,
   `activity.until`; `UPGRADES[5]` a version-5 save, Phase 4 step 3: those hired, `hero.hired`, each one's bond in
   seconds, `hero.bond`, the one along, `hero.companion`, the Guild's takings, and a move used this run, `activity.moved`,
-  all starting empty so the first hire is free; `tools/fixtures/save-v1.json` to `save-v5.json` are real saves of each that
+  all starting empty so the first hire is free; `UPGRADES[6]` a version-6 save, step 4: the skills learned, `hero.skills`,
+  each branch's version, `hero.forks`, the moves used this run, `activity.cast`, and the temple's takings for unbinding, all
+  empty, so every point earned waits to be spent (a skill outside the hero's line, a fork never picked or a tree with more
+  spent than earned is tidied away on load); `tools/fixtures/save-v1.json` to `save-v6.json` are real saves of each that
   the checks load);
   `migrate` cleans any loaded save;
   `exportSave`/`importSave` the save string (`RW2.` + base64 JSON). Stored in localStorage under `realmwalker2.save`.
@@ -99,7 +114,10 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   a Mythic piece is made (the Forgotten Beyond).
 - Content: `data/zones.js` the four regions (`REGIONS`: the Old Realm, the Frostmarch, the Unmapped Vale, the
   Threshold, each with its story thread) and their fifteen zones (region, rates, backdrop, tasks, story moments),
-  `data/loot.js` gear numbers and names, `data/heroes.js` race bonuses, starting classes, the evolved classes in play (`CLASS_PLAY`: each one's answers, run
+  `data/loot.js` gear numbers and names, `data/skills.js` the 21 skill trees (`TREES`: three branches each, a skill of five
+  ranks whose ranks 1 and 2 give `base` and ranks 3 to 5 the version picked, `a` or `b`; the class's signature move; a
+  level-40 tree's capstone; 96 skills; the effects' keys listed at its top; tools/skill-list.md is the list Rob read),
+  `data/heroes.js` race bonuses, starting classes, the evolved classes in play (`CLASS_PLAY`: each one's answers, run
   bonuses and blurb), name parts, `data/map.js`
   the world map's layout (a spot for each zone, the town and the keep; each region's outline, colour, name and
   padlock; the Ossuary's spur off the road; each run's small mark near its zone, `RUN_SPOTS`; 530 tall since the
@@ -144,13 +162,16 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   rift). In a run the line at the top gives the room, the scene is the run's, and a box shows
   the rooms done and the chance to clear from here), `sheet.js` (that card: a strip of the zone's backdrop, the
   region's thread, its zones with "Quest here"), `temple.js` (the temple's offers, in the town's card and the hurt
-  card: heal now, or rest half as long, each with its price), `hero-tab.js` (also the hurt card with its rest, the
+  card: heal now, or rest half as long, each with its price; in the town's card also "Unbind all skills", two taps), `hero-tab.js` (also the hurt card with its rest, the
   temple, power and renown, the companion's card: who goes along, their role, bond and move, and the story card: chapters
   told, the next one, each told chapter to read again), `guild.js` (Phase 4, step 3: the Guild's card in the keep, the
   eight drawn at their bond rank with their trait, role, bond, move and "Hire" or "Take along"; `alongPart`, the run
   card's "Who goes along": the hired companions with this hero's chance with each, what the one along does there, the
   suggestion and "To the Guild"),
-  `tale.js` (a chapter's scenes over the game, the wolf left out: the speaker's sprite facing the hero's in the zone's backdrop, the line
+  `skills.js` (Phase 4, step 4: the Hero tab's skill card, a tree for each class of the hero's line, newest first, each
+  branch with its rank pips, what it gives now and its next rank's "+1", at the fork its two versions as buttons, the move and
+  capstone with "Learn" once open; the points to spend; a notice under the Map's top line, "Skills", when points wait and no
+  fork does; the run cards name the hero's moves), `tale.js` (a chapter's scenes over the game, the wolf left out: the speaker's sprite facing the hero's in the zone's backdrop, the line
   beneath; its opening when the hero sets out, its ending the next time the player looks after it is told, the whole
   chapter when read again), `bag.js`,
   `chronicle-tab.js`, `settings.js` (save now, save string out and in, the last catch-up's time, start over),
@@ -211,10 +232,13 @@ eight at bond ranks 1, 3 and 5), Foes, Credits.
   Forgotten Beyond's lengths and Mythic odds, and every dungeon's and raid's Ascended tiers, reported; `tune`
   sets each run's difficulty to its target, its loot under Cautious and Bold, and the level each Ascended tier pays as;
   from Phase 4 runs are set against the average class power of a hero's level, `rosterPower`, and careers evolve, the
-  seed picking each side, `chooser`),
+  seed picking each side, `chooser`; from step 4 the typical hero has skills: `skillHeroes`, six builds of every class at a
+  level spent as the player spends, `skilledOdds`, their average chance, which every run is tuned and held to, and
+  `typicalSkill`, what skills are worth as power, for lengths, pay an hour and the heroes played without skills),
   `play.mjs` (the player both use: a hero made as the creation screen makes one, visits at set times, evolving as soon as
-  a fork opens, taking along the companion a run card suggests and hiring them when the fee can be paid, `readyFor`, the
-  play patterns), `model.mjs` (what is not built yet: the class forks, modelled from the doc and Realmwalker on the real
+  a fork opens, taking along the companion a run card suggests and hiring them when the fee can be paid, `readyFor`,
+  spending every skill point on each visit, `nextSkill` and `spend`: a move or capstone as soon as it opens, else a rank in
+  a branch picked at random, either way at a fork, from the tools' own dice; the play patterns), `model.mjs` (what is not built yet: the class forks, modelled from the doc and Realmwalker on the real
   run rules; reported apart from the real results), `fixtures/` (saves made by older versions, for the checks),
   `sprites.mjs`, `png.mjs`, `serve.py`.
 
@@ -665,8 +689,37 @@ wording and the numbers not in the doc were chosen by Claude and told to Rob):
   again: dungeons 42.86 (Wolfsbane Hollow) to 646.6 (the Shattered Throne), raids 69.91 to 654.73, chapters 4 to 10 206.97 to
   524.48, the Forgotten Beyond 458.05; the bond hours unchanged.
 
+Step 4, the skill trees, as built (7 December 2026, within the choices above; Rob read the list, `tools/skill-list.md`, and
+asked for no suggested build; the numbers on the passives are placeholders for step 5):
+- No suggested build and no Suggested button (Rob): the player spends every point. Difficulty is set against the typical
+  hero having spent theirs as a player does (`nextSkill` in `tools/play.mjs`: a move or capstone as soon as it opens, else a
+  rank in a branch at random, either way at a fork), six builds of every class at the level, their average chance exact.
+- The fork at rank 3, as the list proposed (no answer came on it): ranks 1 and 2 give the branch's own effect, ranks 3 to 5
+  the version picked, kept from then on. Points are spent one at a time on the Hero tab's skill card, never in a run; the map
+  says when points wait. Points earned for a class not chosen yet wait for the evolution.
+- Changed while building and told to Rob: Vanish (the Thief) is "a failed Trap never wounds" (the list's "the first failed
+  roll never wounds" left a Thief never hurt, since a run ends at its first failed roll); Sack (the Raider) pays 10% more on
+  every run, not only a cleared one (as every XP and gold bonus does); Hidden Cache (the Assassin) is one more find made as
+  the hero reaches the boss, not a room of its own.
+- Moves that roll a failed room again (most of them) are tried in order, the widest and surest first, each once a run, then
+  Halfling luck; the run card's chance counts them exactly (2,000 played runs each of a Halfling Warlock, a Shadowdancer and
+  a Halfling Sharpshooter within 2 points of their card). The Warlock's Pact, failing again, always wounds. Every floor holds
+  (section 14 of `check.mjs`: every level-40 class with every skill the safer way, a Guard or a Mender, Cautious, mending).
+- Unbinding at the temple (in Millbrook's card, two taps, not in a run): every skill in every tree, for two hours of the
+  best open zone's gold (7,150 at level 60); the gold is counted with the temple's (`stats.temple`) and on its own (`stats.respec`).
+- Skills are worth about 1% of power to a typical hero in the early dungeons, 7 to 8% about level 20, 13 to 14% at 40 and 22%
+  at 60 (26% in the Forgotten Beyond, where its places sit near the 99% cap and a move rolling a failed place again does what
+  power cannot). Every run is tuned against the skilled heroes' own average chance (in the Beyond each level-40 class with its
+  own two answers out there), not a power stand-in.
+  Retuned: dungeons 43.53 (Wolfsbane Hollow) to 789.3 (the Shattered Throne), raids 70.76 to 808.03, chapters 2 to 10 55.37 to
+  643.16, the Forgotten Beyond 576.74; the approaches' loot and the Ascended pay levels set again; save version 7.
+
 ## Status
-- Current phase: 4 (Growth). Step 3 (the Adventurers' Guild and its eight companions) built and pushed (7 December 2026),
+- Current phase: 4 (Growth). Step 4 (the skill trees) built and pushed (7 December 2026), waiting for Rob's phone test: 21
+  trees and 96 skills (`data/skills.js`, `js/skills.js`), the skill card on the Hero tab (`js/ui/skills.js`), points waiting
+  noted on the Map, moves named on the run cards and told in the Chronicle as they happen, unbinding at the temple, save
+  version 7 (`UPGRADES[6]`, `tools/fixtures/save-v6.json`), every run retuned for heroes with skills; `check.mjs` section 14.
+  See the step 4 decisions. Step 3 (the Adventurers' Guild and its eight companions) built and pushed (7 December 2026),
   waiting for Rob's phone test: the Guild in the keep from level 5 (fees free, 1,000 ... 22,000), the companion along on the
   map, in every scene and on the run card ("Who goes along", each with this hero's chance), roles stronger from bond rank 3,
   bond hours 1, 2.5, 5.5 and 8 to ranks 2 to 5 (set by the simulator), a move at rank 5 (`data/companions.js`; Osric's Last
@@ -681,6 +734,22 @@ wording and the numbers not in the doc were chosen by Claude and told to Rob):
   at the repository root: https://brokenrobot949.github.io/realmwalker-ii/ (the game; the lab:
   `sprite-lab.html`). Finished, checked work is committed and pushed live without asking (see Who you're working
   with).
+
+Phase 4, step 4, the skill trees:
+- A skill point every two levels from level 2, for the tree of the class the hero was at that level. The Hero tab's skill card
+  shows each tree of the hero's line (newest first): three branches with their rank pips, what each gives now and its next
+  rank ("+1"); at rank 3 the two ways as buttons; the move at 5 points in the tree and the capstone at 10 ("Learn"). Skills
+  work only in runs; the run card's chance counts them, and names the hero's moves.
+- `check.mjs` section 14 checks the trees, the points (9, 10, 11 by 60, 17 at 72, waiting for the evolution), the learning
+  rules, what skills add up to (the starting class's tree still working after evolving), three heroes' chances against 2,000
+  runs played each (each move once a run), questing unchanged by skills, the half floor with every skill, a Warlock's failed
+  run (the Pact and the Contract) and a Dragoon's (Dragon's Charge) in one call against a second at a time and through the
+  save string, unbinding, the version-6 save loading, careers spending their points, and the skills' Chronicle lines.
+- Tested at 375 x 812 in the browser: Rob's level-18 hero upgraded from version 6 (9 points waiting, the Map's notice); a
+  level-62 Halfling Warlock with 21 points (the notice, "Skills" to the card, a rank, a fork picked, the move learned, the run
+  card naming it, going into the Sunken Court with the box's chance from here); a level-45 Cleric unbinding 22 points at the
+  temple (two taps, 4,000 gold, the Chronicle's line, the notice back); no console errors. Rob's own hero was put back as it
+  was (now saved as version 7).
 
 Phase 4, step 2, evolutions:
 - At level 20, and again at 40, a notice on the Map and the Hero tab opens the evolution card: the two classes side by side,

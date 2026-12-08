@@ -8,9 +8,12 @@
 //   schedule(pattern, from, days, seed)   visit times for a play pattern, with a person's unevenness
 //   PATTERNS                       the play patterns the simulator plays
 //   readyFor(save, d)              before a run: hire or take along the companion its card suggests
+//   nextSkill(hero, rand)          the skill a player spends their next point on (`spend` spends them all on a visit)
 
 import { newSave } from '../js/save.js';
-import { beginHero, startQuest, wear, sell, evolve, hire, takeAlong } from '../js/actions.js';
+import { beginHero, startQuest, wear, sell, evolve, hire, takeAlong, learn } from '../js/actions.js';
+import { TREES } from '../data/skills.js';
+import { treesOf, learnBlocked, pointsToSpend, rankOf, forkOf, FORK_AT } from '../js/skills.js';
 import { suggestFor, guildOpen, isHired, hireFee } from '../js/guild.js';
 import { catchUp, act } from '../js/game.js';
 import { defaultLook } from '../js/hero.js';
@@ -37,6 +40,7 @@ export function visit(save, at, next = null, step = (s, t) => catchUp(s, t), cho
   const out = step(save, at);
   const options = evolveOptions(save.hero);
   if (options.length) act(save, evolve(save, choose(options, save)));
+  spend(save);
   const a = save.activity;
   const ending = a.kind === 'quest' && next != null && (SESSION - a.secs) * 1000 < next - at;
   if (a.kind === 'camp' || ending) act(save, startQuest(save, a.zone));
@@ -64,6 +68,29 @@ export function readyFor(save, d) {
   if (!id) return [];
   if (isHired(h, id)) return takeAlong(save, id);
   return h.gold >= (hireFee(h) ?? Infinity) ? hire(save, id) : [];
+}
+
+// Skill points (Phase 4, step 4; there is no suggested build, so the player picks): a tree's move or capstone as soon as it
+// opens, else a rank in one of the branches of the tree, each as likely, and at a fork either way. `rand` is the tools'
+// own dice (never the game's), seeded from the hero, so a career spends the same way every time it is played.
+export function nextSkill(hero, rand) {
+  for (const tree of treesOf(hero)) {
+    const t = TREES[tree];
+    const special = [t.move, t.capstone].find((s) => s && !learnBlocked(hero, s.id));
+    if (special) return [special.id, ''];
+  }
+  const open = treesOf(hero).flatMap((tree) => TREES[tree].branches.map((b) => b.id)).filter((id) => !learnBlocked(hero, id, 'a'));
+  if (!open.length) return null;
+  const id = open[Math.floor(rand() * open.length)];
+  const pick = rankOf(hero, id) + 1 === FORK_AT && !forkOf(hero, id) ? (rand() < 0.5 ? 'a' : 'b') : '';
+  return [id, pick];
+}
+const skillSeed = (hero) => [...hero.id].reduce((s, c) => (s * 31 + c.charCodeAt(0)) >>> 0, hero.level);
+export function spend(save) {
+  const hero = save.hero;
+  if (save.activity.kind === 'run' || !pointsToSpend(hero)) return;
+  const rand = dice(skillSeed(hero));
+  for (let next = nextSkill(hero, rand); next; next = nextSkill(hero, rand)) act(save, learn(save, ...next));
 }
 
 export const visitsEvery = (from, hours, count) => Array.from({ length: count }, (_, i) => from + (i + 1) * hours * HOUR);

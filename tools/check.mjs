@@ -39,12 +39,20 @@
 //      run, never changing a roll), bond earned in runs and ranks told, nothing changed in questing, a run with a
 //      companion at rank 5 in one call against a second at a time and through the save string, a save from version 5
 //      loads, careers hire.
+//  14. Phase 4, step 4: the skill trees (21 trees, 96 skills, every effect in words), the points (a tree's own levels, waiting
+//      for the evolution), learning (the fork, the move at 5 points, the capstone at 10, never in a run), what skills add up
+//      to (earlier trees still working), the run card's chance counting skills exactly against thousands of runs played
+//      (each move once a run), skills changing nothing in questing, the half floor with every skill, a run with moves in
+//      one call against a second at a time and through the save string, unbinding at the temple, a save from version 6
+//      loads, careers spend their points.
 // Prints what it found and exits with an error if any check fails. The careers, gold, gear, dungeons and the model of
 // class forks are in tools/simulate.mjs; both use the same player (tools/play.mjs).
 
 import { readFileSync } from 'node:fs';
 import { exportSave, importSave, migrate, unlisted, toStored, SAVE_VERSION } from '../js/save.js';
-import { startQuest, startRun, startRest, tithe, halveRest, runBlocked, seenEnding, evolve, hire, takeAlong } from '../js/actions.js';
+import { startQuest, startRun, startRest, tithe, halveRest, runBlocked, seenEnding, evolve, hire, takeAlong, learn, respec } from '../js/actions.js';
+import { TREES } from '../data/skills.js';
+import { SKILLS, SKILL_IDS, BRANCH_IDS, treeSize, pointsEarned, pointsToSpend, pointsWaiting, pointsLeft, learnBlocked, fxOf, fxWords, rankOf } from '../js/skills.js';
 import { catchUp, act } from '../js/game.js';
 import { xpToNext, CHRONICLE_MAX, BAG_SIZE, SESSION, bonuses, evolveOptions, classAnswers, nextClasses } from '../js/rules.js';
 import { awayStory } from '../js/chronicle.js';
@@ -63,8 +71,8 @@ import { RACE_BONUS, CLASS_PLAY } from '../data/heroes.js';
 import { CLASSES } from '../data/classes.js';
 import { BLESSINGS, FLOOR, REST_ONE, REST_BOTH, APPROACH_IDS, APPROACHES, TITHE, injuryMult, restSeconds, bossLabel, runPower, clearChance, healPrice, halving,
   bestZone, runSeconds, answers, chapterState, campaignDone, nextChapter, ascend, canAscend, isEndless, tierOpen, ASCENDED, TIERS, runPay, mythicChance, MYTHIC_LOW,
-  MYTHIC_HIGH, shareSeconds, renownFor, PAY_RATE, gearPower, roomsOf } from '../js/runs.js';
-import { HOUR, NIGHT, fresh, play, visitsEvery } from './play.mjs';
+  MYTHIC_HIGH, shareSeconds, renownFor, PAY_RATE, gearPower, roomsOf, injuryChance, respecPrice, INJURY_ON_FAIL, INJURY_ON_TRAP } from '../js/runs.js';
+import { HOUR, NIGHT, fresh, play, visitsEvery, spend } from './play.mjs';
 import { PACING_MARKS, pacing, gearSurvey, typicalOdds, runTarget, RUN_SLACK, runnerCareer, typicalHourly, tunePays } from './simulate.mjs';
 
 let failures = 0;
@@ -677,9 +685,9 @@ console.log('\n10. The campaign (Phase 3, step 4): the Footprints North');
       act(save, startRun(save, 'ch4'));
       return save;
     };
-    const clearSeed = [...Array(40).keys()].find((n) => { const sv = into(500 + n, 44); catchUp(sv, sv.clock + 2 * HOUR); return sv.hero.chapters === 4; });
+    const clearSeed = [...Array(40).keys()].find((n) => { const sv = into(500 + n, 52); catchUp(sv, sv.clock + 2 * HOUR); return sv.hero.chapters === 4; });
     const failSeed = [...Array(40).keys()].find((n) => { const sv = into(600 + n, 30); catchUp(sv, sv.clock + 2 * HOUR); return sv.hero.chapters === 3; });
-    const told = into(500 + clearSeed, 44);
+    const told = into(500 + clearSeed, 52);
     const a = (() => { const jump = structuredClone(told), ticks = structuredClone(told); const r = catchUp(jump, told.clock + 9 * HOUR);
       for (let t = 1; t <= 9 * 3600; t++) catchUp(ticks, told.clock + t * 1000); return { ok: same(jump, ticks), r, jump }; })();
     const lines = a.r.written.map((w) => w.line);
@@ -1276,6 +1284,239 @@ console.log('\n13. Phase 4, step 3: the Adventurers\' Guild and its eight compan
   check(guildLines.length && !bad.length && COMPANION_IDS.every((id) => guildLines.some((l) => l.text.includes(COMPANIONS[id].short))) &&
     COMPANION_IDS.every((id) => guildLines.some((l) => l.text.startsWith(`${COMPANIONS[id].move.name}:`))),
     `the Guild's Chronicle lines are whole (${guildLines.length} told above: hires, switching, bond ranks, all eight moves)${bad.length ? `; unfilled: ${bad[0]?.text}` : ''}`);
+}
+
+console.log('\n14. Phase 4, step 4: the skill trees');
+{
+  const skillLines = []; // every skill line written below, checked at the end for words left unfilled
+  const pct = (x) => `${Math.round(x * 1000) / 10}%`;
+  const lines = (written) => written.map((w) => w.line);
+  // A hero of class `cls` at `level`: made as its starting class, then that class (no refit, which nothing here needs).
+  const make = (race, cls, level, seed) => {
+    let start = cls;
+    while (CLASSES[start].from) start = CLASSES[start].from;
+    const s = fresh(race, start, seed);
+    Object.assign(s.hero, { level, cls });
+    return s;
+  };
+  // Power for a run: worn as one weapon, so the hero goes in with `p` (as tools/simulate.mjs plays its runs).
+  const arm = (h, d, p) => {
+    const g = p / (bonuses(h).power * roleOf(h, d).power * (d.type === 'raid' ? 1 + fxOf(h).raid : 1)) - (10 + 5 * h.level);
+    h.gear = { ...Object.fromEntries(Object.keys(h.gear).map((k) => [k, null])), weapon: { ...h.gear.weapon, power: Math.max(0, Math.round(g)) } };
+  };
+  // The power at which this hero clears run d with chance `want`.
+  const powerFor = (h, d, want) => {
+    let lo = d.difficulty / 4, hi = d.difficulty * 4;
+    for (let i = 0; i < 40; i++) { const m = Math.sqrt(lo * hi); arm(h, d, m); if (clearChance(h, d) < want) lo = m; else hi = m; }
+    arm(h, d, hi);
+    return clearChance(h, d);
+  };
+
+  // The trees: one for each of the 21 classes, three branches of five ranks with two versions each, a move, and a capstone
+  // in every level-40 tree; 96 skills, every one of their effects told in words.
+  {
+    const trees = Object.keys(TREES);
+    const told = (fx) => fxWords(fx).split(', ').length === Object.keys(fx).length + (fx.vs ? Object.keys(fx.vs).length - 1 : 0);
+    check(trees.length === 21 && trees.every((t) => CLASSES[t]) && SKILL_IDS.length === 96 && new Set(SKILL_IDS).size === 96 &&
+      trees.every((t) => TREES[t].branches.length === 3 && treeSize(t) === (CLASSES[t].level === 40 ? 17 : 16) && !!TREES[t].capstone === (CLASSES[t].level === 40)) &&
+      BRANCH_IDS.every((id) => told(SKILLS[id].base) && told(SKILLS[id].a.fx) && told(SKILLS[id].b.fx)) &&
+      SKILL_IDS.filter((id) => SKILLS[id].kind !== 'branch').every((id) => SKILLS[id].text && Object.keys(SKILLS[id].fx).length),
+      `21 trees and 96 skills: three branches of five ranks in each (two versions from rank 3), a move, and a capstone in the twelve level-40 trees (16 points a tree, 17 at 40); every effect in words`);
+  }
+
+  // Points: one every two levels, each for the tree of the class tier it was earned at (Rob's choice 16): 9 for the
+  // starting class (levels 2 to 18), 10 for the level-20 class, 11 for the level-40 class by 60 and on until it is full at
+  // 72. Points for a class not yet chosen wait for the evolution.
+  {
+    const table = [[1, 0, 0], [2, 0, 1], [18, 0, 9], [19, 0, 9], [19, 1, 0], [20, 1, 1], [38, 1, 10], [60, 1, 10], [39, 2, 0], [40, 2, 1], [60, 2, 11], [72, 2, 17]];
+    const pal = make('human', 'paladin', 60, 83).hero, old = make('human', 'paladin', 80, 83).hero, sq = make('human', 'squire', 26, 83).hero;
+    check(table.every(([L, t, n]) => pointsEarned(L, t) === n) && pointsToSpend(pal) === 30 && pointsToSpend(old) === 36 && pointsToSpend(sq) === 9 && pointsWaiting(sq) === 4,
+      `points: 9 for the starting class's tree by level 18, 10 for the level-20 class's by 38, 11 for the level-40 class's by 60 (30 in all), 17 at 72 (a level-80 Paladin has 36); a level-26 Squire who has not chosen has 9 to spend and 4 waiting`);
+  }
+
+  // Learning: a branch's ranks one at a time; rank 3 needs a version picked, kept from then on; the move opens at 5 points
+  // in its tree, the capstone at 10; never more than the tree has earned, never in another class's tree, never in a run.
+  {
+    const s = make('human', 'squire', 12, 84), h = s.hero; // 6 points
+    const ok1 = learn(s, 'shield_drill').length && learn(s, 'shield_drill').length;
+    const needPick = !learn(s, 'shield_drill').length && learnBlocked(h, 'shield_drill') === 'Pick one of the two versions.';
+    const fork = learn(s, 'shield_drill', 'a');
+    skillLines.push(...lines(act(s, fork)));
+    const early = !learn(s, 'second_wind').length && learnBlocked(h, 'second_wind').startsWith('Opens at 5');
+    learn(s, 'swordwork'); learn(s, 'swordwork');
+    const move = learn(s, 'second_wind');
+    const moveLine = lines(act(s, move))[0];
+    skillLines.push(moveLine);
+    const spent = !learn(s, 'camp_discipline').length && pointsLeft(h, 'squire') === 0;
+    const other = learnBlocked(h, 'unyielding') === 'Not this hero\'s tree.';
+    h.level = 26;
+    const kept = learn(s, 'shield_drill', 'b').length && h.forks.shield_drill === 'a' && rankOf(h, 'shield_drill') === 4;
+    act(s, startRun(s, 'ashen_crypt'));
+    const inRun = !learn(s, 'camp_discipline').length;
+    const p = make('human', 'warlord', 60, 85);
+    for (let n = 0; n < 5; n++) learn(p, 'command', 'a');
+    const capEarly = learnBlocked(p.hero, 'warband');
+    spend(p);
+    const cap = rankOf(p.hero, 'warband') === 1 && rankOf(p.hero, 'take_the_field') === 1;
+    check(ok1 && needPick && fork[0]?.pick === 'a' && h.forks.shield_drill === 'a' && early && move.length && moveLine?.hl && spent && other && kept && inRun &&
+      capEarly?.startsWith('Opens at 10') && cap,
+      `learning: ranks one at a time, rank 3 only with a version picked (kept from then on), the move at 5 points in its tree (a highlight in the Chronicle), the capstone at 10, nothing past the points earned, in another class's tree or in a run`);
+  }
+
+  // What skills add up to: ranks 1 and 2 the branch's own effect, ranks 3 to 5 the version picked; a starting class's
+  // tree keeps working once the hero has evolved.
+  {
+    const s = make('human', 'paladin', 60, 86), h = s.hero;
+    h.skills = { ...h.skills, shield_drill: 4 };
+    h.forks = { ...h.forks, shield_drill: 'a' };
+    const fx = fxOf(h);
+    const close = (a, b) => Math.abs(a - b) < 1e-9;
+    check(close(fx.injury, -0.06) && close(fx.trapWound, -0.2) && close(bonuses(h).injury, CLASS_PLAY.paladin.bonus.injury * 0.94) &&
+      injuryChance(h, RUN_BY_ID.kingsbarrow, 1, 'trap') < injuryChance({ ...h, skills: {} }, RUN_BY_ID.kingsbarrow, 1, 'trap'),
+      `skills add up: a Paladin with the Squire's Shield Drill at rank 4 (Hold Fast) is hurt 6% less often and 20% less by a failed Trap, on top of the Paladin's own`);
+  }
+
+  // The run card's chance counts skills exactly: three heroes whose moves roll failed rooms again (two of them Halflings,
+  // whose luck comes after the moves), each sent into a run 2,000 times with fresh dice, clear as often as their card says
+  // (within 3 points).
+  // Each move works at most once a run.
+  {
+    const trials = [['halfling', 'warlock', 'shattered_throne', 87], ['human', 'shadowdancer', 'split_stair', 88], ['halfling', 'sharpshooter', 'split_stair', 89]];
+    const out = trials.map(([race, cls, runId, seed]) => {
+      const base = make(race, cls, 60, seed);
+      spend(base);
+      const d = RUN_BY_ID[runId];
+      const want = powerFor(base.hero, d, 0.6);
+      let cleared = 0, twice = false, saved = 0;
+      for (let n = 0; n < 2000; n++) {
+        const s = structuredClone(base);
+        s.rng = (seed * 7919 + n * 2654435761) >>> 0;
+        act(s, startRun(s, runId));
+        const { events } = catchUp(s, s.clock + 10 * HOUR);
+        if (events.find((e) => e.type === 'runEnd')?.cleared) cleared += 1;
+        const casts = events.filter((e) => e.type === 'cast' && SKILLS[e.move]?.fx.reroll);
+        if (new Set(casts.map((e) => e.move)).size < casts.length) twice = true;
+        saved += casts.filter((e) => e.saved).length;
+        for (const e of events.filter((x) => x.type === 'cast')) if (!skillLines.some((l) => l.move === e.move)) skillLines.push(...act(s, [e]).map((w) => ({ ...w.line, move: e.move })));
+      }
+      return { cls, d, want, got: cleared / 2000, twice, saved, moves: fxOf(base.hero).rerolls.length };
+    });
+    check(out.every((o) => Math.abs(o.got - o.want) <= 0.03 && !o.twice && o.saved > 0 && o.moves >= 2),
+      `the run card's chance counts skills exactly: ${out.map((o) => `a ${CLASSES[o.cls].name} in ${o.d.name.replace(/^The /, 'the ')} ${pct(o.want)} worked out, ${pct(o.got)} in 2,000 played (${o.moves} moves that roll again)`).join('; ')}; each move rolled again at most once a run`);
+  }
+
+  // Skills work only in runs: nine hours of questing with every point spent end exactly as nine hours with none.
+  {
+    const a = make('human', 'archmage', 60, 90), b = structuredClone(a);
+    spend(a);
+    const all = pointsToSpend(a.hero) === 0;
+    act(a, startQuest(a, 'unmade_country')); act(b, startQuest(b, 'unmade_country'));
+    catchUp(a, a.clock + 9 * HOUR); catchUp(b, b.clock + 9 * HOUR);
+    const strip = (s) => { const c = structuredClone(s); c.hero.skills = {}; c.hero.forks = {}; c.chronicle = []; return JSON.stringify(c); };
+    check(all && strip(a) === strip(b), 'skills work only in runs: nine hours of questing with all 30 points spent end exactly as nine hours with none');
+  }
+
+  // The half floor (Realmwalker's hard rule) with skills: every level-40 class with every branch of its line at rank 5 in
+  // the version that hurts least or rests least, every move and capstone, a Guard and a Mender at bond rank 5, Cautious,
+  // mending and a great surplus of power: injuries and rests never below half their base.
+  {
+    let low = Infinity, rest = Infinity;
+    for (const cls of Object.keys(CLASSES).filter((c) => CLASSES[c].level === 40)) {
+      const h = make('dwarf', cls, 72, 91).hero;
+      const safer = (fx) => (fx.injury ?? 0) + (fx.trapWound ?? 0) + (fx.bossWound ?? 0) + (fx.rest ?? 0);
+      for (const id of SKILL_IDS.filter((x) => Object.keys(TREES).includes(SKILLS[x].tree))) {
+        const sk = SKILLS[id];
+        h.skills[id] = sk.kind === 'branch' ? 5 : 1;
+        if (sk.kind === 'branch') h.forks[id] = safer(sk.a.fx) <= safer(sk.b.fx) ? 'a' : 'b';
+      }
+      for (const [id, role] of [['garrick', 'guard'], ['nell', 'mender']]) {
+        Object.assign(h, { hired: [id], companion: id, bond: { ...h.bond, [id]: BOND_HOURS[5] * 3600 } });
+        for (const d of [RUN_BY_ID.kingsbarrow, RUN_BY_ID.frozen_host, ascend(RUN_BY_ID.frozen_host, 3)]) {
+          for (const kind of ['fight', 'trap', 'boss']) low = Math.min(low, injuryChance(h, d, 1e6, kind, 'mending', 'cautious') / (kind === 'trap' ? INJURY_ON_TRAP : INJURY_ON_FAIL));
+        }
+        rest = Math.min(rest, restSeconds(h, 1) / REST_ONE, restSeconds(h, 2) / REST_BOTH);
+      }
+    }
+    check(low >= FLOOR - 1e-9 && rest >= FLOOR - 1e-9,
+      `injuries and rests never below half with every skill (all twelve level-40 classes, every branch at rank 5 the safer way, a Guard or Mender at bond rank 5, Cautious, mending, any surplus): the lowest injury chance ${pct(low)} of its base, the shortest rest ${pct(rest)}`);
+  }
+
+  // A run with moves, caught up in one call, equals the same a second at a time, and through the save string half way: a
+  // Halfling Warlock whose Pact is called in and fails, and whose Infernal Contract pays for the failed run; a Dragoon
+  // whose Dragon's Charge takes the first room in no time.
+  {
+    const findSeed = (race, cls, runId, test, p) => {
+      for (let n = 0; n < 200; n++) {
+        const s = make(race, cls, 60, 900 + n);
+        spend(s);
+        arm(s.hero, RUN_BY_ID[runId], p);
+        act(s, startRun(s, runId));
+        const probe = structuredClone(s);
+        if (test(catchUp(probe, probe.clock + 10 * HOUR).events)) return s;
+      }
+      return null;
+    };
+    const throne = RUN_BY_ID.shattered_throne, vault = RUN_BY_ID.frostbound_vault;
+    const warlock = findSeed('halfling', 'warlock', 'shattered_throne', (ev) => ev.some((e) => e.move === 'infernal_contract') && ev.some((e) => e.move === 'the_pact_called_in' && !e.saved), throne.difficulty * 1.2);
+    const dragoon = findSeed('human', 'dragoon', 'frostbound_vault', (ev) => ev.some((e) => e.type === 'runEnd' && e.cleared), vault.difficulty * 1.6);
+    const twoWays = (s) => {
+      const jump = structuredClone(s), ticks = structuredClone(s);
+      const r = catchUp(jump, s.clock + 10 * HOUR);
+      for (let t = 1; t <= 10 * 3600; t++) catchUp(ticks, s.clock + t * 1000);
+      const before = structuredClone(s);
+      catchUp(before, s.clock + 0.5 * HOUR);
+      const half = importSave(exportSave(before));
+      catchUp(half, s.clock + 10 * HOUR);
+      return { ok: same(jump, ticks) && same(jump, half), r };
+    };
+    const w = warlock && twoWays(warlock), g = dragoon && twoWays(dragoon);
+    const room0 = g && g.r.events.find((e) => e.type === 'room');
+    for (const e of w?.r.events ?? []) if (e.type === 'cast' && !skillLines.some((l) => l.move === e.move)) skillLines.push({ ...act(structuredClone(warlock), [e])[0].line, move: e.move });
+    check(w?.ok && g?.ok && room0?.at === dragoon.clock && w.r.events.some((e) => e.type === 'injury') ,
+      `a Halfling Warlock's failed Shattered Throne (the Pact called in and failing, so a wound; the Infernal Contract paying) and a Dragoon's Frostbound Vault (the first room in no time): one call equals a second at a time and the save string half way`);
+  }
+
+  // The temple unbinds every skill for two hours of the best open zone's gold (Rob's choice 21); the points wait to be
+  // spent again. Not in a run, not without the gold, not with nothing learned.
+  {
+    const s = make('human', 'cleric', 60, 92), h = s.hero;
+    const nothing = !respec(s).length;
+    spend(s);
+    const price = respecPrice(h);
+    h.gold = price - 1;
+    const poor = !respec(s).length;
+    h.gold = price;
+    const ev = respec(s);
+    skillLines.push(...lines(act(s, ev)));
+    check(nothing && poor && ev[0]?.gold === price && ev[0].points === 30 && h.gold === 0 && h.stats.respec === price && pointsToSpend(h) === 30 && !fxOf(h).moves.length &&
+      price === Math.ceil(bestZone(h).goldPerHour * 2),
+      `the temple unbinds every skill for two hours of the best zone's gold (${fmt(price)} at level 60): all 30 points back to spend, never in a run, without the gold or with nothing learned`);
+  }
+
+  // A save from version 6 (a level-68 Paladin in the Shattered Throne going Bold) loads as version 7: nothing learned, every
+  // point earned waiting to be spent, the run going on with no move used.
+  {
+    const v6 = JSON.parse(readFileSync(new URL('./fixtures/save-v6.json', import.meta.url), 'utf8'));
+    const up = migrate(v6);
+    const later = structuredClone(up);
+    const r = catchUp(later, later.clock + 10 * HOUR);
+    spend(later);
+    check(v6.version === 6 && up.version === SAVE_VERSION && SKILL_IDS.every((id) => up.hero.skills[id] === 0) && up.activity.cast === 0 && up.hero.stats.respec === 0 &&
+      pointsToSpend(up.hero) === 9 + 10 + 15 && up.activity.run === v6.activity.run && r.events.some((e) => e.type === 'runEnd') && pointsToSpend(later.hero) === 0 &&
+      unlisted(toStored(later)).length === 0,
+      `a version-6 save (a level-${v6.hero.level} ${v6.hero.race} ${v6.hero.cls} in ${RUN_BY_ID[v6.activity.run].name}, going ${APPROACHES[v6.activity.approach].name}) loads as version ${SAVE_VERSION}: nothing learned, all 34 points waiting, the run going on`);
+  }
+
+  // Careers spend their points as they go (tools/play.mjs), and have all three moves by level 60.
+  {
+    const c = runnerCareer('elf', 'scout', 3, { days: 30 });
+    const h = c.save.hero;
+    check(c.reached >= 50 && pointsToSpend(h) === 0 && fxOf(h).moves.length >= 3 && c.save.chronicle.some((l) => l.text.includes('a move of their own')),
+      `a morning-and-evening career spends its points as it goes (an Elf Scout, a ${CLASSES[h.cls].name} at level ${c.reached}: ${fxOf(h).moves.map((id) => SKILLS[id].name).join(', ')})`);
+  }
+
+  const bad = skillLines.filter((l) => !l || /[{}]|undefined|NaN/.test(l.text));
+  check(skillLines.length >= 8 && !bad.length, `the skills' Chronicle lines are whole (${skillLines.length} told above: a fork, a move, the moves as they happen, unbinding)${bad.length ? `; unfilled: ${bad[0]?.text}` : ''}`);
 }
 
 console.log(failures ? `\n${failures} check(s) failed.` : '\nAll checks passed.');

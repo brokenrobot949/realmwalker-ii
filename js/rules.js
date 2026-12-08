@@ -3,6 +3,7 @@
 
 import { RACE_BONUS, START_CLASSES, CLASS_PLAY } from '../data/heroes.js';
 import { CLASSES } from '../data/classes.js';
+import { fxOf } from './skills.js';
 
 // XP to go from `level` to the next: Realmwalker's curve, 100 x level^1.9 (doc, Pacing: pacing matches Realmwalker).
 // Past level 60 each level costs more, ramping up as Realmwalker's did (its xpNeeded): 15% more over the twenty levels
@@ -33,20 +34,23 @@ export const classType = (cls) => START_CLASSES[startClassOf(cls)]?.type ?? 'mar
 
 // A hero's multipliers. The race's always count. A starting class's perk counts until the hero evolves (the Apprentice's
 // XP, the Scout's drops, the Squire's fewer injuries); an evolved class's bonuses work only in runs (`power`, `speed`,
-// `injury`, `rest`, `reward`: data/heroes.js CLASS_PLAY). Power bonuses also count toward the power the Hero tab shows.
+// `injury`, `rest`, `reward`: data/heroes.js CLASS_PLAY), and so do the skills' passives of those kinds (Phase 4, step 4:
+// js/skills.js; each kind's ranks add up, then multiply). Power bonuses also count toward the power the Hero tab shows.
 export function bonuses(hero) {
   const race = RACE_BONUS[hero.race] ?? {};
   const perk = START_CLASSES[hero.cls]?.perk ?? {};
   const cls = CLASS_PLAY[hero.cls]?.bonus ?? {};
+  const fx = fxOf(hero);
   return {
     xp: (race.xp ?? 1) * (perk.xp ?? 1),
     gold: race.gold ?? 1,
     drop: perk.drop ?? 1,
-    power: (race.power?.[classType(hero.cls)] ?? 1) * (cls.power ?? 1),
-    injury: (perk.injury ?? 1) * (cls.injury ?? 1),
-    rest: cls.rest ?? 1,
-    speed: cls.speed ?? 1,
-    reward: cls.reward ?? 1,
+    power: (race.power?.[classType(hero.cls)] ?? 1) * (cls.power ?? 1) * (1 + fx.power),
+    injury: (perk.injury ?? 1) * (cls.injury ?? 1) * (1 + fx.injury),
+    rest: (cls.rest ?? 1) * (1 + fx.rest),
+    speed: (cls.speed ?? 1) * (1 + fx.speed),
+    reward: (cls.reward ?? 1) * (1 + fx.reward),
+    renown: 1 + fx.renown,
   };
 }
 

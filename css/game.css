@@ -322,3 +322,38 @@ select.pick:focus, input.text-input:focus { outline: none; border-color: var(--s
 .along-part { display: grid; gap: 6px; }
 .along-part .sub { margin: 0; }
 .suggest b { color: var(--guild); font-weight: 600; }
+
+/* ----- the skill trees (Phase 4, step 4): the Hero tab's card, a tree for each class of the hero's line ----- */
+.skill-card { scroll-margin-top: 8px; }
+.sk-card { display: grid; gap: 8px; }
+.sk-card > p { margin: 0; }
+.sk-head b { font-family: var(--display); font-weight: 400; font-size: 1.05rem; color: var(--text); }
+.sk-head span { color: var(--gold-bright); }
+.sk-tree { border: 1px solid var(--line); border-radius: 8px; background: var(--bg-1); }
+.sk-tree > summary { min-height: var(--tap); display: flex; align-items: center; padding: 0 10px; cursor: pointer; list-style: none; }
+.sk-tree > summary::-webkit-details-marker { display: none; }
+.sk-tree > summary::before { content: '▸'; color: var(--gold); margin-right: 8px; transition: transform 0.15s; }
+.sk-tree[open] > summary::before { transform: rotate(90deg); }
+.sk-tree > summary b { font-family: var(--display); font-weight: 400; color: var(--gold-bright); }
+.sk-tree > summary span { color: var(--muted); font-size: 0.84rem; margin-left: 4px; }
+.sk-tree > .sk-hint { margin: 0 10px 6px; }
+.sk-row { display: grid; gap: 4px; margin: 0 8px 8px; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--line); border-left: 3px solid var(--line); background: var(--bg-0); }
+.sk-row.has { border-left-color: var(--gold); }
+.sk-row p { margin: 0; }
+.sk-name { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.sk-name b { color: var(--text); font-weight: 600; }
+.sk-name > span:not(.sk-pips):not(.sk-kind) { color: var(--gold); font-size: 0.86rem; }
+.sk-kind { font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--gold); }
+.sk-move.has, .sk-capstone.has { background: linear-gradient(90deg, #2a2314, var(--bg-0)); }
+.sk-pips { display: inline-flex; gap: 3px; margin-left: auto; }
+.sk-pips i { width: 9px; height: 9px; border-radius: 2px; border: 1px solid var(--gold-dim); }
+.sk-pips i.on { background: var(--gold); border-color: var(--gold); }
+.sk-pips i.fork { margin-right: 4px; }
+.sk-now { font-size: 0.84rem; color: var(--text-dim); }
+.sk-hint { font-size: 0.8rem; color: var(--muted); }
+.sk-next { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+.sk-up { flex: none; min-width: var(--tap); min-height: var(--tap); }
+.sk-fork { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.sk-pick { min-height: var(--tap); display: grid; gap: 2px; text-align: left; white-space: normal; padding: 6px 8px; line-height: 1.2; }
+.sk-pick b { color: var(--gold-bright); font-weight: 600; font-size: 0.86rem; }
+.sk-pick small { color: var(--text-dim); font-size: 0.74rem; }

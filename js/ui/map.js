@@ -29,7 +29,7 @@ import { BLESSING_TEXT } from '../../data/story.js';
 import { MAP_W, MAP_H, SPOTS, PLACES, REGION_MAP, RUN_SPOTS, CLOSE_UPS } from '../../data/map.js';
 import { BEAT, SESSION, xpToNext, xpRate, goldRate, dropChance, bonuses, evolveOptions } from '../rules.js';
 import { zoneOpen, runBlocked } from '../actions.js';
-import { roomsOf, roomSeconds, runSeconds, runPower, restSeconds, clearChance, clearFrom, roomChances, answers, isLucky, runPay, bossLabel, isBeaten, payZone,
+import { roomsOf, roomTime, heroRunSeconds, runSeconds, runPower, restSeconds, clearChance, clearFrom, roomChances, answers, isLucky, runPay, bossLabel, isBeaten, payZone,
   INJURY_ON_FAIL, ROOM_SHARE, APPROACHES, APPROACH_IDS, lootOf, chapterState, nextChapter, ascend, playing, ascentsOf, tierOpen, canAscend,
   isEndless, ASCENDED, TIERS, mythicChance, MYTHIC_LOW, MYTHIC_HIGH } from '../runs.js';
 import { SpriteView } from '../sprite.js';
@@ -37,6 +37,7 @@ import { makeScene, stillScene } from './scene.js';
 import { makeRunScene, stillRun } from './run-scene.js';
 import { makeSheet } from './sheet.js';
 import { templeCard } from './temple.js';
+import { pointsToSpend, fxOf, SKILLS } from '../skills.js';
 import { guildCard, alongPart } from './guild.js';
 import { COMPANIONS } from '../../data/companions.js';
 import { companionIn, rankOf, hireFee } from '../guild.js';
@@ -60,6 +61,13 @@ function classRisk(hero) {
 }
 // "Rest 4 hours first", "Rest 5.4 hours first": the rest this hero's injuries need (an Elf or a class that mends quickly
 // rests less).
+// The hero's class moves and capstones at work in runs (Phase 4, step 4), by name; what each does is on the Hero tab.
+// Their passives are counted in the chance shown.
+function movesLine(hero) {
+  const fx = fxOf(hero);
+  if (!fx.moves.length) return null;
+  return el('p', { className: 'sub moves', textContent: `${hero.name}'s skills count in the chance, with ${fx.moves.length === 1 ? 'one move' : 'these moves'}: ${fx.moves.map((id) => SKILLS[id].name).join(', ')}.` });
+}
 const restLabel = (hero) => `Rest ${Math.round(restSeconds(hero, hero.injuries) / 360) / 10} hours first`;
 
 const plain = (name) => name.replace(/^The /, '');
@@ -544,7 +552,7 @@ export function mountMap(section, app) {
       put(body,
         town ? strip('fields', 'Millbrook') : null,
         el('div', { className: 'card-head' }, el('h2', { textContent: pl.name }), el('p', { className: 'thread', textContent: pl.text })),
-        town ? part('The temple', icon('heart', 'icon tmark'), templeCard(save, { tithe: () => { sheet.hide(); app.tithe(); }, halve: () => { sheet.hide(); app.halve(); } }))
+        town ? part('The temple', icon('heart', 'icon tmark'), templeCard(save, { tithe: () => { sheet.hide(); app.tithe(); }, halve: () => { sheet.hide(); app.halve(); }, respec: () => { sheet.hide(); app.respec(); } }, true))
           : part('The Adventurers\' Guild', icon('guild', 'icon gmark'), guildCard(save, app)),
         later(town ? 'The shop, the blacksmith and the enchanter open in later updates.' : 'The keep\'s other rooms are built in a later update.'));
       return;
@@ -693,7 +701,7 @@ export function mountMap(section, app) {
     const matchup = D.traits.map((x) => answerer(who, x, cls, hero));
     const sentence = (list) => (list.length === 1 ? list[0] : `${list.slice(0, -1).join(', ')}; ${list.at(-1)}`);
     const lucky = isLucky(hero) ? ' (with Halfling luck)' : '';
-    const length = hours(Math.round(runSeconds(D, power, choice, undefined, bonuses(hero).speed) / 60));
+    const length = hours(Math.round(heroRunSeconds(hero, D, power, choice) / 60));
     const inside = a.kind === 'run' && a.run === d.id;
     const done = t ? (ascentsOf(hero, d) > t ? ' · cleared' : '') : isBeaten(save, d) ? ' · beaten' : '';
     const back = btn(`‹ ${zone.name}`, () => { picked = { region: zone.region, zone: zone.id }; sheet.refresh(fillCard); sheet.toTop(); redraw(); }, 'btn small back');
@@ -720,6 +728,7 @@ export function mountMap(section, app) {
       hero.level >= d.level ? el('p', { className: 'odds' + (d.type === 'raid' ? ' raid' : '') }, `${Math.round(chance * 100)}%`, el('small', { textContent: `to clear${t ? ` ${ASCENDED[t].name}` : ''}${lucky}` })) : null,
       el('p', { className: 'matchup', textContent: `Traits: ${D.traits.join(' and ')}. ${sentence(matchup).replace(/^./, (c) => c.toUpperCase())}.` }),
       alongCard(D),
+      movesLine(hero),
       el('ol', { className: 'room-list' },
         D.rooms.map((room, i) => el('li', { className: i >= d.rooms.length ? 'deeper' : '' }, `${room.name[0].toUpperCase()}${room.name.slice(1)} `, el('span', { textContent: `(${KIND_NAME[room.kind]})` }))),
         el('li', { className: 'boss' }, icon('skull'), ` The boss: ${bossLabel(save, d)}`)),
@@ -769,6 +778,7 @@ export function mountMap(section, app) {
       el('p', { className: 'sub', textContent: `That is over every length an expedition may have, each as likely: the shortest (${hours(d.shortest * d.roomMinutes)}) ${pc(short)}, a middling one (${hours(mid * d.roomMinutes)}) ${pc(middle)}, the longest (${hours(d.longest * d.roomMinutes)}) ${pc(long)}. Nobody knows how long an expedition will be until it is over.` }),
       el('p', { className: 'matchup', textContent: `Every trait is out there, each place one of them at random. ${answered.length ? `${answered.join('; ').replace(/^./, (c) => c.toUpperCase())}; nobody answers the other ${others}.` : 'Nobody answers any of them.'}` }),
       alongCard(d),
+      movesLine(hero),
       el('p', { className: 'sub mythic', textContent: `Back whole, ${hero.name} brings a Mythic weapon home ${pc(MYTHIC_LOW)} of the time after the shortest expedition, more for each place crossed, ${pc(MYTHIC_HIGH)} after the longest. An expedition that falls brings nothing Mythic back, and nothing else Mythic is ever found.` }),
       el('p', { className: 'sub', textContent: `Each place crossed pays ${num(pay.xp)} XP and ${num(pay.gold)} gold, kept if the expedition falls; coming back whole pays renown for the time out there (${hourRenown} an hour). ` +
         `Nothing shortens the Beyond: there is no approach to pick, and surplus power does not hurry it. Afterwards ${hero.name} quests in ${inLine(ZONE_BY_ID[a.zone].name)} for the rest of the eight hours.` }),
@@ -795,7 +805,7 @@ export function mountMap(section, app) {
     const matchup = d.traits.map((t) => (who[t] === 'class' ? `${cls} answers ${t}` : who[t] === 'escort' ? `${escort} answers ${t}` : `nobody answers ${t}`));
     const sentence = (list) => (list.length === 1 ? list[0] : `${list.slice(0, -1).join(', ')}; ${list.at(-1)}`);
     const lucky = isLucky(hero) ? ' (with Halfling luck)' : '';
-    const minutes = Math.round(runSeconds(d, power, choice, undefined, bonuses(hero).speed) / 60);
+    const minutes = Math.round(heroRunSeconds(hero, d, power, choice) / 60);
     const inside = a.kind === 'run' && a.run === d.id;
     const back = btn(`‹ ${zone.name}`, () => { picked = { region: zone.region, zone: zone.id }; sheet.refresh(fillCard); sheet.toTop(); redraw(); }, 'btn small back');
     const head = el('div', { className: 'card-head' }, back,
@@ -817,6 +827,7 @@ export function mountMap(section, app) {
     put(body, strip, head,
       hero.level >= d.level ? el('p', { className: 'odds chapter' }, `${Math.round(chance * 100)}%`, el('small', { textContent: `to finish${lucky}` })) : null,
       el('p', { className: 'matchup', textContent: `Traits: ${d.traits.join(' and ')}. ${sentence(matchup).replace(/^./, (c) => c.toUpperCase())}.` }),
+      movesLine(hero),
       companionIn(hero) && d.escort ? el('p', { className: 'sub', textContent: `${CAST[d.escort].short} travels with ${hero.name} in this chapter; ${COMPANIONS[companionIn(hero)].short} waits at camp until it is over.` }) : null,
       el('ol', { className: 'room-list' },
         d.rooms.map((room) => el('li', {}, `${room.name[0].toUpperCase()}${room.name.slice(1)} `, el('span', { textContent: `(${KIND_NAME[room.kind]})` }))),
@@ -960,7 +971,7 @@ export function mountMap(section, app) {
 
     // the line at the top
     if (running) {
-      const done = rooms.slice(0, a.room).reduce((n, r) => n + roomSeconds(a.share, r), 0) + a.elapsed;
+      const done = rooms.slice(0, a.room).reduce((n, r, i) => n + roomTime(hero, d, a.share, i, r), 0) + a.elapsed;
       const chapter = d.type === 'chapter';
       setText(nowName, d.name);
       if (endless) {
@@ -968,7 +979,7 @@ export function mountMap(section, app) {
         setText(nowLine, `Place ${a.room + 1}, ${room.name}. Out there ${shortTime(done)}; nobody knows how much longer.`);
         nowBar.set(done / runSeconds(d, a.power));
       } else {
-        const total = rooms.reduce((n, r) => n + roomSeconds(a.share, r), 0);
+        const total = rooms.reduce((n, r, i) => n + roomTime(hero, d, a.share, i, r), 0);
         setText(nowLine, `${chapter ? 'Scene' : 'Room'} ${a.room + 1} of ${rooms.length}, ${room.kind === 'boss' ? (chapter ? 'the climax' : 'the boss') : room.name}. ${shortTime(total - done)} left of the ${chapter ? 'chapter' : 'run'}.`);
         nowBar.set(done / total);
       }
@@ -995,13 +1006,18 @@ export function mountMap(section, app) {
     // the fork ahead, when the hero has reached it: the choice waits for the player (not in a run)
     const options = evolveOptions(hero);
     const fk = `${hero.cls}|${options.join()}|${running}`;
-    if (fk !== forkKey) {
-      forkKey = fk;
-      forkNote.hidden = !options.length;
+    // or, with no fork waiting, skill points to spend (Phase 4, step 4; not shown in a run, when they cannot be spent)
+    const points = options.length || running ? 0 : pointsToSpend(hero);
+    if (`${fk}|${points}` !== forkKey) {
+      forkKey = `${fk}|${points}`;
+      forkNote.hidden = !options.length && !points;
       if (options.length) {
         put(forkNote, el('p', {}, el('b', { textContent: `Level ${CLASSES[options[0]].level}: ` }),
           `${hero.name} can become ${options.map((id) => an(CLASSES[id].name)).join(' or ')}.${running ? ' The choice waits until the run is over.' : ''}`),
           running ? null : btn('Choose', () => app.choose(), 'btn primary'));
+      } else if (points) {
+        put(forkNote, el('p', {}, el('b', { textContent: `${points} skill point${points === 1 ? '' : 's'} ` }), 'to spend on the Hero tab.'),
+          btn('Skills', () => app.skills(), 'btn primary'));
       }
     }
 
@@ -1032,7 +1048,7 @@ export function mountMap(section, app) {
       setText(task, endless ? `Crossing ${room.name}` : { fight: `Fighting through ${room.name}`, trap: `Getting past ${room.name}`, treasure: `Searching ${room.name}`,
         shrine: `At ${room.name}`, boss: `Facing ${boss}` }[room.kind]);
       beatBar.hidden = false;
-      beatBar.set(a.elapsed / roomSeconds(a.share, room));
+      beatBar.set(a.elapsed / Math.max(1, roomTime(hero, d, a.share, a.room, room)));
     } else {
       scene.update({ backdrop: zone.backdrop, walking: questing, camp: !questing, sit: resting, look: lookOf(hero), key: gearKey(hero), partner: partnerOf(save) });
       setText(where, zone.name);
@@ -1065,12 +1081,12 @@ export function mountMap(section, app) {
   // The rooms in order (cleared, under way, ahead; the boss last) and the chance to clear the rest from here.
   let boxKey = '';
   function drawRunBox(hero, a, d, rooms) {
-    const k = `${d.id}|${a.tier}|${hero.stats.runs}|${a.room}|${a.lucky}|${a.blessing}`;
+    const k = `${d.id}|${a.tier}|${hero.stats.runs}|${a.room}|${a.lucky}|${a.blessing}|${a.cast}`;
     if (k === boxKey) return;
     boxKey = k;
     if (isEndless(d)) return drawBeyondBox(hero, a, d, rooms);
     const known = a.traits.map((t) => t || null);
-    const left = clearFrom(roomChances(d, a.power, answers(hero, d), known), isLucky(hero) && !a.lucky, a.room);
+    const left = clearFrom(roomChances(d, a.power, answers(hero, d), known, hero), isLucky(hero) && !a.lucky, a.room, fxOf(hero).rerolls, a.cast);
     // a chapter's latest scene, as the Chronicle told it (or its opening, before the first)
     const told = d.type === 'chapter' ? (a.room > 0 ? d.rooms[a.room - 1].text : d.blurb).replace(/\{name\}/g, hero.name) : null;
     put(runBox,
@@ -1086,11 +1102,11 @@ export function mountMap(section, app) {
   // met so far as known, so the real length is never given away.
   function drawBeyondBox(hero, a, d, rooms) {
     const known = a.traits.map((t, i) => (i <= a.room ? t || null : null));
-    const chances = roomChances(d, a.power, answers(hero, d), known);
+    const chances = roomChances(d, a.power, answers(hero, d), known, hero);
     const lucky = isLucky(hero) && !a.lucky;
     const from = Math.max(d.shortest, a.room + 1);
     let sum = 0;
-    for (let n = from; n <= d.longest; n++) sum += clearFrom(chances.slice(0, n), lucky, a.room);
+    for (let n = from; n <= d.longest; n++) sum += clearFrom(chances.slice(0, n), lucky, a.room, fxOf(hero).rerolls, a.cast);
     const left = sum / (d.longest - from + 1);
     put(runBox,
       el('div', { className: 'split' }, el('strong', { textContent: d.name }), el('span', { textContent: `${Math.round(left * 100)}% to come back whole from here` })),
