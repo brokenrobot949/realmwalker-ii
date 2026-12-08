@@ -42,7 +42,7 @@ import { guildCard, alongPart } from './guild.js';
 import { COMPANIONS } from '../../data/companions.js';
 import { companionIn, rankOf, hireFee } from '../guild.js';
 import { icon, markOf, markClass } from './icons.js';
-import { el, put, btn, bar, num, pct, setText, shortTime, clockTime, lookOf, noPet, gearKey, partnerOf } from './dom.js';
+import { el, put, btn, bar, num, compact, pct, setText, clockTime, countdown, lookOf, noPet, gearKey, partnerOf } from './dom.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const svg = (tag, attrs = {}, ...kids) => {
@@ -268,7 +268,11 @@ export function mountMap(section, app) {
   const nowLine = el('span');
   const nowBar = bar('thin');
   const nowAct = el('div', { className: 'now-act' });
-  const now = el('div', { className: 'now' }, el('div', { className: 'now-text' }, nowTitle, nowLine), nowAct, nowBar);
+  // the time left of what the hero is doing, big enough to read at a glance (in the Forgotten Beyond, the time out there)
+  const clockNum = el('b');
+  const clockWord = el('small');
+  const nowClock = el('div', { className: 'now-clock', attrs: { role: 'timer' } }, clockNum, clockWord);
+  const now = el('div', { className: 'now' }, el('div', { className: 'now-text' }, nowTitle, nowLine), nowClock, nowAct, nowBar);
   // under it, once the hero reaches a fork (level 20, then 40) and until the player chooses: the choice is ready
   const forkNote = el('div', { className: 'fork-note', hidden: true });
 
@@ -288,6 +292,7 @@ export function mountMap(section, app) {
   const runScene = makeRunScene();
   const runBox = el('div', { className: 'run-box' });
   const where = el('div', { className: 'scene-label' });
+  const sceneClock = el('div', { className: 'scene-clock', attrs: { 'aria-hidden': 'true' } }); // the same clock, on the scene
   const task = el('span');
   const beatBar = bar('thin');
   const rates = el('p', { className: 'sub' });
@@ -296,7 +301,7 @@ export function mountMap(section, app) {
   const nextRoll = el('p', { className: 'sub' });
   section.append(
     el('div', { className: 'pad map-top' }, now, forkNote, frame),
-    el('div', { className: 'scene-wrap' }, scene.node, runScene.node, where, el('div', { className: 'scene-task' }, task, beatBar)),
+    el('div', { className: 'scene-wrap' }, scene.node, runScene.node, where, sceneClock, el('div', { className: 'scene-task' }, task, beatBar)),
     el('div', { className: 'pad' }, el('div', { className: 'card' }, runBox, levelLine, xpBar, rates, nextRoll)));
 
   let picked = null; // the card on show: { region, zone }, { region, zone, run } or { place }
@@ -583,6 +588,15 @@ export function mountMap(section, app) {
   // A section of a region's card: one kind of adventure under its own mark.
   const part = (title, mark, ...content) => el('section', { className: 'card-part' }, el('h3', {}, mark, el('span', { textContent: title })), ...content);
   const later = (text) => el('p', { className: 'sub later', textContent: text });
+  // What a zone, run or chapter pays, at a glance: "18.2k XP · 910 gold an hour", "40 min · 52.1k XP · 2.6k gold".
+  const payLine = (time, pay, tail = '') => el('span', { className: 'pay' }, time ? el('span', { className: 'pay-time', textContent: time }) : null,
+    el('span', { className: 'pay-xp', textContent: `${compact(pay.xp)} XP` }), el('span', { className: 'pay-gold', textContent: `${compact(pay.gold)} gold${tail}` }));
+  // a run's pay for one go (with the approach last chosen, as its card opens), and how long it takes this hero
+  function runPayLine(d) {
+    const hero = save.hero, choice = APPROACHES[save.approach] ? save.approach : 'steady';
+    if (isEndless(d)) return payLine(`${d.roomMinutes} min a place`, runPay(d, hero));
+    return payLine(hours(Math.round(heroRunSeconds(hero, d, runPower(hero, d), choice) / 60)).replace('minutes', 'min'), runPay(d, hero, choice));
+  }
 
   function strip(backdrop, caption, fogged = false) {
     return el('div', { className: 'strip' + (fogged ? ' fogged' : '') }, stillScene(backdrop),
@@ -599,7 +613,7 @@ export function mountMap(section, app) {
     const dot = el('span', { className: 'qdot' + (open ? '' : ' shut') + (z.id === 'gilded_ossuary' ? ' gilded' : '') }, open ? String(z.level) : icon('lock', ''));
     const head = el('button', { type: 'button', className: 'zone-head', attrs: { 'aria-expanded': String(chosen) },
       onclick: () => { picked = { region: z.region, zone: z.id }; sheet.refresh(fillCard); redraw(); } },
-    dot, el('span', { className: 'name', textContent: z.name }), tag);
+    dot, el('span', { className: 'zone-text' }, el('span', { className: 'name', textContent: z.name }), payLine(null, { xp: xpRate(hero, z), gold: goldRate(hero, z) }, ' an hour')), tag);
     const row = el('div', { className: 'zone-row' + (here ? ' here' : '') + (open ? '' : ' locked') + (chosen ? ' open' : '') }, head);
     if (!chosen) return row;
     const go = () => { sheet.hide(); app.quest(z.id); };
@@ -626,7 +640,7 @@ export function mountMap(section, app) {
       onclick: () => { picked = { region: ZONE_BY_ID[d.zone].region, zone: d.zone, run: d.id }; approach = save.approach; tier = startTier(d.id); sheet.refresh(fillCard); sheet.toTop(); redraw(); } },
     icon(markOf(d), markClass(d)),
     el('span', { className: 'run-text' }, el('span', { className: 'name', textContent: d.name }),
-      el('span', { className: 'where', textContent: `${plain(ZONE_BY_ID[d.zone].name)} · ${size}` })),
+      el('span', { className: 'where', textContent: `${plain(ZONE_BY_ID[d.zone].name)} · ${size}` }), runPayLine(d)),
     inside ? el('em', { textContent: isEndless(d) ? 'Out there' : 'Inside' })
       : open ? el('span', { className: 'odds-small', textContent: `${Math.round(clearChance(hero, d) * 100)}%` })
         : el('span', { className: 'lv' }, icon('lock'), `Level ${d.level}`));
@@ -648,7 +662,8 @@ export function mountMap(section, app) {
     return el('button', { type: 'button', className: `run-row chapter ${state}` + (open ? '' : ' locked') + (inside ? ' inside' : ''), onclick: go },
       icon(state === 'done' ? 'check' : 'scroll', 'icon cmark'),
       el('span', { className: 'run-text' }, el('span', { className: 'name', textContent: `Chapter ${d.chapter}, ${d.title}` }),
-        el('span', { className: 'where', textContent: state === 'done' ? 'Told. Tap to read it again.' : `${plain(ZONE_BY_ID[d.zone].name)} · ${d.rooms.length} scenes and a climax` })),
+        el('span', { className: 'where', textContent: state === 'done' ? 'Told. Tap to read it again.' : `${plain(ZONE_BY_ID[d.zone].name)} · ${d.rooms.length} scenes and a climax` }),
+        state === 'done' ? null : runPayLine(d)),
       state === 'done' ? el('em', { textContent: 'Read' })
         : inside ? el('em', { textContent: 'Inside' })
           : open ? el('span', { className: 'odds-small', textContent: `${Math.round(clearChance(hero, d) * 100)}%` })
@@ -969,30 +984,41 @@ export function mountMap(section, app) {
     const rooms = d ? roomsOf(d) : [], room = rooms[a.room];
     const endless = running && isEndless(d);
 
-    // the line at the top
+    // the line at the top, and the clock
+    let clock = null;
     if (running) {
       const done = rooms.slice(0, a.room).reduce((n, r, i) => n + roomTime(hero, d, a.share, i, r), 0) + a.elapsed;
       const chapter = d.type === 'chapter';
       setText(nowName, d.name);
       if (endless) {
         // the Forgotten Beyond: how long out so far, never how long to go; the bar runs against the longest expedition
-        setText(nowLine, `Place ${a.room + 1}, ${room.name}. Out there ${shortTime(done)}; nobody knows how much longer.`);
+        setText(nowLine, `Place ${a.room + 1}, ${room.name}. Nobody knows how much longer.`);
         nowBar.set(done / runSeconds(d, a.power));
+        clock = { at: done, word: 'out there' };
       } else {
         const total = rooms.reduce((n, r, i) => n + roomTime(hero, d, a.share, i, r), 0);
-        setText(nowLine, `${chapter ? 'Scene' : 'Room'} ${a.room + 1} of ${rooms.length}, ${room.kind === 'boss' ? (chapter ? 'the climax' : 'the boss') : room.name}. ${shortTime(total - done)} left of the ${chapter ? 'chapter' : 'run'}.`);
+        setText(nowLine, `${chapter ? 'Scene' : 'Room'} ${a.room + 1} of ${rooms.length}, ${room.kind === 'boss' ? (chapter ? 'the climax' : 'the boss') : room.name}.`);
         nowBar.set(done / total);
+        clock = { at: total - done, word: `left of the ${chapter ? 'chapter' : 'run'}` };
       }
     } else if (resting) {
       setText(nowName, `Resting near ${zone.name.replace(/^The /, 'the ')}`);
-      setText(nowLine, `${shortTime(a.restFor - a.elapsed)} left, then ${hero.injuries >= 2 ? 'both injuries are' : 'the injury is'} healed.`);
+      setText(nowLine, `Then ${hero.injuries >= 2 ? 'both injuries are' : 'the injury is'} healed.`);
       nowBar.set(a.elapsed / a.restFor);
+      clock = { at: a.restFor - a.elapsed, word: 'left of the rest' };
     } else {
       setText(nowName, zone.name);
-      setText(nowLine, questing ? `Questing, ${shortTime(SESSION - a.secs)} left of eight hours` : 'At camp. The eight hours are done.');
+      setText(nowLine, questing ? 'Questing for eight hours, then camp' : 'At camp. The eight hours are done.');
       nowBar.set(a.secs / SESSION);
+      if (questing) clock = { at: SESSION - a.secs, word: 'left questing' };
     }
     nowBar.hidden = a.kind === 'camp';
+    nowClock.hidden = sceneClock.hidden = !clock;
+    if (clock) {
+      setText(clockNum, countdown(clock.at));
+      setText(clockWord, clock.word);
+      setText(sceneClock, `${countdown(clock.at)} ${clock.word === 'out there' ? 'out there' : 'left'}`);
+    }
     const nk = `${a.kind}|${a.zone}|${hero.injuries}|${a.run}`;
     if (nk !== nowKey) {
       nowKey = nk;

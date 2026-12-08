@@ -130,7 +130,11 @@ function sublayers(look) {
     if (!subs) { console.warn('no baked layer for', layerKey(ref)); return; }
     const shield = ref.def.startsWith('shield_');
     for (const s of subs) {
-      const set = s.f[s.b[look.body]];
+      const own = s.f[s.b[look.body]];
+      // LPC's muscular body has no shoot or combat stance art (its arms and hands vanished drawing a bow); where a
+      // muscular sheet lacks an animation, the male sheet's is drawn, as muscular figures already wear male armour
+      const male = look.body === 'muscular' ? s.f[s.b.male] : null;
+      const set = own && male && male !== own ? { ...male, ...own } : own;
       if (set) out.push({ z: shieldFront(ref, s.z), order, shield, weapon: !!ref.weapon && !shield, shimmer: !!ref.shimmer, custom: s.c ? CUSTOM_ANIMS[s.c] : null, files: set });
     }
   });

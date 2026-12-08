@@ -13,11 +13,16 @@ import { SpriteView, foeLook } from '../sprite.js';
 import { FOES } from '../../data/foes.js';
 import { foeCanvas } from './foes.js';
 import { stillScene } from './scene.js';
-import { el, put, attackOf, PET_REACH } from './dom.js';
+import { el, put, attackOf } from './dom.js';
 
 const STAGE_H = 70; // the interior is as tall as the questing scene (js/ui/scene.js): 70 x 4 pixels
 const GROUND = 11;
 const FIGURE = 3; // but its figures are drawn 3 times over, not 4, so the hero and a foe stand side by side
+// Each figure's canvas is as wide as the biggest frame LPC draws (an oversize weapon's 192) and as tall as the scene, so a
+// swing is never cut off at the canvas's edge, only at the scene's; the canvases overlap, and the scene clips them.
+const REACH = 192;
+const TALL = 93; // 93 x 3 = 279 pixels, the scene's height
+const centreAt = (canvas, percent) => { canvas.style.left = `calc(${percent}% - ${(REACH * FIGURE) / 2}px)`; };
 const ATTACKS = ['slash', 'thrust', 'shoot', 'spellcast'];
 
 function interior(d) {
@@ -40,10 +45,12 @@ export function makeRunScene() {
   const foeCanvasLpc = el('canvas', { className: 'rs-foe-lpc' });
   const foeSlot = el('div', { className: 'rs-foe' });
   const prop = el('div', { className: 'rs-prop' }, el('i'), el('i'));
-  const heroView = new SpriteView(heroCanvas, { stageW: 48, stageH: STAGE_H, ground: GROUND, shadow: true, scale: FIGURE });
-  const foeView = new SpriteView(foeCanvasLpc, { stageW: 48, stageH: STAGE_H, ground: GROUND, shadow: true, scale: FIGURE });
-  const partnerView = new SpriteView(partnerCanvas, { stageW: 48, stageH: STAGE_H, ground: GROUND, shadow: true, scale: FIGURE });
-  let runId = '', node = null, heroKey = '', foeKey = '', partnerKey = '';
+  const heroView = new SpriteView(heroCanvas, { stageW: REACH, stageH: TALL, ground: GROUND, shadow: true, scale: FIGURE });
+  const foeView = new SpriteView(foeCanvasLpc, { stageW: REACH, stageH: TALL, ground: GROUND, shadow: true, scale: FIGURE });
+  const partnerView = new SpriteView(partnerCanvas, { stageW: REACH, stageH: TALL, ground: GROUND, shadow: true, scale: FIGURE });
+  centreAt(heroCanvas, 30);
+  centreAt(partnerCanvas, 11);
+  let runId = '', node = null, heroKey = '', foeKey = '', partnerKey = '', petKey = null;
 
   return {
     node: holder,
@@ -60,9 +67,9 @@ export function makeRunScene() {
       }
       node.dataset.room = room.kind;
       prop.dataset.prop = ['trap', 'treasure', 'shrine'].includes(room.kind) ? room.kind : '';
-      // the hero, on a wider stage a little further in when an animal walks at their heel (it trails behind them, on the left)
-      const wide = look.fx?.pet ? 2 * PET_REACH : 48;
-      if (heroView.stageW !== wide) { heroView.resize(wide); heroCanvas.style.left = `calc(${look.fx?.pet ? 35 : 30}% - ${(wide * FIGURE) / 2}px)`; }
+      // the hero, a little further in when an animal walks at their heel (it trails behind them, on the left)
+      const pet = !!look.fx?.pet;
+      if (pet !== petKey) { petKey = pet; centreAt(heroCanvas, pet ? 35 : 30); }
       const attack = attackOf(hero);
       const pose = room.kind === 'fight' || room.kind === 'boss' ? { anim: attack, still: false }
         : room.kind === 'shrine' ? { anim: 'spellcast', still: false }

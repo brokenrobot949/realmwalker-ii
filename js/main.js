@@ -54,7 +54,7 @@ const app = {
   along(id) { perform(() => takeAlong(save, id)); },
   guild() { showTab('map'); screen?.views.map.guild(); },
   // the skill trees on the Hero tab (Phase 4, step 4): spend a point, unbind them all at the temple
-  skills() { showTab('hero'); document.getElementById('skills')?.scrollIntoView({ block: 'start' }); },
+  skills() { showTab('hero'); screen?.views.hero.show('skills'); },
   learn(id, pick) { perform(() => learn(save, id, pick)); },
   respec() { perform(() => respec(save)); },
   tithe() { perform(() => tithe(save)); },

@@ -11,9 +11,10 @@
   background: linear-gradient(color-mix(in srgb, var(--rs-floor) 80%, #fff 6%), var(--rs-floor) 30%, color-mix(in srgb, var(--rs-floor) 70%, #000)); }
 .rs-feature { inset: 0; z-index: -1; }
 .rs-feature::before, .rs-feature::after, .rs-feature i { content: ''; position: absolute; display: block; }
-.rs-hero { left: calc(30% - 72px); bottom: 0; image-rendering: pixelated; z-index: 3; }
+/* the figures' canvases are wide enough for any swing (js/ui/run-scene.js sets where each is centred) and overlap */
+.rs-hero { bottom: 0; image-rendering: pixelated; z-index: 3; }
 /* the companion along (Phase 4, step 3), a step behind the hero */
-.rs-partner { left: calc(11% - 72px); bottom: 0; image-rendering: pixelated; z-index: 2; filter: drop-shadow(0 0 6px rgba(0, 0, 0, 0.35)); }
+.rs-partner { bottom: 0; image-rendering: pixelated; z-index: 2; filter: drop-shadow(0 0 6px rgba(0, 0, 0, 0.35)); }
 .rs-partner[hidden] { display: none; }
 .rs-foe { right: calc(26% - 60px); bottom: 36px; z-index: 2; display: flex; align-items: flex-end; justify-content: center; width: 120px; }
 .rs-foe .foe-px { image-rendering: pixelated; animation: foe-bob 1.6s ease-in-out infinite; }

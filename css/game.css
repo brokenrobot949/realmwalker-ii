@@ -83,10 +83,17 @@
 .scene-wrap { position: relative; }
 .scene-wrap .scene { border-bottom: 1px solid var(--gold-dim); }
 .scene-label {
-  position: absolute; left: 8px; top: 8px; z-index: 3; max-width: calc(100% - 16px);
+  position: absolute; left: 8px; top: 8px; z-index: 3; max-width: calc(100% - 150px);
   background: rgba(12, 10, 8, 0.78); color: var(--gold-bright); border: 1px solid var(--line); border-radius: 6px; padding: 3px 9px;
   font-family: var(--display); font-size: 0.95rem; letter-spacing: 0.02em;
 }
+/* the time left, on the scene too (js/ui/map.js) */
+.scene-clock {
+  position: absolute; right: 8px; top: 8px; z-index: 3;
+  background: rgba(12, 10, 8, 0.78); color: var(--gold-bright); border: 1px solid var(--gold-dim); border-radius: 6px; padding: 3px 9px;
+  font-family: var(--display); font-size: 0.95rem; font-variant-numeric: tabular-nums;
+}
+.scene-clock[hidden] { display: none; }
 .scene-task {
   position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; padding: 18px 10px 6px;
   background: linear-gradient(transparent, rgba(12, 10, 8, 0.82) 45%); color: var(--text); font-size: 0.85rem;
@@ -99,14 +106,85 @@
 .portrait canvas { image-rendering: pixelated; display: block; }
 .portrait .turn { position: absolute; right: 10px; top: 10px; } /* up in the sky, clear of the wolf at heel */
 .slots { display: grid; gap: 6px; }
-.slot {
-  display: grid; grid-template-columns: 70px 1fr auto; gap: 8px; align-items: center; padding: 8px 10px; min-height: 48px;
-  border-radius: 8px; background: var(--bg-1); border: 1px solid var(--line); border-left: 4px solid var(--r, var(--line));
+
+/* the stage as a paper doll: the hero in the middle, the slots in two columns either side, on the bright stage */
+.doll { display: block; height: 260px; overflow: hidden; }
+.doll-hero { position: absolute; inset: 0; display: flex; justify-content: center; align-items: flex-end; }
+.doll-hero canvas { cursor: pointer; flex: none; }
+.doll-col { position: absolute; top: 12px; display: grid; gap: 6px; z-index: 2; }
+.doll-col.left { left: 10px; }
+.doll-col.right { right: 10px; }
+.doll .turn { top: auto; right: 10px; bottom: 10px; width: 60px; padding: 0; z-index: 3; background: rgba(12, 10, 8, 0.7); }
+.doll-tile {
+  position: relative; width: 60px; height: 50px; padding: 0; border-radius: 9px; cursor: pointer;
+  display: grid; place-items: center; color: var(--muted);
+  background: radial-gradient(ellipse at 50% 40%, color-mix(in srgb, var(--r) 38%, #2a2118), #16110c 85%);
+  border: 2px solid var(--r); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), 0 0 8px color-mix(in srgb, var(--r) 45%, transparent);
 }
-.slot .k { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
-.slot .n { font-family: var(--display); }
-.slot .p { font-size: 0.82rem; color: var(--text-dim); white-space: nowrap; }
-.slot.empty .n { color: var(--muted); font-style: italic; }
+.doll-tile canvas { image-rendering: pixelated; display: block; }
+.doll-tile.empty { --r: #8d8371; background: rgba(22, 17, 12, 0.45); border: 2px dashed rgba(60, 50, 38, 0.55); box-shadow: none; color: #5a4c3a; }
+.doll-tile.empty .icon svg { width: 22px; height: 22px; opacity: 0.8; }
+.doll-power {
+  position: absolute; right: -6px; bottom: -7px; min-width: 24px; padding: 1px 5px; border-radius: 9px;
+  background: #0c0a08; border: 1px solid var(--r); color: var(--text); font-size: 0.68rem; font-weight: 700; line-height: 1.3; text-align: center;
+}
+.doll-slot { position: absolute; bottom: 1px; left: 0; right: 0; font-size: 0.56rem; text-transform: uppercase; letter-spacing: 0.04em; color: #4a3e30; text-align: center; }
+/* the better rarities shine: Epic and Legendary glow, Mythic pulses */
+.doll-tile[data-rarity='epic'], .doll-tile[data-rarity='legendary'] { box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), 0 0 14px color-mix(in srgb, var(--r) 70%, transparent); }
+.doll-tile[data-rarity='mythic'] { animation: mythic-glow 2s ease-in-out infinite; }
+@keyframes mythic-glow { 50% { box-shadow: 0 0 20px 2px color-mix(in srgb, var(--r) 85%, transparent); } }
+
+/* who the hero is, with their power and renown */
+.hero-id { grid-template-columns: 1fr auto; align-items: center; }
+.hero-id .sub { margin: 2px 0 0; }
+.chips { display: flex; gap: 6px; }
+.chip { display: grid; justify-items: center; min-width: 58px; padding: 5px 8px; border-radius: 8px; background: var(--bg-0); border: 1px solid var(--line); }
+.chip b { font-family: var(--display); font-weight: 400; font-size: 1.05rem; color: var(--gold-bright); line-height: 1.2; }
+.chip small { font-size: 0.66rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+
+/* the Hero tab's sub-tabs, held at the top of the screen while their page scrolls */
+.subtabs {
+  position: sticky; top: 0; z-index: 10; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
+  margin: 0 -12px; padding: 6px 12px; background: var(--bg-0); border-bottom: 1px solid var(--line);
+}
+.subtabs button {
+  min-height: var(--tap); border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--text-dim);
+  font-family: var(--display); font-size: 0.9rem; padding: 0 4px; cursor: pointer;
+}
+.subtabs button[aria-selected='true'] { color: var(--gold-bright); background: var(--bg-2); border-color: var(--gold-dim); box-shadow: inset 0 -2px 0 var(--gold); }
+.subtabs .dot span { position: relative; }
+.subtabs .dot span::after { content: ''; position: absolute; top: -1px; right: -9px; width: 7px; height: 7px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 5px rgba(212, 175, 55, 0.8); }
+.pane { display: grid; gap: 12px; }
+.pane[hidden] { display: none; }
+
+/* the Gear list: each piece drawn in its rarity's frame, its name in its colour */
+.gear-head { padding: 0 2px; align-items: baseline; }
+.gear-head b { font-family: var(--display); font-weight: 400; font-size: 1.1rem; color: var(--gold-bright); }
+.gear-list { display: grid; gap: 7px; }
+.gear-row {
+  display: grid; grid-template-columns: 56px 1fr auto; gap: 10px; align-items: center; padding: 7px 10px 7px 7px; min-height: 64px; border-radius: 10px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--r) 16%, var(--bg-1)), var(--bg-1) 60%); border: 1px solid color-mix(in srgb, var(--r) 40%, var(--line));
+  scroll-margin-top: 64px;
+}
+.gear-frame {
+  width: 56px; height: 56px; border-radius: 8px; display: grid; place-items: center;
+  background: radial-gradient(ellipse at 50% 40%, color-mix(in srgb, var(--r) 30%, #2a2118), #120e0a 85%); border: 2px solid var(--r);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--r) 40%, transparent);
+}
+.gear-frame canvas { image-rendering: pixelated; display: block; }
+.gear-text { display: grid; min-width: 0; gap: 2px; }
+.gear-name { font-family: var(--display); color: var(--r); font-size: 1rem; line-height: 1.2; }
+.gear-kind { font-size: 0.74rem; color: var(--muted); }
+.gear-power { display: grid; justify-items: end; }
+.gear-power b { font-family: var(--display); font-weight: 400; font-size: 1.3rem; color: var(--text); line-height: 1.1; }
+.gear-power small { font-size: 0.66rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+.gear-row.empty { --r: var(--line); background: var(--bg-1); }
+.gear-row.empty .gear-frame { background: var(--bg-0); border-style: dashed; box-shadow: none; color: var(--muted); }
+.gear-row.empty .gear-name { color: var(--muted); font-style: italic; }
+.gear-row[data-rarity='mythic'] .gear-frame { animation: mythic-glow 2s ease-in-out infinite; }
+.gear-row.picked { animation: picked 1.4s ease-out; }
+@keyframes picked { 0%, 30% { box-shadow: 0 0 0 2px var(--r), 0 0 16px color-mix(in srgb, var(--r) 70%, transparent); } }
+.gear-note { margin: 0 2px; font-size: 0.8rem; color: var(--muted); }
 .rarity { color: var(--r); }
 .bonus { font-size: 0.88rem; color: var(--green); }
 .bonus .later { color: var(--muted); font-size: 0.8rem; }

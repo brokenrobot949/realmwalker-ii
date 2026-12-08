@@ -6,7 +6,7 @@
 
 /* ----- what the hero is doing, above the map ----- */
 .now {
-  display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 10px;
+  display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 4px 10px;
   background: linear-gradient(180deg, var(--bg-2), var(--bg-1)); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px;
 }
 .now-text { display: grid; min-width: 0; }
@@ -16,6 +16,14 @@
 .now-mark { display: flex; flex: none; }
 .now .bar { grid-column: 1 / -1; }
 .now.camp { border-color: var(--gold-dim); }
+.now-act { display: flex; gap: 6px; }
+.now-act:empty { display: none; }
+/* the time left, big enough to read at a glance */
+.now-clock { display: grid; justify-items: end; line-height: 1.1; }
+.now-clock[hidden] { display: none; }
+.now-clock b { font-family: var(--display); font-weight: 400; font-size: 1.55rem; color: var(--gold-bright); font-variant-numeric: tabular-nums; letter-spacing: 0.01em;
+  text-shadow: 0 0 10px rgba(212, 175, 55, 0.35); }
+.now-clock small { font-size: 0.64rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; white-space: nowrap; }
 
 /* ----- the map ----- */
 .map-frame {
@@ -218,7 +226,15 @@
   width: 100%; min-height: var(--tap); padding: 8px 12px; border: 0; background: none; text-align: left;
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
 }
-.zone-head .name { flex: 1; font-family: var(--display); font-size: 1rem; color: var(--text); }
+.zone-head .name { font-family: var(--display); font-size: 1rem; color: var(--text); }
+.zone-text { flex: 1; min-width: 0; display: grid; gap: 1px; }
+/* what each zone, run and chapter pays, at a glance: XP in steel, gold in gold */
+.pay { display: flex; flex-wrap: wrap; gap: 0 8px; font-size: 0.76rem; line-height: 1.35; }
+.pay-time { color: var(--text-dim); }
+.pay-xp { color: var(--steel); font-weight: 600; }
+.pay-gold { color: var(--gold); font-weight: 600; }
+.pay > span + span::before { content: '·'; color: var(--muted); margin-right: 8px; font-weight: 400; }
+.locked .pay-xp, .locked .pay-gold, .later .pay-xp { opacity: 0.6; }
 /* the zone's round dot, as on the map: its region's colour and the level it opens at, or a padlock */
 .qdot { width: 26px; height: 26px; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--region);
   border: 2px solid #e8dcc4; color: #fff; font: 700 0.74rem var(--body); text-shadow: 0 0 2px rgba(0, 0, 0, 0.6); }

@@ -1,17 +1,20 @@
-// The Hero tab: the hero in their gear, who they are (with the fork ahead once it is reached), how far the campaign has come (with its finished chapters to read
-// again), the companion who goes along (Phase 4, step 3: their bond, role and move, and the way to the Guild), their
-// numbers (power, injuries and renown from runs), their bonuses, and the seven slots.
+// The Hero tab: the hero on a bright stage with the seven slots framed around them (each worn piece drawn on its own in
+// its rarity's colour, js/ui/gear.js), who they are with their power and renown, the fork ahead once it is reached and
+// their injuries with a rest, then four sub-tabs so the tab never runs long: Gear (the seven pieces by name), Skills (the
+// trees, Phase 4, step 4), Companion (who goes along: bond, role and move, and the way to the Guild) and Record (how far
+// the campaign has come with its finished chapters to read again, the hero's numbers and their bonuses).
 
 import { RACES } from '../../data/races.js';
 import { CLASSES } from '../../data/classes.js';
-import { SLOTS, RARITIES } from '../../data/items.js';
+import { SLOTS } from '../../data/items.js';
 import { RACE_BONUS } from '../../data/heroes.js';
 import { SpriteView } from '../sprite.js';
 import { xpToNext, evolveOptions, nextClasses, classAnswers, classBonusText, lineOf } from '../rules.js';
 import { runPower, restSeconds, nextChapter } from '../runs.js';
 import { CHAPTERS, CAMPAIGN } from '../../data/campaign.js';
 import { templeCard } from './temple.js';
-import { itemName } from '../loot.js';
+import { pointsToSpend } from '../skills.js';
+import { dollTile, gearRow } from './gear.js';
 import { el, put, btn, num, duration, lookOf, gearKey, PET_REACH } from './dom.js';
 import { icon } from './icons.js';
 import { COMPANIONS, ROLES, GUILD_LEVEL } from '../../data/companions.js';
@@ -20,24 +23,63 @@ import { portrait, bondPips, bondLine, roleLine, moveLine } from './guild.js';
 import { skillsCard } from './skills.js';
 
 const TURN = ['down', 'left', 'up', 'right'];
+// The slots beside the hero: head to foot on the left, what is held and carried on the right.
+const LEFT = ['helm', 'armour', 'gloves', 'boots'];
+const RIGHT = ['weapon', 'relic', 'cloak'];
+const PANES = [['gear', 'Gear'], ['skills', 'Skills'], ['companion', 'Companion'], ['record', 'Record']];
 const an = (name) => (/^[aeiou]/i.test(name) ? 'an ' : 'a ') + name;
 
 export function mountHero(section, app) {
+  // the stage: the hero in the middle (tap them, or Turn, to turn them), the slots in two columns either side
   const canvas = el('canvas', { attrs: { 'aria-label': 'The hero in their gear' } });
   let facing = 0;
-  const view = new SpriteView(canvas, { stageW: 70, stageH: 60, ground: 3, shadow: true });
-  const turn = btn('Turn', () => { facing = (facing + 1) % 4; view.set({ facing: TURN[facing] }); }, 'btn small turn');
-  section.append(el('div', { className: 'portrait' }, canvas, turn));
-  const head = el('div', { className: 'card' });
+  const view = new SpriteView(canvas, { stageW: 58, stageH: 62, ground: 3, shadow: true });
+  const turnHero = () => { facing = (facing + 1) % 4; view.set({ facing: TURN[facing] }); };
+  canvas.addEventListener('click', turnHero);
+  const leftCol = el('div', { className: 'doll-col left' });
+  const rightCol = el('div', { className: 'doll-col right' });
+  section.append(el('div', { className: 'portrait doll' }, el('div', { className: 'doll-hero' }, canvas), leftCol, rightCol,
+    btn('Turn', turnHero, 'btn small turn')));
+  const head = el('div', { className: 'card hero-id' });
   const forkNote = el('div', { className: 'fork-note', hidden: true });
-  const facts = el('div', { className: 'facts' });
   const hurtCard = el('div', { className: 'card hurt-card' });
   const storyCard = el('div', { className: 'card story-card' });
   const compCard = el('div', { className: 'card comp-card' });
   const skillCard = el('div', { className: 'card skill-card', id: 'skills' });
+  const facts = el('div', { className: 'facts' });
   const bonusCard = el('div', { className: 'card' });
-  const slots = el('div', { className: 'slots' });
-  section.append(el('div', { className: 'pad' }, head, forkNote, hurtCard, compCard, skillCard, storyCard, facts, el('h2', { className: 'section-title', textContent: 'Worn' }), slots, bonusCard));
+  const gearHead = el('div', { className: 'split gear-head' });
+  const slots = el('div', { className: 'gear-list' });
+  // the sub-tabs, held at the top of the screen while their page scrolls
+  const panes = {
+    gear: el('div', { className: 'pane' }, gearHead, slots, el('p', { className: 'sub gear-note', textContent: 'A better find is put on at once; the piece it replaces goes to the Bag.' })),
+    skills: el('div', { className: 'pane' }, skillCard),
+    companion: el('div', { className: 'pane' }, compCard),
+    record: el('div', { className: 'pane' }, storyCard, facts, bonusCard),
+  };
+  const tabs = Object.fromEntries(PANES.map(([id, label]) => [id, el('button', { type: 'button', attrs: { role: 'tab', 'aria-selected': 'false' }, onclick: () => show(id) }, el('span', { textContent: label }))]));
+  const tabBar = el('div', { className: 'subtabs', attrs: { role: 'tablist', 'aria-label': 'About the hero' } }, Object.values(tabs));
+  section.append(el('div', { className: 'pad' }, head, forkNote, hurtCard, tabBar, Object.values(panes)));
+
+  let pane = 'gear';
+  function show(id, { scroll = true } = {}) {
+    pane = id;
+    for (const [k, node] of Object.entries(panes)) node.hidden = k !== id;
+    for (const [k, b] of Object.entries(tabs)) b.setAttribute('aria-selected', String(k === id));
+    // once the page has scrolled past the sub-tabs, a new one starts at its top
+    if (scroll && tabBar.getBoundingClientRect().top <= 1) tabBar.scrollIntoView({ block: 'start' });
+  }
+  show('gear', { scroll: false });
+  // a slot tapped on the stage: its piece in the Gear list, lit for a moment
+  function pickSlot(slot) {
+    show('gear');
+    const row = slots.querySelector(`[data-slot="${slot}"]`);
+    if (!row) return;
+    row.classList.remove('picked');
+    void row.offsetWidth; // restart the light
+    row.classList.add('picked');
+    row.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
 
   let lookKey = '';
   let shownKey = '';
@@ -51,17 +93,29 @@ export function mountHero(section, app) {
       if (key !== lookKey) {
         lookKey = key;
         const look = lookOf(hero);
-        const wide = look.fx?.pet ? 2 * PET_REACH + 4 : 70; // room for the wolf at heel, whichever way the hero faces
-        if (view.stageW !== wide) view.resize(wide);
+        // room for the wolf at heel, whichever way the hero faces: a hero with one is drawn 3 times over, not 4, so it fits
+        // between the slots
+        const wide = look.fx?.pet ? 2 * PET_REACH + 4 : 58;
+        view.viewScale = look.fx?.pet ? 3 : 4;
+        if (view.stageW !== wide || canvas.width !== wide * view.viewScale) view.resize(wide);
         view.set({ look, anim: 'walk', facing: TURN[facing], still: true });
+        put(leftCol, LEFT.map((slot) => dollTile(hero, slot, pickSlot)));
+        put(rightCol, RIGHT.map((slot) => dollTile(hero, slot, pickSlot)));
+        put(slots, SLOTS.map((slot) => gearRow(hero, slot.id)));
+        const total = SLOTS.reduce((n, slot) => n + (hero.gear[slot.id]?.power ?? 0), 0);
+        put(gearHead, el('span', { textContent: `${SLOTS.filter((slot) => hero.gear[slot.id]).length} of ${SLOTS.length} slots filled` }), el('span', {}, 'Gear power ', el('b', { textContent: num(total) })));
       }
+      // a dot on Skills while points wait to be spent
+      tabs.skills.classList.toggle('dot', !!pointsToSpend(hero) && !evolveOptions(hero).length);
       // the rest changes slowly: redraw it only when something shown has changed
       const a = save.activity;
       const shown = `${key}|${hero.name}|${hero.level}|${hero.xp}|${hero.gold}|${Math.floor(hero.stats.questSeconds / 60)}|${hero.stats.found}|${hero.injuries}|${hero.renown}|${a.kind}|${hero.stats.runs}|${hero.chapters}|${hero.cls}|${JSON.stringify(hero.skills)}|${JSON.stringify(hero.forks)}`;
       if (shown === shownKey) return;
       shownKey = shown;
-      put(head, el('h2', { textContent: hero.name }),
-        el('p', { className: 'sub', textContent: `${RACES[hero.race].name} ${CLASSES[hero.cls].name}, level ${hero.level}` }));
+      const chip = (value, label) => el('span', { className: 'chip' }, el('b', { textContent: value }), el('small', { textContent: label }));
+      put(head, el('div', { className: 'hero-name' }, el('h2', { textContent: hero.name }),
+        el('p', { className: 'sub', textContent: `${RACES[hero.race].name} ${CLASSES[hero.cls].name}, level ${hero.level}` })),
+      el('div', { className: 'chips' }, chip(num(runPower(hero)), 'power'), chip(num(hero.renown), 'renown')));
       // the fork ahead, once reached: the choice waits for the player (not in a run)
       const options = evolveOptions(hero);
       forkNote.hidden = !options.length;
@@ -123,22 +177,11 @@ export function mountHero(section, app) {
         hero.chapters ? el('div', { className: 'reread' }, CHAPTERS.slice(0, hero.chapters).map((d) => btn(`${d.chapter}`, () => app.read(d.id), 'btn small', { attrs: { 'aria-label': `Read chapter ${d.chapter}, ${d.title}, again` } }))) : null);
       put(facts,
         fact(num(runPower(hero)), 'Power in runs (10 + 5 a level + gear worn, with bonuses)'),
-        fact(num(hero.renown), 'Renown (from cleared runs)'),
-        fact(num(hero.gold), 'Gold'),
         fact(num(xpToNext(hero.level) - hero.xp), `XP to level ${hero.level + 1}`),
         fact(duration(hero.stats.questSeconds), 'Time questing'),
         fact(num(hero.stats.found), 'Pieces found'),
         fact(`${num(hero.stats.clears)} of ${num(hero.stats.runs)}`, 'Runs cleared'),
         fact(num(hero.stats.gold), 'Gold earned in all'));
-      put(slots, SLOTS.map((s) => {
-        const item = hero.gear[s.id];
-        const row = el('div', { className: 'slot' + (item ? '' : ' empty') },
-          el('span', { className: 'k', textContent: s.name }),
-          el('span', { className: 'n' + (item ? ' rarity' : ''), textContent: item ? itemName(item) : 'Nothing yet' }),
-          el('span', { className: 'p', textContent: item ? `${RARITIES[item.rarity].name}, ${item.power}` : '' }));
-        if (item) row.style.setProperty('--r', RARITIES[item.rarity].color);
-        return row;
-      }));
       const race = RACE_BONUS[hero.race], c = CLASSES[hero.cls];
       const fork = nextClasses(hero.cls);
       const line = lineOf(hero.cls);
@@ -149,5 +192,6 @@ export function mountHero(section, app) {
         el('p', { className: 'bonus' }, el('b', { textContent: `${c.name}: ` }), classBonusText(hero.cls)),
         el('p', { className: 'hint', textContent: `${line.length > 1 ? `${line.map((id) => CLASSES[id].name).join(', then ')}. ` : ''}${an(c.name).replace(/^a/, 'A')} answers ${classAnswers(hero.cls).join(' and ')} in runs.${ahead}` }));
     },
+    show,
   };
 }

@@ -21,6 +21,14 @@ const PATHS = {
   check: '<path d="M5 12.5 L10 17 L19 7"/>',
   guild: '<circle cx="8.5" cy="7.5" r="3"/><circle cx="16.5" cy="8.5" r="2.5"/><path d="M2.5 20 C2.5 14.8 5 12.3 8.5 12.3 C12 12.3 14.5 14.8 14.5 20"/><path d="M14.2 13.1 C14.9 12.9 15.7 12.8 16.5 12.8 C19.4 12.8 21.5 15 21.5 19"/>', // the Adventurers' Guild and companions
   heart: '<path d="M12 20 C5 15 3 11.5 3 8.5 C3 6 5 4 7.5 4 C9.5 4 11 5.2 12 6.8 C13 5.2 14.5 4 16.5 4 C19 4 21 6 21 8.5 C21 11.5 19 15 12 20 Z"/>', // injuries and rest
+  // the seven slots, outlined where nothing is worn (the Hero tab's gear)
+  slot_weapon: '<path d="M18.5 3.5 L20.5 5.5 L9 17 L7 15 Z"/><path d="M5 13 L11 19 M6.5 17.5 L4 20"/>',
+  slot_helm: '<path d="M4.5 16 C4.5 9 7.8 5 12 5 C16.2 5 19.5 9 19.5 16 Z"/><path d="M12 5 V3 M9 11 H15 M12 11 V16"/>',
+  slot_armour: '<path d="M8 3.5 L4 6 V12 H7 V20.5 H17 V12 H20 V6 L16 3.5 C15 5.5 13.6 6.5 12 6.5 C10.4 6.5 9 5.5 8 3.5 Z"/>',
+  slot_gloves: '<path d="M7 21 V11 L6 6.5 C5.8 5.5 7.2 5 7.6 6 L9 10 V4.5 C9 3.5 10.5 3.5 10.5 4.5 V9.5 V3.8 C10.5 2.8 12 2.8 12 3.8 V9.5 V4.5 C12 3.5 13.5 3.5 13.5 4.5 V10 V6.5 C13.5 5.5 15 5.5 15 6.5 V14 L17 11.5 C17.6 10.7 18.8 11.4 18.3 12.3 L15 18 V21 Z"/>',
+  slot_boots: '<path d="M7 3.5 H13 V13 L19 15.5 C20.2 16 20.5 17 20.5 18 V20.5 H4.5 V16 L7 13 Z"/>',
+  slot_relic: '<path d="M7 3 C8 7 10 9 12 9.5 C14 9 16 7 17 3"/><path d="M12 10 L16.5 14.5 L12 21 L7.5 14.5 Z"/>',
+  slot_cloak: '<path d="M8 3.5 H16 L20 20.5 C17.5 19.5 15 21 12 20 C9 21 6.5 19.5 4 20.5 Z"/><path d="M10 3.5 C10 6 11 7 12 7 C13 7 14 6 14 3.5"/>',
 };
 
 // The mark of each kind of run, at the start of its lines and wherever it shows: a dungeon's door, a raid's banner, a

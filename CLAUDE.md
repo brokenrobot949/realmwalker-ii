@@ -157,7 +157,10 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   shortest to the longest expedition, the Mythic chance, the pay a place, "Set out"). The Beyond's marker is a rift
   (red, glowing) by the Unmade Country, and its section in the Threshold's card; while out there the line at the top
   counts places crossed and never says how many are left, and its box adds a "?" for the places still to come. The
-  town's card holds the temple. The line at the top
+  town's card holds the temple. The line at the top has a big ticking clock of the time left (questing, the run, the
+  rest; in the Forgotten Beyond the time out there), and the scene shows the same clock in its corner. Every row of a
+  region card says what it pays at a glance (`payLine`): a zone its XP and gold an hour, a run or chapter its length for
+  this hero and its XP and gold for one go with the approach last chosen, the Beyond each place's. The line at the top
   starts with the mark of what the hero is doing (a round dot in the region's colour, a door, a banner, a scroll or a
   rift). In a run the line at the top gives the room, the scene is the run's, and a box shows
   the rooms done and the chance to clear from here), `sheet.js` (that card: a strip of the zone's backdrop, the
@@ -168,6 +171,13 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   eight drawn at their bond rank with their trait, role, bond, move and "Hire" or "Take along"; `alongPart`, the run
   card's "Who goes along": the hired companions with this hero's chance with each, what the one along does there, the
   suggestion and "To the Guild"),
+  `hero-tab.js` again (after Phase 4, Rob's asks): the stage as a paper doll, the hero in the middle with the seven slots
+  framed around them, head to foot on the left, weapon, relic and cloak on the right, each tile the piece's own art and
+  power in its rarity's colour, tapping one lights its row in Gear; a hero with the wolf drawn 3 times over to fit; the
+  hero's name, power and renown; the fork and hurt cards; then four sub-tabs held at the top while they scroll: Gear,
+  Skills (a dot while points wait), Companion and Record (the campaign, the numbers, the bonuses); `show(pane)`, which the
+  Map's "Skills" uses. `gear.js`: each worn piece drawn on its own (the hero's look minus the look with that slot empty,
+  cut to its pixels, `pieceArt`), `dollTile`, `gearRow`.
   `skills.js` (Phase 4, step 4: the Hero tab's skill card, a tree for each class of the hero's line, newest first, each
   branch with its rank pips, what it gives now and its next rank's "+1", at the fork its two versions as buttons, the move and
   capstone with "Learn" once open; the points to spend; a notice under the Map's top line, "Skills", when points wait and no
@@ -177,7 +187,8 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   `chronicle-tab.js`, `settings.js` (save now, save string out and in, the last catch-up's time, start over),
   `away.js` (While you were away), `scene.js` (the backdrop, day and night from the device's clock, the hero walking
   or at camp, or sitting by the fire to rest; `stillScene` for the card's strip), `run-scene.js` (a run's interior
-  with the hero facing the room's foe, both drawn 3 times over; a trap, a chest or a shrine in rooms without one; a
+  with the hero facing the room's foe, both drawn 3 times over, each figure's canvas 192 sprite pixels wide and the
+  scene's height so no swing is cut off at its edge; a trap, a chest or a shrine in rooms without one; a
   chapter and the Forgotten Beyond are played outdoors, in their zone's own backdrop; `stillRun` for the run card's
   strip), `foes.js` (Tavernborn's twelve pixel-art foe shapes, in any colours and
   size; `foeBitmap` the same drawing for an animal beside an LPC figure, the Beastmaster's wolf), `dom.js` (also `gearKey`; `attackOf`, the attack the weapon held plays, the class's own with its signature weapon;
@@ -293,6 +304,9 @@ eight at bond ranks 1, 3 and 5), Foes, Credits.
 - Run and combat stance, clothing: capes, neck pieces and the emblem have none and use stand-ins from their walk
   sheet (these look right). Robes, leather, chainmail, plate legs, arm and foot armour lack combat stance (some
   lack run too); full clothes beneath keep the hero dressed.
+- The muscular body (the Dwarf man, the muscular Orc) has no shoot or combat stance art: its arms and hands vanished
+  drawing a bow (Rob saw it on a Dwarf Scout). `sublayers` in `js/sprite.js` draws the male sheet's animation wherever a
+  muscular sheet lacks one, as muscular figures already wear male armour.
 - LPC's gloves have a stray pixel in one sitting frame; `SPECKS` in `tools/sprites.mjs` erases it at bake time.
   A general clean-up of lone pixels would erase real detail (the celestial hat's stars, amulet chains).
 - Hurt: shields and some weapons vanish during a fall, as in Tavernborn.
@@ -754,6 +768,12 @@ Claude and told to Rob):
   649.12, the Forgotten Beyond 580.08; the approaches' loot and the Ascended pay levels set again; bond hours unchanged.
 
 ## Status
+- Asked by Rob after Phase 4, step 5, before Phase 5 (8 December 2026), built and pushed: run scenes no longer cut a swing
+  off in the middle of the scene (hero, companion and foe); a big clock of the time left on the Map and on the scene; the
+  Dwarf Scout's hands drawing a bow; the Hero tab in four sub-tabs with the gear as a paper doll ("Worn" is now Gear); each
+  region card row's XP and gold at a glance. Tested at 375 x 812 in the browser (a Dwarf Scout, a level-32 Knight with
+  Liesl in the Frostbound Vault, a level-62 Elf Beastmaster with the wolf; at camp, hurt, every sub-tab, the sprite lab; no
+  console errors). Waiting for Rob's phone test.
 - Current phase: 4 (Growth). Step 5 (balance) built and pushed (7 December 2026), waiting for Rob's look at the report and his
   phone test: every class fork within 3% in every span, play and gold worth, worked out by `tools/forks.mjs` (the model
   retired) and held by `check.mjs` section 15; the level-40 classes' bonuses and five skills set again, the blessing of wisdom

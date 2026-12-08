@@ -51,6 +51,13 @@ export function confirmBtn(label, confirmLabel, onConfirm, cls = 'btn') {
 export function setText(node, text) { if (node.textContent !== text) node.textContent = text; }
 
 export const num = (n) => Math.round(n).toLocaleString('en-GB');
+// A number short enough for a glance: 950, 9,500, 12.4k, 124k, 1.25M.
+export function compact(n) {
+  const v = Math.round(n);
+  if (v < 10000) return num(v);
+  if (v < 1e6) return `${Math.round(v / (v < 1e5 ? 100 : 1000)) / (v < 1e5 ? 10 : 1)}k`;
+  return `${Math.round(v / 1e4) / 100}M`;
+}
 export const pct = (p) => `${Math.round(p * 1000) / 10}%`;
 
 // "9 hours 12 minutes", "3 days 4 hours", "45 seconds"
@@ -71,6 +78,12 @@ export const shortTime = (seconds) => {
   const s = Math.max(0, Math.round(seconds));
   const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
   return h ? `${h} h ${m} m` : `${m} m`;
+};
+// A countdown that ticks: "2:14:07", "14:07".
+export const countdown = (seconds) => {
+  const s = Math.max(0, Math.ceil(seconds));
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = String(s % 60).padStart(2, '0');
+  return h ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`;
 };
 export const clockTime = (seconds) => {
   const s = Math.max(0, Math.ceil(seconds));
