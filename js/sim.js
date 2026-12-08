@@ -113,9 +113,11 @@ function pay(save, xp, gold, events, where) {
   if (xp || gold) events.push({ type: 'pay', xp, gold, run: where, ...tierOf(a), at });
 }
 
-// A found piece from a run, at the run's tier (`better`: a Delver's rarity better).
+// A found piece from a run, at the run's tier (`better`: a Delver's rarity better): a chest from its rooms, a coffer from
+// its boss (Hidden Cache's find, made as the hero reaches the boss, is a chest).
 function runDrop(save, d, events, room, better = 0, more = {}) {
-  const found = takeDrop(save.hero, rollDrop(save, { tier: d.tier, id: d.zone }, better), save.salvage);
+  const from = roomsOf(d)[room]?.kind === 'boss' && !more.cache ? 'boss' : 'room';
+  const found = takeDrop(save.hero, rollDrop(save, { tier: d.tier, id: d.zone }, better), save.salvage, from);
   save.hero.stats.found += 1;
   save.activity.bank.finds += 1;
   events.push({ type: 'drop', ...found, zone: d.zone, run: d.id, ...tierOf(save.activity), room, ...more, at: save.clock });
@@ -260,7 +262,7 @@ function comeBack(save, events) {
   hero.stats.renown += renown;
   hero.stats.clears += 1;
   const odds = mythicChance(d, places);
-  const mythic = chance(save, odds) ? takeDrop(hero, mythicWeapon(save, d)) : null;
+  const mythic = chance(save, odds) ? takeDrop(hero, mythicWeapon(save, d), -1, 'boss') : null;
   events.push({ type: 'runEnd', run: d.id, cleared: true, first, room: places - 1, places, renown, odds, mythic: mythic?.item ?? null, ...a.bank, at });
   if (mythic) {
     hero.stats.found += 1;
@@ -398,7 +400,7 @@ function endBeat(save, events) {
   const at = save.clock;
   a.beat = 0;
   if (chance(save, dropChance(hero, zone))) {
-    const found = takeDrop(hero, rollDrop(save, zone), save.salvage);
+    const found = takeDrop(hero, rollDrop(save, zone), save.salvage, 'quest');
     hero.stats.found += 1;
     events.push({ type: 'drop', ...found, zone: zone.id, at });
   }

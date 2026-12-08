@@ -7,6 +7,8 @@
 // still, at the time of day, with the same figures in front. So is the Forgotten Beyond (step 5), in the Unmade
 // Country's half-drawn land.
 // The companion along (Phase 4, step 3) fights a step behind the hero, in a chapter its story companion.
+// Sealed finds (Phase 5, step 4; doc: "a chest appears by the fallen foe"): each one made in the run appears where the
+// foe stood and joins the pile the hero carries out unopened.
 // `stillRun` is the interior (or the chapter's backdrop) on its own, for the run card.
 
 import { SpriteView, foeLook } from '../sprite.js';
@@ -14,6 +16,7 @@ import { FOES } from '../../data/foes.js';
 import { foeCanvas } from './foes.js';
 import { stillScene } from './scene.js';
 import { el, put, attackOf } from './dom.js';
+import { icon } from './icons.js';
 
 const STAGE_H = 70; // the interior is as tall as the questing scene (js/ui/scene.js): 70 x 4 pixels
 const GROUND = 11;
@@ -45,25 +48,39 @@ export function makeRunScene() {
   const foeCanvasLpc = el('canvas', { className: 'rs-foe-lpc' });
   const foeSlot = el('div', { className: 'rs-foe' });
   const prop = el('div', { className: 'rs-prop' }, el('i'), el('i'));
+  const pile = el('div', { className: 'rs-pile' });
   const heroView = new SpriteView(heroCanvas, { stageW: REACH, stageH: TALL, ground: GROUND, shadow: true, scale: FIGURE });
   const foeView = new SpriteView(foeCanvasLpc, { stageW: REACH, stageH: TALL, ground: GROUND, shadow: true, scale: FIGURE });
   const partnerView = new SpriteView(partnerCanvas, { stageW: REACH, stageH: TALL, ground: GROUND, shadow: true, scale: FIGURE });
   centreAt(heroCanvas, 30);
   centreAt(partnerCanvas, 11);
-  let runId = '', node = null, heroKey = '', foeKey = '', partnerKey = '', petKey = null;
+  let runId = '', node = null, heroKey = '', foeKey = '', partnerKey = '', petKey = null, carriedKey = -1;
 
   return {
     node: holder,
     // d: the run; room: the room under way ({ kind, name }); trait: its trait; look and key: the hero's look; partner: who
     // goes along ({ look, attack, key }, js/ui/dom.js partnerOf) or null
-    update({ d, room, trait, hero, look, key, partner = null }) {
+    // carried: the sealed finds the hero wears that came from a run (chests and coffers), drawn as the pile
+    update({ d, room, trait, hero, look, key, partner = null, carried = 0 }) {
       if (d.id !== runId) {
         runId = d.id;
         node = interior(d);
         node.style.height = `${STAGE_H * 4}px`;
-        node.append(prop, foeSlot, partnerCanvas, heroCanvas);
+        node.append(prop, foeSlot, pile, partnerCanvas, heroCanvas);
         put(holder, node);
         heroKey = foeKey = partnerKey = '';
+        carriedKey = -1;
+      }
+      // the pile of chests the hero carries; a new one appears by the foe and slides over to it
+      if (carried !== carriedKey) {
+        const more = carriedKey >= 0 && carried > carriedKey;
+        carriedKey = carried;
+        put(pile, Array.from({ length: Math.min(carried, 4) }, () => icon('chest', 'icon rs-chest')));
+        if (more) {
+          const fly = icon('chest', 'icon rs-chest rs-chest-new');
+          node.append(fly);
+          setTimeout(() => fly.remove(), 1600);
+        }
       }
       node.dataset.room = room.kind;
       prop.dataset.prop = ['trap', 'treasure', 'shrine'].includes(room.kind) ? room.kind : '';

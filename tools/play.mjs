@@ -12,7 +12,8 @@
 //   shopping(save)                 gold spent on a visit (Phase 5, step 3); `reserveOf` the gold kept for the next hire
 
 import { newSave } from '../js/save.js';
-import { beginHero, startQuest, wear, salvage, enchant, evolve, hire, takeAlong, learn, tithe, lookInShop, buy, upgrade, reforge, drink } from '../js/actions.js';
+import { beginHero, startQuest, wear, salvage, enchant, evolve, hire, takeAlong, learn, tithe, lookInShop, buy, upgrade, reforge, drink, openFind } from '../js/actions.js';
+import { sealedSlots } from '../js/looks.js';
 import { shopPrice, upgradeBlocked, upgradePrice, upgradeGain, reforgeBlocked, reforgePrice, reforgeGain, drinkBlocked, drinkPrice } from '../js/town.js';
 import { healPrice } from '../js/runs.js';
 import { TREES } from '../data/skills.js';
@@ -42,6 +43,7 @@ export function fresh(race, cls, seed = 7, at = NIGHT) {
 export const FIRST = (options) => options[0];
 export function visit(save, at, next = null, step = (s, t) => catchUp(s, t), choose = FIRST) {
   const out = step(save, at);
+  openAll(save);
   const options = evolveOptions(save.hero);
   if (options.length) act(save, evolve(save, choose(options, save)));
   spend(save);
@@ -56,6 +58,11 @@ export function visit(save, at, next = null, step = (s, t) => catchUp(s, t), cho
   // dust (Phase 5, step 2): a weapon with no property is inscribed as soon as the dust is there
   if (!enchantBlocked(h, 'weapon', 'inscribe')) act(save, enchant(save, 'weapon', 'inscribe'));
   return out;
+}
+
+// Every sealed find opened (Phase 5, step 4): the player opens them on each visit, so the smith and enchanter can work.
+export function openAll(save) {
+  for (const slot of sealedSlots(save.hero)) act(save, openFind(save, slot));
 }
 
 // A visit at each time in `visits`. `step` runs each gap: one call (as on opening) or many (as while open).
@@ -76,6 +83,7 @@ export const reserveOf = (hero) => (guildOpen(hero) ? hireFee(hero) ?? 0 : 0);
 export function shopping(save) {
   const h = save.hero;
   if (!h || save.activity.kind === 'run') return;
+  openAll(save);
   if (h.injuries && h.gold >= healPrice(h, save.activity)) act(save, tithe(save));
   act(save, lookInShop(save));
   for (let deal = bestDeal(save); deal; deal = bestDeal(save)) act(save, deal());

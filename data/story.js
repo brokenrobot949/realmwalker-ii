@@ -39,6 +39,14 @@ export const LINES = {
   upgrade: 'The smith took the {item} to +{up} ({gold} gold).',
   reforge: 'Reforged: the {piece} is {rarity} now ({gold} gold).',
   drink: '{name} drank {a} {drink} before setting out ({does} for the outing).',
+  // sealed finds (Phase 5, step 4): a find better than what is worn goes on sealed, and opening it is how you see it
+  sealed: {
+    bundle: 'Found: a bundle, tied with twine. {name} keeps it for you to open.',
+    chest: 'A small chest by the fallen foe. {name} carries it out unopened.',
+    coffer: "A coffer, sealed and stamped. Whatever is inside, it's heavy.",
+  },
+  unwrap: '{name} unwraps it: {item}.',
+  unwrapBright: 'Light spills out of it: {item}.',
   // the classes (Phase 4, step 2): the fork reached, and the choice made (both highlights)
   paths: 'The road forks at level {level}: {name} may become {options}. The choice waits until you make it.',
   evolve: '{name} became {a}, and answers {answers} in runs from now on.',
@@ -96,6 +104,8 @@ export const BEYOND_LINES = {
   trap: '{name} found a way over {room}.',
   back: '{name} came back whole from the Forgotten Beyond after {span} and {places}: {xp} XP, {gold} gold and {renown} renown.',
   mythic: '{name} came back from the Forgotten Beyond carrying {item}, a weapon that exists nowhere else in the realm.',
+  // from Phase 5, step 4 the Mythic weapon comes sealed, like every find that goes on
+  mythicSealed: '{name} came back from the Forgotten Beyond carrying a coffer, sealed and stamped: inside is a weapon that exists nowhere else in the realm.',
   noMythic: 'Nothing Mythic came back with {name} this time; the chance had reached {odds}.',
   fell: '{name} came to grief at {room}, and came back from the Forgotten Beyond with what was banked and nothing Mythic.',
 };
@@ -161,6 +171,7 @@ export const AWAY = {
   // the Forgotten Beyond, told by how far the hero got, never by how far the expedition would have gone
   beyondBack: '{run}: {places} crossed in {span}, and back whole{mythic}.',
   beyondMythic: ', carrying {item}',
+  beyondSealed: ', carrying a coffer with a Mythic weapon inside, still sealed',
   beyondNone: ', with nothing Mythic this time',
   beyondFell: '{run}: {places} crossed, then came to grief at {room}.',
   beyondFellFirst: '{run}: came to grief at {room}, the first place out.',

@@ -116,7 +116,10 @@ function lineFor(save, e) {
     case 'sessionEnd': return line('road', LINES.sessionEnd);
     case 'drop': {
       v.item = itemName(e.item);
+      if (e.cache && e.sealed) return line('find', fill(SKILL_LINES.cache, { item: 'a small chest' })); // opened later
       if (e.cache) return line('find', SKILL_LINES.cache, { r: e.item.rarity, ...(e.item.rarity >= 3 ? { hl: true } : {}) });
+      // a find that went on sealed (Phase 5, step 4) is told by its wrapping alone: opening it is how the player sees it
+      if (e.sealed) return line('find', LINES.sealed[e.sealed]);
       v.it = /[^s]s$/.test(e.item.name) ? 'them' : 'it'; // Gauntlets, Robes; not a Cuirass
       const hl = e.item.rarity >= 3 ? { hl: true } : {};
       const words = d ? [RUN.foundIn, RUN.foundInOver, RUN.baggedIn, RUN.salvagedIn] : [LINES.worn, LINES.wornOver, LINES.bagged, LINES.salvaged];
@@ -137,6 +140,7 @@ function lineFor(save, e) {
       const k = DRINK_BY_ID[e.drink];
       return line('trade', fill(LINES.drink, { drink: k.name, a: /^[AEIOU]/.test(k.name) ? 'an' : 'a', does: k.does, gold: num(e.gold) }));
     }
+    case 'open': return line('find', fill(e.item.rarity >= 3 ? LINES.unwrapBright : LINES.unwrap, { item: itemName(e.item) }), { r: e.item.rarity, ...(e.item.rarity >= 3 ? { hl: true } : {}) });
     case 'wear': return line('trade', fill(LINES.wear, { item: itemName(e.item) }), { r: e.item.rarity });
     case 'sell': return line('trade', e.sold.length === 1
       ? fill(LINES.sell, { item: itemName(e.sold[0]), gold: e.gold })
@@ -190,7 +194,10 @@ function beyondLine(e, d, v, line) {
       if (!e.cleared) return line(k, BEYOND_LINES.fell, { hl: true });
       return [line(k, fill(BEYOND_LINES.back, { span: span(e.places * d.roomMinutes), places: placesText(e.places) }), { hl: true }),
         e.mythic ? null : line(k, fill(BEYOND_LINES.noMythic, { odds: `${Math.round(e.odds * 100)}%` }))];
-    case 'drop': return e.mythic ? line('find', fill(BEYOND_LINES.mythic, { item: itemName(e.item) }), { r: e.item.rarity, hl: true }) : undefined;
+    case 'drop': {
+      if (!e.mythic) return undefined;
+      return e.sealed ? line('find', BEYOND_LINES.mythicSealed, { hl: true }) : line('find', fill(BEYOND_LINES.mythic, { item: itemName(e.item) }), { r: e.item.rarity, hl: true });
+    }
     case 'luck': return line(k, e.saved ? RUN.luckSaved : RUN.luckFailed);
     default: return undefined;
   }
@@ -203,7 +210,7 @@ function runStory(end) {
   const d = runFor(end.run, end.tier), rooms = roomsOf(d);
   if (isEndless(d)) {
     const v = { run: d.name, places: placesText(end.cleared ? end.places : end.room), room: rooms[end.room].name };
-    if (end.cleared) return fill(AWAY.beyondBack, { ...v, span: span(end.places * d.roomMinutes), mythic: end.mythic ? fill(AWAY.beyondMythic, { item: itemName(end.mythic) }) : AWAY.beyondNone });
+    if (end.cleared) return fill(AWAY.beyondBack, { ...v, span: span(end.places * d.roomMinutes), mythic: end.mythic?.sealed ? AWAY.beyondSealed : end.mythic ? fill(AWAY.beyondMythic, { item: itemName(end.mythic) }) : AWAY.beyondNone });
     return fill(end.room ? AWAY.beyondFell : AWAY.beyondFellFirst, v);
   }
   const passed = rooms.slice(0, end.cleared ? rooms.length - 1 : end.room).map((r) => r.name);
@@ -286,7 +293,7 @@ export function awayStory(save, events, written) {
   const finds = written.filter((w) => w.event.type === 'drop' && w.line.k === 'find');
   const rank = (w) => w.event.item.rarity * 1000 + w.event.item.power;
   const best = finds.filter((w) => w.event.worn).sort((x, y) => rank(y) - rank(x))[0];
-  for (const w of finds) if (w === best || w.event.item.rarity >= 3) picked.push(w.line);
+  for (const w of finds) if (!w.event.sealed && (w === best || w.event.item.rarity >= 3)) picked.push(w.line);
   // up to three of the zone's story moments, spread across the gap
   const moments = written.filter((w) => w.event.type === 'moment');
   const spread = moments.length <= 3 ? moments : [moments[0], moments[Math.floor(moments.length / 2)], moments[moments.length - 1]];

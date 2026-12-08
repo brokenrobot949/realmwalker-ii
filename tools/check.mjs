@@ -62,7 +62,11 @@
 import { readFileSync } from 'node:fs';
 import { exportSave, importSave, migrate, unlisted, toStored, SAVE_VERSION } from '../js/save.js';
 import { startQuest, startRun, startRest, tithe, halveRest, runBlocked, seenEnding, evolve, hire, takeAlong, learn, respec, salvage, setSalvage, enchant,
-  lookInShop, buy, upgrade, reforge, drink } from '../js/actions.js';
+  lookInShop, buy, upgrade, reforge, drink, openFind, show } from '../js/actions.js';
+import { wrapFor, lookId, lookFrom, wornId, drawnGear, sealedSlots, showCost, canShow } from '../js/looks.js';
+import { heroLook } from '../js/sprite.js';
+import { attackOf } from '../js/ui/dom.js';
+import { STYLES } from '../data/items.js';
 import { SHOP, SMITH, DRINKS, DRINK_IDS, DRINK_HOURS, DISCOUNT } from '../data/town.js';
 import { goldHour, townPrice, shopPrice, shopWindow, upPower, upgradePrice, reforgePrice, reforgeBase, drinkPrice, DRINK_SECONDS } from '../js/town.js';
 import { POWER_RANGES, TIER_STEP } from '../data/loot.js';
@@ -627,7 +631,7 @@ console.log('\n9. Runs (Phase 3): the dungeons and raids, the approaches, injuri
   // A save from version 1 (before runs) loads: the hero comes across unhurt and carries on. (Gear is compared without the
   // properties version 8 adds.)
   // the fields later versions add to a piece (the property; the smith's base, upgrades and reforging) left out
-  const bareGear = (g) => JSON.stringify(Object.values(g).map((i) => i && Object.fromEntries(Object.entries(i).filter(([k]) => !['prop', 'base', 'up', 'reforged'].includes(k)))));
+  const bareGear = (g) => JSON.stringify(Object.values(g).map((i) => i && Object.fromEntries(Object.entries(i).filter(([k]) => !['prop', 'base', 'up', 'reforged', 'sealed', 'veil'].includes(k)))));
   {
     const v1 = JSON.parse(readFileSync(new URL('./fixtures/save-v1.json', import.meta.url), 'utf8'));
     const save = migrate(v1);
@@ -1580,7 +1584,7 @@ console.log('\n16. Phase 5, step 2: dust, salvage and the enchanter');
 {
   const told = []; // every line written below, checked at the end for words left unfilled
   const written = (ev, save) => told.push(...act(save, ev).map((w) => w.line ?? w));
-  const piece = (h, slot, rarity, power, more = {}) => ({ id: ++h.nextItem, slot, rarity, power, name: 'Test Piece', kind: h.gear.weapon.kind, zone: null, at: NIGHT, prop: null, base: power, up: 0, reforged: false, ...more });
+  const piece = (h, slot, rarity, power, more = {}) => ({ id: ++h.nextItem, slot, rarity, power, name: 'Test Piece', kind: h.gear.weapon.kind, zone: null, at: NIGHT, prop: null, base: power, up: 0, reforged: false, sealed: null, veil: null, ...more });
 
   // Realmwalker's numbers, as the plan has them.
   check(SALVAGE_DUST.join() === '2,5,14,40,100,250' && ENCHANT_COST.join() === '25,50,110,240,500,900' &&
@@ -1766,7 +1770,7 @@ console.log('\n17. Phase 5, step 3: the shop, the blacksmith and the tavern');
 {
   const told = [];
   const keep = (save, events) => told.push(...act(save, events).map((w) => w.line ?? w));
-  const piece = (h, slot, rarity, power, more = {}) => ({ id: ++h.nextItem, slot, rarity, power, name: 'Test Piece', kind: h.gear.weapon.kind, zone: null, at: NIGHT, prop: null, base: power, up: 0, reforged: false, ...more });
+  const piece = (h, slot, rarity, power, more = {}) => ({ id: ++h.nextItem, slot, rarity, power, name: 'Test Piece', kind: h.gear.weapon.kind, zone: null, at: NIGHT, prop: null, base: power, up: 0, reforged: false, sealed: null, veil: null, ...more });
   const at = (race, cls, level, seed = 1) => { const sv = fresh(race, cls, seed); Object.assign(sv.hero, { level, gold: 10_000_000 }); return sv; };
 
   // The plan's numbers.
@@ -1942,6 +1946,206 @@ console.log('\n17. Phase 5, step 3: the shop, the blacksmith and the tavern');
   const bad = told.filter((l) => !l || /[{}]|undefined|NaN/.test(l.text));
   check(told.length >= 9 && !bad.length && told.some((l) => /^Bought: /.test(l.text)) && told.some((l) => /to \+3/.test(l.text)) && told.some((l) => /^Reforged: /.test(l.text)) && told.some((l) => /drank an Emberroot Ale/.test(l.text)),
     `the Chronicle's lines for the shop, the smith and the tavern are whole (${told.length} told above: "${told.find((l) => /^Reforged/.test(l.text))?.text}")${bad.length ? `; unfilled: ${bad[0]?.text}` : ''}`);
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+console.log('\n18. Phase 5, step 4: sealed finds, the wardrobe, and every rarity on the sprite');
+{
+  const told = [];
+  const written = (ev, save) => told.push(...act(save, ev).map((w) => w.line ?? w));
+  const piece = (h, slot, rarity, power, more = {}) => ({ id: ++h.nextItem, slot, rarity, power, name: 'Test Piece', kind: slot === 'weapon' ? h.gear.weapon.kind : ['helm', 'armour', 'gloves', 'boots'].includes(slot) ? CLASSES[h.cls].style : null, zone: null, at: NIGHT, prop: null, base: power, up: 0, reforged: false, sealed: null, veil: null, ...more });
+  const drawn = (h, slot) => JSON.stringify(drawnGear(h)[slot]);
+
+  // The wrappings: a bundle from questing, a chest from a run's rooms, a coffer from a boss or anything Legendary or better.
+  {
+    const save = fresh('human', 'squire', 3), h = save.hero;
+    const was = drawn(h, 'armour');
+    const q = takeDrop(h, piece(h, 'helm', 1, 30), -1, 'quest');
+    const r = takeDrop(h, piece(h, 'gloves', 2, 30), -1, 'room');
+    const b = takeDrop(h, piece(h, 'boots', 1, 30), -1, 'boss');
+    const leg = takeDrop(h, piece(h, 'armour', 4, 90), -1, 'quest');
+    const bought = takeDrop(h, piece(h, 'relic', 1, 30), -1, null);
+    check(q.sealed === 'bundle' && r.sealed === 'chest' && b.sealed === 'coffer' && leg.sealed === 'coffer' && bought.sealed === null &&
+      wrapFor({ rarity: MYTHIC }, 'quest') === 'coffer' && sealedSlots(h).join() === 'helm,armour,gloves,boots',
+      'a find that goes on arrives sealed: a bundle from questing, a chest from a run\'s rooms, a coffer from a boss and anything Legendary or better (a Mythic weapon too); a piece bought is not');
+    check(drawn(h, 'armour') === was && drawnGear(h).helm === null && h.gear.helm.veil === null && JSON.parse(was).rarity === 0,
+      'until it is opened the sprite keeps the slot\'s old look (the Common starting armour under a sealed Legendary one; an empty helm slot stays empty)');
+    // one sealed find a slot: a better one takes its place, and the older goes to the bag opened, the veil kept
+    const better = takeDrop(h, piece(h, 'armour', 4, 120), -1, 'room');
+    const inBag = h.bag.find((i) => i.id === leg.item.id);
+    check(better.worn && h.gear.armour.sealed === 'coffer' && inBag && inBag.sealed === null && inBag.veil === null && drawn(h, 'armour') === was,
+      'one sealed find a slot: a better find takes its place, the older goes to the bag opened, and the sprite still keeps the look from before both');
+    // the odds never wait for the player: a sealed piece counts at once
+    const power = runPower(h);
+    const opened = structuredClone(save);
+    for (const slot of sealedSlots(opened.hero)) act(opened, openFind(opened, slot));
+    check(power === runPower(opened.hero),
+      `a sealed find counts at once: power ${power} sealed or opened`);
+    // the smith and the enchanter wait for it to be opened
+    h.gold = 1e9; h.dust = 1e6;
+    check(!upgrade(save, 'armour').length && !enchant(save, 'relic', 'reroll').length, 'the smith and the enchanter will not work on a sealed find');
+    // opening: the look, the wardrobe, the Chronicle's line (Epic and better in light)
+    const before = h.wardrobe.length;
+    written(openFind(save, 'armour'), save);
+    written(openFind(save, 'helm'), save);
+    check(!h.gear.armour.sealed && drawn(h, 'armour') === JSON.stringify({ rarity: 4, kind: 'mail' }) && h.wardrobe.includes('armour:4:mail') && h.wardrobe.includes('helm:1:mail') &&
+      h.wardrobe.length === before + 3 && h.wardrobe.includes('relic:1:') && !openFind(save, 'armour').length && told.some((l) => /^Light spills out of it: Legendary /.test(l.text)) && told.some((l) => /unwraps it: Uncommon /.test(l.text)),
+      `opening a find shows it on the sprite and keeps its look in the wardrobe, with every look worn and not kept yet (the relic bought) ("${told[0]?.text}")`);
+  }
+
+  // A day questing and a run: worn finds come sealed and are told by their wrapping alone; one call equals a second at a time.
+  {
+    let found = null;
+    for (let seed = 1; seed < 200 && !found; seed++) {
+      const save = fresh('dwarf', 'squire', 18000 + seed), h = save.hero;
+      Object.assign(h, { level: 12 });
+      act(save, startRun(save, 'ashen_crypt', 'steady'));
+      const probe = structuredClone(save);
+      const r = catchUp(probe, probe.clock + 9 * HOUR);
+      const drops = r.events.filter((e) => e.type === 'drop' && e.sealed);
+      if (drops.some((e) => e.sealed === 'chest') && drops.some((e) => e.sealed === 'coffer') && drops.some((e) => e.sealed === 'bundle') && r.events.some((e) => e.type === 'runEnd' && e.cleared)) found = save;
+    }
+    if (!found) throw new Error('no run found for section 18');
+    const jump = structuredClone(found), ticks = structuredClone(found), half = importSave(exportSave(structuredClone(found)));
+    const r = catchUp(jump, found.clock + 9 * HOUR);
+    for (let t = 1; t <= 9 * 3600; t++) catchUp(ticks, found.clock + t * 1000);
+    catchUp(half, found.clock + 9 * HOUR);
+    const drops = r.events.filter((e) => e.type === 'drop' && e.worn);
+    const lines = act(structuredClone(found), r.events).map((w) => w.line ?? w).filter((l) => l?.k === 'find');
+    check(found && same(jump, ticks) && same(jump, half) && drops.every((e) => e.sealed) && sealedSlots(jump.hero).length > 0,
+      `a run and questing after it: every find that went on came sealed (${drops.map((e) => e.sealed).join(', ')}), and one call equals a second at a time and the save string`);
+    const names = drops.map((e) => e.item.name);
+    const wraps = lines.filter((l) => /^(Found: a bundle|A small chest|A coffer)/.test(l.text));
+    check(wraps.length === drops.length && wraps.every((l) => !names.some((n) => l.text.includes(n))) && lines.some((l) => /^A small chest by the fallen foe/.test(l.text)) &&
+      lines.some((l) => /^A coffer, sealed and stamped/.test(l.text)),
+      `the Chronicle tells each of the ${wraps.length} sealed finds by its wrapping alone, never its name ("${lines.find((l) => /chest/.test(l.text))?.text}")`);
+    const { moments } = awayStory(jump, r.events, act(structuredClone(found), r.events));
+    check(!moments.some((m) => names.some((n) => m.text.includes(n))), '"While you were away" names no sealed find');
+    told.push(...lines);
+  }
+
+  // The wardrobe: the starting kit kept; showing a look costs twice its rarity's salvage in dust, going back is free.
+  {
+    const save = fresh('human', 'squire', 5), h = save.hero;
+    const kit = [...h.wardrobe];
+    h.dust = 1000;
+    takeDrop(h, piece(h, 'armour', 3, 60), -1, 'quest');
+    act(save, openFind(save, 'armour'));
+    const plain = lookId('armour', { rarity: 0, kind: 'mail' });
+    const shown = show(save, 'armour', plain);
+    const look1 = drawn(h, 'armour');
+    const free = show(save, 'armour', null);
+    takeDrop(h, piece(h, 'armour', 3, 50), -1, null);
+    const notKept = show(save, 'armour', 'armour:5:mail');
+    const otherStyle = 'armour:2:plate';
+    h.wardrobe.push(otherStyle);
+    const plate = show(save, 'armour', otherStyle);
+    h.wardrobe.push('weapon:2:bow');
+    const bow = show(save, 'weapon', 'weapon:2:bow');
+    h.dust = 10;
+    h.wardrobe.push('helm:4:mail');
+    const poor = show(save, 'helm', 'helm:4:mail');
+    check(kit.join() === 'weapon:0:sword,armour:0:mail' && SALVAGE_DUST.map((_, r) => showCost(`weapon:${r}:sword`)).join() === '4,10,28,80,200,500' &&
+      shown[0]?.dust === 4 && look1 === JSON.stringify({ rarity: 0, kind: 'mail', sig: null }) && free[0]?.dust === 0 && h.show.weapon === null &&
+      !notKept.length && plate[0]?.dust === 28 && h.show.armour === otherStyle && !bow.length && !canShow(h, 'weapon:2:bow') && !poor.length &&
+      h.stats.wardrobe === 4 + 28 && h.dust === 10,
+      'the wardrobe keeps the starting kit; showing a look costs twice its rarity\'s salvage (4 to 200 dust, a Mythic weapon 500) and going back is free; armour shows any style, a weapon only the class\'s family; a look never worn, or without the dust, is refused');
+    // showing changes nothing but the look
+    const a = structuredClone(save), b = structuredClone(save);
+    b.hero.show = Object.fromEntries(Object.keys(b.hero.show).map((k) => [k, null]));
+    catchUp(a, a.clock + 9 * HOUR);
+    catchUp(b, b.clock + 9 * HOUR);
+    check(a.hero.xp === b.hero.xp && a.hero.gold === b.hero.gold && a.hero.stats.found === b.hero.stats.found && runPower(a.hero) === runPower(b.hero),
+      'a look shown changes nothing but the look: nine hours with and without it end the same');
+  }
+
+  // Evolving: a weapon shown of the old family goes; at 40 the signature pieces show, and are kept in the wardrobe.
+  {
+    const save = fresh('human', 'squire', 6), h = save.hero;
+    Object.assign(h, { level: 20, dust: 100 });
+    h.wardrobe.push('weapon:2:sword', 'helm:2:plate');
+    act(save, show(save, 'weapon', 'weapon:2:sword'));
+    act(save, show(save, 'helm', 'helm:2:plate'));
+    act(save, evolve(save, 'berserker'));
+    const berserker = h.show.weapon === null && h.show.helm === 'helm:2:plate' && h.wardrobe.includes('weapon:0:axe') && attackOf(h) === 'slash';
+    const sv = fresh('human', 'scout', 7), g = sv.hero;
+    Object.assign(g, { level: 40, cls: 'ranger', dust: 1000 });
+    g.gear.cloak = piece(g, 'cloak', 2, 20);
+    g.wardrobe.push('cloak:2:');
+    act(sv, show(sv, 'cloak', 'cloak:2:'));
+    act(sv, evolve(sv, 'beastmaster'));
+    check(berserker && g.show.cloak === null && g.wardrobe.includes('cloak:sig:beastmaster') && wornId(g, 'cloak') === 'cloak:sig:beastmaster',
+      'evolving: a new Berserker\'s sword shown goes back to the axe worn (a plate helm shown stays); a new Beastmaster\'s cloak shows its signature cape, kept in the wardrobe');
+    // the plain cloak can be shown over the signature again, for its dust, and the sprite draws it
+    const back = show(sv, 'cloak', 'cloak:2:');
+    const refs = JSON.stringify(heroLook({ ...g, gear: drawnGear(g) }).refs);
+    const sig = JSON.stringify(heroLook({ ...g, gear: drawnGear(g, g.gear, {}) }).refs);
+    check(back[0]?.dust === 28 && refs !== sig && lookFrom('cloak:sig:beastmaster')?.sig === 'beastmaster' && lookFrom('cloak:sig:knight') === null && lookFrom('helm:5:plate') === null,
+      'a plain cloak can be shown over the Beastmaster\'s signature cape (28 dust), and the sprite draws it');
+  }
+
+  // A sealed weapon keeps the old weapon's attack until opened.
+  {
+    const save = fresh('human', 'scout', 8), h = save.hero;
+    Object.assign(h, { level: 20 });
+    act(save, evolve(save, 'thief'));
+    h.gear.weapon = { ...h.gear.weapon, kind: 'bow' }; // a bow still in hand (worn from the bag before evolving)
+    takeDrop(h, piece(h, 'weapon', 2, 60, { kind: 'dagger' }), -1, 'quest');
+    const sealedAttack = attackOf(h);
+    act(save, openFind(save, 'weapon'));
+    check(sealedAttack === 'shoot' && attackOf(h) === 'slash', 'a sealed weapon keeps the old one\'s attack until it is opened (a bow shoots, then the dagger slashes)');
+  }
+
+  // Every rarity changes the sprite: each step up, in every slot, for every class, armour style and weapon family.
+  {
+    const body = { race: 'human', build: 'male', skin: 'light', hairStyle: 'plain', hairColor: 'chestnut', beard: null, tail: false };
+    let steps = 0;
+    const flat = [];
+    for (const cls of Object.keys(CLASSES)) for (const s of SLOTS) {
+      const kinds = s.id === 'weapon' ? [CLASSES[cls].weapon] : ['helm', 'armour', 'gloves', 'boots'].includes(s.id) ? STYLES.map((x) => x.id) : [null];
+      for (const kind of kinds) for (let r = 0; r < (s.id === 'weapon' ? MYTHIC : MYTHIC - 1); r++) {
+        const at = (rarity) => JSON.stringify(heroLook({ ...body, cls, gear: { [s.id]: { rarity, kind, sig: null } } }).refs);
+        steps += 1;
+        if (at(r) === at(r + 1)) flat.push(`${cls} ${s.id} ${kind ?? ''} ${RARITIES[r].name}`);
+      }
+    }
+    const sigSlots = Object.values(CLASSES).reduce((n, c) => n + Object.keys(c.signature ?? {}).length, 0);
+    check(!flat.length, `every rarity changes the sprite: ${fmt(steps)} steps up (21 classes, every slot, every armour style, each class's weapon family, Common to Legendary, Mythic for weapons) each draw a different layer or colour${flat.length ? `; the same: ${flat.slice(0, 3).join('; ')}` : ''} (the ${sigSlots} signature pieces of the level-40 classes replace a slot's look at any rarity, as decided in Phase 0; the wardrobe can show the piece over them)`);
+  }
+
+  // A version-9 save loads as version 10: every piece opened, the wardrobe holding what is worn, the signature cape among them.
+  {
+    const v9 = JSON.parse(readFileSync(new URL('./fixtures/save-v9.json', import.meta.url), 'utf8'));
+    const up = migrate(v9);
+    const later = structuredClone(up);
+    const r = catchUp(later, later.clock + 10 * HOUR);
+    const all = [...Object.values(up.hero.gear).filter(Boolean), ...up.hero.bag];
+    const worn = Object.keys(up.hero.gear).filter((s) => up.hero.gear[s]);
+    check(v9.version === 9 && up.version === SAVE_VERSION && all.every((i) => i.sealed === null && i.veil === null) &&
+      worn.every((s) => up.hero.wardrobe.includes(lookId(s, up.hero.gear[s]))) && up.hero.wardrobe.includes('cloak:sig:beastmaster') &&
+      Object.values(up.hero.show).every((v) => v === null) && up.hero.stats.wardrobe === 0 && up.activity.run === v9.activity.run &&
+      r.events.some((e) => e.type === 'runEnd') && unlisted(toStored(later)).length === 0,
+      `a version-9 save (a level-${v9.hero.level} ${v9.hero.race} ${v9.hero.cls} in ${RUN_BY_ID[v9.activity.run].name}) loads as version ${SAVE_VERSION}: every piece opened, the ${up.hero.wardrobe.length} looks worn in the wardrobe (the signature cape among them), the run going on`);
+    // a broken wardrobe is tidied: a look never kept is not shown, nonsense is dropped, a sealed piece in the bag is opened
+    const bad = structuredClone(toStored(up));
+    bad.hero.wardrobe.push('helm:9:plate', 'nonsense');
+    bad.hero.show.helm = 'helm:3:cloth';
+    if (bad.hero.bag[0]) Object.assign(bad.hero.bag[0], { sealed: 'chest', veil: { rarity: 0, kind: null } });
+    const fixed = migrate(bad);
+    check(!fixed.hero.wardrobe.includes('nonsense') && !fixed.hero.wardrobe.includes('helm:9:plate') && fixed.hero.show.helm === null && (!fixed.hero.bag[0] || fixed.hero.bag[0].sealed === null),
+      'a damaged wardrobe loads tidied: looks that do not exist dropped, a look never kept not shown, nothing sealed in the bag');
+  }
+
+  // Careers open their finds as they visit, and the simulated player still reaches its marks.
+  {
+    const c = runnerCareer('elf', 'scout', 3, { days: 12 });
+    const h = c.save.hero;
+    check(sealedSlots(h).length <= 7 && h.wardrobe.length >= 14 && h.stats.smith > 0,
+      `a morning-and-evening career opens its finds on each visit (level ${c.reached} after 12 days, ${h.wardrobe.length} looks in the wardrobe)`);
+  }
+
+  const bad = told.filter((l) => !l || /[{}]|undefined|NaN/.test(l.text));
+  check(told.length >= 4 && !bad.length, `the Chronicle's lines for sealed finds and opening them are whole (${told.length} told above)${bad.length ? `; unfilled: ${bad[0]?.text}` : ''}`);
 }
 
 console.log(failures ? `\n${failures} check(s) failed.` : '\nAll checks passed.');

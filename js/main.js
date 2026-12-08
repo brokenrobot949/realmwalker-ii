@@ -6,7 +6,7 @@
 import { loadSave, newSave, storeSave, clearSave, importSave } from './save.js';
 import { catchUp, act } from './game.js';
 import { beginHero, startQuest, startRun, startRest, tithe, halveRest, seenEnding, wear, sell, salvage, setSalvage, enchant, evolve, hire, takeAlong, learn, respec,
-  lookInShop, buy, upgrade, reforge, drink } from './actions.js';
+  lookInShop, buy, upgrade, reforge, drink, openFind, show } from './actions.js';
 import { RUN_BY_ID } from '../data/dungeons.js';
 import { CHAPTERS } from '../data/campaign.js';
 import { AWAY_SECONDS } from './rules.js';
@@ -22,6 +22,7 @@ import { mountSettings } from './ui/settings.js';
 import { showAway } from './ui/away.js';
 import { showTale } from './ui/tale.js';
 import { showEvolve } from './ui/evolve.js';
+import { showReveal } from './ui/reveal.js';
 
 const SAVE_EVERY = 10; // seconds between automatic saves
 const TABS = [['map', 'Map', 'map'], ['hero', 'Hero', 'hero'], ['bag', 'Bag', 'bag'], ['chronicle', 'Chronicle', 'book'], ['settings', 'Settings', 'cog']];
@@ -73,6 +74,10 @@ const app = {
   upgrade(slot) { perform(() => upgrade(save, slot)); },
   reforge(slot) { perform(() => reforge(save, slot)); },
   drink(id) { perform(() => drink(save, id)); },
+  // sealed finds and the wardrobe (Phase 5, step 4)
+  reveal(slot = null) { showReveal(root, { save, app, first: slot }); },
+  open(slot) { perform(() => openFind(save, slot)); },
+  show(slot, id) { perform(() => show(save, slot, id)); },
   load(text) { const next = importSave(text); save = next; storeSave(save); start(); },
   startOver() { clearSave(); save = newSave(); start(); },
 };
@@ -154,7 +159,7 @@ function tick({ quiet = false } = {}) {
     lastAway = { seconds, ms };
     storeSave(save);
     sinceStore = 0;
-    if (!quiet && screen) showAway(root, { save, seconds, events, written, onQuest: (zoneId) => app.quest(zoneId), onClose: () => showEnding() });
+    if (!quiet && screen) showAway(root, { save, seconds, events, written, onQuest: (zoneId) => app.quest(zoneId), onOpen: () => app.reveal(), onClose: () => showEnding() });
   }
   if (sinceStore >= SAVE_EVERY) { sinceStore = 0; storeSave(save); }
   if (!quiet) { render(); showEnding(); }

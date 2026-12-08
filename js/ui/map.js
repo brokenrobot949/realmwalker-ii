@@ -40,6 +40,7 @@ import { templeCard } from './temple.js';
 import { enchanterCard } from './enchanter.js';
 import { shopCard, smithCard, tavernCard, townKey } from './town.js';
 import { pointsToSpend, fxOf, SKILLS } from '../skills.js';
+import { sealedSlots } from '../looks.js';
 import { guildCard, alongPart } from './guild.js';
 import { COMPANIONS } from '../../data/companions.js';
 import { companionIn, rankOf, hireFee } from '../guild.js';
@@ -277,6 +278,7 @@ export function mountMap(section, app) {
   const now = el('div', { className: 'now' }, el('div', { className: 'now-text' }, nowTitle, nowLine), nowClock, nowAct, nowBar);
   // under it, once the hero reaches a fork (level 20, then 40) and until the player chooses: the choice is ready
   const forkNote = el('div', { className: 'fork-note', hidden: true });
+  const sealNote = el('div', { className: 'fork-note seal-note', hidden: true }); // sealed finds to open (Phase 5, step 4)
 
   // the map, with a bar over it (the region shown and "World", or the world and what tapping does), and the hero's
   // sprite laid over it
@@ -302,7 +304,7 @@ export function mountMap(section, app) {
   const xpBar = bar('xp');
   const nextRoll = el('p', { className: 'sub' });
   section.append(
-    el('div', { className: 'pad map-top' }, now, forkNote, frame),
+    el('div', { className: 'pad map-top' }, now, forkNote, sealNote, frame),
     el('div', { className: 'scene-wrap' }, scene.node, runScene.node, where, sceneClock, el('div', { className: 'scene-task' }, task, beatBar)),
     el('div', { className: 'pad' }, el('div', { className: 'card' }, runBox, levelLine, xpBar, rates, nextRoll)));
 
@@ -315,6 +317,7 @@ export function mountMap(section, app) {
   let sheetKey = '';
   let nowKey = '';
   let forkKey = '';
+  let sealKey = -1;
   let svgNow = null;
   let shown = LAYOUTS.world; // the layout drawn
   let view = null; // 'world' or a region's id; null until the first update, then the hero's region
@@ -1053,6 +1056,15 @@ export function mountMap(section, app) {
       }
     }
 
+    // sealed finds the hero wears (Phase 5, step 4): opened from here, in a run too (they change nothing but the look)
+    const sealed = sealedSlots(hero).length;
+    if (sealed !== sealKey) {
+      sealKey = sealed;
+      sealNote.hidden = !sealed;
+      if (sealed) put(sealNote, el('p', {}, icon('coffer', 'icon'), el('b', { textContent: ` Open ${sealed} find${sealed === 1 ? '' : 's'}.` })),
+        btn('Open', () => app.reveal(), 'btn primary'));
+    }
+
     // the map
     const along = companionIn(hero);
     const key = `${view}|${hero.level}|${hero.chapters}|${a.zone}|${a.kind}|${a.run ?? ''}|${hero.injuries}|${along ?? ''}|${along ? rankOf(hero, along) : ''}|${hero.hired.length}|${picked?.region ?? ''}|${picked?.zone ?? ''}|${picked?.place ?? ''}|${picked?.run ?? ''}`;
@@ -1075,7 +1087,8 @@ export function mountMap(section, app) {
     scene.node.hidden = running;
     runScene.node.hidden = !running;
     if (running) {
-      runScene.update({ d, room, trait: a.traits[a.room], hero, look: lookOf(hero), key: gearKey(hero), partner: partnerOf(save) });
+      runScene.update({ d, room, trait: a.traits[a.room], hero, look: lookOf(hero), key: gearKey(hero), partner: partnerOf(save),
+        carried: Object.values(hero.gear).filter((i) => i?.sealed === 'chest' || i?.sealed === 'coffer').length });
       setText(where, `${room.name[0].toUpperCase()}${room.name.slice(1)}`); // the boss's room is named, never the boss
       const boss = bossLabel(save, d);
       setText(task, endless ? `Crossing ${room.name}` : { fight: `Fighting through ${room.name}`, trap: `Getting past ${room.name}`, treasure: `Searching ${room.name}`,

@@ -415,3 +415,15 @@
 .rooms.beyond { flex-wrap: wrap; }
 .rooms.beyond .pip { flex: none; width: 26px; }
 .rooms .pip.unknown { border-style: dashed; font: 700 0.85rem var(--body); }
+
+/* sealed finds (Phase 5, step 4): the chests the hero carries out unopened, and a new one appearing by the fallen foe */
+.rs-pile { position: absolute; left: 3%; bottom: 46px; display: flex; gap: 0; z-index: 4; padding-left: 6px; }
+.rs-chest .icon, .rs-chest svg { display: block; }
+.rs-chest svg { width: 26px; height: 26px; fill: #c08a46; stroke: #4a3218; stroke-width: 1.8; margin-left: -6px; }
+.rs-chest-new { position: absolute; bottom: 46px; left: 70%; z-index: 4; animation: chest-in 1.5s ease-in-out both; filter: drop-shadow(0 0 6px rgba(255, 220, 130, 0.9)); }
+@keyframes chest-in {
+  0% { transform: translateY(-30px) scale(0.4); opacity: 0; left: 70%; }
+  20% { transform: translateY(0) scale(1.2); opacity: 1; left: 70%; }
+  55% { transform: translateY(0) scale(1.2); left: 70%; }
+  100% { transform: translateY(0) scale(1); opacity: 0.2; left: 4%; }
+}

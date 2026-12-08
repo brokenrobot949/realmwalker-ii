@@ -3,10 +3,11 @@
 
 import { ZONE_BY_ID } from '../../data/zones.js';
 import { awayStory } from '../chronicle.js';
+import { sealedSlots } from '../looks.js';
 import { el, btn, num, duration, timeOfLine, rarityColor } from './dom.js';
 import { icon, KMARK } from './icons.js';
 
-export function showAway(root, { save, seconds, events, written, onQuest, onClose = () => {} }) {
+export function showAway(root, { save, seconds, events, written, onQuest, onOpen = null, onClose = () => {} }) {
   root.querySelector('.overlay')?.remove();
   const hero = save.hero;
   const { moments, tally } = awayStory(save, events, written);
@@ -34,6 +35,8 @@ export function showAway(root, { save, seconds, events, written, onQuest, onClos
         tally.runs ? chip(`${tally.cleared} of ${tally.runs} ${tally.runs === 1 ? 'run' : 'runs'} cleared`) : null,
         tally.renown ? chip(`+${num(tally.renown)} renown`) : null,
         hero.injuries ? chip(hero.injuries >= 2 ? 'Badly hurt' : 'One injury') : null),
+      // sealed finds (Phase 5, step 4): open them from here
+      sealedSlots(hero).length && onOpen ? btn(`Open ${sealedSlots(hero).length} find${sealedSlots(hero).length === 1 ? '' : 's'}.`, () => { overlay.remove(); onOpen(); }, 'btn wide seal-btn') : null,
       camp ? btn(`Quest again in ${ZONE_BY_ID[save.activity.zone].name}`, () => { overlay.remove(); onQuest(save.activity.zone); onClose(); }, 'btn primary wide') : null,
       done));
   overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });

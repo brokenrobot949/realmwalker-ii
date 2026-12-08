@@ -4,12 +4,14 @@
 // power). A slot with nothing in it shows a faint outline of what goes there.
 
 import { SLOTS, RARITIES, STYLES } from '../../data/items.js';
-import { drawStill } from '../sprite.js';
+import { drawStill, heroLook } from '../sprite.js';
 import { itemName, propWords, upMark } from '../loot.js';
-import { el, lookOf } from './dom.js';
+import { el, btn } from './dom.js';
 import { icon } from './icons.js';
 
 export const SLOT_NAME = Object.fromEntries(SLOTS.map((s) => [s.id, s.name]));
+// How each wrapping is named in Gear and on the reveal card.
+export const WRAP_NAME = { bundle: 'A bundle, tied with twine', chest: 'A small chest, unopened', coffer: 'A coffer, sealed and stamped' };
 const FAMILY = { sword: 'Sword and shield', bow: 'Bow', staff: 'Staff', dagger: 'Dagger', axe: 'Axe' };
 const STYLE = Object.fromEntries(STYLES.map((s) => [s.id, s.name]));
 // Which way the piece is drawn: a cloak from behind (from the front it hides behind the hero), the rest face on.
@@ -18,22 +20,23 @@ const FACING = { cloak: 'up' };
 // "Plate", "Sword and shield": what kind of piece it is (relics and cloaks go by rarity alone).
 export const kindName = (item) => (item.slot === 'weapon' ? FAMILY[item.kind] : STYLE[item.kind]) ?? '';
 
-// The layers one slot adds to the hero: everything in their look that is not there with the slot left empty.
-function pieceLook(hero, slot) {
-  const full = lookOf(hero);
-  const bare = new Set(lookOf(hero, { ...hero.gear, [slot]: null }).refs.map((r) => JSON.stringify(r)));
+// The layers one slot adds to the hero: everything in their look with only that slot filled that is not there with
+// nothing worn. `g` is the slot as heroLook takes it: { rarity, kind } (the class's signature piece replacing it from 40),
+// or a wardrobe look with `sig` (js/looks.js).
+function slotLook(hero, slot, g) {
+  const body = { race: hero.race, build: hero.build, skin: hero.skin, hairStyle: hero.hairStyle, hairColor: hero.hairColor, beard: hero.beard, tail: hero.tail, cls: hero.cls };
+  const full = heroLook({ ...body, gear: { [slot]: g } });
+  const bare = new Set(heroLook({ ...body, gear: {} }).refs.map((r) => JSON.stringify(r)));
   return { ...full, refs: full.refs.filter((r) => !bare.has(JSON.stringify(r))), fx: null };
 }
 
-// The piece's art, cut to its own pixels (a canvas one sprite pixel to a pixel), kept per piece and body.
+// A look's art, cut to its own pixels (a canvas one sprite pixel to a pixel), kept per look and body.
 const cache = new Map();
-export function pieceArt(hero, slot) {
-  const item = hero.gear[slot];
-  if (!item) return Promise.resolve(null);
-  const key = [hero.race, hero.build, hero.cls, slot, item.rarity, item.kind].join('|');
+export function lookArt(hero, slot, g) {
+  const key = [hero.race, hero.build, hero.cls, slot, g.rarity, g.kind, 'sig' in g ? `/${g.sig}` : ''].join('|');
   if (!cache.has(key)) {
     cache.set(key, (async () => {
-      const look = pieceLook(hero, slot);
+      const look = slotLook(hero, slot, g);
       if (!look.refs.length) return null;
       const buf = document.createElement('canvas');
       await drawStill(buf, look, { anim: 'walk', facing: FACING[slot] ?? 'down', scale: 1, wide: true });
@@ -55,6 +58,11 @@ export function pieceArt(hero, slot) {
   }
   return cache.get(key);
 }
+// The art of the piece worn in `slot` as it really is (sealed or not, whatever the wardrobe shows).
+export function pieceArt(hero, slot) {
+  const item = hero.gear[slot];
+  return item ? lookArt(hero, slot, { rarity: item.rarity, kind: item.kind }) : Promise.resolve(null);
+}
 
 // Draw a piece's art as big as fits the canvas in whole pixels, centred, sharp.
 function paint(canvas, art) {
@@ -71,6 +79,7 @@ function paint(canvas, art) {
 function artBox(hero, slot, w, h) {
   const item = hero.gear[slot];
   if (!item) return el('span', { className: 'gear-empty' }, icon(`slot_${slot}`, 'icon'));
+  if (item.sealed) return el('span', { className: `gear-sealed w-${item.sealed}` }, icon(item.sealed, 'icon')); // a parcel until opened
   const canvas = el('canvas', { className: 'gear-art', attrs: { width: w, height: h, 'aria-hidden': 'true' } });
   pieceArt(hero, slot).then((art) => paint(canvas, art));
   return canvas;
@@ -78,7 +87,7 @@ function artBox(hero, slot, w, h) {
 
 const rarityOf = (item) => RARITIES[item.rarity];
 function tint(node, item) {
-  if (!item) return node;
+  if (!item || item.sealed) return node; // a sealed find keeps its rarity to itself
   node.style.setProperty('--r', rarityOf(item).color);
   node.dataset.rarity = rarityOf(item).id;
   return node;
@@ -88,15 +97,28 @@ function tint(node, item) {
 // Gear list.
 export function dollTile(hero, slot, onTap) {
   const item = hero.gear[slot];
+  if (item?.sealed) {
+    return el('button', { type: 'button', className: 'doll-tile sealed', onclick: () => onTap(slot), attrs: { 'aria-label': `${SLOT_NAME[slot]}: a sealed find, not opened yet` } },
+      artBox(hero, slot, 44, 36), el('span', { className: 'doll-power', textContent: '?' }));
+  }
   const label = item ? `${SLOT_NAME[slot]}: ${itemName(item)}${upMark(item)}, ${rarityOf(item).name}, power ${item.power}` : `${SLOT_NAME[slot]}: nothing yet`;
   return tint(el('button', { type: 'button', className: 'doll-tile' + (item ? '' : ' empty'), onclick: () => onTap(slot), attrs: { 'aria-label': label } },
     artBox(hero, slot, 44, 36),
     item ? el('span', { className: 'doll-power', textContent: String(item.power) }) : el('span', { className: 'doll-slot', textContent: SLOT_NAME[slot] })), item);
 }
 
-// A slot in the Gear list: the piece, its name in its rarity's colour, what it is, and its power.
-export function gearRow(hero, slot) {
+// A slot in the Gear list: the piece, its name in its rarity's colour, what it is, and its power. A sealed find shows its
+// wrapping and "Open" (`onOpen`).
+export function gearRow(hero, slot, onOpen = null) {
   const item = hero.gear[slot];
+  if (item?.sealed) {
+    return el('div', { className: 'gear-row sealed', attrs: { 'data-slot': slot } },
+      el('div', { className: 'gear-frame' }, artBox(hero, slot, 46, 46)),
+      el('div', { className: 'gear-text' },
+        el('span', { className: 'gear-name', textContent: WRAP_NAME[item.sealed] }),
+        el('span', { className: 'gear-kind', textContent: `${SLOT_NAME[slot]} · worn, not opened yet` })),
+      onOpen ? btn('Open', () => onOpen(slot), 'btn primary small') : null);
+  }
   return tint(el('div', { className: 'gear-row' + (item ? '' : ' empty'), attrs: { 'data-slot': slot } },
     el('div', { className: 'gear-frame' }, artBox(hero, slot, 46, 46)),
     el('div', { className: 'gear-text' },

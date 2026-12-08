@@ -15,6 +15,7 @@ import { wearFromBag, sellFromBag, salvageFromBag, refitGear, enchantBlocked, en
 import { shopFresh, stockShop, shopPrice, upgradeBlocked, upgradePrice, upPower, reforgeBlocked, reforgePrice, reforgeBase, drinkBlocked, drinkPrice,
   DRINK_SECONDS } from './town.js';
 import { AUTO_SALVAGE } from '../data/loot.js';
+import { keepLooks, tidyShow, showBlocked, showLook } from './looks.js';
 import { newTask, arrive, beginRest, carryOn } from './sim.js';
 import { pick, randInt } from './rng.js';
 import { bonuses, evolveOptions } from './rules.js';
@@ -101,7 +102,11 @@ export function evolve(save, cls) {
   const from = hero.cls, worn = hero.gear;
   hero.cls = cls;
   hero.gear = refitGear(worn, cls);
-  const refit = Object.keys(worn).filter((slot) => hero.gear[slot] !== worn[slot]);
+  const refit = Object.keys(worn).filter((slot) => hero.gear[slot]?.kind !== worn[slot]?.kind);
+  // the wardrobe (Phase 5, step 4): a weapon shown of another family goes, and so does any look over a slot the new class's
+  // signature pieces cover (they are the evolution's look); what is now shown is kept
+  tidyShow(hero, true);
+  keepLooks(hero);
   return [{ type: 'evolve', from, to: cls, refit, at: save.clock }];
 }
 
@@ -213,6 +218,7 @@ export function seenEnding(save) {
 
 export function wear(save, id) {
   const done = wearFromBag(save.hero, id);
+  if (done) keepLooks(save.hero);
   return done ? [{ type: 'wear', ...done, at: save.clock }] : [];
 }
 
@@ -263,6 +269,7 @@ export function buy(save, id) {
   spend(hero, 'shop', price);
   save.shop.items = save.shop.items.filter((i) => i !== item);
   const got = takeDrop(hero, { ...item, at: save.clock }, -1);
+  keepLooks(hero);
   return [{ type: 'buy', ...got, gold: price, at: save.clock }];
 }
 // The smith: +1 on a worn piece, or reforging one at +5 a rarity up.
@@ -282,6 +289,7 @@ export function reforge(save, slot) {
   spend(hero, 'smith', price);
   const base = reforgeBase(item);
   hero.gear[slot] = { ...item, rarity: item.rarity + 1, base, power: upPower(base, item.up), reforged: true };
+  keepLooks(hero);
   return [{ type: 'reforge', item: hero.gear[slot], gold: price, at: save.clock }];
 }
 // The tavern: a drink for this outing (eight hours of the hero's time), one of each at a time.
@@ -292,4 +300,22 @@ export function drink(save, id) {
   spend(hero, 'tavern', price);
   hero.drinks[id] = DRINK_SECONDS;
   return [{ type: 'drink', drink: id, gold: price, at: save.clock }];
+}
+
+// ----- sealed finds and the wardrobe (Phase 5, step 4), allowed in a run: they change nothing but the look -----
+// Open the sealed find worn in `slot`: the sprite takes its look, and the wardrobe keeps it.
+export function openFind(save, slot) {
+  const hero = save.hero, item = hero?.gear[slot];
+  if (!item?.sealed) return [];
+  const wrap = item.sealed;
+  hero.gear[slot] = { ...item, sealed: null, veil: null };
+  keepLooks(hero);
+  return [{ type: 'open', item: hero.gear[slot], wrap, at: save.clock }];
+}
+// Show a look from the wardrobe over `slot` (or what is worn: null), for its dust.
+export function show(save, slot, id) {
+  const hero = save.hero;
+  if (!hero || showBlocked(hero, slot, id)) return [];
+  const dust = showLook(hero, slot, id);
+  return [{ type: 'show', slot, look: hero.show[slot], dust, at: save.clock }];
 }

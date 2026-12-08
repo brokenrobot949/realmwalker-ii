@@ -7,6 +7,7 @@ import { POWER_RANGES, TIER_STEP, RARITY_WEIGHTS, SELL_VALUE, NAMES, STARTING_NA
   ENCHANT_COST, ENCHANT_WAYS, propSize, propText } from '../data/loot.js';
 import { BAG_SIZE } from './rules.js';
 import { random, randInt, pick, pickWeighted } from './rng.js';
+import { wrapFor, wornLook } from './looks.js';
 
 export const SLOT_IDS = SLOTS.map((s) => s.id);
 export const ARMOUR_SLOTS = ['helm', 'armour', 'gloves', 'boots'];
@@ -24,8 +25,11 @@ export function kindFor(cls, slot) {
 // step 2): a new Knight's mail becomes plate, a new Berserker's sword an axe, a new Thief's bow a dagger. Rarity, power
 // and the piece itself stay; its name takes the same place in the new kind's list ("Riveted Mail", third of the mail,
 // becomes "Kingsguard Plate", third of the plate), and the starting kit stays threadbare.
-export function refit(item, cls) {
-  const kind = kindFor(cls, item.slot);
+// A sealed piece's veil (the look shown until it is opened) is refitted with it.
+export function refit(piece, cls) {
+  const kind = kindFor(cls, piece.slot);
+  const veil = piece.veil?.kind && kind && piece.veil.kind !== kind ? { ...piece.veil, kind } : piece.veil ?? null;
+  const item = veil === (piece.veil ?? null) ? piece : { ...piece, veil };
   if (!item.kind || !kind || item.kind === kind) return item;
   if (STARTING_NAMES[item.slot]?.[item.kind] === item.name) return { ...item, kind, name: STARTING_NAMES[item.slot][kind] };
   const from = NAMES[item.slot][item.kind] ?? [], to = NAMES[item.slot][kind];
@@ -60,8 +64,11 @@ export function startingGear(hero) {
   return gear;
 }
 
-// What every piece starts with for the smith (Phase 5, step 3): the power it was found with, no upgrades, never reforged.
-const FRESH = (power) => ({ base: power, up: 0, reforged: false });
+// What every piece starts with for the smith (Phase 5, step 3): the power it was found with, no upgrades, never reforged;
+// and (step 4) not sealed.
+const FRESH = (power) => ({ base: power, up: 0, reforged: false, sealed: null, veil: null });
+// A sealed piece opened as it leaves the hero's back for the bag.
+const opened = (item) => (item.sealed ? { ...item, sealed: null, veil: null } : item);
 
 // A drop from questing in `zone`: a slot, a rarity from the zone tier's odds, a power rolled in the rarity's range
 // and raised by the tier, and a name. `better` raises the rarity rolled (a Delver companion's finds in a run), never to
@@ -97,14 +104,18 @@ export function mythicWeapon(save, d) {
 // A found piece goes on if it is stronger than what is worn in its slot (Rob's choice for Phase 1: drops that beat
 // what is worn are put on at once, and the old piece goes in the bag). Anything else is salvaged for dust as it is found
 // if its rarity is at or below `autoUpTo` (auto-salvage, the Bag's setting; -1 off), else it goes in the bag. A full bag
-// salvages its weakest piece to make room. Returns what happened, for the event.
-export function takeDrop(hero, item, autoUpTo = -1) {
+// salvages its weakest piece to make room. A find (`from` 'quest', 'room' or 'boss'; null for a piece bought) goes on
+// sealed, keeping the slot's look until it is opened (Phase 5, step 4); a sealed piece it replaces goes to the bag opened.
+// Returns what happened, for the event.
+export function takeDrop(hero, item, autoUpTo = -1, from = null) {
   const worn = hero.gear[item.slot];
-  const out = { item, worn: false, replaced: null, salvaged: false, scrapped: null, dust: 0 };
+  const out = { item, worn: false, replaced: null, salvaged: false, scrapped: null, dust: 0, sealed: null };
   if (!worn || item.power > worn.power) {
+    if (from) Object.assign(item, { sealed: wrapFor(item, from), veil: wornLook(worn) });
     hero.gear[item.slot] = item;
     out.worn = true;
-    if (worn) { out.replaced = worn; putInBag(hero, worn, out); }
+    out.sealed = item.sealed ?? null;
+    if (worn) { out.replaced = opened(worn); putInBag(hero, out.replaced, out); }
   } else if (item.rarity <= autoUpTo) {
     out.salvaged = true;
     out.dust = salvaged(hero, [item]);
@@ -136,7 +147,7 @@ export function wearFromBag(hero, id) {
   const at = hero.bag.findIndex((i) => i.id === id);
   if (at < 0) return null;
   const item = hero.bag[at];
-  const old = hero.gear[item.slot];
+  const old = hero.gear[item.slot] && opened(hero.gear[item.slot]);
   if (old) hero.bag[at] = old; else hero.bag.splice(at, 1);
   hero.gear[item.slot] = item;
   return { item, old };
@@ -170,6 +181,7 @@ export const enchantCost = (item, way) => Math.round(ENCHANT_COST[item.rarity] *
 export function enchantBlocked(hero, slot, way, key = null) {
   const item = hero.gear[slot];
   if (!PROP_SLOTS.includes(slot) || !item) return 'Nothing to enchant.';
+  if (item.sealed) return 'Open it first.';
   if (!(way in ENCHANT_WAYS)) return 'No such enchantment.';
   if (way === 'inscribe' && item.prop) return 'It already holds a property.';
   if (way === 'reroll' && !item.prop) return 'It holds no property yet.';

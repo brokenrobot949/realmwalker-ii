@@ -1,6 +1,7 @@
 // Small page helpers shared by the screens.
 
 import { heroLook, companionLook } from '../sprite.js';
+import { drawnGear } from '../looks.js';
 import { RARITIES } from '../../data/items.js';
 import { CLASSES } from '../../data/classes.js';
 import { COMPANIONS } from '../../data/companions.js';
@@ -117,9 +118,10 @@ export const rarityColor = (r) => RARITIES[r]?.color ?? '#b8b8b8';
 
 // The sprite look of a hero in the game: their own look, class, and what they wear (each piece in the family or
 // style it was found in).
-export function lookOf(hero, gear = hero.gear) {
-  const g = Object.fromEntries(Object.entries(gear).map(([slot, item]) => [slot, item ? { rarity: item.rarity, kind: item.kind } : null]));
-  return heroLook({ race: hero.race, build: hero.build, skin: hero.skin, hairStyle: hero.hairStyle, hairColor: hero.hairColor, beard: hero.beard, tail: hero.tail, cls: hero.cls, gear: g });
+// Each slot as it is drawn (js/looks.js): a sealed find keeps the slot's old look until it is opened, and a look picked from
+// the wardrobe shows over what is worn. `show` null draws only what is worn (a piece's own art, the evolution card).
+export function lookOf(hero, gear = hero.gear, show = hero.show) {
+  return heroLook({ race: hero.race, build: hero.build, skin: hero.skin, hairStyle: hero.hairStyle, hairColor: hero.hairColor, beard: hero.beard, tail: hero.tail, cls: hero.cls, gear: drawnGear(hero, gear, show) });
 }
 
 // A look without the animal at heel (the Beastmaster's wolf), for stages too small for it: the map's walker and the
@@ -131,10 +133,13 @@ export const PET_REACH = 40;
 // The attack the hero plays: the class's own with its signature weapon (from 40), else the one the weapon worn is made
 // for, so a new Thief still holding a bow shoots it and a new Berserker swings the sword they have until an axe turns up.
 const ATTACK = { sword: 'slash', axe: 'slash', dagger: 'slash', bow: 'shoot', staff: 'spellcast' };
+// The weapon as drawn decides it (a sealed find shows the old one; the wardrobe shows only the class's own family).
 export function attackOf(hero, cls = hero.cls) {
   const c = CLASSES[cls];
+  const w = drawnGear({ ...hero, cls }).weapon;
+  if (w && 'sig' in w) return w.sig ? CLASSES[w.sig].attack : ATTACK[w.kind] ?? c.attack;
   if (c.level >= 40 && c.signature?.weapon) return c.attack;
-  return ATTACK[hero.gear.weapon?.kind] ?? c.attack;
+  return ATTACK[w?.kind] ?? c.attack;
 }
 
 // One of the campaign's people as drawn: as a hero is, or (Liesl) as the Guild draws the companion they also are.
@@ -158,4 +163,4 @@ export function partnerOf(save) {
 
 // What the hero wears, as a short key: a sprite is redrawn only when it changes.
 export const gearKey = (hero) => [hero.race, hero.build, hero.skin, hero.hairStyle, hero.hairColor, hero.beard, hero.tail, hero.cls,
-  ...Object.values(hero.gear).map((i) => (i ? `${i.rarity}${i.kind}` : '-'))].join('|');
+  ...Object.values(drawnGear(hero)).map((g) => (g ? `${g.rarity}${g.kind}${'sig' in g ? `/${g.sig}` : ''}` : '-'))].join('|');

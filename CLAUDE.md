@@ -107,8 +107,10 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   `save.salvage`, up to Uncommon, each piece's property, `prop` (a relic already found takes one from its id, so the dice are
   untouched; weapons none), and the dust gained, pieces salvaged and dust spent; `UPGRADES[8]` a version-8 save, step 3: every
   piece as found (`base` its power, `up` 0, `reforged` false), no drinks (`hero.drinks`, seconds left of each), the shop not
-  stocked (`save.shop`: its window and pieces), nothing spent in town (`stats.shop`, `smith`, `tavern`);
-  `tools/fixtures/save-v1.json` to `save-v8.json` are real saves of each that the checks load);
+  stocked (`save.shop`: its window and pieces), nothing spent in town (`stats.shop`, `smith`, `tavern`); `UPGRADES[9]` a
+  version-9 save, step 4: every piece opened (`sealed` and `veil` null), the wardrobe holding the looks worn now
+  (`hero.wardrobe`, the level-40 signature pieces among them), each slot showing what is worn (`hero.show`), no dust spent on
+  looks (`stats.wardrobe`); `tools/fixtures/save-v1.json` to `save-v9.json` are real saves of each that the checks load);
   `migrate` cleans any loaded save;
   `exportSave`/`importSave` the save string (`RW2.` + base64 JSON). Stored in localStorage under `realmwalker2.save`.
 - `js/rng.js` the seeded dice (mulberry32), state in `save.rng`. `js/rules.js` the numbers (XP curve
@@ -123,6 +125,16 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   `refit`/`refitGear` (evolving refits what is worn to the new class's family and style), and `mythicWeapon`, the only way
   a Mythic piece is made (the Forgotten Beyond). From step 3 every piece carries the power it was found with (`base`), the
   smith's upgrades (`up`, `upMark` " +3") and whether it was reforged; salvage pays a quarter more dust for each upgrade.
+- `js/looks.js` sealed finds and the wardrobe (Phase 5, step 4), shared by the simulation, the actions, the screens, the checks
+  and the simulator: how a find is wrapped (`wrapFor`: a bundle from questing, a chest from a run's rooms, a coffer from a boss
+  or anything Legendary or better), look ids ("helm:3:plate", "cloak:sig:beastmaster"; `lookId`, `lookFrom`), what each slot
+  draws (`drawnGear`: the wardrobe's look, else what is worn, a sealed piece showing its `veil`, the look the slot had before it
+  came), `wornId`, `sealedSlots`, and the wardrobe (`keepLooks` after any action that shows a new look, `showCost`, `canShow`, a
+  weapon only of the class's family, `showBlocked`, `showLook`, `tidyShow` on load and evolving). In `js/loot.js` `takeDrop`
+  seals a find that goes on (`from` 'quest', 'room' or 'boss'; a piece bought is never sealed) and opens a sealed piece it
+  replaces into the bag; `js/sim.js` says where each find came from; the actions `openFind` and `show` (allowed in a run: they
+  change nothing but the look); the smith and the enchanter refuse a sealed piece ("Open it first."). No dice are rolled for
+  any of it, so the simulation's results are unchanged.
 - `js/town.js` the town's rules (Phase 5, step 3), shared by the actions, the screens, the checks and the simulator: every price
   in hours of the best open zone's gold (`goldHour`, `townPrice`, a Tiefling's 10% off, `discountOf`), the shop (`shopWindow`,
   `restockIn`, `shopFresh`, `stockShop`: four pieces from `rollDrop` with the rarity the better of two rolls, `shopPrice`), the
@@ -205,7 +217,8 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   fork does; the run cards name the hero's moves), `tale.js` (a chapter's scenes over the game, the wolf left out: the speaker's sprite facing the hero's in the zone's backdrop, the line
   beneath; its opening when the hero sets out, its ending the next time the player looks after it is told, the whole
   chapter when read again), `bag.js` (Phase 5, step 2: the dust, each piece's Wear, Salvage and Sell, salvaging or selling
-  all no better than worn, the auto-salvage picker), `enchanter.js` (the town's card: the worn weapon and relic, Inscribe,
+  all no better than worn, the auto-salvage picker; from step 4 the wardrobe), `reveal.js` (Phase 5, step 4: opening sealed finds
+  one at a time; `gear.js`'s `lookArt` draws any look on its own, `WRAP_NAME` names the wrappings), `enchanter.js` (the town's card: the worn weapon and relic, Inscribe,
   Reroll, Choose with the five as buttons, each priced in dust), `town.js` (Phase 5, step 3: the town's card's Shop, its
   pieces against what is worn with "Buy"; the Blacksmith, each worn piece's "Upgrade" and at +5 "Reforge"; the Tavern, the four
   drinks with "Drink" or the time left; "A Tiefling pays 10% less here."; `townKey`, what redraws the card),
@@ -929,11 +942,53 @@ in the doc were chosen by Claude with the simulator and told to Rob):
   Assassin–Shadowdancer and Archmage–Warlock from 60).
 - Save version 9 (`UPGRADES[8]`, `tools/fixtures/save-v8.json`: a Dwarf Knight in the Frostbound Vault); `check.mjs` section 17.
 
+Step 4, the reveal (sealed finds) and the wardrobe, as built (8 December 2026, within the choices above and Rob's word list; the
+lines not in the list were written by Claude and told to Rob):
+- Sealed finds: a find better than what is worn goes on at once, sealed (`sealed` on the piece): a bundle from questing, a chest
+  from a run's rooms (Hidden Cache's find too), a coffer from a boss, a Legendary find and the Mythic weapon. Its power counts at
+  once, so no run's odds wait; the sprite, the map's walker and every scene keep the slot's old look (`veil`) until it is opened.
+  One sealed find a slot: a better one takes its place, keeps the look from before both, and the older goes to the bag opened.
+  The shop's pieces come unsealed (they were seen before buying). The smith and the enchanter wait for a piece to be opened.
+- The reveal (`js/ui/reveal.js`, the doc's "opening one is a moment"): "Open {n} finds." under the Map's top line, on the Hero tab
+  and as a button on the welcome-back card; a sealed slot on the Hero tab is a parcel with "?" and its Gear row has "Open". The
+  card shows the wrapping beside the hero in the old look; "Open" sends the piece flying to the hero, who takes its look, with
+  "{name} unwraps it: {piece}." or, Epic and better, "Light spills out of it: {piece}." in a beam of light on a dimmed stage;
+  then "Open the next (n left)" or "Done", or "Later". Opening is allowed in a run.
+- In a run's scene (the doc's "a chest appears by the fallen foe"): each chest or coffer carried appears where the foe stood and
+  joins a pile at the scene's left edge, up to four drawn.
+- The Chronicle tells a sealed find by its wrapping alone, Rob's lines; it never names it, nor colours it by rarity. Written by
+  Claude: Hidden Cache's sealed find "found a small chest hidden ...", the Beyond's Mythic weapon "came back from the Forgotten
+  Beyond carrying a coffer, sealed and stamped: inside is a weapon that exists nowhere else in the realm.", its away line ",
+  carrying a coffer with a Mythic weapon inside, still sealed", the Gear rows' "A small chest, unopened" and "worn, not opened
+  yet". "While you were away" names no sealed find.
+- The wardrobe (in the Bag, under auto-salvage): every look shown is kept (`hero.wardrobe`): the starting kit, each find opened,
+  pieces worn from the bag, bought or reforged, the refitted kit on evolving, and at 40 the signature pieces. Slots with a choice
+  are listed as tiles in their rarity's frame; tapping one shows it on a small figure of the hero, then "{n} dust to show it."
+  and "Show"; "Show what's worn (free)" goes back. Twice the rarity's salvage: 4, 10, 28, 80, 200 dust, a Mythic weapon 500, a
+  signature piece 200. A weapon offers only the class's own family; armour any style. A look shown over a slot the level-40
+  signature covers draws the piece instead of the signature; evolving drops a weapon look of the old family and any look over
+  a slot the new signature covers (the card shows each side so). The glow, emblem and wolf always show. A sealed weapon keeps
+  the old one's attack too.
+- Every rarity changes the sprite (Phase 5's done-when, the sprite half): `check.mjs` section 18 draws 1,617 steps up (21
+  classes, every slot, every armour style, each class's weapon family, Common to Legendary, Mythic for weapons), each a
+  different layer or colour. The 20 signature pieces of the level-40 classes replace their slot's look at any rarity (Phase 0's
+  decision); the wardrobe can show the piece over them.
+- The simulated player opens every find on each visit, so the simulator's results are unchanged (the report differs only in
+  its running time); no retuning.
+- Save version 10 (`UPGRADES[9]`, `tools/fixtures/save-v9.json`: a level-68 Elf Beastmaster in the Mirror Grotto); `check.mjs`
+  section 18.
+
 ## Status
 - Current phase: 5 (Gear and town). Rob approved the plan (8 December 2026; see the Phase 5 decisions). Step 1 (the sets'
   looks, in the sprite lab only, and `tools/phase5-words.md`) approved by Rob with no changes to the sets or the words (8
-  December 2026). Step 3 (the shop, the blacksmith and the tavern, save version 9) built and pushed, waiting for Rob's phone
-  test. Tested at 375 x 812 in the browser: a level-40 Tiefling Ranger (the town's card in its five sections, the discount
+  December 2026). Step 4 (sealed finds, the reveal and the wardrobe, save version 10) built and pushed, waiting for Rob's phone
+  test. Tested at 375 x 812 in the browser: a level-20 Tiefling Scout back from Gallows Hill with six bundles (the welcome-back
+  card's "Open 6 finds.", the reveal one at a time, the Map's and the Hero tab's notices counting down, the parcels on the doll
+  and in Gear, opening from a row, the new looks on the sprite; the wardrobe's tiles, showing the Common bow for 4 dust and going
+  back free); a level-40 Elf Beastmaster in the Drowned Chapel carrying two chests and a coffer (the chests in the run scene, the
+  Legendary coffer's beam of light, the Epic cloak shown over the signature cape for 80 dust with the wolf in the preview); the
+  Chronicle's lines; the sprite lab; Rob's own hero upgraded to version 10; no console errors. Step 3 (the shop, the blacksmith
+  and the tavern, save version 9) built and pushed, waiting for Rob's phone test. Tested at 375 x 812 in the browser: a level-40 Tiefling Ranger (the town's card in its five sections, the discount
   line, buying from the shop, upgrading, reforging a Rare hood to Epic and its look changing on the Hero tab, an ale with its
   time left and in the map's rates and the Record's bonuses, the Chronicle's lines, every section waiting while the hero is in
   a run); Rob's own hero upgraded to version 9; no console errors. Step 2 (dust, salvage and the enchanter, save version 8)

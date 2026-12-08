@@ -26,6 +26,10 @@ const PATHS = {
   anvil: '<path d="M3 7.5 H17 C17 10 19 11 21.5 11 V12.5 H16 C15 12.5 14.5 13.5 14.5 14.5 H9.5 C9.5 12 7 10.5 3 10.5 Z"/><path d="M10 14.5 L8.5 19 H15.5 L14 14.5"/><path d="M7 19 H17"/>', // the blacksmith
   mug: '<path d="M5 7 H15 V19 C15 20 14.3 20.5 13.5 20.5 H6.5 C5.7 20.5 5 20 5 19 Z"/><path d="M15 9.5 H17.5 C18.9 9.5 19.5 10.5 19.5 11.5 V14 C19.5 15 18.9 16 17.5 16 H15"/><path d="M5 7 C5 4.5 7 3.5 8.5 4.5 C9.5 3 12 3 13 4.5 C14.5 4 15.5 5.5 15 7"/>', // the tavern
   heart: '<path d="M12 20 C5 15 3 11.5 3 8.5 C3 6 5 4 7.5 4 C9.5 4 11 5.2 12 6.8 C13 5.2 14.5 4 16.5 4 C19 4 21 6 21 8.5 C21 11.5 19 15 12 20 Z"/>', // injuries and rest
+  // sealed finds and the wardrobe (Phase 5, step 4): a bundle tied with twine, a coffer banded and sealed (the chest above), a hanger
+  bundle: '<path d="M12 8.5 C6 8.5 3.5 12.5 3.5 16 C3.5 19 6 21 12 21 C18 21 20.5 19 20.5 16 C20.5 12.5 18 8.5 12 8.5 Z"/><path d="M9.5 8.8 L8 4.5 M14.5 8.8 L16 4.5 M8 4.5 C10 5.5 14 5.5 16 4.5"/><path d="M8.5 9.5 C10 11 14 11 15.5 9.5"/>',
+  coffer: '<rect x="3.5" y="9" width="17" height="11" rx="1"/><path d="M3.5 9 L5.5 5 H18.5 L20.5 9"/><path d="M8 5 V20 M16 5 V20"/><circle cx="12" cy="14.5" r="2"/>',
+  hanger: '<path d="M12 9 V7.8 C12 7 12.7 6.6 13.3 6.2 C14.2 5.6 14.4 4.4 13.7 3.7 C13 3 11.7 3.1 11.1 3.9"/><path d="M12 9 L3 16.5 C2.5 17 2.8 18 3.6 18 H20.4 C21.2 18 21.5 17 21 16.5 Z"/>',
   // the seven slots, outlined where nothing is worn (the Hero tab's gear)
   slot_weapon: '<path d="M18.5 3.5 L20.5 5.5 L9 17 L7 15 Z"/><path d="M5 13 L11 19 M6.5 17.5 L4 20"/>',
   slot_helm: '<path d="M4.5 16 C4.5 9 7.8 5 12 5 C16.2 5 19.5 9 19.5 16 Z"/><path d="M12 5 V3 M9 11 H15 M12 11 V16"/>',

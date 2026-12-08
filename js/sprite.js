@@ -45,7 +45,9 @@ function loadImage(file) {
 
 // The layer refs for a hero: underclothes, body, head, race extras, hair, beard, then each gear slot.
 //   gear     slot id -> rarity index (0 Common to 5 Mythic), or { rarity, kind } (the weapon family or armour
-//            style the piece was found in), or null for an empty slot
+//            style the piece was found in), or null for an empty slot; a look from the wardrobe carries `sig`: a
+//            level-40 class whose signature piece to draw there, or null to draw the piece's own look even where the
+//            class's signature would replace it (js/looks.js)
 //   cls      the class (data/classes.js): its armour style and weapon family, and from level 20 its emblem,
 //            from level 40 its signature pieces, glow and animal at heel
 //   style, family  override the class's armour style and weapon family (the sprite lab's swaps)
@@ -58,9 +60,10 @@ export function heroLook({ race, build, skin, hairStyle, hairColor, beard = null
 
   const worn = [];
   for (const slot of SLOTS) {
-    const sig = c.level >= 40 ? c.signature?.[slot.id] : null;
     const g = gear?.[slot.id];
     if (g == null) continue;
+    const own = typeof g === 'object' && 'sig' in g;
+    const sig = own ? (g.sig ? CLASSES[g.sig]?.signature?.[slot.id] ?? null : null) : c.level >= 40 ? c.signature?.[slot.id] : null;
     // a slot holds a rarity, or (in the game) { rarity, kind, set }: a piece keeps the family or style it was found in, and
     // a set piece is drawn in its set's look
     const rarity = typeof g === 'object' ? g.rarity : g;

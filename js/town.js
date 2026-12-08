@@ -39,6 +39,7 @@ export const upgradePrice = (hero, item) => townPrice(hero, SMITH.hours[item.up]
 export const upgradeGain = (item) => upPower(item.base, item.up + 1) - item.power;
 export function upgradeBlocked(hero, item) {
   if (!item) return 'Nothing to work on.';
+  if (item.sealed) return 'Open it first.';
   if (item.up >= SMITH.max) return `It is at +${SMITH.max} already.`;
   if (hero.gold < upgradePrice(hero, item)) return 'Not enough gold.';
   return null;
@@ -56,6 +57,7 @@ export function reforgePrice(hero, item) {
 }
 export function reforgeBlocked(hero, item) {
   if (!item) return 'Nothing to work on.';
+  if (item.sealed) return 'Open it first.';
   if (item.reforged) return 'It has been reforged once already.';
   if (item.rarity >= LEGENDARY) return `${RARITIES[item.rarity].name} is as high as reforging goes.`;
   if (item.up < SMITH.max) return `Only at +${SMITH.max}.`;

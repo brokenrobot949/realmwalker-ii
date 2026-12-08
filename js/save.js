@@ -20,9 +20,10 @@ import { newSeed } from './rng.js';
 import { COMPANIONS } from '../data/companions.js';
 import { PROP_IDS, AUTO_SALVAGE, AUTO_SALVAGE_START } from '../data/loot.js';
 import { SHOP, SMITH, DRINK_IDS, DRINK_HOURS } from '../data/town.js';
+import { WRAPS, isLook, keepLooks, tidyShow } from './looks.js';
 import { SKILL_IDS, BRANCH_IDS, SKILLS, treesOf, spentIn, pointsEarned, tierOf as treeTier, treeSize, maxRank, FORK_AT, MOVE_POINTS, CAPSTONE_POINTS } from './skills.js';
 
-export const SAVE_VERSION = 9;
+export const SAVE_VERSION = 10;
 const SAVE_KEY = 'realmwalker2.save';
 const EXPORT_PREFIX = 'RW2.';
 
@@ -73,8 +74,13 @@ const ITEM = {
   base: whole(1, 100000, 1), // the power it was found with (Phase 5, step 3), which the smith's upgrades add to
   up: whole(0, SMITH.max, 0), // the smith's upgrades, +0 to +5
   reforged: flag(), // reforged once already
+  // a find not opened yet (Phase 5, step 4): how it came wrapped, and the look its slot had before it came (none: empty)
+  sealed: maybe(oneOf(WRAPS)),
+  veil: maybe(record({ rarity: whole(0, RARITIES.length - 1), kind: maybe(oneOf(KINDS)) })),
 };
 const item = record(ITEM, (i) => i.name.length > 0);
+// a look kept in the wardrobe (js/looks.js: "helm:3:plate", "helm:sig:warlord"); anything else reads as nothing
+const look = { make: () => null, read: (v) => (isLook(v) ? v : null) };
 const goodItem = (slot) => ({ ...maybe(item), read: (v) => { const i = v == null ? null : item.read(v); return i && i.slot === slot ? i : null; } });
 
 // ----- the whole save -----
@@ -121,6 +127,9 @@ export const FIELDS = record({
     forks: record(Object.fromEntries(BRANCH_IDS.map((id) => [id, oneOf(['', 'a', 'b'], '')]))),
     gear: record(Object.fromEntries(SLOT_IDS.map((id) => [id, goodItem(id)]))), // each slot: a piece for it, or nothing
     bag: rows(ITEM, (i) => i.name.length > 0, 200),
+    // the wardrobe (Phase 5, step 4): every look shown, and the look picked to show over each slot (none: what is worn)
+    wardrobe: listOf(look, 500),
+    show: record(Object.fromEntries(SLOT_IDS.map((id) => [id, maybe(look)]))),
     nextItem: whole(0, Number.MAX_SAFE_INTEGER, 0), // the last piece's id
     seen: listOf(oneOf(Object.keys(ZONE_BY_ID), null), 50), // zones the hero has quested in
     recent: listOf(text('', 40), 20), // story moments told lately, so they are not told again too soon
@@ -146,6 +155,7 @@ export const FIELDS = record({
       shop: whole(0, BIG, 0), // gold paid at the shop, the smith and the tavern (Phase 5, step 3)
       smith: whole(0, BIG, 0),
       tavern: whole(0, BIG, 0),
+      wardrobe: whole(0, BIG, 0), // dust paid to show looks (Phase 5, step 4)
     }),
   })),
   // An outing: eight hours from the moment the player sends the hero out. A run or a rest comes first, then questing
@@ -257,6 +267,17 @@ export const UPGRADES = {
     if (h.stats) Object.assign(h.stats, { shop: 0, smith: 0, tavern: 0 });
     for (const i of [...Object.values(h.gear ?? {}), ...(h.bag ?? [])]) if (i) Object.assign(i, { base: i.power, up: 0, reforged: false });
   },
+  // Version 10 (Phase 5, step 4: sealed finds and the wardrobe): every piece already opened; the wardrobe holds the looks
+  // worn now (the level-40 signature pieces among them), each slot showing what is worn; no dust spent on looks.
+  9(save) {
+    const h = save.hero;
+    if (!h) return;
+    for (const i of [...Object.values(h.gear ?? {}), ...(h.bag ?? [])]) if (i) Object.assign(i, { sealed: null, veil: null });
+    h.wardrobe = [];
+    h.show = {};
+    if (h.stats) h.stats.wardrobe = 0;
+    if (h.gear && CLASSES[h.cls]) keepLooks(h);
+  },
 };
 
 export function newSave(now = Date.now(), seed = newSeed()) {
@@ -315,6 +336,10 @@ function tidyHero(save) {
   h.hired = [...new Set(h.hired)]; // each companion hired once; only one of them goes along
   if (h.companion && !h.hired.includes(h.companion)) h.companion = null;
   tidySkills(h);
+  // only a worn piece can be sealed (one in the bag is opened); a look shown must be one kept that the hero may show
+  for (const i of h.bag) Object.assign(i, { sealed: null, veil: null });
+  for (const i of Object.values(h.gear)) if (i && !i.sealed) i.veil = null;
+  tidyShow(h);
   // ids stay unique and below the counter
   const ids = new Set();
   const all = [...Object.values(h.gear).filter(Boolean), ...h.bag];

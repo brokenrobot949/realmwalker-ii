@@ -9,6 +9,7 @@ import { SpriteView } from '../sprite.js';
 import { classAnswers, classBonusText, evolveOptions } from '../rules.js';
 import { refitGear } from '../loot.js';
 import { el, btn, lookOf, attackOf, PET_REACH } from './dom.js';
+import { tidyShow } from '../looks.js';
 
 const STYLE_NOUN = { plate: 'plate', mail: 'mail', leather: 'leathers', cloth: 'robes' };
 const FAMILY_ONE = { sword: 'a sword', axe: 'an axe', bow: 'a bow', staff: 'a staff', dagger: 'a dagger' };
@@ -32,7 +33,8 @@ export function showEvolve(root, { save, onChoose, onClose = () => {} }) {
   const level = CLASSES[options[0]].level;
   const now = CLASSES[hero.cls].name;
   // the wolf at heel needs a wider stage; both sides of a fork get the same one
-  const refitted = options.map((id) => ({ ...hero, cls: id, gear: refitGear(hero.gear, id) }));
+  // each side as it would be: refitted, and the wardrobe's looks it would keep (js/looks.js, tidyShow)
+  const refitted = options.map((id) => { const h = { ...hero, cls: id, gear: refitGear(hero.gear, id), show: { ...hero.show } }; tidyShow(h, true); return h; });
   const looks = refitted.map((h) => lookOf(h));
   const stageW = looks.some((l) => l.fx?.pet) ? 2 * PET_REACH : 56;
   const views = [];

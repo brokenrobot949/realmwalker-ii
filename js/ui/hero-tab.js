@@ -18,6 +18,7 @@ import { pointsToSpend } from '../skills.js';
 import { dollTile, gearRow } from './gear.js';
 import { el, put, btn, num, duration, lookOf, gearKey, PET_REACH } from './dom.js';
 import { drinksOn } from '../town.js';
+import { sealedSlots } from '../looks.js';
 import { icon } from './icons.js';
 import { COMPANIONS, ROLES, GUILD_LEVEL } from '../../data/companions.js';
 import { companionIn, guildOpen, rankOf, bondOf } from '../guild.js';
@@ -44,6 +45,7 @@ export function mountHero(section, app) {
     btn('Turn', turnHero, 'btn small turn')));
   const head = el('div', { className: 'card hero-id' });
   const forkNote = el('div', { className: 'fork-note', hidden: true });
+  const sealNote = el('div', { className: 'fork-note seal-note', hidden: true }); // sealed finds to open (Phase 5, step 4)
   const hurtCard = el('div', { className: 'card hurt-card' });
   const storyCard = el('div', { className: 'card story-card' });
   const compCard = el('div', { className: 'card comp-card' });
@@ -61,7 +63,7 @@ export function mountHero(section, app) {
   };
   const tabs = Object.fromEntries(PANES.map(([id, label]) => [id, el('button', { type: 'button', attrs: { role: 'tab', 'aria-selected': 'false' }, onclick: () => show(id) }, el('span', { textContent: label }))]));
   const tabBar = el('div', { className: 'subtabs', attrs: { role: 'tablist', 'aria-label': 'About the hero' } }, Object.values(tabs));
-  section.append(el('div', { className: 'pad' }, head, forkNote, hurtCard, tabBar, Object.values(panes)));
+  section.append(el('div', { className: 'pad' }, head, forkNote, sealNote, hurtCard, tabBar, Object.values(panes)));
 
   let pane = 'gear';
   function show(id, { scroll = true } = {}) {
@@ -92,7 +94,7 @@ export function mountHero(section, app) {
     update(save) {
       const hero = save.hero;
       // (the pieces' ids and properties too: a find of the same rarity, or the enchanter's work, redraws the rows)
-      const key = `${gearKey(hero)}|${Object.values(hero.gear).map((i) => (i ? `${i.id}.${i.rarity}.${i.up}${i.prop ?? ''}` : '-')).join()}`;
+      const key = `${gearKey(hero)}|${Object.values(hero.gear).map((i) => (i ? `${i.id}.${i.rarity}.${i.up}${i.prop ?? ''}${i.sealed ?? ''}` : '-')).join()}`;
       if (key !== lookKey) {
         lookKey = key;
         const look = lookOf(hero);
@@ -104,7 +106,11 @@ export function mountHero(section, app) {
         view.set({ look, anim: 'walk', facing: TURN[facing], still: true });
         put(leftCol, LEFT.map((slot) => dollTile(hero, slot, pickSlot)));
         put(rightCol, RIGHT.map((slot) => dollTile(hero, slot, pickSlot)));
-        put(slots, SLOTS.map((slot) => gearRow(hero, slot.id)));
+        put(slots, SLOTS.map((slot) => gearRow(hero, slot.id, (s) => app.reveal(s))));
+        const sealed = sealedSlots(hero).length;
+        sealNote.hidden = !sealed;
+        if (sealed) put(sealNote, el('p', {}, icon('coffer', 'icon'), el('b', { textContent: ` Open ${sealed} find${sealed === 1 ? '' : 's'}.` }), ' Worn already; opening is how you see them.'),
+          btn('Open', () => app.reveal(), 'btn primary'));
         const total = SLOTS.reduce((n, slot) => n + (hero.gear[slot.id]?.power ?? 0), 0);
         put(gearHead, el('span', { textContent: `${SLOTS.filter((slot) => hero.gear[slot.id]).length} of ${SLOTS.length} slots filled` }), el('span', {}, 'Gear power ', el('b', { textContent: num(total) })));
       }
