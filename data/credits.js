@@ -1521,6 +1521,27 @@ export const CREDITS = [
   ]
  },
  {
+  "name": "Cavalier feather",
+  "def": "sheet_definitions/headwear/hats/caps/hat_cap_cavalier_feather.json",
+  "credits": [
+   {
+    "file": "hat/pirate/cavalier",
+    "notes": "Cavalier Hat by Bluecarrot16, layers and added animations by JaidynReiman",
+    "authors": [
+     "bluecarrot16",
+     "JaidynReiman"
+    ],
+    "licenses": [
+     "OGA-BY 3.0"
+    ],
+    "urls": [
+     "https://opengameart.org/content/lpc-pirates",
+     "https://opengameart.org/content/lpc-expanded-hats-facial-helmets"
+    ]
+   }
+  ]
+ },
+ {
   "name": "Cavalier",
   "def": "sheet_definitions/headwear/hats/caps/hat_cap_cavalier.json",
   "credits": [
@@ -1776,6 +1797,30 @@ export const CREDITS = [
   ]
  },
  {
+  "name": "Simple Armet",
+  "def": "sheet_definitions/headwear/helmets/helmets/hat_helmet_armet_simple.json",
+  "credits": [
+   {
+    "file": "hat/helmet/armet_simple",
+    "notes": "original version by Johannes Sjölund (wulax), adjustments by bluecarrot16, color reduction by JaidynReiman",
+    "authors": [
+     "bluecarrot16",
+     "Johannes Sjölund (wulax)",
+     "JaidynReiman"
+    ],
+    "licenses": [
+     "OGA-BY 3.0",
+     "CC-BY-SA 3.0",
+     "GPL 3.0"
+    ],
+    "urls": [
+     "https://opengameart.org/content/lpc-medieval-fantasy-character-sprites",
+     "https://opengameart.org/content/lpc-expanded-hats-facial-helmets"
+    ]
+   }
+  ]
+ },
+ {
   "name": "Armet",
   "def": "sheet_definitions/headwear/helmets/helmets/hat_helmet_armet.json",
   "credits": [
@@ -1794,6 +1839,32 @@ export const CREDITS = [
     ],
     "urls": [
      "https://opengameart.org/content/lpc-medieval-fantasy-character-sprites",
+     "https://opengameart.org/content/lpc-expanded-hats-facial-helmets"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Barbarian nasal",
+  "def": "sheet_definitions/headwear/helmets/helmets/hat_helmet_barbarian_nasal.json",
+  "credits": [
+   {
+    "file": "hat/helmet/barbarian_nasal",
+    "notes": "original version by bluecarrot16, color reduction by Napsio (Vitruvian Studio)",
+    "authors": [
+     "bluecarrot16",
+     "JaidynReiman",
+     "Napsio (Vitruvian Studio)"
+    ],
+    "licenses": [
+     "CC-BY 3.0",
+     "CC-BY 4.0",
+     "OGA-BY 3.0",
+     "GPL 2.0",
+     "GPL 3.0"
+    ],
+    "urls": [
+     "https://opengameart.org/content/lpc-helmets",
      "https://opengameart.org/content/lpc-expanded-hats-facial-helmets"
     ]
    }
@@ -1826,11 +1897,162 @@ export const CREDITS = [
   ]
  },
  {
+  "name": "Barbarian",
+  "def": "sheet_definitions/headwear/helmets/helmets/hat_helmet_barbarian.json",
+  "credits": [
+   {
+    "file": "hat/helmet/barbarian",
+    "notes": "original version by bluecarrot16, color reduction by Napsio (Vitruvian Studio)",
+    "authors": [
+     "bluecarrot16",
+     "JaidynReiman",
+     "Napsio (Vitruvian Studio)"
+    ],
+    "licenses": [
+     "CC-BY 3.0",
+     "CC-BY 4.0",
+     "OGA-BY 3.0",
+     "GPL 2.0",
+     "GPL 3.0"
+    ],
+    "urls": [
+     "https://opengameart.org/content/lpc-helmets",
+     "https://opengameart.org/content/lpc-expanded-hats-facial-helmets"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Simple barbuta",
+  "def": "sheet_definitions/headwear/helmets/helmets/hat_helmet_barbuta_simple.json",
+  "credits": [
+   {
+    "file": "hat/helmet/barbuta_simple",
+    "notes": "",
+    "authors": [
+     "bluecarrot16"
+    ],
+    "licenses": [
+     "OGA-BY 3.0",
+     "CC-BY 3.0",
+     "CC-BY 4.0",
+     "GPL 2.0",
+     "GPL 3.0"
+    ],
+    "urls": [
+     "https://opengameart.org/content/lpc-helmets",
+     "https://opengameart.org/content/lpc-expanded-hats-facial-helmets"
+    ]
+   }
+  ]
+ },
+ {
   "name": "Barbuta",
   "def": "sheet_definitions/headwear/helmets/helmets/hat_helmet_barbuta.json",
   "credits": [
    {
     "file": "hat/helmet/barbuta",
+    "notes": "",
+    "authors": [
+     "bluecarrot16"
+    ],
+    "licenses": [
+     "OGA-BY 3.0",
+     "CC-BY 3.0",
+     "CC-BY 4.0",
+     "GPL 2.0",
+     "GPL 3.0"
+    ],
+    "urls": [
+     "https://opengameart.org/content/lpc-helmets",
+     "https://opengameart.org/content/lpc-expanded-hats-facial-helmets"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Round bascinet",
+  "def": "sheet_definitions/headwear/helmets/helmets/hat_helmet_bascinet_round.json",
+  "credits": [
+   {
+    "file": "hat/helmet/bascinet_round",
+    "notes": "Original Bascinet Round by ElizaWy/Bluecarrot16, split from visor and base Bascinet by JaidynReiman",
+    "authors": [
+     "bluecarrot16",
+     "JaidynReiman",
+     "ElizaWy",
+     "Sander Frenken (castelonia)"
+    ],
+    "licenses": [
+     "OGA-BY 3.0",
+     "CC-BY-SA 4.0",
+     "CC-BY-SA 3.0",
+     "GPL 3.0"
+    ],
+    "urls": [
+     "https://opengameart.org/content/lpc-realistic-helmet-pack",
+     "https://opengameart.org/content/lpc-helmets-mega-pack",
+     "https://opengameart.org/content/lpc-expanded-hats-facial-helmets"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Bascinet",
+  "def": "sheet_definitions/headwear/helmets/helmets/hat_helmet_bascinet.json",
+  "credits": [
+   {
+    "file": "hat/helmet/bascinet",
+    "notes": "",
+    "authors": [
+     "bluecarrot16",
+     "ElizaWy",
+     "Sander Frenken (castelonia)"
+    ],
+    "licenses": [
+     "OGA-BY 3.0",
+     "CC-BY-SA 4.0",
+     "CC-BY-SA 3.0",
+     "GPL 3.0"
+    ],
+    "urls": [
+     "https://opengameart.org/content/lpc-realistic-helmet-pack",
+     "https://opengameart.org/content/lpc-helmets-mega-pack",
+     "https://opengameart.org/content/lpc-expanded-hats-facial-helmets"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Close helm",
+  "def": "sheet_definitions/headwear/helmets/helmets/hat_helmet_close.json",
+  "credits": [
+   {
+    "file": "hat/helmet/close",
+    "notes": "",
+    "authors": [
+     "bluecarrot16"
+    ],
+    "licenses": [
+     "OGA-BY 3.0",
+     "CC-BY 3.0",
+     "CC-BY 4.0",
+     "GPL 2.0",
+     "GPL 3.0"
+    ],
+    "urls": [
+     "https://opengameart.org/content/lpc-helmets",
+     "https://opengameart.org/content/lpc-expanded-hats-facial-helmets"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Flattop",
+  "def": "sheet_definitions/headwear/helmets/helmets/hat_helmet_flattop.json",
+  "credits": [
+   {
+    "file": "hat/helmet/flattop",
     "notes": "",
     "authors": [
      "bluecarrot16"
@@ -1926,6 +2148,33 @@ export const CREDITS = [
   ]
  },
  {
+  "name": "Legion",
+  "def": "sheet_definitions/headwear/helmets/helmets/hat_helmet_legion.json",
+  "credits": [
+   {
+    "file": "hat/helmet/legion",
+    "notes": "",
+    "authors": [
+     "bluecarrot16",
+     "Nila122",
+     "JaidynReiman",
+     "Matthew Krohn (makrohn)",
+     "Johannes Sjölund (wulax)"
+    ],
+    "licenses": [
+     "OGA-BY 3.0",
+     "CC-BY-SA 3.0",
+     "GPL 2.0",
+     "GPL 3.0"
+    ],
+    "urls": [
+     "https://opengameart.org/content/lpc-roman-armor",
+     "https://opengameart.org/content/lpc-expanded-hats-facial-helmets"
+    ]
+   }
+  ]
+ },
+ {
   "name": "Mail",
   "def": "sheet_definitions/headwear/helmets/helmets/hat_helmet_mail.json",
   "credits": [
@@ -1944,6 +2193,54 @@ export const CREDITS = [
     ],
     "urls": [
      "https://opengameart.org/content/lpc-medieval-fantasy-character-sprites",
+     "https://opengameart.org/content/lpc-expanded-hats-facial-helmets"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Maximus",
+  "def": "sheet_definitions/headwear/helmets/helmets/hat_helmet_maximus.json",
+  "credits": [
+   {
+    "file": "hat/helmet/maximus",
+    "notes": "",
+    "authors": [
+     "bluecarrot16"
+    ],
+    "licenses": [
+     "CC-BY 3.0",
+     "CC-BY 4.0",
+     "OGA-BY 3.0",
+     "GPL 2.0",
+     "GPL 3.0"
+    ],
+    "urls": [
+     "https://opengameart.org/content/lpc-helmets",
+     "https://opengameart.org/content/lpc-expanded-hats-facial-helmets"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Morion",
+  "def": "sheet_definitions/headwear/helmets/helmets/hat_helmet_morion.json",
+  "credits": [
+   {
+    "file": "hat/helmet/morion",
+    "notes": "",
+    "authors": [
+     "ElizaWy",
+     "Sander Frenken (castelonia)"
+    ],
+    "licenses": [
+     "OGA-BY 3.0",
+     "CC-BY-SA 4.0",
+     "CC-BY-SA 3.0",
+     "GPL 3.0"
+    ],
+    "urls": [
+     "https://opengameart.org/content/lpc-realistic-helmet-pack",
      "https://opengameart.org/content/lpc-expanded-hats-facial-helmets"
     ]
    }
@@ -1998,6 +2295,31 @@ export const CREDITS = [
   ]
  },
  {
+  "name": "Pointed helm",
+  "def": "sheet_definitions/headwear/helmets/helmets/hat_helmet_pointed.json",
+  "credits": [
+   {
+    "file": "hat/helmet/pointed",
+    "notes": "original version by bluecarrot16, color reduction by JaidynReiman",
+    "authors": [
+     "bluecarrot16",
+     "JaidynReiman"
+    ],
+    "licenses": [
+     "CC-BY 3.0",
+     "CC-BY 4.0",
+     "OGA-BY 3.0",
+     "GPL 2.0",
+     "GPL 3.0"
+    ],
+    "urls": [
+     "https://opengameart.org/content/lpc-helmets",
+     "https://opengameart.org/content/lpc-expanded-hats-facial-helmets"
+    ]
+   }
+  ]
+ },
+ {
   "name": "Viking spangenhelm",
   "def": "sheet_definitions/headwear/helmets/helmets/hat_helmet_spangenhelm_viking.json",
   "credits": [
@@ -2040,6 +2362,75 @@ export const CREDITS = [
     ],
     "urls": [
      "https://opengameart.org/content/lpc-helmets",
+     "https://opengameart.org/content/lpc-expanded-hats-facial-helmets"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Simple sugarloaf helm",
+  "def": "sheet_definitions/headwear/helmets/helmets/hat_helmet_sugarloaf_simple.json",
+  "credits": [
+   {
+    "file": "hat/helmet/sugarloaf_simple",
+    "notes": "",
+    "authors": [
+     "bluecarrot16"
+    ],
+    "licenses": [
+     "CC-BY 3.0",
+     "CC-BY 4.0",
+     "OGA-BY 3.0",
+     "GPL 2.0",
+     "GPL 3.0"
+    ],
+    "urls": [
+     "https://opengameart.org/content/lpc-helmets",
+     "https://opengameart.org/content/lpc-expanded-hats-facial-helmets"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Sugarloaf greathelm",
+  "def": "sheet_definitions/headwear/helmets/helmets/hat_helmet_sugarloaf.json",
+  "credits": [
+   {
+    "file": "hat/helmet/sugarloaf",
+    "notes": "",
+    "authors": [
+     "bluecarrot16"
+    ],
+    "licenses": [
+     "CC-BY 3.0",
+     "CC-BY 4.0",
+     "OGA-BY 3.0",
+     "GPL 2.0",
+     "GPL 3.0"
+    ],
+    "urls": [
+     "https://opengameart.org/content/lpc-helmets",
+     "https://opengameart.org/content/lpc-expanded-hats-facial-helmets"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Xeon helmet",
+  "def": "sheet_definitions/headwear/helmets/helmets/hat_helmet_xeon.json",
+  "credits": [
+   {
+    "file": "hat/helmet/xeon",
+    "notes": "original version by Stephen Challener (Redshrike), color reduction by JaidynReiman",
+    "authors": [
+     "Stephen Challener (Redshrike)",
+     "JaidynReiman"
+    ],
+    "licenses": [
+     "OGA-BY 3.0"
+    ],
+    "urls": [
+     "https://opengameart.org/content/four-characters-my-lpc-entries",
      "https://opengameart.org/content/lpc-expanded-hats-facial-helmets"
     ]
    }

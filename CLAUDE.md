@@ -117,7 +117,8 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   `data/loot.js` gear numbers and names, `data/skills.js` the 21 skill trees (`TREES`: three branches each, a skill of five
   ranks whose ranks 1 and 2 give `base` and ranks 3 to 5 the version picked, `a` or `b`; the class's signature move; a
   level-40 tree's capstone; 96 skills; the effects' keys listed at its top; tools/skill-list.md is the list Rob read),
-  `data/heroes.js` race bonuses, starting classes, the evolved classes in play (`CLASS_PLAY`: each one's answers, run
+  `data/sets.js` the nineteen sets (Phase 5: each dungeon's and raid's, its word, trait, role and colours; `setLayers` draws a
+  piece in any style, Epic or Legendary; `setPieceName`), `data/heroes.js` race bonuses, starting classes, the evolved classes in play (`CLASS_PLAY`: each one's answers, run
   bonuses and blurb), name parts, `data/map.js`
   the world map's layout (a spot for each zone, the town and the keep; each region's outline, colour, name and
   padlock; the Ossuary's spur off the road; each run's small mark near its zone, `RUN_SPOTS`; 530 tall since the
@@ -214,7 +215,8 @@ The sprite lab (Phase 0, and Phase 4 step 1), still working: `sprite-lab.html` +
 kept in localStorage under `realmwalker2.spriteLab.v1`. Settings links to it. Pages: Hero (race, looks and the class,
 by tree), Gear, Rarities, Races, Halfling, Evolution (a tree at a time: the starting class and its two level-20 classes,
 each level-20 class's two level-40 classes side by side), Companions (the
-eight at bond ranks 1, 3 and 5), Foes, Credits.
+eight at bond ranks 1, 3 and 5), Sets (Phase 5: one set in all four styles, Epic beside Legendary, or every set in one
+style), Foes, Credits.
 - `js/sprite.js` LPC compositing and animation (from Tavernborn): `heroLook`, `companionLook` (a companion at a bond rank), `foeLook`, `animFor` (the
   animation really played, so a weapon never vanishes), `SpriteView` (one animated figure on a stage),
   `SpriteGroup` (several figures in columns on one ground line; `lineupColumns` its column widths), `drawStill`, and
@@ -767,9 +769,79 @@ Claude and told to Rob):
 - Retuned: dungeons 43.53 (Wolfsbane Hollow) to 796.99 (the Shattered Throne), raids 70.76 to 815.14, chapters 2 to 10 55.37 to
   649.12, the Forgotten Beyond 580.08; the approaches' loot and the Ascended pay levels set again; bond hours unchanged.
 
+## Phase 5 decisions
+Approved by Rob before building (8 December 2026; Phase 4 passed his phone test), with every answer Claude proposed. Five
+steps, each playable on the phone and pushed live: 1, the nineteen sets' looks in the sprite lab only, and
+`tools/phase5-words.md` (every name and line Phase 5 will use) for Rob to read; 2, dust, salvage and the enchanter (save
+version 8); 3, the town: the shop, the blacksmith and the tavern, the simulated player spending gold, every run retuned, the
+gold rule measured (save version 9); 4, the reveal (sealed finds) and the wardrobe, and the check that every rarity changes
+the sprite (save version 10); 5, sets in the game and the final balance report (save version 11). Steps 2 to 4 do not wait
+for the set looks; step 5 does. Not in Phase 5: the Stronghold and Guild upgrades (Phase 7), the Arena and the Decree's
+herald (Phase 6), a look kept through rebirth (Phase 7), the coin sound (Phase 8).
+Prices in gold are hours of the best open zone's gold an hour (`bestZone`, as the temple's; never the Gilded Ossuary), so
+they hurt the same at every level (Realmwalker's flat prices ran from unaffordable at 1 to pocket change at 60).
+1. Sealed finds: a find better than what is worn goes on at once (Rob's Phase 1 rule), so a run's odds never wait for the
+   player; it arrives sealed (a bundle from questing, a chest from a run's rooms, a coffer from a boss or Legendary and
+   better), and until opened the slot shows a parcel on the Hero tab and the sprite keeps the old look. One sealed find a
+   slot; a better one replaces it and the older goes to the bag opened.
+2. Salvage pays Realmwalker's dust: 2, 5, 14, 40, 100, 250 by rarity, a quarter more for each smith upgrade. Auto-salvage
+   (finds that do not beat what is worn) starts at "up to Uncommon"; Off, or up to Epic. A full bag salvages its weakest.
+   One Treasure room in three also holds 20 to 40 dust.
+3. Properties, Realmwalker's five: XP, gold, finds, fewer injuries, shorter rests. Relics drop with one (+2, 4, 6, 9, 12, 15%
+   by rarity; reductions 2, 4, 7, 10, 12, 15%); weapons only from the enchanter, about half (+1, 2, 4, 5, 7, 9%; 1, 2, 4, 6,
+   7, 9%). Never power (only the smith raises power), so no run's odds move; the half floors hold.
+4. The enchanter, weapons and relics only, Realmwalker's dust by the piece's rarity: Inscribe 25, 50, 110, 240, 500, 900;
+   Reroll 0.6 times; Choose 1.5 times.
+5. Finds count everywhere: in a run, +10% finds is a 10% chance of one more piece from the boss.
+6. The shop: four pieces in the hero's own kind, restocked every 6 hours of game time (once however long away), rolled at the
+   best open zone's tier, the rarity the better of two rolls, so never better than a find there; never Mythic. Realmwalker's
+   prices in hours of gold: Common 0.1, Uncommon 0.25, Rare 0.58, Epic 1.25, Legendary 2.5. Selling pays as now.
+7. The smith: +1 to +5, each 10% of the piece's found power (1.5 times at +5); first prices for a Legendary 0.25 hours for +1
+   rising to 2 hours for +5, less for lower rarities, set by the simulator; the Mythic weapon too. Reforging: once a piece, at
+   +5, one rarity up, Legendary at most; the +5 kept, power moved to the same place in the new rarity's range, the look
+   changes; about 1.4 times buying that rarity and taking it to +5.
+8. The tavern: drinks lasting one outing (8 hours), one of each at a time, about an hour of gold each at first: +10% XP, +20%
+   finds, 20% fewer injuries, and rests 20% shorter (new). Realmwalker's gold drink is left out (free money or never worth
+   it). No drink touches power or odds.
+9. The Tiefling's 10% off: the shop, the smith (upgrades and reforging) and the tavern; not the temple, the Guild or the
+   enchanter (dust).
+10. The gold rule, measured: the simulated player spends at every visit: heal if hurt; the next Guild hire (saving for it
+    counts as having something to buy); the smith or the shop, the most power a coin; then a drink. The middle career's gold
+    held after spending at most 3 hours of best-zone gold at every level to 60, the unlucky tenth reported; past 60 reported
+    to a month (if it piles up there, the Stronghold of Phase 7 answers it).
+11. Difficulty is set against the hero who spends gold as the simulated player does: a hoarder is a little under the target,
+    as a player who ignores the companion is. Sets sit above that baseline: a full set of the right trait lifts its runs
+    about 3 to 5 points (about what answering both traits does), reported.
+12. Careers will be faster (XP relics, the ale): the pacing target (questing alone, no bonuses) is unchanged; if a
+    morning-and-evening career comes out more than 10% faster, Rob hears before step 5.
+13. Sets: 19, from dungeons and raids (`data/sets.js`); the helm, armour, gloves and boots, in the hero's own style in the
+    set's colours, an Epic look and a Legendary one. One find of a clear has a 1 in 4 chance (a raid 1 in 2) of being one of
+    its set's pieces; none from a failed run; at least Epic, a rarity better at Ascended tiers; the smith works on them and
+    reforging keeps the set's look. Two pieces answer the set's trait everywhere (never counting twice); four add its role at
+    a rank-1 companion's strength, the stronger counting when the companion along has the same role.
+14. The wardrobe: every look worn is kept (set looks and the level-40 signature pieces too); showing one costs twice its
+    rarity's salvage in dust (4 for Common to 200 for Legendary), showing what is worn again is free. A weapon shows only
+    the class's own family (a bow on a Knight would make him shoot); armour any style. The glow, emblem and wolf always show.
+
+Step 1, the sets' looks (in the sprite lab), as built (8 December 2026; the names, traits, roles and colours chosen by Claude
+for Rob to judge, `tools/phase5-words.md`):
+- `data/sets.js`: each set is a few fields (its word, run, trait, role, a metal, a trim, two cloth colours, the robe's colour,
+  a dye, a plume colour, a buckle, and a helm shape for each style) and `setLayers` builds every piece from them by one rule
+  per style, Epic, and what Legendary adds (a plume, a feather, a mask, a buckle or trim; pauldrons or a mantle; armoured
+  gloves; thick toes). The metals are LPC's all-palette colours (ice, garnet, pearl, emerald...), so each set has its own
+  tint in plate and mail. Traits: Undead, Warded and Infernal three sets each, the other five two; roles Guard, Striker and
+  Mender five each, Delver four. A gear slot `{ rarity, kind, set }` is drawn in its set's look (`slotLayers`, `heroLook`).
+- The lab's Sets page: one set in all four styles, Epic beside Legendary (the weapon at the same rarity, no relic or cloak, on
+  the starting class of the hero's tree), or every set in one style and rarity, by their run's level.
+- Every piece's Legendary look differs from its Epic one inside a full outfit, measured in the browser (at least 83 pixels
+  over three facings; the mail coif hides the pauldrons, its plume shows). The cloth gloves (a ring alone) and the wizard
+  hat (a buckle alone) were made plainer at Legendary after that measure: bracers, and the hat's band with the buckle.
+- Art: 490 new layers (1,344 in all), 32,024 images, 60.7 MB (was 32.7 MB); a hero still downloads only what they wear.
+
 ## Status
-- Current phase: 5 (Gear and town), being planned: the plan goes to Rob before anything is built. Phase 4 passed Rob's phone
-  test (8 December 2026), step 5 (balance) included.
+- Current phase: 5 (Gear and town). Rob approved the plan (8 December 2026; see the Phase 5 decisions). Step 1 (the sets'
+  looks, in the sprite lab only, and `tools/phase5-words.md`) built and pushed, waiting for Rob's look on his phone and his
+  read of the words. Phase 4 passed Rob's phone test (8 December 2026), step 5 (balance) included.
 - Asked by Rob after Phase 4, step 5, before Phase 5 (8 December 2026), built and pushed: run scenes no longer cut a swing
   off in the middle of the scene (hero, companion and foe); a big clock of the time left on the Map and on the scene; the
   Dwarf Scout's hands drawing a bow; the Hero tab in four sub-tabs with the gear as a paper doll ("Worn" is now Gear); each

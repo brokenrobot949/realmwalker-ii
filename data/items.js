@@ -50,6 +50,8 @@ export const STYLES = [
   { id: 'plate', name: 'Plate' },
 ];
 
+import { setLayers, SET_SLOTS } from './sets.js';
+
 const L = (def, color, more) => ({ def, color, ...more });
 
 // Almost no LPC torso or leg armour has a muscular sheet, so the muscular body wears the male one.
@@ -286,9 +288,11 @@ export const WEAPONS = {
   ],
 };
 
-// The layers for one slot of a hero's gear. `style` is the armour style, `family` the weapon family.
-export function slotLayers(slot, rarity, { style, family }) {
+// The layers for one slot of a hero's gear. `style` is the armour style, `family` the weapon family; `set`, a set piece's
+// set (data/sets.js), drawn in the set's own look in that style.
+export function slotLayers(slot, rarity, { style, family, set = null }) {
   if (rarity == null) return [];
+  if (set && SET_SLOTS.includes(slot)) return setLayers(set, slot, rarity, style);
   if (slot === 'weapon') return WEAPONS[family][rarity];
   if (slot === 'relic') return RELICS[rarity];
   if (slot === 'cloak') return CLOAKS[rarity];

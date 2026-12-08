@@ -704,6 +704,17 @@ Definition: `sheet_definitions/headwear/hats/caps/hat_cap_bonnie.json`
   - https://opengameart.org/content/lpc-pirates
   - https://opengameart.org/content/lpc-expanded-hats-facial-helmets
 
+### Cavalier feather
+
+Definition: `sheet_definitions/headwear/hats/caps/hat_cap_cavalier_feather.json`
+
+- `hat/pirate/cavalier`
+  - Notes: Cavalier Hat by Bluecarrot16, layers and added animations by JaidynReiman
+  - Authors: bluecarrot16, JaidynReiman
+  - Licenses: OGA-BY 3.0
+  - https://opengameart.org/content/lpc-pirates
+  - https://opengameart.org/content/lpc-expanded-hats-facial-helmets
+
 ### Cavalier
 
 Definition: `sheet_definitions/headwear/hats/caps/hat_cap_cavalier.json`
@@ -827,6 +838,17 @@ Definition: `sheet_definitions/headwear/helmets/accessories/hat_accessory_wings.
   - https://opengameart.org/content/lpc-helmets-mega-pack
   - https://opengameart.org/content/lpc-expanded-hats-facial-helmets
 
+### Simple Armet
+
+Definition: `sheet_definitions/headwear/helmets/helmets/hat_helmet_armet_simple.json`
+
+- `hat/helmet/armet_simple`
+  - Notes: original version by Johannes Sjölund (wulax), adjustments by bluecarrot16, color reduction by JaidynReiman
+  - Authors: bluecarrot16, Johannes Sjölund (wulax), JaidynReiman
+  - Licenses: OGA-BY 3.0, CC-BY-SA 3.0, GPL 3.0
+  - https://opengameart.org/content/lpc-medieval-fantasy-character-sprites
+  - https://opengameart.org/content/lpc-expanded-hats-facial-helmets
+
 ### Armet
 
 Definition: `sheet_definitions/headwear/helmets/helmets/hat_helmet_armet.json`
@@ -836,6 +858,17 @@ Definition: `sheet_definitions/headwear/helmets/helmets/hat_helmet_armet.json`
   - Authors: bluecarrot16, Johannes Sjölund (wulax), JaidynReiman
   - Licenses: OGA-BY 3.0, CC-BY-SA 3.0, GPL 3.0
   - https://opengameart.org/content/lpc-medieval-fantasy-character-sprites
+  - https://opengameart.org/content/lpc-expanded-hats-facial-helmets
+
+### Barbarian nasal
+
+Definition: `sheet_definitions/headwear/helmets/helmets/hat_helmet_barbarian_nasal.json`
+
+- `hat/helmet/barbarian_nasal`
+  - Notes: original version by bluecarrot16, color reduction by Napsio (Vitruvian Studio)
+  - Authors: bluecarrot16, JaidynReiman, Napsio (Vitruvian Studio)
+  - Licenses: CC-BY 3.0, CC-BY 4.0, OGA-BY 3.0, GPL 2.0, GPL 3.0
+  - https://opengameart.org/content/lpc-helmets
   - https://opengameart.org/content/lpc-expanded-hats-facial-helmets
 
 ### Barbarian Viking
@@ -849,11 +882,75 @@ Definition: `sheet_definitions/headwear/helmets/helmets/hat_helmet_barbarian_vik
   - https://opengameart.org/content/lpc-helmets
   - https://opengameart.org/content/lpc-expanded-hats-facial-helmets
 
+### Barbarian
+
+Definition: `sheet_definitions/headwear/helmets/helmets/hat_helmet_barbarian.json`
+
+- `hat/helmet/barbarian`
+  - Notes: original version by bluecarrot16, color reduction by Napsio (Vitruvian Studio)
+  - Authors: bluecarrot16, JaidynReiman, Napsio (Vitruvian Studio)
+  - Licenses: CC-BY 3.0, CC-BY 4.0, OGA-BY 3.0, GPL 2.0, GPL 3.0
+  - https://opengameart.org/content/lpc-helmets
+  - https://opengameart.org/content/lpc-expanded-hats-facial-helmets
+
+### Simple barbuta
+
+Definition: `sheet_definitions/headwear/helmets/helmets/hat_helmet_barbuta_simple.json`
+
+- `hat/helmet/barbuta_simple`
+  - Authors: bluecarrot16
+  - Licenses: OGA-BY 3.0, CC-BY 3.0, CC-BY 4.0, GPL 2.0, GPL 3.0
+  - https://opengameart.org/content/lpc-helmets
+  - https://opengameart.org/content/lpc-expanded-hats-facial-helmets
+
 ### Barbuta
 
 Definition: `sheet_definitions/headwear/helmets/helmets/hat_helmet_barbuta.json`
 
 - `hat/helmet/barbuta`
+  - Authors: bluecarrot16
+  - Licenses: OGA-BY 3.0, CC-BY 3.0, CC-BY 4.0, GPL 2.0, GPL 3.0
+  - https://opengameart.org/content/lpc-helmets
+  - https://opengameart.org/content/lpc-expanded-hats-facial-helmets
+
+### Round bascinet
+
+Definition: `sheet_definitions/headwear/helmets/helmets/hat_helmet_bascinet_round.json`
+
+- `hat/helmet/bascinet_round`
+  - Notes: Original Bascinet Round by ElizaWy/Bluecarrot16, split from visor and base Bascinet by JaidynReiman
+  - Authors: bluecarrot16, JaidynReiman, ElizaWy, Sander Frenken (castelonia)
+  - Licenses: OGA-BY 3.0, CC-BY-SA 4.0, CC-BY-SA 3.0, GPL 3.0
+  - https://opengameart.org/content/lpc-realistic-helmet-pack
+  - https://opengameart.org/content/lpc-helmets-mega-pack
+  - https://opengameart.org/content/lpc-expanded-hats-facial-helmets
+
+### Bascinet
+
+Definition: `sheet_definitions/headwear/helmets/helmets/hat_helmet_bascinet.json`
+
+- `hat/helmet/bascinet`
+  - Authors: bluecarrot16, ElizaWy, Sander Frenken (castelonia)
+  - Licenses: OGA-BY 3.0, CC-BY-SA 4.0, CC-BY-SA 3.0, GPL 3.0
+  - https://opengameart.org/content/lpc-realistic-helmet-pack
+  - https://opengameart.org/content/lpc-helmets-mega-pack
+  - https://opengameart.org/content/lpc-expanded-hats-facial-helmets
+
+### Close helm
+
+Definition: `sheet_definitions/headwear/helmets/helmets/hat_helmet_close.json`
+
+- `hat/helmet/close`
+  - Authors: bluecarrot16
+  - Licenses: OGA-BY 3.0, CC-BY 3.0, CC-BY 4.0, GPL 2.0, GPL 3.0
+  - https://opengameart.org/content/lpc-helmets
+  - https://opengameart.org/content/lpc-expanded-hats-facial-helmets
+
+### Flattop
+
+Definition: `sheet_definitions/headwear/helmets/helmets/hat_helmet_flattop.json`
+
+- `hat/helmet/flattop`
   - Authors: bluecarrot16
   - Licenses: OGA-BY 3.0, CC-BY 3.0, CC-BY 4.0, GPL 2.0, GPL 3.0
   - https://opengameart.org/content/lpc-helmets
@@ -893,6 +990,16 @@ Definition: `sheet_definitions/headwear/helmets/helmets/hat_helmet_kettle.json`
   - https://opengameart.org/content/lpc-medieval-fantasy-character-sprites
   - https://opengameart.org/content/lpc-expanded-hats-facial-helmets
 
+### Legion
+
+Definition: `sheet_definitions/headwear/helmets/helmets/hat_helmet_legion.json`
+
+- `hat/helmet/legion`
+  - Authors: bluecarrot16, Nila122, JaidynReiman, Matthew Krohn (makrohn), Johannes Sjölund (wulax)
+  - Licenses: OGA-BY 3.0, CC-BY-SA 3.0, GPL 2.0, GPL 3.0
+  - https://opengameart.org/content/lpc-roman-armor
+  - https://opengameart.org/content/lpc-expanded-hats-facial-helmets
+
 ### Mail
 
 Definition: `sheet_definitions/headwear/helmets/helmets/hat_helmet_mail.json`
@@ -902,6 +1009,26 @@ Definition: `sheet_definitions/headwear/helmets/helmets/hat_helmet_mail.json`
   - Authors: Napsio (Vitruvian Studio), Johannes Sjölund (wulax), JaidynReiman
   - Licenses: OGA-BY 3.0, CC-BY-SA 3.0, GPL 3.0
   - https://opengameart.org/content/lpc-medieval-fantasy-character-sprites
+  - https://opengameart.org/content/lpc-expanded-hats-facial-helmets
+
+### Maximus
+
+Definition: `sheet_definitions/headwear/helmets/helmets/hat_helmet_maximus.json`
+
+- `hat/helmet/maximus`
+  - Authors: bluecarrot16
+  - Licenses: CC-BY 3.0, CC-BY 4.0, OGA-BY 3.0, GPL 2.0, GPL 3.0
+  - https://opengameart.org/content/lpc-helmets
+  - https://opengameart.org/content/lpc-expanded-hats-facial-helmets
+
+### Morion
+
+Definition: `sheet_definitions/headwear/helmets/helmets/hat_helmet_morion.json`
+
+- `hat/helmet/morion`
+  - Authors: ElizaWy, Sander Frenken (castelonia)
+  - Licenses: OGA-BY 3.0, CC-BY-SA 4.0, CC-BY-SA 3.0, GPL 3.0
+  - https://opengameart.org/content/lpc-realistic-helmet-pack
   - https://opengameart.org/content/lpc-expanded-hats-facial-helmets
 
 ### Nasal helm
@@ -924,6 +1051,17 @@ Definition: `sheet_definitions/headwear/helmets/helmets/hat_helmet_norman.json`
   - https://opengameart.org/content/lpc-realistic-helmet-pack
   - https://opengameart.org/content/lpc-expanded-hats-facial-helmets
 
+### Pointed helm
+
+Definition: `sheet_definitions/headwear/helmets/helmets/hat_helmet_pointed.json`
+
+- `hat/helmet/pointed`
+  - Notes: original version by bluecarrot16, color reduction by JaidynReiman
+  - Authors: bluecarrot16, JaidynReiman
+  - Licenses: CC-BY 3.0, CC-BY 4.0, OGA-BY 3.0, GPL 2.0, GPL 3.0
+  - https://opengameart.org/content/lpc-helmets
+  - https://opengameart.org/content/lpc-expanded-hats-facial-helmets
+
 ### Viking spangenhelm
 
 Definition: `sheet_definitions/headwear/helmets/helmets/hat_helmet_spangenhelm_viking.json`
@@ -942,6 +1080,37 @@ Definition: `sheet_definitions/headwear/helmets/helmets/hat_helmet_spangenhelm.j
   - Authors: bluecarrot16
   - Licenses: CC-BY 3.0, CC-BY 4.0, OGA-BY 3.0, GPL 2.0, GPL 3.0
   - https://opengameart.org/content/lpc-helmets
+  - https://opengameart.org/content/lpc-expanded-hats-facial-helmets
+
+### Simple sugarloaf helm
+
+Definition: `sheet_definitions/headwear/helmets/helmets/hat_helmet_sugarloaf_simple.json`
+
+- `hat/helmet/sugarloaf_simple`
+  - Authors: bluecarrot16
+  - Licenses: CC-BY 3.0, CC-BY 4.0, OGA-BY 3.0, GPL 2.0, GPL 3.0
+  - https://opengameart.org/content/lpc-helmets
+  - https://opengameart.org/content/lpc-expanded-hats-facial-helmets
+
+### Sugarloaf greathelm
+
+Definition: `sheet_definitions/headwear/helmets/helmets/hat_helmet_sugarloaf.json`
+
+- `hat/helmet/sugarloaf`
+  - Authors: bluecarrot16
+  - Licenses: CC-BY 3.0, CC-BY 4.0, OGA-BY 3.0, GPL 2.0, GPL 3.0
+  - https://opengameart.org/content/lpc-helmets
+  - https://opengameart.org/content/lpc-expanded-hats-facial-helmets
+
+### Xeon helmet
+
+Definition: `sheet_definitions/headwear/helmets/helmets/hat_helmet_xeon.json`
+
+- `hat/helmet/xeon`
+  - Notes: original version by Stephen Challener (Redshrike), color reduction by JaidynReiman
+  - Authors: Stephen Challener (Redshrike), JaidynReiman
+  - Licenses: OGA-BY 3.0
+  - https://opengameart.org/content/four-characters-my-lpc-entries
   - https://opengameart.org/content/lpc-expanded-hats-facial-helmets
 
 ### Cross amulet

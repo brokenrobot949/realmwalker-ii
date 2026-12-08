@@ -34,6 +34,7 @@ const load = (rel) => import(pathToFileURL(path.join(ROOT, rel)).href);
 const { RACES, BODY_TYPES, SHORT_BODIES, HAIR_STYLES, HAIR_COLORS, BEARDS } = await load('data/races.js');
 const { gearRefs, BODY_FALLBACK } = await load('data/items.js');
 const { classRefs } = await load('data/classes.js');
+const { setRefs } = await load('data/sets.js');
 const { FOES, foeRefs } = await load('data/foes.js');
 const { companionRefs } = await load('data/companions.js');
 const { layerKey } = await load('js/layer-key.js');
@@ -143,7 +144,7 @@ function allRefs() {
     if (bearded.length) for (const beard of BEARDS) for (const l of beard.layers) for (const hair of HAIR_COLORS) add(fill(l, null, hair), `race ${raceId} beard`, { bodies: bearded, short });
   }
   for (const s of HAIR_STYLES) for (const c of HAIR_COLORS) add({ def: s.def, color: c }, 'hair', { short: true });
-  for (const [ref, where] of [...gearRefs(), ...classRefs()]) add(ref, where, { short: true });
+  for (const [ref, where] of [...gearRefs(), ...classRefs(), ...setRefs()]) add(ref, where, { short: true });
   // a companion's layers only for the sheet they are drawn on (and its shortened copy for a short companion)
   for (const [ref, where, { sheet, short }] of companionRefs()) add(ref, where, { bodies: [sheet], short });
   for (const [id, foe] of Object.entries(FOES)) for (const ref of foe.layers) add(ref, `foe ${id}`, { bodies: [foe.body], anims: foe.anims });

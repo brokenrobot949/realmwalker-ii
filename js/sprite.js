@@ -61,10 +61,12 @@ export function heroLook({ race, build, skin, hairStyle, hairColor, beard = null
     const sig = c.level >= 40 ? c.signature?.[slot.id] : null;
     const g = gear?.[slot.id];
     if (g == null) continue;
-    // a slot holds a rarity, or (in the game) { rarity, kind }: a piece keeps the family or style it was found in
+    // a slot holds a rarity, or (in the game) { rarity, kind, set }: a piece keeps the family or style it was found in, and
+    // a set piece is drawn in its set's look
     const rarity = typeof g === 'object' ? g.rarity : g;
     const kind = typeof g === 'object' ? g.kind : null;
     const looks = {
+      set: typeof g === 'object' ? g.set ?? null : null,
       style: style ?? (slot.id !== 'weapon' && kind ? kind : c.style),
       family: family ?? (slot.id === 'weapon' && kind ? kind : c.weapon),
     };

@@ -1,7 +1,8 @@
 // The sprite lab: one hero with every look option, and line-ups for judging the rarities, the races, the Halfling
 // beside a human, the evolutions, the companions and the foes. Nothing here is game logic; the page exists so the
 // LPC looks can be judged on a phone before they go in the game (design doc, Build phases: Phase 0; Phase 4, step 1
-// added the twelve classes not drawn before, the axe, the Beastmaster's wolf and the eight companions).
+// added the twelve classes not drawn before, the axe, the Beastmaster's wolf and the eight companions; Phase 5, step 1 the
+// nineteen sets).
 
 import { RACES, HAIR_STYLES, HAIR_COLORS, BEARDS } from '../../data/races.js';
 import { CLASSES, TREE, START_IDS, treeOf } from '../../data/classes.js';
@@ -9,6 +10,10 @@ import { COMPANIONS, ROLES } from '../../data/companions.js';
 import { startClassOf } from '../rules.js';
 import { SLOTS, RARITIES, STYLES } from '../../data/items.js';
 import { FOES } from '../../data/foes.js';
+import { SETS, SET_BY_ID, SET_SLOTS, SET_NOUNS } from '../../data/sets.js';
+import { DUNGEONS, RAIDS } from '../../data/dungeons.js';
+import { ZONE_BY_ID, REGIONS } from '../../data/zones.js';
+import { ROLES as SET_ROLES } from '../../data/companions.js';
 import * as BAKED from '../../data/sprite-layers.js';
 import { SpriteView, SpriteGroup, heroLook, foeLook, companionLook, lineupColumns, animFor, ANIMS, FACINGS, SCALE } from '../sprite.js';
 import { nemesisLook, nemesisOf, RECKONING } from '../nemesis.js';
@@ -26,7 +31,7 @@ const FAMILIES = [
 
 const TABS = [
   ['hero', 'Hero'], ['gear', 'Gear'], ['rarities', 'Rarities'], ['races', 'Races'],
-  ['halfling', 'Halfling'], ['evolution', 'Evolution'], ['companions', 'Companions'], ['foes', 'Foes'], ['credits', 'Credits'],
+  ['halfling', 'Halfling'], ['evolution', 'Evolution'], ['companions', 'Companions'], ['sets', 'Sets'], ['foes', 'Foes'], ['credits', 'Credits'],
 ];
 
 // Each race's look in the race line-up, when it is not the hero's own choice.
@@ -44,6 +49,7 @@ const DEFAULTS = {
   cls: 'squire', style: null, family: null,
   gear: Object.fromEntries(SLOTS.map((s) => [s.id, 0])),
   lineupBuild: 'male', evoAnim: 'shared', evoTree: null, nemesis: NEMESIS_NAMES[0], stage: 2,
+  set: SETS[0].id, setView: 'one', setStyle: 'plate', setRarity: 4,
 };
 
 // The stages' sizes in sprite pixels: the main stage, and each row of a line-up.
@@ -61,6 +67,7 @@ function loadState() {
   if (!ANIMS[out.anim]) out.anim = 'walk';
   if (!FACINGS.includes(out.facing)) out.facing = 'down';
   if (!TABS.some(([id]) => id === out.tab)) out.tab = 'hero';
+  if (!SET_BY_ID[out.set]) out.set = SETS[0].id;
   return out;
 }
 
@@ -98,6 +105,14 @@ const LABELS = {
 };
 const nameOf = (def) => LABELS[def] ?? BAKED.NAMES?.[def] ?? def.replaceAll('_', ' ');
 const pretty = (id) => id.replaceAll('_', ' ');
+
+// The sets' pages: each set's run and region, and the weapon a hero of each armour style is shown with.
+const RUN_OF = Object.fromEntries([...DUNGEONS, ...RAIDS].map((r) => [r.id, r]));
+const regionOf = (set) => ZONE_BY_ID[RUN_OF[set.run].zone].region;
+const SETS_BY_LEVEL = [...SETS].sort((a, b) => RUN_OF[a.run].level - RUN_OF[b.run].level);
+const STYLE_WEAPON = { plate: 'sword', mail: 'axe', leather: 'bow', cloth: 'staff' };
+const STYLE_ATTACK = { plate: 'slash', mail: 'slash', leather: 'shoot', cloth: 'spellcast' };
+const SET_RARITY_NAMES = { 3: 'Epic', 4: 'Legendary' };
 const RANKS = [1, 3, 5];
 
 // The floor band behind the figures, level with their feet.
@@ -480,6 +495,65 @@ export function mountSpriteLab(root) {
             return { look, anim, name: f.name, sub };
           });
           row.set([{ look: nemesisLook(state.nemesis, state.stage), name: 'Nemesis', sub: state.stage >= RECKONING ? 'the Reckoning' : null }, ...foes]);
+        },
+      };
+    },
+
+    sets() {
+      const controls = el('div');
+      const about = el('div');
+      const box = el('div', { className: 'lineups' });
+      let rows = [];
+      panel.append(
+        el('h2', { textContent: 'Sets' }),
+        help("Each dungeon and raid has a set of four pieces: helm, armour, gloves and boots. The pieces are drawn in the hero's own armour style, in the set's colours, so each set is shown here in all four styles. A set piece is never below Epic; Legendary adds a plume, a feather, a mask or a trim, and shoulders. The weapon is shown at the same rarity, and the relic and cloak are left off, so nothing but the weapon gets in the way of the set."),
+        controls, about, box);
+      const setRows = (n, perRow) => {
+        if (rows.length !== n || rows.perRow !== perRow) {
+          rows.forEach((r) => r.destroy());
+          rows = Array.from({ length: n }, () => lineup(null, perRow));
+          rows.perRow = perRow;
+          put(box, rows.map((r) => r.wrap));
+        }
+        return rows;
+      };
+      // a hero of the lab's looks in a set: the starting class of their tree (no emblem or signature pieces), the four
+      // pieces of the set in `style`, the weapon of that style's usual family at the same rarity, no relic or cloak
+      const inSet = (set, style, rarity) => heroOf({
+        cls: startClassOf(state.cls), style, family: STYLE_WEAPON[style],
+        gear: { ...allAt(null), weapon: rarity, ...Object.fromEntries(SET_SLOTS.map((slot) => [slot, { rarity, kind: style, set: set.id }])) },
+      });
+      return {
+        destroy: () => rows.forEach((r) => r.destroy()),
+        update() {
+          const set = SET_BY_ID[state.set];
+          const run = RUN_OF[set.run];
+          put(controls,
+            field('Show',
+              btn('One set, every style', state.setView === 'one', () => { state.setView = 'one'; refresh(); }),
+              btn('Every set, one style', state.setView === 'all', () => { state.setView = 'all'; refresh(); })),
+            state.setView === 'one'
+              ? REGIONS.map((reg) => field(reg.name, SETS_BY_LEVEL.filter((x) => regionOf(x) === reg.id).map((x) => btn(x.word, state.set === x.id, () => { state.set = x.id; refresh(); }))))
+              : [field('Armour style', STYLES.map((st) => btn(st.name, state.setStyle === st.id, () => { state.setStyle = st.id; refresh(); }))),
+                field('Rarity', [3, 4].map((r) => btn(SET_RARITY_NAMES[r], state.setRarity === r, () => { state.setRarity = r; refresh(); }, { color: RARITIES[r].color })))],
+            field('Animation',
+              btn('As chosen above', state.evoAnim === 'shared', () => { state.evoAnim = 'shared'; refresh(); }),
+              btn('Each style\'s attack', state.evoAnim === 'attack', () => { state.evoAnim = 'attack'; refresh(); })));
+          const anim = (style) => (state.evoAnim === 'attack' ? STYLE_ATTACK[style] : state.anim);
+          if (state.setView === 'one') {
+            const role = SET_ROLES[set.role];
+            put(about, help(`<b>The ${set.word} set</b>, from ${run.name} (${run.type === 'raid' ? 'a raid' : 'a dungeon'}, level ${run.level}). Two pieces answer <b>${set.trait}</b>; four add the <b>${role.name}</b>'s ${role.does}.`));
+            const r4 = setRows(STYLES.length, 2);
+            STYLES.forEach((st, i) => {
+              r4[i].title(`${st.name}: ${SET_SLOTS.map((slot) => `${set.word} ${SET_NOUNS[st.id][slot]}`).join(', ')}`);
+              r4[i].set([3, 4].map((r) => ({ look: inSet(set, st.id, r), anim: anim(st.id), name: SET_RARITY_NAMES[r], color: RARITIES[r].color })));
+            });
+          } else {
+            put(about, help(`All nineteen sets in ${STYLES.find((x) => x.id === state.setStyle).name.toLowerCase()} at ${SET_RARITY_NAMES[state.setRarity]}, in the order the hero meets their runs (by the run's level). Tap a name in <b>One set, every style</b> to see one closer.`));
+            const all = SETS_BY_LEVEL.map((x) => ({ look: inSet(x, state.setStyle, state.setRarity), anim: anim(state.setStyle), name: x.word, sub: `${x.trait}, ${SET_ROLES[x.role].name}, level ${RUN_OF[x.run].level}` }));
+            const rs = setRows(Math.ceil(all.length / 3), 3);
+            rs.forEach((row, i) => row.set(all.slice(3 * i, 3 * i + 3)));
+          }
         },
       };
     },
