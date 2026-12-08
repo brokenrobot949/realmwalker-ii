@@ -412,6 +412,88 @@ export const CREDITS = [
   ]
  },
  {
+  "name": "Wolf Tail",
+  "def": "sheet_definitions/body/tails/tail_wolf.json",
+  "credits": [
+   {
+    "file": "body/tail/wolf",
+    "notes": "",
+    "authors": [
+     "JaidynReiman"
+    ],
+    "licenses": [
+     "OGA-BY 3.0+",
+     "CC-BY 3.0+",
+     "GPL 3.0"
+    ],
+    "urls": [
+     "https://opengameart.org/content/lpc-furry-ears-tails-for-rpg-sprites"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Bat Wings",
+  "def": "sheet_definitions/body/wings/wings_bat.json",
+  "credits": [
+   {
+    "file": "body/wings/bat",
+    "notes": "Original by ElizaWy, added to most remaining frames by JaidynReiman",
+    "authors": [
+     "ElizaWy",
+     "JaidynReiman"
+    ],
+    "licenses": [
+     "OGA-BY 3.0"
+    ],
+    "urls": [
+     "https://opengameart.org/content/lpc-wings-new-animations"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Feathered Wings",
+  "def": "sheet_definitions/body/wings/wings_feathered.json",
+  "credits": [
+   {
+    "file": "body/wings/feathered",
+    "notes": "Original by ElizaWy, added to most remaining frames by JaidynReiman",
+    "authors": [
+     "ElizaWy",
+     "Stephen Challener (Redshrike)",
+     "JaidynReiman"
+    ],
+    "licenses": [
+     "OGA-BY 3.0"
+    ],
+    "urls": [
+     "https://opengameart.org/content/lpc-wings-new-animations"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Lunar Wings",
+  "def": "sheet_definitions/body/wings/wings_lunar.json",
+  "credits": [
+   {
+    "file": "body/wings/lunar",
+    "notes": "In dedication to my grandmother, Sharon Rowe",
+    "authors": [
+     "The Foreman"
+    ],
+    "licenses": [
+     "OGA-BY 4.0",
+     "CC-BY-SA 4.0"
+    ],
+    "urls": [
+     "https://opengameart.org/content/lpc-fairy-wings-pack-2"
+    ]
+   }
+  ]
+ },
+ {
   "name": "Thick Plated Toe",
   "def": "sheet_definitions/feet/accessory/feet_plate_toe_thick.json",
   "credits": [
@@ -1194,6 +1276,104 @@ export const CREDITS = [
   ]
  },
  {
+  "name": "Boarman",
+  "def": "sheet_definitions/head/heads/beast/heads_boarman.json",
+  "credits": [
+   {
+    "file": "head/heads/boarman",
+    "notes": "pig by daneeklu adapted to boarman by BenCreating, placed to v3 bases by bluecarrot16",
+    "authors": [
+     "Benjamin K. Smith (BenCreating)",
+     "Daniel Eddeland (daneeklu)"
+    ],
+    "licenses": [
+     "CC-BY 3.0",
+     "GPL 2.0"
+    ],
+    "urls": [
+     "https://opengameart.org/content/lpc-style-farm-animals",
+     "https://opengameart.org/content/lpc-wild-boar",
+     "https://opengameart.org/content/lpc-boarman"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Minotaur",
+  "def": "sheet_definitions/head/heads/beast/heads_minotaur.json",
+  "credits": [
+   {
+    "file": "head/heads/minotaur",
+    "notes": "original cow by daneeklu, combined with horns by Nila122 and adapted to minotaur by Evert",
+    "authors": [
+     "Evert",
+     "Nila122",
+     "Daniel Eddeland (daneeklu)"
+    ],
+    "licenses": [
+     "CC-BY-SA 3.0",
+     "GPL 3.0"
+    ],
+    "urls": [
+     "https://opengameart.org/content/lpc-style-farm-animals",
+     "https://opengameart.org/content/lpc-lizard-headgear",
+     "https://opengameart.org/content/lpc-faun-and-minotaur"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Wartotaur",
+  "def": "sheet_definitions/head/heads/beast/heads_wartotaur.json",
+  "credits": [
+   {
+    "file": "head/heads/wartotaur",
+    "notes": "original \"wart-o-taur\" concept and sprite by Redshrike, extended to 4 directions and head extracted by Evert, cleanup and hurt/cast animations by bluecarrot16",
+    "authors": [
+     "bluecarrot16",
+     "Evert",
+     "Stephen Challener (Redshrike)"
+    ],
+    "licenses": [
+     "OGA-BY 3.0",
+     "CC-BY 3.0"
+    ],
+    "urls": [
+     "https://opengameart.org/content/tower-defense-prototyping-assets-4-monsters-some-tiles-a-background-image",
+     "https://opengameart.org/content/wartotaur-4-directions",
+     "https://opengameart.org/content/lpc-folk"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Wolf male",
+  "def": "sheet_definitions/head/heads/beast/heads_wolf_male.json",
+  "credits": [
+   {
+    "file": "head/heads/wolf/male",
+    "notes": "original wolf animation by Redshrike, commissioned by William.Thompsonj; wolfman sprite by BenCreating, commissioned by castelonia; tweaks and headless version by bluecarrot16",
+    "authors": [
+     "bluecarrot16",
+     "Sander Frenken (castelonia)",
+     "Benjamin K. Smith (BenCreating)",
+     "William.Thompsonj",
+     "Stephen Challener (Redshrike)"
+    ],
+    "licenses": [
+     "CC-BY-SA 3.0",
+     "GPL 3.0"
+    ],
+    "urls": [
+     "https://opengameart.org/content/liberated-pixel-cup-lpc-base-assets-sprites-map-tiles",
+     "https://opengameart.org/content/lpc-wolf-animation",
+     "https://opengameart.org/content/lpc-wolfman",
+     "https://opengameart.org/content/lpc-character-bases"
+    ]
+   }
+  ]
+ },
+ {
   "name": "Goblin",
   "def": "sheet_definitions/head/heads/fantasy/heads_goblin.json",
   "credits": [
@@ -1273,6 +1453,29 @@ export const CREDITS = [
   ]
  },
  {
+  "name": "Troll",
+  "def": "sheet_definitions/head/heads/fantasy/heads_troll.json",
+  "credits": [
+   {
+    "file": "head/heads/troll",
+    "notes": "original \"Muscleman/Ogre/Minotaur\" by Reemax, modified to \"Troll\" by AntumDeluge, edited to LPC style and converted to modular head by bluecarrot16",
+    "authors": [
+     "bluecarrot16",
+     "AntumDeluge",
+     "Tuomo Untinen (reemax)"
+    ],
+    "licenses": [
+     "CC-BY 3.0"
+    ],
+    "urls": [
+     "https://opengameart.org/content/musclemanogreminotaur",
+     "https://opengameart.org/content/trolls-0",
+     "https://opengameart.org/content/lpc-folk"
+    ]
+   }
+  ]
+ },
+ {
   "name": "Human Female Small",
   "def": "sheet_definitions/head/heads/human/heads_human_female_small.json",
   "credits": [
@@ -1311,6 +1514,29 @@ export const CREDITS = [
     "urls": [
      "https://opengameart.org/content/",
      "https://opengameart.org/content/lpc-character-bases"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Human Male Gaunt",
+  "def": "sheet_definitions/head/heads/human/heads_human_male_gaunt.json",
+  "credits": [
+   {
+    "file": "head/heads/human/male_gaunt",
+    "notes": "original head by Redshrike, gaunt version by bluecarrot16",
+    "authors": [
+     "Stephen Challener (Redshrike)",
+     "bluecarrot16"
+    ],
+    "licenses": [
+     "OGA-BY 3.0",
+     "CC-BY-SA 3.0",
+     "GPL 3.0"
+    ],
+    "urls": [
+     "https://opengameart.org/content/liberated-pixel-cup-lpc-base-assets-sprites-map-tiles",
+     "https://opengameart.org/content/lpc-folk"
     ]
    }
   ]
@@ -1405,6 +1631,28 @@ export const CREDITS = [
   ]
  },
  {
+  "name": "Jack O Lantern",
+  "def": "sheet_definitions/head/heads/undead/heads_jack.json",
+  "credits": [
+   {
+    "file": "head/heads/jack",
+    "notes": "original pumpkin by Joshua Taylor, modified to head by bluecarrot16",
+    "authors": [
+     "bluecarrot16",
+     "Joshua Taylor"
+    ],
+    "licenses": [
+     "CC-BY-SA 3.0",
+     "GPL 3.0"
+    ],
+    "urls": [
+     "https://opengameart.org/content/fruit-and-veggie-inventory",
+     "https://opengameart.org/content/lpc-folk"
+    ]
+   }
+  ]
+ },
+ {
   "name": "Skeleton",
   "def": "sheet_definitions/head/heads/undead/heads_skeleton.json",
   "credits": [
@@ -1428,6 +1676,29 @@ export const CREDITS = [
      "https://opengameart.org/content/lpc-medieval-fantasy-character-sprites",
      "https://opengameart.org/content/lpc-skeleton",
      "https://opengameart.org/content/lpc-character-bases"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Vampire",
+  "def": "sheet_definitions/head/heads/undead/heads_vampire.json",
+  "credits": [
+   {
+    "file": "head/heads/vampire",
+    "notes": "original head by Redshrike, gaunt version by bluecarrot16, vampire fangs by bluecarrot16",
+    "authors": [
+     "Stephen Challener (Redshrike)",
+     "bluecarrot16"
+    ],
+    "licenses": [
+     "OGA-BY 3.0",
+     "CC-BY-SA 3.0",
+     "GPL 3.0"
+    ],
+    "urls": [
+     "https://opengameart.org/content/liberated-pixel-cup-lpc-base-assets-sprites-map-tiles",
+     "https://opengameart.org/content/lpc-folk"
     ]
    }
   ]
@@ -1605,6 +1876,29 @@ export const CREDITS = [
     ],
     "urls": [
      "https://opengameart.org/content/lpc-medieval-fantasy-character-sprites",
+     "https://opengameart.org/content/lpc-expanded-hats-facial-helmets"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Crown",
+  "def": "sheet_definitions/headwear/hats/formal/hat_formal_crown.json",
+  "credits": [
+   {
+    "file": "hat/formal/crown",
+    "notes": "",
+    "authors": [
+     "DarkwallLKE",
+     "Charles Sanchez (CharlesGabriel)"
+    ],
+    "licenses": [
+     "CC-BY-SA 3.0",
+     "GPL 3.0"
+    ],
+    "urls": [
+     "https://opengameart.org/content/liberated-pixel-cup-lpc-base-assets-sprites-map-tiles",
+     "https://opengameart.org/content/lpc-crown",
      "https://opengameart.org/content/lpc-expanded-hats-facial-helmets"
     ]
    }
@@ -3014,6 +3308,26 @@ export const CREDITS = [
   ]
  },
  {
+  "name": "Trench coat",
+  "def": "sheet_definitions/torso/jacket/torso_jacket_trench.json",
+  "credits": [
+   {
+    "file": "torso/jacket/trench",
+    "notes": "",
+    "authors": [
+     "bluecarrot16"
+    ],
+    "licenses": [
+     "CC-BY-SA 3.0",
+     "GPL 3.0"
+    ],
+    "urls": [
+     "https://opengameart.org/content/lpc-gentleman"
+    ]
+   }
+  ]
+ },
+ {
   "name": "Longsleeve",
   "def": "sheet_definitions/torso/shirts/longsleeve/torso_clothes_longsleeve.json",
   "credits": [
@@ -3170,6 +3484,27 @@ export const CREDITS = [
     ],
     "urls": [
      "https://opengameart.org/content/lpc-kimono-relm"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Club",
+  "def": "sheet_definitions/weapons/blunt/weapon_blunt_club.json",
+  "credits": [
+   {
+    "file": "weapon/blunt/club",
+    "notes": "",
+    "authors": [
+     "bluecarrot16"
+    ],
+    "licenses": [
+     "OGA-BY 3.0+",
+     "GPL 3.0",
+     "CC-BY 4.0"
+    ],
+    "urls": [
+     "https://opengameart.org/content/lpc-more-weapons"
     ]
    }
   ]
@@ -3446,6 +3781,28 @@ export const CREDITS = [
     "urls": [
      "https://opengameart.org/content/lpc-medieval-fantasy-character-sprites",
      "https://opengameart.org/content/lpc-spear-and-shovel-reworked"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Trident",
+  "def": "sheet_definitions/weapons/polearm/weapon_polearm_trident.json",
+  "credits": [
+   {
+    "file": "weapon/polearm/trident",
+    "notes": "original \"trident\" by daneeklu and gr3yh47; adapted to opposite hand and split into layers by bluecarrot16",
+    "authors": [
+     "Daniel Eddeland (daneeklu)",
+     "gr3yh47",
+     "Johannes Sjölund (wulax)"
+    ],
+    "licenses": [
+     "CC-BY-SA 3.0"
+    ],
+    "urls": [
+     "https://opengameart.org/content/lpc-weapons-two-bows-a-spear-and-a-trident",
+     "https://opengameart.org/content/lpc-extended-weapon-animations"
     ]
    }
   ]

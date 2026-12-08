@@ -277,7 +277,8 @@ style), Foes, Credits.
   foe shape one sprite pixel to a pixel, on the hero's ground line beside them, behind them, trotting while they walk;
   a figure with one gets a wider line-up column). A hero's gear slot is a rarity number (the lab) or `{ rarity, kind }`
   (the game: the piece's own weapon family or armour style, else the class's).
-- `js/nemesis.js` the Nemesis, built like a hero from its name (`nemesisOf`, `nemesisLook`).
+- `js/nemesis.js` the Nemesis, built like a hero from its name (`nemesisOf`, `nemesisLook` by defeats; from Phase 6 a level-40
+  class whose line it walks, `nemesisClass`, `nemesisRarity`, `RECKONING_AT`). `data/bosses.js` the eleven World Bosses (Phase 6).
 - `js/layer-key.js` the key that joins a layer ref to its baked files (shared with the sprite tool).
 - `data/races.js` races, builds, skins, hair, beards, body types. `data/items.js` slots, rarities, armour styles
   and every gear look (five weapon families from Phase 4: the axe). `data/classes.js` all 21 classes (`TREE`, `START_IDS`,
@@ -1028,8 +1029,63 @@ word list were written by Claude and told to Rob):
   to +6.2), the plan's 3 to 5; it was +2.0 (answering both traits is worth less since the skills' moves). Nowhere else. Sets still
   sit above the baseline: nothing retuned. The words: "Guard, 15% fewer injuries, and +2% power in the Frostbound Vault".
 
+## Phase 6 decisions
+Approved by Rob before building (8 December 2026), with every answer Claude proposed and sets option C (see the Phase 5
+decisions). Rob also asked for new World Bosses: Claude chose the eleven (five of Realmwalker's kept, six new). Five steps,
+each playable on the phone and pushed live: 1, the looks in the sprite lab only (the Arena's fighters, the World Bosses, the
+herald, the Nemesis walking its class line) and `tools/phase6-words.md` (every name and line Phase 6 will use) for Rob to read;
+2, the Arena and the Daily Decree with its herald; 3, encounters; 4, the Nemesis; 5, World Bosses and the hard-rule checks (the
+done-when). Each step bumps the save version with an upgrade and a fixture. Every run, chapter and fork stays at its target and
+the gold rule holds; if careers come out more than 10% faster than 9.2 days to 60, Rob hears.
+1. The Arena (the town's card, a sixth tab), from level 10, solo (no class, skills, companion or sets: Arena power is level, gear
+   and race), a fight every 10 seconds against one of eight kinds at typical power for the level x (0.6 + 0.12 n), Realmwalker's
+   success curve capped at 95%. After each win a wound roll of (0.04 + 0.03 n) x the injury multiplier; every Arena run ends in a
+   wound. The Orc's first win never rolls for one (the Orc's Arena bonus). Renown 6 a win, a survival bonus up to +50% at five wins.
+   XP set by the simulator for about 1.2 times questing an hour with rest counted, growing to fight 5 then flat. Gold 0.015 zone-hours
+   x the fight number, at most half an hour of best-zone gold a run, so Arena gold never pays for healing (a wound costs at least 4
+   hours of gold to heal, the rest floor of 2 hours priced at twice).
+2. The Daily Decree: Realmwalker's twelve, reworded (`tools/phase6-words.md`), changing at local midnight (the time zone kept in the
+   save; a questing step ends at midnight); prices are the shop's, the smith's and the tavern's; run length never applies to the
+   Forgotten Beyond; no decree touches power or odds. The herald (Pim Corwell) at the top of the town's card, a strip under the
+   Map's top line.
+3. Encounters: 5% each two-minute questing step, at most three waiting, a third each lore, boon and dilemma. A toll 15% of the
+   session's gold, at most an hour of zone gold and the gold held; the risky door half an hour of zone XP and gold with a 35% wound
+   chance; boons half an hour of gold or XP, a sealed find, or 20 to 40 dust. 57 written: 12 anywhere and 3 for each zone.
+4. The Nemesis: met at level 5 (a scene card); a level-40 class, walking its line (starting class to 5 defeats, level-20 to 10,
+   level-40 after); gear a rarity up every three defeats. Power: typical at level 5 at first, the fifteenth defeat 1.7 times a typical
+   level-60 hero, the Reckoning 1.5 times that. A duel is 20 minutes x the challenge (at least 5), pays an hour of zone XP and gold x
+   challenge^1.5 and finds; four hours away after a win; a loss costs nothing, no wound. After the Reckoning: finish it (three times
+   the Reckoning's pay, three finds, a named Legendary trophy weapon, never Mythic) or spare it (a companion answering two traits, no
+   role, bond or move). Its marker on the map moves after each defeat.
+5. World Bosses: open after the campaign, one rung at a time, "Something stirs" on the map, never named until felled. Three, four or
+   five phases, each rolled like a boss room, with the companion along. Rung 1 about 26% for a typical level-60 hero, each rung 20%
+   harder, the endless rung 5% harder a kill. Realmwalker's lengths, XP (x0.953 for II's zones) and renown; no gold, no finds. Wounds
+   35% after felling, 85% after a lost phase, with the half floor.
+
+Step 1, the looks (in the sprite lab), as built (8 December 2026; names, lines and looks chosen by Claude for Rob to judge,
+`tools/phase6-words.md`):
+- The World Bosses (`data/bosses.js`): 1 Old Hob, the Harvest King (Millbrook Fields, Undead and Swarm, new), 2 Nauris, Whom the Marsh
+  Kept (the Sunken Marsh, Undead and Venomous), 3 Grathmaw, the Stone That Eats (Cragside Quarry, Armoured and Beasts, new; a stone
+  drake drawn in code), 4 Cindrach, the Ash-Crowned (Emberfall Ruins, Infernal and Armoured; a fire of ash drawn in code), 5 Hesketh,
+  Who Was Frozen Standing (the Pale Road, Warded and Beasts, new), 6 Velka, Who Spins the Pines (Hollowpine Reach, Venomous and Swarm,
+  new; a spider drawn in code), 7 Threnn, First Voice of the Hollow Choir (the Rime Barrows, Undead and Warded), 8 Quill, the
+  Unfinished (the Margins, Elusive and Warded, new), 9 Vespera, Queen of the Eternal Night (Stillwater Hollow, Elusive and Swarm),
+  10 Ballaster, the Watchman Who Answered (the Threshold Watch, Armoured and Infernal), 11 Aeverin, Who Is Never Finished (the Unmade
+  Country, Elusive and Infernal, the endless rung). Realmwalker's Sangrell, Golgoras, Umbris, Kaeloth and Vaurn are not back. Each
+  has its phases' names, its veil and the story told once felled.
+- `data/foes.js`: the Arena's eight fighters (`arena`: an Orc pit fighter, a Minotaur, a Lizardfolk duellist, a Boar-folk brawler, a
+  Wolf-folk reaver, a Troll bruiser, a Goblin knife-dancer, a Wartotaur champion; `champion`, a red cape with a gold clasp, worn by
+  every fifth fight's named champion), the eight LPC World Bosses (`boss`) and the herald (`npc`).
+- `js/nemesis.js`: the Nemesis's class is one of the twelve level-40 classes (`nemesisClass` the one of its line after so many
+  defeats, `CLASS_STEPS` 5 and 10), gear a rarity every three defeats (`nemesisRarity`), the Reckoning after 15 (`RECKONING_AT`) with
+  a Mythic weapon.
+- The lab's Foes page: the Nemesis by defeats (0 to 15 and the Reckoning) and the line it walks; the Arena's fighters, plain or as
+  champions; the eleven World Bosses in ladder order; the herald; the runs' skeleton and lizardfolk.
+
 ## Status
-- Current phase: 5 (Gear and town). Rob approved the plan (8 December 2026; see the Phase 5 decisions). Step 1 (the sets'
+- Current phase: 6 (Challenges). Rob approved the plan (8 December 2026; see the Phase 6 decisions). Step 1 (the looks in the
+  sprite lab and `tools/phase6-words.md`) built and pushed, waiting for Rob's look at them and his reading of the words.
+- Phase 5 (Gear and town): Rob approved the plan (8 December 2026; see the Phase 5 decisions). Step 1 (the sets'
   looks, in the sprite lab only, and `tools/phase5-words.md`) approved by Rob with no changes to the sets or the words (8
   December 2026). Step 5 (sets in the game and the final balance report, save version 11) built and pushed, waiting for Rob's
   phone test; with it every step of Phase 5 is built. Tested at 375 x 812 in the browser: a hero with set pieces (the run card's set

@@ -16,7 +16,9 @@ import { ZONE_BY_ID, REGIONS } from '../../data/zones.js';
 import { ROLES as SET_ROLES } from '../../data/companions.js';
 import * as BAKED from '../../data/sprite-layers.js';
 import { SpriteView, SpriteGroup, heroLook, foeLook, companionLook, lineupColumns, animFor, ANIMS, FACINGS, SCALE } from '../sprite.js';
-import { nemesisLook, nemesisOf, RECKONING } from '../nemesis.js';
+import { nemesisLook, nemesisOf, nemesisClass, nemesisRarity, RECKONING_AT, CLASS_STEPS } from '../nemesis.js';
+import { BOSSES } from '../../data/bosses.js';
+import { foeCanvas } from './foes.js';
 import { layerKey } from '../layer-key.js';
 
 const STORE_KEY = 'realmwalker2.spriteLab.v1';
@@ -41,14 +43,13 @@ const SHOWCASE = {
 };
 
 const NEMESIS_NAMES = ['Vargoth the Red', 'Silas Thorn', 'Mirela Ashgrave', 'Old Brannoc', 'Kessa Nightvein', 'Grumm Ironjaw', 'Tamsin Hollow', 'Edric the Pale', 'Ysolde Crane', 'Mott the Unkind'];
-const NEMESIS_STAGES = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary', 'Reckoning'];
 
 const DEFAULTS = {
   tab: 'hero', anim: 'walk', facing: 'down', dark: false,
   race: 'human', build: 'male', skin: 'light', hairStyle: 'parted', hairColor: 'chestnut', beard: null, tail: true,
   cls: 'squire', style: null, family: null,
   gear: Object.fromEntries(SLOTS.map((s) => [s.id, 0])),
-  lineupBuild: 'male', evoAnim: 'shared', evoTree: null, nemesis: NEMESIS_NAMES[0], stage: 2,
+  lineupBuild: 'male', evoAnim: 'shared', evoTree: null, nemesis: NEMESIS_NAMES[0], stage: 2, champion: false,
   set: SETS[0].id, setView: 'one', setStyle: 'plate', setRarity: 4,
 };
 
@@ -466,35 +467,96 @@ export function mountSpriteLab(root) {
         input.value = state.nemesis;
         refresh();
       });
+      const RECK = RECKONING_AT + 1; // the defeats picker's last button: the Reckoning
       const stages = el('div');
       const who = el('p', { className: 'help' });
-      const row = lineup();
+      const nemRow = lineup('After this many defeats');
+      const lineRow = lineup('The line they walk');
+      const champ = el('div');
+      const arenaRows = [lineup(null), lineup(null), lineup(null)];
+      const bossList = el('div', { className: 'boss-list' });
+      const townRow = lineup(null, 2);
+      const runRow = lineup(null, 2);
       panel.append(
-        el('h2', { textContent: 'Nemesis and foes' }),
-        help('The Nemesis is built like a hero, with every choice worked out from its name, so a name always gives the same rival. Its gear rarity steps up as its defeats climb toward the Reckoning. At the Reckoning the lab gives it a Mythic weapon (a guess at the look, for you to judge). The skeleton and the lizardfolk are built from the same LPC layers.'),
+        el('h2', { textContent: 'The Nemesis' }),
+        help('The Nemesis is built like a hero, every choice worked out from their name, so a name always gives the same rival. Their class is one of the twelve level-40 classes, and they walk its line as you beat them: the starting class until 5 defeats, the level-20 class until 10, the level-40 class after. Their gear steps up a rarity every three defeats. After the fifteenth comes the Reckoning, with a Mythic weapon.'),
         field('Nemesis name', input, another), stages, who,
-        el('div', { className: 'lineups' }, row.wrap),
+        el('div', { className: 'lineups' }, nemRow.wrap, lineRow.wrap),
+        el('h2', { textContent: 'The Arena' }),
+        help('Eight kinds of fighter, one at random each fight. Every fifth fight is a named champion, who wears a red cape with a gold clasp over the same figure.'),
+        champ,
+        el('div', { className: 'lineups' }, arenaRows.map((r) => r.wrap)),
+        el('h2', { textContent: 'World Bosses' }),
+        help('The eleven rungs of the ladder, in order, walking the road north. Three are drawn in code (a drake, a fire, a spider), like the runs\' beasts; the others with LPC layers. The game shows none of this until a boss is felled: only "Something stirs".'),
+        bossList,
+        el('h2', { textContent: 'The town' }),
+        help('The herald reads the Daily Decree at the top of the town\'s card.'),
+        el('div', { className: 'lineups' }, townRow.wrap),
+        el('h2', { textContent: 'Run foes' }),
+        el('div', { className: 'lineups' }, runRow.wrap),
         help('A foe is only drawn in the animations its art has. Where it has none for the one chosen, it walks instead (or attacks with its own weapon). Like a hero, it walks or stands still rather than lose its weapon.'));
-      const attackOf = (foe) => foe.anims.find((a) => a === 'slash' || a === 'thrust');
+      const attackOf = (foe) => foe.anims.find((a) => a === 'slash' || a === 'thrust' || a === 'spellcast');
       const foeAnim = (foe) => {
         if (foe.anims.includes(state.anim)) return state.anim;
-        return ['slash', 'thrust', 'shoot', 'spellcast'].includes(state.anim) ? attackOf(foe) : 'walk';
+        return ['slash', 'thrust', 'shoot', 'spellcast'].includes(state.anim) ? attackOf(foe) ?? 'walk' : 'walk';
       };
+      const member = (f, extra = []) => {
+        const look = foeLook({ ...f, layers: [...f.layers, ...extra] }), anim = foeAnim(f), shown = animFor(look, anim);
+        const sub = shown === 'stand' ? 'stands still' : shown !== state.anim ? `${ANIMS[shown].name.toLowerCase()} instead` : null;
+        return { look, anim, name: f.name, sub };
+      };
+      // The bosses, each its own figure: an LPC one on a small stage, a code one as its canvas.
+      const views = [];
+      const bossFigures = BOSSES.map((b, i) => {
+        const box = el('div', { className: 'lineup boss-fig' });
+        let view = null;
+        if (b.look.lpc) {
+          const c = el('canvas');
+          box.append(c);
+          floorOn(box, { stageH: 66, ground: 3 });
+          view = new SpriteView(c, { stageW: 80, stageH: 66, ground: 3, shadow: true, scale: 2 });
+          views.push(view);
+        } else {
+          const c = foeCanvas(b.look);
+          const w = parseFloat(c.style.width), h = parseFloat(c.style.height), k = Math.min(1, 150 / w, 132 / h);
+          c.style.width = `${w * k}px`; c.style.height = `${h * k}px`;
+          box.append(c);
+          box.classList.add('boss-code');
+        }
+        const zone = ZONE_BY_ID[b.zone].name;
+        const text = el('div', { className: 'boss-text' },
+          el('b', { textContent: `${i + 1}. ${b.name}` }),
+          el('div', { className: 'help', textContent: `${zone}. ${b.traits.join(' and ')}. ${b.phases.length} phases${b.endless ? '; the endless rung' : ''}.` }),
+          el('div', { className: 'help', textContent: b.look.lpc ? 'LPC' : 'Drawn in code' }));
+        bossList.append(el('div', { className: 'boss-row' }, box, text));
+        return { b, view };
+      });
       return {
-        destroy: () => row.destroy(),
+        destroy: () => { [nemRow, lineRow, ...arenaRows, townRow, runRow].forEach((r) => r.destroy()); views.forEach((v) => v.destroy()); },
         update() {
-          put(stages, field('Nemesis gear', NEMESIS_STAGES.map((label, i) => btn(label, state.stage === i, () => { state.stage = i; refresh(); }))));
-          const n = nemesisOf(state.nemesis);
+          const d = Math.min(state.stage, RECK);
+          const reck = d === RECK, defeats = reck ? RECKONING_AT : d;
+          put(stages, field('Defeats', Array.from({ length: RECK + 1 }, (_, i) =>
+            btn(i === RECK ? 'Reckoning' : String(i), d === i, () => { state.stage = i; refresh(); }))));
+          const n = nemesisOf(state.nemesis), cls = nemesisClass(state.nemesis, defeats);
           const r = RACES[n.race], b = r.builds.find((x) => x.id === n.build);
-          who.textContent = `${state.nemesis.trim() || 'Nemesis'}: ${r.name}, ${b.label.toLowerCase()}, ${CLASSES[n.cls].name} (level ${CLASSES[n.cls].level}), ${pretty(n.hairColor)} ${pretty(n.hairStyle)} hair` +
+          who.textContent = `${state.nemesis.trim() || 'Nemesis'}: ${r.name}, ${b.label.toLowerCase()}, a ${CLASSES[n.cls].name} in the end, ${pretty(n.hairColor)} ${pretty(n.hairStyle)} hair` +
             `${b.beard && n.beard ? `, ${n.beard} beard` : ''}${r.tail && n.tail ? ', a tail' : ''}. ` +
-            (state.stage >= RECKONING ? 'At the Reckoning: Legendary gear and a Mythic weapon.' : `All gear ${NEMESIS_STAGES[state.stage]}.`);
-          const foes = Object.values(FOES).map((f) => {
-            const look = foeLook(f), anim = foeAnim(f), shown = animFor(look, anim);
-            const sub = shown === 'stand' ? 'stands still' : shown !== state.anim ? `${ANIMS[shown].name.toLowerCase()} instead` : null;
-            return { look, anim, name: f.name, sub };
-          });
-          row.set([{ look: nemesisLook(state.nemesis, state.stage), name: 'Nemesis', sub: state.stage >= RECKONING ? 'the Reckoning' : null }, ...foes]);
+            `Now a ${CLASSES[cls].name}, ` + (reck ? 'Legendary gear and a Mythic weapon: the Reckoning.' : `all gear ${RARITIES[nemesisRarity(defeats)].name}.`);
+          nemRow.set([{ look: nemesisLook(state.nemesis, defeats, reck), name: CLASSES[cls].name, sub: reck ? 'the Reckoning' : `${defeats} defeats` }]);
+          const steps = [0, ...CLASS_STEPS];
+          lineRow.set(steps.map((s) => ({ look: nemesisLook(state.nemesis, s), name: CLASSES[nemesisClass(state.nemesis, s)].name, sub: `from ${s} defeats` })));
+          put(champ, field('Show', btn('Fighters', !state.champion, () => { state.champion = false; refresh(); }), btn('Champions', state.champion, () => { state.champion = true; refresh(); })));
+          const fighters = Object.values(FOES).filter((f) => f.arena).map((f) => member(f, state.champion ? f.champion : []));
+          arenaRows.forEach((row, i) => row.set(fighters.slice(i * 3, i * 3 + 3)));
+          for (const { b, view } of bossFigures) {
+            if (!view) continue;
+            const f = FOES[b.look.lpc];
+            const look = foeLook(f);
+            view.set({ look, anim: foeAnim(f), facing: state.facing });
+          }
+          townRow.set(Object.values(FOES).filter((f) => f.npc).map((f) => member(f)));
+          runRow.set(Object.values(FOES).filter((f) => !f.arena && !f.boss && !f.npc).map((f) => member(f)));
         },
       };
     },

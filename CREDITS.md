@@ -9,12 +9,12 @@ definitions of exactly the layers copied into `assets/lpc/`. Do not edit it by h
 
 Many layers were recoloured with the generator's own palettes before being saved here, and the Halfling's
 layers were shortened by removing rows. Some animations a piece lacks were filled from its own walk sheet.
-Those images are derivative works and are offered under the same licenses as their sources (CC-BY, CC-BY 3.0, CC-BY 3.0+, CC-BY 4.0, CC-BY-SA 3.0, CC-BY-SA 4.0, CC0, GPL 2.0, GPL 3.0, OGA-BY 3.0, OGA-BY 3.0+, OGA-SA 3.0).
+Those images are derivative works and are offered under the same licenses as their sources (CC-BY, CC-BY 3.0, CC-BY 3.0+, CC-BY 4.0, CC-BY-SA 3.0, CC-BY-SA 4.0, CC0, GPL 2.0, GPL 3.0, OGA-BY 3.0, OGA-BY 3.0+, OGA-BY 4.0, OGA-SA 3.0).
 The generator repository README explains how to comply when a piece lists several licenses.
 
 ## Artists
 
-??, 7Soul, AntumDeluge, Benjamin K. Smith (BenCreating), bluecarrot16, Bluecarrot16, Carlo Enrico Victoria (Nemisys), dalonedrau, Daniel Eddeland (daneeklu), DarkwallLKE, DCSS authors, Dr. Jamgo, Durrani, Eliza Wyatt (ElizaWy), ElizaWy, ElizaWy; walk and down by JaidynReiman, Evert, gr3yh47, Inboxninja, JaidynReiman, Joe White, Johannes Sjölund (wulax), laetissima, LordNeo, Luke Mehl, Mandi Paugh, Manuel Riecke (MrBeast), Marcel van de Steeg (MadMarcel), Matthew Krohn (makrohn), Matthew Krohn (Makrohn), Michael Whitlock (bigbeargames), MuffinElZangano, Napsio, Napsio (Vitruvian Studio), Nila122, Pierre Vigier (pvigier), Pierre Vigier and DCSS artists (see https://github.com/crawl/tiles/blob/master/ARTISTS.md), Sander Frenken (castelonia), Shaun Williams, Stephen Challener (Redshrike), Thane Brimhall (pennomi), thecilekli, TheraHedwig, Tracy, tskaufma, Tuomo Untinen (reemax), William.Thompsonj, William.Thomsponj, Zi Ye.
+??, 7Soul, AntumDeluge, Benjamin K. Smith (BenCreating), bluecarrot16, Bluecarrot16, Carlo Enrico Victoria (Nemisys), Charles Sanchez (CharlesGabriel), dalonedrau, Daniel Eddeland (daneeklu), DarkwallLKE, DCSS authors, Dr. Jamgo, Durrani, Eliza Wyatt (ElizaWy), ElizaWy, ElizaWy; walk and down by JaidynReiman, Evert, gr3yh47, Inboxninja, JaidynReiman, Joe White, Johannes Sjölund (wulax), Joshua Taylor, laetissima, LordNeo, Luke Mehl, Mandi Paugh, Manuel Riecke (MrBeast), Marcel van de Steeg (MadMarcel), Matthew Krohn (makrohn), Matthew Krohn (Makrohn), Michael Whitlock (bigbeargames), MuffinElZangano, Napsio, Napsio (Vitruvian Studio), Nila122, Pierre Vigier (pvigier), Pierre Vigier and DCSS artists (see https://github.com/crawl/tiles/blob/master/ARTISTS.md), Sander Frenken (castelonia), Shaun Williams, Stephen Challener (Redshrike), Thane Brimhall (pennomi), The Foreman, thecilekli, TheraHedwig, Tracy, tskaufma, Tuomo Untinen (reemax), William.Thompsonj, William.Thomsponj, Zi Ye.
 
 ## Layers
 
@@ -191,6 +191,45 @@ Definition: `sheet_definitions/body/special/body_skeleton.json`
   - https://opengameart.org/content/lpc-medieval-fantasy-character-sprites
   - https://opengameart.org/content/lpc-skeleton
   - https://opengameart.org/content/lpc-character-bases
+
+### Wolf Tail
+
+Definition: `sheet_definitions/body/tails/tail_wolf.json`
+
+- `body/tail/wolf`
+  - Authors: JaidynReiman
+  - Licenses: OGA-BY 3.0+, CC-BY 3.0+, GPL 3.0
+  - https://opengameart.org/content/lpc-furry-ears-tails-for-rpg-sprites
+
+### Bat Wings
+
+Definition: `sheet_definitions/body/wings/wings_bat.json`
+
+- `body/wings/bat`
+  - Notes: Original by ElizaWy, added to most remaining frames by JaidynReiman
+  - Authors: ElizaWy, JaidynReiman
+  - Licenses: OGA-BY 3.0
+  - https://opengameart.org/content/lpc-wings-new-animations
+
+### Feathered Wings
+
+Definition: `sheet_definitions/body/wings/wings_feathered.json`
+
+- `body/wings/feathered`
+  - Notes: Original by ElizaWy, added to most remaining frames by JaidynReiman
+  - Authors: ElizaWy, Stephen Challener (Redshrike), JaidynReiman
+  - Licenses: OGA-BY 3.0
+  - https://opengameart.org/content/lpc-wings-new-animations
+
+### Lunar Wings
+
+Definition: `sheet_definitions/body/wings/wings_lunar.json`
+
+- `body/wings/lunar`
+  - Notes: In dedication to my grandmother, Sharon Rowe
+  - Authors: The Foreman
+  - Licenses: OGA-BY 4.0, CC-BY-SA 4.0
+  - https://opengameart.org/content/lpc-fairy-wings-pack-2
 
 ### Thick Plated Toe
 
@@ -550,6 +589,55 @@ Definition: `sheet_definitions/head/ears/head_ears_elven.json`
   - https://opengameart.org/content/lpc-base-character-expressions
   - http://opengameart.org/content/lpc-clothing-updates
 
+### Boarman
+
+Definition: `sheet_definitions/head/heads/beast/heads_boarman.json`
+
+- `head/heads/boarman`
+  - Notes: pig by daneeklu adapted to boarman by BenCreating, placed to v3 bases by bluecarrot16
+  - Authors: Benjamin K. Smith (BenCreating), Daniel Eddeland (daneeklu)
+  - Licenses: CC-BY 3.0, GPL 2.0
+  - https://opengameart.org/content/lpc-style-farm-animals
+  - https://opengameart.org/content/lpc-wild-boar
+  - https://opengameart.org/content/lpc-boarman
+
+### Minotaur
+
+Definition: `sheet_definitions/head/heads/beast/heads_minotaur.json`
+
+- `head/heads/minotaur`
+  - Notes: original cow by daneeklu, combined with horns by Nila122 and adapted to minotaur by Evert
+  - Authors: Evert, Nila122, Daniel Eddeland (daneeklu)
+  - Licenses: CC-BY-SA 3.0, GPL 3.0
+  - https://opengameart.org/content/lpc-style-farm-animals
+  - https://opengameart.org/content/lpc-lizard-headgear
+  - https://opengameart.org/content/lpc-faun-and-minotaur
+
+### Wartotaur
+
+Definition: `sheet_definitions/head/heads/beast/heads_wartotaur.json`
+
+- `head/heads/wartotaur`
+  - Notes: original "wart-o-taur" concept and sprite by Redshrike, extended to 4 directions and head extracted by Evert, cleanup and hurt/cast animations by bluecarrot16
+  - Authors: bluecarrot16, Evert, Stephen Challener (Redshrike)
+  - Licenses: OGA-BY 3.0, CC-BY 3.0
+  - https://opengameart.org/content/tower-defense-prototyping-assets-4-monsters-some-tiles-a-background-image
+  - https://opengameart.org/content/wartotaur-4-directions
+  - https://opengameart.org/content/lpc-folk
+
+### Wolf male
+
+Definition: `sheet_definitions/head/heads/beast/heads_wolf_male.json`
+
+- `head/heads/wolf/male`
+  - Notes: original wolf animation by Redshrike, commissioned by William.Thompsonj; wolfman sprite by BenCreating, commissioned by castelonia; tweaks and headless version by bluecarrot16
+  - Authors: bluecarrot16, Sander Frenken (castelonia), Benjamin K. Smith (BenCreating), William.Thompsonj, Stephen Challener (Redshrike)
+  - Licenses: CC-BY-SA 3.0, GPL 3.0
+  - https://opengameart.org/content/liberated-pixel-cup-lpc-base-assets-sprites-map-tiles
+  - https://opengameart.org/content/lpc-wolf-animation
+  - https://opengameart.org/content/lpc-wolfman
+  - https://opengameart.org/content/lpc-character-bases
+
 ### Goblin
 
 Definition: `sheet_definitions/head/heads/fantasy/heads_goblin.json`
@@ -587,6 +675,18 @@ Definition: `sheet_definitions/head/heads/fantasy/heads_orc_male.json`
   - https://opengameart.org/content/lpc-male-sheets
   - https://opengameart.org/content/lpc-character-bases
 
+### Troll
+
+Definition: `sheet_definitions/head/heads/fantasy/heads_troll.json`
+
+- `head/heads/troll`
+  - Notes: original "Muscleman/Ogre/Minotaur" by Reemax, modified to "Troll" by AntumDeluge, edited to LPC style and converted to modular head by bluecarrot16
+  - Authors: bluecarrot16, AntumDeluge, Tuomo Untinen (reemax)
+  - Licenses: CC-BY 3.0
+  - https://opengameart.org/content/musclemanogreminotaur
+  - https://opengameart.org/content/trolls-0
+  - https://opengameart.org/content/lpc-folk
+
 ### Human Female Small
 
 Definition: `sheet_definitions/head/heads/human/heads_human_female_small.json`
@@ -606,6 +706,17 @@ Definition: `sheet_definitions/head/heads/human/heads_human_female.json`
   - Licenses: OGA-BY 3.0, CC-BY-SA 3.0, GPL 3.0
   - https://opengameart.org/content/
   - https://opengameart.org/content/lpc-character-bases
+
+### Human Male Gaunt
+
+Definition: `sheet_definitions/head/heads/human/heads_human_male_gaunt.json`
+
+- `head/heads/human/male_gaunt`
+  - Notes: original head by Redshrike, gaunt version by bluecarrot16
+  - Authors: Stephen Challener (Redshrike), bluecarrot16
+  - Licenses: OGA-BY 3.0, CC-BY-SA 3.0, GPL 3.0
+  - https://opengameart.org/content/liberated-pixel-cup-lpc-base-assets-sprites-map-tiles
+  - https://opengameart.org/content/lpc-folk
 
 ### Human Male Plump
 
@@ -649,6 +760,17 @@ Definition: `sheet_definitions/head/heads/reptile/heads_lizard_male.json`
   - https://opengameart.org/content/drakes-and-lizardfolk
   - https://opengameart.org/content/lpc-character-bases
 
+### Jack O Lantern
+
+Definition: `sheet_definitions/head/heads/undead/heads_jack.json`
+
+- `head/heads/jack`
+  - Notes: original pumpkin by Joshua Taylor, modified to head by bluecarrot16
+  - Authors: bluecarrot16, Joshua Taylor
+  - Licenses: CC-BY-SA 3.0, GPL 3.0
+  - https://opengameart.org/content/fruit-and-veggie-inventory
+  - https://opengameart.org/content/lpc-folk
+
 ### Skeleton
 
 Definition: `sheet_definitions/head/heads/undead/heads_skeleton.json`
@@ -660,6 +782,17 @@ Definition: `sheet_definitions/head/heads/undead/heads_skeleton.json`
   - https://opengameart.org/content/lpc-medieval-fantasy-character-sprites
   - https://opengameart.org/content/lpc-skeleton
   - https://opengameart.org/content/lpc-character-bases
+
+### Vampire
+
+Definition: `sheet_definitions/head/heads/undead/heads_vampire.json`
+
+- `head/heads/vampire`
+  - Notes: original head by Redshrike, gaunt version by bluecarrot16, vampire fangs by bluecarrot16
+  - Authors: Stephen Challener (Redshrike), bluecarrot16
+  - Licenses: OGA-BY 3.0, CC-BY-SA 3.0, GPL 3.0
+  - https://opengameart.org/content/liberated-pixel-cup-lpc-base-assets-sprites-map-tiles
+  - https://opengameart.org/content/lpc-folk
 
 ### Plain Mask
 
@@ -746,6 +879,17 @@ Definition: `sheet_definitions/headwear/hats/caps/hat_cap_leather.json`
   - Authors: Johannes Sjölund (wulax), Matthew Krohn (Makrohn), JaidynReiman
   - Licenses: OGA-BY 3.0, CC-BY-SA 3.0, GPL 3.0
   - https://opengameart.org/content/lpc-medieval-fantasy-character-sprites
+  - https://opengameart.org/content/lpc-expanded-hats-facial-helmets
+
+### Crown
+
+Definition: `sheet_definitions/headwear/hats/formal/hat_formal_crown.json`
+
+- `hat/formal/crown`
+  - Authors: DarkwallLKE, Charles Sanchez (CharlesGabriel)
+  - Licenses: CC-BY-SA 3.0, GPL 3.0
+  - https://opengameart.org/content/liberated-pixel-cup-lpc-base-assets-sprites-map-tiles
+  - https://opengameart.org/content/lpc-crown
   - https://opengameart.org/content/lpc-expanded-hats-facial-helmets
 
 ### Celestial Wizard Hat Second Color
@@ -1356,6 +1500,15 @@ Definition: `sheet_definitions/torso/jacket/torso_jacket_tabard.json`
   - https://opengameart.org/content/lpc-combat-armor-for-women
   - http://opengameart.org/content/lpc-clothing-updates
 
+### Trench coat
+
+Definition: `sheet_definitions/torso/jacket/torso_jacket_trench.json`
+
+- `torso/jacket/trench`
+  - Authors: bluecarrot16
+  - Licenses: CC-BY-SA 3.0, GPL 3.0
+  - https://opengameart.org/content/lpc-gentleman
+
 ### Longsleeve
 
 Definition: `sheet_definitions/torso/shirts/longsleeve/torso_clothes_longsleeve.json`
@@ -1428,6 +1581,15 @@ Definition: `sheet_definitions/torso/waist/obi/belt_obi.json`
   - Authors: JaidynReiman
   - Licenses: OGA-BY 3.0+, CC-BY 3.0+, GPL 3.0
   - https://opengameart.org/content/lpc-kimono-relm
+
+### Club
+
+Definition: `sheet_definitions/weapons/blunt/weapon_blunt_club.json`
+
+- `weapon/blunt/club`
+  - Authors: bluecarrot16
+  - Licenses: OGA-BY 3.0+, GPL 3.0, CC-BY 4.0
+  - https://opengameart.org/content/lpc-more-weapons
 
 ### Mace
 
@@ -1553,6 +1715,17 @@ Definition: `sheet_definitions/weapons/polearm/weapon_polearm_spear.json`
   - Licenses: CC-BY-SA 3.0
   - https://opengameart.org/content/lpc-medieval-fantasy-character-sprites
   - https://opengameart.org/content/lpc-spear-and-shovel-reworked
+
+### Trident
+
+Definition: `sheet_definitions/weapons/polearm/weapon_polearm_trident.json`
+
+- `weapon/polearm/trident`
+  - Notes: original "trident" by daneeklu and gr3yh47; adapted to opposite hand and split into layers by bluecarrot16
+  - Authors: Daniel Eddeland (daneeklu), gr3yh47, Johannes Sjölund (wulax)
+  - Licenses: CC-BY-SA 3.0
+  - https://opengameart.org/content/lpc-weapons-two-bows-a-spear-and-a-trident
+  - https://opengameart.org/content/lpc-extended-weapon-animations
 
 ### Ammo
 

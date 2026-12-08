@@ -147,8 +147,8 @@ function allRefs() {
   for (const [ref, where] of [...gearRefs(), ...classRefs(), ...setRefs()]) add(ref, where, { short: true });
   // a companion's layers only for the sheet they are drawn on (and its shortened copy for a short companion)
   for (const [ref, where, { sheet, short }] of companionRefs()) add(ref, where, { bodies: [sheet], short });
-  for (const [id, foe] of Object.entries(FOES)) for (const ref of foe.layers) add(ref, `foe ${id}`, { bodies: [foe.body], anims: foe.anims });
-  if (foeRefs().length !== Object.values(FOES).reduce((n, f) => n + f.layers.length, 0)) throw new Error('foe list mismatch');
+  for (const [id, foe] of Object.entries(FOES)) for (const ref of [...foe.layers, ...(foe.champion ?? [])]) add(ref, `foe ${id}`, { bodies: [foe.body], anims: foe.anims });
+  if (foeRefs().length !== Object.values(FOES).reduce((n, f) => n + f.layers.length + (f.champion?.length ?? 0), 0)) throw new Error('foe list mismatch');
   return refs;
 }
 
