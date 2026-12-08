@@ -5,7 +5,7 @@
 
 import { SLOTS, RARITIES, STYLES } from '../../data/items.js';
 import { drawStill } from '../sprite.js';
-import { itemName } from '../loot.js';
+import { itemName, propWords } from '../loot.js';
 import { el, lookOf } from './dom.js';
 import { icon } from './icons.js';
 
@@ -101,6 +101,7 @@ export function gearRow(hero, slot) {
     el('div', { className: 'gear-frame' }, artBox(hero, slot, 46, 46)),
     el('div', { className: 'gear-text' },
       el('span', { className: 'gear-name', textContent: item ? itemName(item) : 'Nothing yet' }),
-      el('span', { className: 'gear-kind', textContent: item ? [SLOT_NAME[slot], rarityOf(item).name, kindName(item)].filter(Boolean).join(' · ') : SLOT_NAME[slot] })),
+      el('span', { className: 'gear-kind', textContent: item ? [SLOT_NAME[slot], rarityOf(item).name, kindName(item)].filter(Boolean).join(' · ') : SLOT_NAME[slot] }),
+      item?.prop ? el('span', { className: 'gear-prop', textContent: propWords(item) }) : null),
     item ? el('span', { className: 'gear-power' }, el('b', { textContent: String(item.power) }), el('small', { textContent: 'power' })) : null), item);
 }

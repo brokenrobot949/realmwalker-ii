@@ -11,7 +11,8 @@ import { COMPANIONS } from '../data/companions.js';
 import { guildOpen, isHired, hireFee } from './guild.js';
 import { createHero } from './hero.js';
 import { fxOf, learnBlocked, SKILLS, SKILL_IDS, FORK_AT, rankOf, forkOf } from './skills.js';
-import { wearFromBag, sellFromBag, refitGear } from './loot.js';
+import { wearFromBag, sellFromBag, salvageFromBag, refitGear, enchantBlocked, enchantPiece } from './loot.js';
+import { AUTO_SALVAGE } from '../data/loot.js';
 import { newTask, arrive, beginRest, carryOn } from './sim.js';
 import { pick, randInt } from './rng.js';
 import { bonuses, evolveOptions } from './rules.js';
@@ -216,4 +217,25 @@ export function wear(save, id) {
 export function sell(save, ids) {
   const done = sellFromBag(save.hero, ids);
   return done ? [{ type: 'sell', ...done, at: save.clock }] : [];
+}
+
+// Salvage pieces from the bag for enchanter's dust (Phase 5, step 2).
+export function salvage(save, ids) {
+  const done = salvageFromBag(save.hero, ids);
+  return done ? [{ type: 'salvage', ...done, at: save.clock }] : [];
+}
+
+// Auto-salvage: finds that do not beat what is worn, up to this rarity (-1: off), are salvaged as they are found.
+export function setSalvage(save, upTo) {
+  if (!AUTO_SALVAGE.some((o) => o.id === upTo)) return [];
+  save.salvage = upTo;
+  return [];
+}
+
+// The enchanter in the town: Inscribe, Reroll or Choose a property on the worn weapon or relic, for dust. Not in a run
+// (the hero is away from town).
+export function enchant(save, slot, way, key = null) {
+  const hero = save.hero;
+  if (!hero || save.activity.kind === 'run' || enchantBlocked(hero, slot, way, key)) return [];
+  return [{ type: 'enchant', ...enchantPiece(save, slot, way, key), at: save.clock }];
 }

@@ -11,13 +11,13 @@
 //   nextSkill(hero, rand)          the skill a player spends their next point on (`spend` spends them all on a visit)
 
 import { newSave } from '../js/save.js';
-import { beginHero, startQuest, wear, sell, evolve, hire, takeAlong, learn } from '../js/actions.js';
+import { beginHero, startQuest, wear, salvage, enchant, evolve, hire, takeAlong, learn } from '../js/actions.js';
 import { TREES } from '../data/skills.js';
 import { treesOf, learnBlocked, pointsToSpend, rankOf, forkOf, FORK_AT } from '../js/skills.js';
 import { suggestFor, guildOpen, isHired, hireFee } from '../js/guild.js';
 import { catchUp, act } from '../js/game.js';
 import { defaultLook } from '../js/hero.js';
-import { outclassed } from '../js/loot.js';
+import { outclassed, enchantBlocked } from '../js/loot.js';
 import { SESSION, evolveOptions } from '../js/rules.js';
 
 export const HOUR = 3600e3;
@@ -33,8 +33,9 @@ export function fresh(race, cls, seed = 7, at = NIGHT) {
 // One visit: run the game up to `at`, then do what a player does on opening. They send the hero questing again if
 // the hero is at camp, or (when `next` is given, the time they mean to look in again) if the session would end
 // before then, as anyone does before bed. Once the hero reaches a fork (level 20, then 40) they choose at once (`choose`
-// picks one of the two; the first by default), unless the hero is in a run. They sell what they won't wear once the bag
-// passes 20, and put on any piece in the bag that is better than what is worn. Returns catchUp's result.
+// picks one of the two; the first by default), unless the hero is in a run. They salvage what they won't wear once the bag
+// passes 20, put on any piece in the bag that is better than what is worn, and inscribe a weapon with no property once the
+// dust is there (Phase 5, step 2). Returns catchUp's result.
 export const FIRST = (options) => options[0];
 export function visit(save, at, next = null, step = (s, t) => catchUp(s, t), choose = FIRST) {
   const out = step(save, at);
@@ -45,9 +46,11 @@ export function visit(save, at, next = null, step = (s, t) => catchUp(s, t), cho
   const ending = a.kind === 'quest' && next != null && (SESSION - a.secs) * 1000 < next - at;
   if (a.kind === 'camp' || ending) act(save, startQuest(save, a.zone));
   const h = save.hero;
-  if (h.bag.length > 20) act(save, sell(save, outclassed(h).map((i) => i.id)));
+  if (h.bag.length > 20) act(save, salvage(save, outclassed(h).map((i) => i.id)));
   const better = h.bag.find((i) => (h.gear[i.slot]?.power ?? 0) < i.power);
   if (better) act(save, wear(save, better.id));
+  // dust (Phase 5, step 2): a weapon with no property is inscribed as soon as the dust is there
+  if (!enchantBlocked(h, 'weapon', 'inscribe')) act(save, enchant(save, 'weapon', 'inscribe'));
   return out;
 }
 

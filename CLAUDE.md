@@ -54,7 +54,8 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
 - `js/actions.js` the player's actions (begin a hero, quest in a zone, go into a run with an approach and a tier, rest, wear,
   sell, the temple: `tithe` heals at once, `halveRest` halves a rest, and from Phase 4 `evolve`: one of the two classes
   of the fork the hero has reached, never in a run; from step 3 `hire` at the Guild and `takeAlong`, free, never in a run; from
-  step 4 `learn`, a skill point, and `respec`, the temple unbinding every skill, neither in a run),
+  step 4 `learn`, a skill point, and `respec`, the temple unbinding every skill, neither in a run; from Phase 5, step 2
+  `salvage` from the bag for dust, `setSalvage` (auto-salvage) and `enchant`, the worn weapon or relic, never in a run),
   returning events like `advance`; `runBlocked` says why a run cannot start.
 - `js/guild.js` the Adventurers' Guild and the companion slot (Phase 4, step 3), shared by the simulation, the screens, the
   checks and the simulator: the Guild open from level 5 (`guildOpen`), the next fee (`hireFee`), bond and its rank
@@ -100,21 +101,27 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   all starting empty so the first hire is free; `UPGRADES[6]` a version-6 save, step 4: the skills learned, `hero.skills`,
   each branch's version, `hero.forks`, the moves used this run, `activity.cast`, and the temple's takings for unbinding, all
   empty, so every point earned waits to be spent (a skill outside the hero's line, a fork never picked or a tree with more
-  spent than earned is tidied away on load); `tools/fixtures/save-v1.json` to `save-v6.json` are real saves of each that
-  the checks load);
+  spent than earned is tidied away on load); `UPGRADES[7]` a version-7 save, Phase 5 step 2: the dust, `hero.dust`, auto-salvage,
+  `save.salvage`, up to Uncommon, each piece's property, `prop` (a relic already found takes one from its id, so the dice are
+  untouched; weapons none), and the dust gained, pieces salvaged and dust spent; `tools/fixtures/save-v1.json` to `save-v7.json`
+  are real saves of each that the checks load);
   `migrate` cleans any loaded save;
   `exportSave`/`importSave` the save string (`RW2.` + base64 JSON). Stored in localStorage under `realmwalker2.save`.
 - `js/rng.js` the seeded dice (mulberry32), state in `save.rng`. `js/rules.js` the numbers (XP curve
   `100 x level^1.9`, each level past 60 costing more as in Realmwalker, step, session, bag, Chronicle sizes), the bonuses
   (`bonuses`: the race's, a starting class's perk until the hero evolves, an evolved class's run bonuses: power, speed,
-  injury, rest, reward) and the classes (`classAnswers`, `nextClasses`, `evolveOptions`: the fork open to this hero now,
+  injury, rest, reward; from Phase 5, step 2, the properties of the worn weapon and relic, `propsOf`: XP, gold, finds, injury,
+  rest, everywhere) and the classes (`classAnswers`, `nextClasses`, `evolveOptions`: the fork open to this hero now,
   `lineOf`, `classBonusText`). `js/hero.js` creation, names, levels.
-  `js/loot.js` drops (Realmwalker's rarity weights and power ranges, Mythic never), wearing, selling, the bag,
+  `js/loot.js` drops (Realmwalker's rarity weights and power ranges, Mythic never; a relic found with a property), wearing,
+  selling, the bag, salvage (`takeDrop` salvages a find no better than worn up to the auto-salvage rarity, a full bag its
+  weakest; `salvageFromBag`), the enchanter (`enchantCost`, `enchantBlocked`, `enchantPiece`), `propWords`,
   `refit`/`refitGear` (evolving refits what is worn to the new class's family and style), and `mythicWeapon`, the only way
   a Mythic piece is made (the Forgotten Beyond).
 - Content: `data/zones.js` the four regions (`REGIONS`: the Old Realm, the Frostmarch, the Unmapped Vale, the
   Threshold, each with its story thread) and their fifteen zones (region, rates, backdrop, tasks, story moments),
-  `data/loot.js` gear numbers and names, `data/skills.js` the 21 skill trees (`TREES`: three branches each, a skill of five
+  `data/loot.js` gear numbers and names (from Phase 5, step 2, the dust: `SALVAGE_DUST`, `AUTO_SALVAGE`, `TREASURE_DUST`; the
+  properties: `PROP_IDS`, `PROP_SIZES`, `propSize`, `propText`; the enchanter's `ENCHANT_COST` and `ENCHANT_WAYS`), `data/skills.js` the 21 skill trees (`TREES`: three branches each, a skill of five
   ranks whose ranks 1 and 2 give `base` and ranks 3 to 5 the version picked, `a` or `b`; the class's signature move; a
   level-40 tree's capstone; 96 skills; the effects' keys listed at its top; tools/skill-list.md is the list Rob read),
   `data/sets.js` the nineteen sets (Phase 5: each dungeon's and raid's, its word, trait, role and colours; `setLayers` draws a
@@ -158,7 +165,7 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   shortest to the longest expedition, the Mythic chance, the pay a place, "Set out"). The Beyond's marker is a rift
   (red, glowing) by the Unmade Country, and its section in the Threshold's card; while out there the line at the top
   counts places crossed and never says how many are left, and its box adds a "?" for the places still to come. The
-  town's card holds the temple. The line at the top has a big ticking clock of the time left (questing, the run, the
+  town's card holds the enchanter (from Phase 5, step 2) and the temple. The line at the top has a big ticking clock of the time left (questing, the run, the
   rest; in the Forgotten Beyond the time out there), and the scene shows the same clock in its corner. Every row of a
   region card says what it pays at a glance (`payLine`): a zone its XP and gold an hour, a run or chapter its length for
   this hero and its XP and gold for one go with the approach last chosen, the Beyond each place's. The line at the top
@@ -184,7 +191,9 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   capstone with "Learn" once open; the points to spend; a notice under the Map's top line, "Skills", when points wait and no
   fork does; the run cards name the hero's moves), `tale.js` (a chapter's scenes over the game, the wolf left out: the speaker's sprite facing the hero's in the zone's backdrop, the line
   beneath; its opening when the hero sets out, its ending the next time the player looks after it is told, the whole
-  chapter when read again), `bag.js`,
+  chapter when read again), `bag.js` (Phase 5, step 2: the dust, each piece's Wear, Salvage and Sell, salvaging or selling
+  all no better than worn, the auto-salvage picker), `enchanter.js` (the town's card: the worn weapon and relic, Inscribe,
+  Reroll, Choose with the five as buttons, each priced in dust),
   `chronicle-tab.js`, `settings.js` (save now, save string out and in, the last catch-up's time, start over),
   `away.js` (While you were away), `scene.js` (the backdrop, day and night from the device's clock, the hero walking
   or at camp, or sitting by the fire to rest; `stillScene` for the card's strip), `run-scene.js` (a run's interior
@@ -355,9 +364,10 @@ Decided by Rob (Phase 1):
 
 Stand-ins until later phases (told to Rob):
 - The Chronicle tab sits where Legacy will. (The Quest tab's zone list stood in for the world map until Phase 3.)
-- When the bag is full (30), the weakest piece is sold to make room; salvage and dust come with the enchanter.
+- When the bag is full (30), the weakest piece is sold to make room; salvage and dust come with the enchanter. (Ended in
+  Phase 5, step 2: it is salvaged for dust.)
 - Gear power is shown and decides what is better (from Phase 3, step 2, runs set their odds by it).
-  Relics and weapons have no effects of their own.
+  Relics and weapons have no effects of their own. (Ended in Phase 5, step 2: properties.)
 - Nothing to spend gold on but the temple (from Phase 3, step 3) until Phase 5: gold piles up.
 - Race and class bonuses for systems not built yet (Dwarf injuries, Elf rest, Orc Arena, Halfling luck, the
   Tiefling's discount, the Squire's fewer injuries) show their text and do nothing yet. The Human's XP, the
@@ -838,10 +848,38 @@ for Rob to judge, `tools/phase5-words.md`):
   hat (a buckle alone) were made plainer at Legendary after that measure: bracers, and the hat's band with the buckle.
 - Art: 490 new layers (1,344 in all), 32,024 images, 60.7 MB (was 32.7 MB); a hero still downloads only what they wear.
 
+Step 2, dust, salvage and the enchanter, as built (8 December 2026, within the choices above; the numbers and words not in the
+doc were chosen by Claude and told to Rob):
+- Dust (`hero.dust`) comes from salvage (2, 5, 14, 40, 100, 250 by rarity) and from a pouch of 20 to 40 in one Treasure room in
+  three. A find no better than what is worn, at or under the auto-salvage rarity (`save.salvage`: Off, Common, Up to Uncommon
+  as it starts, Up to Rare, Up to Epic), is salvaged as it is found; a full bag salvages its weakest piece (it sold it before).
+  The Bag tab shows the dust, each piece's Wear, Salvage and Sell, a button to salvage (or sell) every piece no better than
+  worn, and the auto-salvage picker.
+- Properties (`prop` on a piece: xp, gold, drop, injury, rest; its size set by its slot and rarity, so a reforged piece holds a
+  stronger one): every relic is found with one at random; weapons only from the enchanter; armour, the cloak and a Mythic
+  weapon come without. The worn weapon's and relic's add up (`propsOf`) and fold into `bonuses`, so they count in questing and
+  in runs alike; the reductions stop at half with everything else. Finds in a run: the boss gives one more piece with the
+  chance the finds bonus gives (rolled only when there is one; the Scout's perk counts there too now).
+- The enchanter, in Millbrook's card above the temple, works on the worn weapon and relic, never in a run: Inscribe (a piece
+  with none, at random), Reroll (at random, it may come up the same, 0.6 times), Choose (the five as buttons, any but the one
+  held, 1.5 times), priced in dust by rarity (25 to 900). The dust gained, pieces salvaged and dust spent are counted (`stats.dust`, `salvaged`,
+  `enchant`). The Chronicle tells each salvage, each pouch and each enchantment; "While you were away" counts the dust.
+- The simulated player salvages what it will not wear once the bag passes 20 and inscribes a weapon with none as soon as it
+  can. The pacing measure takes a relic's property off as it is found, so it stays "questing alone, no bonuses" (16.0, 34.6,
+  74.1, 143.5 hours, unchanged). Careers are a little faster: morning and evening to 60 in 9.3 days (9.8 before), once a day
+  18.3 (19.1); within the 10% of choice 12. A typical career finds 405 pieces by 60 and salvages 391 (2,730 dust). Every run, chapter and fork
+  is still at its target with no retuning but seven runs' Ascended pay levels, which moved a level as the careers' gear
+  survey shifted (every run is retuned in step 3).
+- Save version 8 (`UPGRADES[7]`, `tools/fixtures/save-v7.json`: a Tiefling Ranger in the Drowned Chapel going Bold); `check.mjs`
+  section 16.
+
 ## Status
 - Current phase: 5 (Gear and town). Rob approved the plan (8 December 2026; see the Phase 5 decisions). Step 1 (the sets'
   looks, in the sprite lab only, and `tools/phase5-words.md`) built and pushed, waiting for Rob's look on his phone and his
-  read of the words. Phase 4 passed Rob's phone test (8 December 2026), step 5 (balance) included.
+  read of the words. Step 2 (dust, salvage and the enchanter, save version 8) built and pushed while he looks, waiting for his
+  phone test. Tested at 375 x 812 in the browser: a level-31 Elf Ranger (the Bag's dust, Salvage, Sell and auto-salvage; the
+  enchanter in Millbrook's card, Inscribe and Choose; the property on the Hero tab's gear row and in the Record's bonuses; the
+  Chronicle's lines); Rob's own hero upgraded to version 8 (his relic took +XP); no console errors. Phase 4 passed Rob's phone test (8 December 2026), step 5 (balance) included.
 - Asked by Rob after Phase 4, step 5, before Phase 5 (8 December 2026), built and pushed: run scenes no longer cut a swing
   off in the middle of the scene (hero, companion and foe); a big clock of the time left on the Map and on the scene; the
   Dwarf Scout's hands drawing a bow; the Hero tab in four sub-tabs with the gear as a paper doll ("Worn" is now Gear); each

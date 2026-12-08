@@ -82,7 +82,7 @@ const DUNGEON_LIST = [
     id: 'gallows_hill', name: 'Gallows Hill', zone: 'cragside', level: 12, minutes: 25, drops: 3, tier: 4,
     traits: ['Undead', 'Elusive'], difficulty: 84.33, loot: { cautious: 0.75, bold: 1.2 },
     deeper: ['the hangman\'s yard', 'the trapdoor', 'the condemned cells'],
-    paysLike: [19, 26, 32],
+    paysLike: [19, 25, 32],
     blurb: 'Executions stopped here a century ago; the gallows never got the message.',
     look: { template: 'fortress', feature: 'gallows', wall: '#57524c', wall2: '#3c3834', floor: '#4a4436', glow: '#d8c890' },
     rooms: [
@@ -102,7 +102,7 @@ const DUNGEON_LIST = [
     id: 'drowned_chapel', name: 'The Drowned Chapel', zone: 'marsh', level: 18, minutes: 30, drops: 3, tier: 5,
     traits: ['Undead', 'Venomous'], difficulty: 116.76, loot: { cautious: 0.78, bold: 1.18 },
     deeper: ['the flooded cloister', 'the sunken crypt', 'the drowned choir'],
-    paysLike: [25, 31, 40],
+    paysLike: [24, 31, 40],
     blurb: 'A chapel the marsh swallowed whole, its bell still ringing when the water goes still.',
     look: { template: 'chapel', feature: 'flooded', wall: '#56605c', wall2: '#3a4440', floor: '#2e3a36', glow: '#a8c8b8' },
     rooms: [
@@ -122,7 +122,7 @@ const DUNGEON_LIST = [
     id: 'emberfall_catacombs', name: 'Emberfall Catacombs', zone: 'emberfall', level: 24, minutes: 40, drops: 3, tier: 6,
     traits: ['Armoured', 'Warded'], difficulty: 168.09, loot: { cautious: 0.82, bold: 1.13 },
     deeper: ['the legion\'s ossuary', 'the sliding stones', 'the deepest archive'],
-    paysLike: [30, 39, 48],
+    paysLike: [30, 39, 49],
     blurb: 'Beneath the ruins, tunnels the old empire dug for reasons no one wrote down.',
     look: { template: 'crypt', feature: 'sconces', wall: '#6a4e3a', wall2: '#4a3628', floor: '#3a2a20', glow: '#ff9a4a' },
     rooms: [
@@ -142,7 +142,7 @@ const DUNGEON_LIST = [
     id: 'cinder_maw', name: 'The Cinder Maw', zone: 'emberfall', level: 28, minutes: 45, drops: 4, tier: 6,
     traits: ['Infernal', 'Swarm'], difficulty: 215.67, loot: { cautious: 0.84, bold: 1.12 },
     deeper: ['the magma shelf', 'the venting floor', 'the burning throat'],
-    paysLike: [36, 45, 58],
+    paysLike: [37, 45, 57],
     blurb: 'A fissure of permanent fire at Emberfall\'s heart, said to breathe like something alive.',
     look: { template: 'fire', feature: 'fissure', wall: '#4a2a22', wall2: '#2e1a16', floor: '#2a1a14', glow: '#ff6a2a' },
     rooms: [
@@ -184,7 +184,7 @@ const DUNGEON_LIST = [
     id: 'resin_halls', name: 'The Resin Halls', zone: 'hollowpine', level: 35, minutes: 50, drops: 3, tier: 6.5,
     traits: ['Venomous', 'Swarm'], difficulty: 302.84, loot: { cautious: 0.85, bold: 1.11 },
     deeper: ['the amber deeps', 'the sap-pits', 'the brood chambers'],
-    paysLike: [44, 56, 60],
+    paysLike: [44, 55, 60],
     blurb: 'Under Hollowpine\'s oldest trees, halls of amber where the sap has caught things that are not quite dead.',
     look: { template: 'cave', feature: 'resin', wall: '#5a4a2e', wall2: '#3a2e1c', floor: '#4a3a22', glow: '#e8a83a' },
     rooms: [
@@ -309,7 +309,7 @@ const RAID_LIST = [
     id: 'siege_of_thornwood', name: 'The Siege of Thornwood Keep', zone: 'thornwood', level: 10, minutes: 120, drops: 4, tier: 3,
     traits: ['Armoured', 'Swarm'], difficulty: 70.76, loot: { cautious: 0.93, bold: 1.05 },
     deeper: ['the sally port', 'the murder holes', 'the inner keep'],
-    paysLike: [16, 21, 27],
+    paysLike: [15, 21, 28],
     blurb: 'A ruined keep in the Thornwood, retaken by something organised enough to post sentries.',
     look: { template: 'fortress', feature: 'banners', wall: '#5a5448', wall2: '#3e3a32', floor: '#4a4a32', glow: '#c0392b' },
     rooms: [
@@ -352,7 +352,7 @@ const RAID_LIST = [
     id: 'ember_conclave', name: 'The Ember Conclave', zone: 'emberfall', level: 26, minutes: 200, drops: 5, tier: 6,
     traits: ['Infernal', 'Warded'], difficulty: 200, loot: { cautious: 0.98, bold: 1.01 },
     deeper: ['the penitents\' cells', 'the burning nave', 'the cantor\'s choir'],
-    paysLike: [33, 41, 53],
+    paysLike: [33, 42, 52],
     blurb: 'A gathering of the Hollow Choir\'s faithful, deep in Emberfall\'s burning heart.',
     look: { template: 'fire', feature: 'altar', wall: '#4a2622', wall2: '#2a1414', floor: '#2a1612', glow: '#ff8a3a' },
     rooms: [

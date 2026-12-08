@@ -10,6 +10,7 @@ import { SLOTS } from '../../data/items.js';
 import { RACE_BONUS } from '../../data/heroes.js';
 import { SpriteView } from '../sprite.js';
 import { xpToNext, evolveOptions, nextClasses, classAnswers, classBonusText, lineOf } from '../rules.js';
+import { propWords } from '../loot.js';
 import { runPower, restSeconds, nextChapter } from '../runs.js';
 import { CHAPTERS, CAMPAIGN } from '../../data/campaign.js';
 import { templeCard } from './temple.js';
@@ -89,7 +90,8 @@ export function mountHero(section, app) {
   return {
     update(save) {
       const hero = save.hero;
-      const key = gearKey(hero);
+      // (the pieces' ids and properties too: a find of the same rarity, or the enchanter's work, redraws the rows)
+      const key = `${gearKey(hero)}|${Object.values(hero.gear).map((i) => (i ? `${i.id}${i.prop ?? ''}` : '-')).join()}`;
       if (key !== lookKey) {
         lookKey = key;
         const look = lookOf(hero);
@@ -109,7 +111,7 @@ export function mountHero(section, app) {
       tabs.skills.classList.toggle('dot', !!pointsToSpend(hero) && !evolveOptions(hero).length);
       // the rest changes slowly: redraw it only when something shown has changed
       const a = save.activity;
-      const shown = `${key}|${hero.name}|${hero.level}|${hero.xp}|${hero.gold}|${Math.floor(hero.stats.questSeconds / 60)}|${hero.stats.found}|${hero.injuries}|${hero.renown}|${a.kind}|${hero.stats.runs}|${hero.chapters}|${hero.cls}|${JSON.stringify(hero.skills)}|${JSON.stringify(hero.forks)}`;
+      const shown = `${key}|${hero.name}|${hero.level}|${hero.xp}|${hero.gold}|${Math.floor(hero.stats.questSeconds / 60)}|${hero.stats.found}|${hero.injuries}|${hero.renown}|${a.kind}|${hero.stats.runs}|${hero.chapters}|${hero.cls}|${JSON.stringify(hero.skills)}|${JSON.stringify(hero.forks)}|${hero.gear.weapon?.prop}|${hero.gear.relic?.prop}`;
       if (shown === shownKey) return;
       shownKey = shown;
       const chip = (value, label) => el('span', { className: 'chip' }, el('b', { textContent: value }), el('small', { textContent: label }));
@@ -183,6 +185,8 @@ export function mountHero(section, app) {
         fact(`${num(hero.stats.clears)} of ${num(hero.stats.runs)}`, 'Runs cleared'),
         fact(num(hero.stats.gold), 'Gold earned in all'));
       const race = RACE_BONUS[hero.race], c = CLASSES[hero.cls];
+      // the properties on the worn weapon and relic (Phase 5, step 2)
+      const gearProps = ['weapon', 'relic'].filter((slot) => hero.gear[slot]?.prop).map((slot) => `${propWords(hero.gear[slot])} (${slot})`);
       const fork = nextClasses(hero.cls);
       const line = lineOf(hero.cls);
       const ahead = fork.length ? ` ${an(c.name).replace(/^a/, 'A')} becomes ${fork.map((id) => an(CLASSES[id].name)).join(' or ')} at level ${CLASSES[fork[0]].level}.` : '';
@@ -190,6 +194,7 @@ export function mountHero(section, app) {
         el('p', { className: 'bonus' }, el('b', { textContent: `${RACES[hero.race].name}: ` }), race.text,
           race.later ? el('span', { className: 'later', textContent: ' (once runs are built)' }) : race.laterText ? el('span', { className: 'later', textContent: ` (${race.laterText} once it is built)` }) : null),
         el('p', { className: 'bonus' }, el('b', { textContent: `${c.name}: ` }), classBonusText(hero.cls)),
+        gearProps.length ? el('p', { className: 'bonus' }, el('b', { textContent: 'Gear: ' }), gearProps.join(', ')) : null,
         el('p', { className: 'hint', textContent: `${line.length > 1 ? `${line.map((id) => CLASSES[id].name).join(', then ')}. ` : ''}${an(c.name).replace(/^a/, 'A')} answers ${classAnswers(hero.cls).join(' and ')} in runs.${ahead}` }));
     },
     show,

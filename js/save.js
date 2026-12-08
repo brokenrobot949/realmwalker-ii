@@ -18,9 +18,10 @@ import { BEAT, SESSION } from './rules.js';
 import { MAX_INJURIES, BLESSINGS, APPROACH_IDS, ASCENDED, canAscend, runFor, roomsOf, isEndless } from './runs.js';
 import { newSeed } from './rng.js';
 import { COMPANIONS } from '../data/companions.js';
+import { PROP_IDS, AUTO_SALVAGE, AUTO_SALVAGE_START } from '../data/loot.js';
 import { SKILL_IDS, BRANCH_IDS, SKILLS, treesOf, spentIn, pointsEarned, tierOf as treeTier, treeSize, maxRank, FORK_AT, MOVE_POINTS, CAPSTONE_POINTS } from './skills.js';
 
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 const SAVE_KEY = 'realmwalker2.save';
 const EXPORT_PREFIX = 'RW2.';
 
@@ -67,6 +68,7 @@ const ITEM = {
   kind: maybe(oneOf(KINDS)), // weapon family or armour style; none for a relic or cloak
   zone: maybe(oneOf(Object.keys(ZONE_BY_ID))), // where it was found (none for the starting kit)
   at: time(),
+  prop: maybe(oneOf(PROP_IDS)), // its property (Phase 5, step 2): a relic's from the start, a weapon's from the enchanter
 };
 const item = record(ITEM, (i) => i.name.length > 0);
 const goodItem = (slot) => ({ ...maybe(item), read: (v) => { const i = v == null ? null : item.read(v); return i && i.slot === slot ? i : null; } });
@@ -78,6 +80,7 @@ export const FIELDS = record({
   rng: whole(0, 0xffffffff, 1), // the seeded generator's state
   beaten: listOf(oneOf(RUN_IDS, null), 100), // runs whose boss has been beaten on this save: only these bosses are named
   approach: oneOf(APPROACH_IDS, 'steady'), // the approach the player last chose for a run: the run card starts on it
+  salvage: oneOf(AUTO_SALVAGE.map((o) => o.id), AUTO_SALVAGE_START), // auto-salvage: finds no better than worn, up to this rarity (-1 off)
   hero: maybe(record({
     id: text('h0', 40),
     name: text('Nameless', 20),
@@ -93,6 +96,7 @@ export const FIELDS = record({
     level: whole(1, 999),
     xp: whole(0, Number.MAX_SAFE_INTEGER, 0), // XP into the current level
     gold: whole(0, Number.MAX_SAFE_INTEGER, 0),
+    dust: whole(0, BIG, 0), // enchanter's dust (Phase 5, step 2), from salvage and Treasure rooms
     injuries: whole(0, MAX_INJURIES, 0), // from failed runs; two, and the hero must rest
     renown: whole(0, BIG, 0), // from cleared runs
     chapters: whole(0, CHAPTERS.length, 0), // campaign chapters finished, in order
@@ -129,6 +133,9 @@ export const FIELDS = record({
       temple: whole(0, BIG, 0), // gold paid to the temple
       guild: whole(0, BIG, 0), // gold paid to the Guild for hiring
       respec: whole(0, BIG, 0), // gold paid to the temple to unlearn skills
+      dust: whole(0, BIG, 0), // dust gained, pieces salvaged, and dust paid to the enchanter (Phase 5, step 2)
+      salvaged: whole(0, BIG, 0),
+      enchant: whole(0, BIG, 0),
     }),
   })),
   // An outing: eight hours from the moment the player sends the hero out. A run or a rest comes first, then questing
@@ -218,6 +225,17 @@ export const UPGRADES = {
       if (save.hero.stats) save.hero.stats.respec = 0;
     }
     if (save.activity) save.activity.cast = 0;
+  },
+  // Version 8 (Phase 5, step 2: dust, salvage and the enchanter): no dust yet, auto-salvage up to Uncommon, and each relic
+  // already found takes a property as if it had been found with one (picked from its id, so the dice are untouched);
+  // weapons have none until the enchanter binds one.
+  7(save) {
+    save.salvage = AUTO_SALVAGE_START;
+    const h = save.hero;
+    if (!h) return;
+    h.dust = 0;
+    if (h.stats) Object.assign(h.stats, { dust: 0, salvaged: 0, enchant: 0 });
+    for (const i of [...Object.values(h.gear ?? {}), ...(h.bag ?? [])]) if (i) i.prop = i.slot === 'relic' && Number.isInteger(i.id) ? PROP_IDS[i.id % PROP_IDS.length] : null;
   },
 };
 

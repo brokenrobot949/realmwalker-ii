@@ -30,6 +30,7 @@ export function showAway(root, { save, seconds, events, written, onQuest, onClos
         chip(`+${num(tally.xp)} XP`),
         chip(`+${num(tally.gold)} gold`),
         chip(`${num(tally.found)} found, ${num(tally.worn)} worn`),
+        tally.dust ? chip(`+${num(tally.dust)} dust`) : null,
         tally.runs ? chip(`${tally.cleared} of ${tally.runs} ${tally.runs === 1 ? 'run' : 'runs'} cleared`) : null,
         tally.renown ? chip(`+${num(tally.renown)} renown`) : null,
         hero.injuries ? chip(hero.injuries >= 2 ? 'Badly hurt' : 'One injury') : null),

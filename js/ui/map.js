@@ -37,6 +37,7 @@ import { makeScene, stillScene } from './scene.js';
 import { makeRunScene, stillRun } from './run-scene.js';
 import { makeSheet } from './sheet.js';
 import { templeCard } from './temple.js';
+import { enchanterCard } from './enchanter.js';
 import { pointsToSpend, fxOf, SKILLS } from '../skills.js';
 import { guildCard, alongPart } from './guild.js';
 import { COMPANIONS } from '../../data/companions.js';
@@ -458,7 +459,7 @@ export function mountMap(section, app) {
   const shownChapter = (L, hero) => { const d = nextChapter(hero); return d && L.chapters[d.id] ? d : null; };
 
   function placeMark(pl, live) {
-    const node = svg('g', { transform: `translate(${pl.x} ${pl.y})`, class: 'spot place', ...(live ? { role: 'button', tabindex: 0, 'aria-label': pl.id === 'town' ? 'Millbrook, the town and its temple' : pl.name } : {}) },
+    const node = svg('g', { transform: `translate(${pl.x} ${pl.y})`, class: 'spot place', ...(live ? { role: 'button', tabindex: 0, 'aria-label': pl.id === 'town' ? 'Millbrook, the town: the enchanter and the temple' : pl.name } : {}) },
       live ? svg('circle', { r: 22, class: 'hit' }) : null,
       svg('path', { d: PLACE_ART[pl.id], class: 'place-art' }),
       live && picked?.place === pl.id ? svg('circle', { r: 17, class: 'ring' }) : null,
@@ -557,9 +558,10 @@ export function mountMap(section, app) {
       put(body,
         town ? strip('fields', 'Millbrook') : null,
         el('div', { className: 'card-head' }, el('h2', { textContent: pl.name }), el('p', { className: 'thread', textContent: pl.text })),
+        town ? part('The enchanter', icon('spark', 'icon emark'), enchanterCard(save, app)) : null,
         town ? part('The temple', icon('heart', 'icon tmark'), templeCard(save, { tithe: () => { sheet.hide(); app.tithe(); }, halve: () => { sheet.hide(); app.halve(); }, respec: () => { sheet.hide(); app.respec(); } }, true))
           : part('The Adventurers\' Guild', icon('guild', 'icon gmark'), guildCard(save, app)),
-        later(town ? 'The shop, the blacksmith and the enchanter open in later updates.' : 'The keep\'s other rooms are built in a later update.'));
+        later(town ? 'The shop, the blacksmith and the tavern open in a later update.' : 'The keep\'s other rooms are built in a later update.'));
       return;
     }
     if (picked?.run) return runCard(body, RUN_BY_ID[picked.run]);
@@ -1061,7 +1063,8 @@ export function mountMap(section, app) {
     // the card, while it is open
     // (the town's card also once a minute: the temple's price falls as a rest goes on)
     // (and the keep's when the hero comes to afford the next hire)
-    const ck = picked?.place === 'town' ? `${key}|${Math.floor(save.clock / 60000)}` : picked?.place === 'keep' ? `${key}|${hero.gold >= (hireFee(hero) ?? Infinity)}` : key;
+    // (and when the enchanter has worked, or the dust has changed)
+    const ck = picked?.place === 'town' ? `${key}|${Math.floor(save.clock / 60000)}|${hero.dust}|${hero.gear.weapon?.id}${hero.gear.weapon?.prop}|${hero.gear.relic?.id}${hero.gear.relic?.prop}` : picked?.place === 'keep' ? `${key}|${hero.gold >= (hireFee(hero) ?? Infinity)}` : key;
     if (sheet.open && ck !== sheetKey) { sheetKey = ck; sheet.refresh(fillCard); }
 
     // the scene and the numbers

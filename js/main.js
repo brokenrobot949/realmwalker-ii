@@ -5,7 +5,7 @@
 
 import { loadSave, newSave, storeSave, clearSave, importSave } from './save.js';
 import { catchUp, act } from './game.js';
-import { beginHero, startQuest, startRun, startRest, tithe, halveRest, seenEnding, wear, sell, evolve, hire, takeAlong, learn, respec } from './actions.js';
+import { beginHero, startQuest, startRun, startRest, tithe, halveRest, seenEnding, wear, sell, salvage, setSalvage, enchant, evolve, hire, takeAlong, learn, respec } from './actions.js';
 import { RUN_BY_ID } from '../data/dungeons.js';
 import { CHAPTERS } from '../data/campaign.js';
 import { AWAY_SECONDS } from './rules.js';
@@ -61,6 +61,10 @@ const app = {
   halve() { perform(() => halveRest(save)); },
   wear(id) { perform(() => wear(save, id)); },
   sell(ids) { perform(() => sell(save, ids)); },
+  // dust and the enchanter (Phase 5, step 2)
+  salvage(ids) { perform(() => salvage(save, ids)); },
+  autoSalvage(upTo) { perform(() => setSalvage(save, upTo)); },
+  enchant(slot, way, key) { perform(() => enchant(save, slot, way, key)); },
   load(text) { const next = importSave(text); save = next; storeSave(save); start(); },
   startOver() { clearSave(); save = newSave(); start(); },
 };

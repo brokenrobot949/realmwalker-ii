@@ -79,8 +79,9 @@ Realmwalker's hard rules (those whose systems exist; the rest are listed with th
 one call, careers that tell it all, old saves loading) and step 5 (the far regions' dungeons and raids, the Ascended
 tiers, the Forgotten Beyond and its Mythic weapons, each caught up in one call against a second at a time) and the
 evolutions (Phase 4, step 2: the classes' answers and bonuses, the fork at 20 and 40 waiting for the player, the new
-answers and finds, the Chronicle and the away story, an evolved hero's run caught up in one call, careers evolving).
-It takes about a second and exits with an error if any check fails. Run it after any change to the simulation,
+answers and finds, the Chronicle and the away story, an evolved hero's run caught up in one call, careers evolving), the
+Guild, the skill trees, the class forks, and dust, salvage and the enchanter (Phase 5, step 2).
+It takes about a minute and a half and exits with an error if any check fails. Run it after any change to the simulation,
 the save or the content, and before every commit.
 
 ## simulate.mjs: the simulator (Phase 2)
@@ -133,7 +134,8 @@ node tools/simulate.mjs tune
   `fixtures/save-v3.json` one made by version 3 (a level-29 Dwarf Squire in the Sunken Court, going Cautious, who has
   paid the temple), `fixtures/save-v4.json` one made by version 4 (a level-36 Elf Scout in Chapter 4, going Bold),
   `fixtures/save-v5.json` one made by version 5 (a level-40 Dwarf Knight in Kingsbarrow, going Cautious) and
-  `fixtures/save-v6.json` one made by version 6 (a level-68 Human Paladin in the Shattered Throne, going Bold);
+  `fixtures/save-v6.json` one made by version 6 (a level-68 Human Paladin in the Shattered Throne, going Bold) and
+  `fixtures/save-v7.json` one made by version 7 (a level-41 Tiefling Ranger in the Drowned Chapel, going Bold, with relics);
   `check.mjs` loads each to prove every upgrade step still brings an old hero across.
 
 ## serve.py: local test server

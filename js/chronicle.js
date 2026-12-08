@@ -10,7 +10,7 @@ import { SKILLS } from './skills.js';
 import { COMPANIONS, STRONGER_AT, MOVE_AT } from '../data/companions.js';
 import { roleText } from './guild.js';
 import { roomsOf, runFor, playing, isEndless, ASCENDED } from './runs.js';
-import { itemName } from './loot.js';
+import { itemName, propWords } from './loot.js';
 import { CHRONICLE_MAX, HIGHLIGHTS_KEPT, nextClasses, classAnswers } from './rules.js';
 import { CLASSES } from '../data/classes.js';
 
@@ -117,12 +117,17 @@ function lineFor(save, e) {
       if (e.cache) return line('find', SKILL_LINES.cache, { r: e.item.rarity, ...(e.item.rarity >= 3 ? { hl: true } : {}) });
       v.it = /[^s]s$/.test(e.item.name) ? 'them' : 'it'; // Gauntlets, Robes; not a Cuirass
       const hl = e.item.rarity >= 3 ? { hl: true } : {};
-      const words = d ? [RUN.foundIn, RUN.foundInOver, RUN.baggedIn] : [LINES.worn, LINES.wornOver, LINES.bagged];
-      const out = [line('find', e.worn ? (e.replaced ? words[1] : words[0]) : words[2], { r: e.item.rarity, ...hl })];
-      if (e.replaced) out[0].text = fill(out[0].text, { old: itemName(e.replaced) });
-      if (e.sold) out.push(line('trade', fill(LINES.soldFull, { item: itemName(e.sold), gold: e.gold })));
+      const words = d ? [RUN.foundIn, RUN.foundInOver, RUN.baggedIn, RUN.salvagedIn] : [LINES.worn, LINES.wornOver, LINES.bagged, LINES.salvaged];
+      const out = [line('find', e.worn ? (e.replaced ? words[1] : words[0]) : e.salvaged ? words[3] : words[2], { r: e.item.rarity, ...hl })];
+      out[0].text = fill(out[0].text, { old: e.replaced ? itemName(e.replaced) : '', dust: e.dust });
+      if (e.scrapped) out.push(line('trade', fill(LINES.salvagedFull, { item: itemName(e.scrapped), dust: e.dust })));
       return out;
     }
+    case 'dust': return line(rk === 'raid' ? 'raid' : d?.type === 'chapter' ? 'chapter' : 'run', fill(LINES.treasureDust, { dust: e.dust }));
+    case 'salvage': return line('trade', e.salvaged.length === 1
+      ? fill(LINES.salvage, { item: itemName(e.salvaged[0]), dust: num(e.dust) })
+      : fill(LINES.salvageMany, { count: e.salvaged.length, dust: num(e.dust) }));
+    case 'enchant': return line('trade', fill(LINES.enchant, { prop: propWords(e.item), item: itemName(e.item), dust: num(e.dust) }));
     case 'wear': return line('trade', fill(LINES.wear, { item: itemName(e.item) }), { r: e.item.rarity });
     case 'sell': return line('trade', e.sold.length === 1
       ? fill(LINES.sell, { item: itemName(e.sold[0]), gold: e.gold })
@@ -244,14 +249,14 @@ function trim(save) {
 // the totals.
 export function awayStory(save, events, written) {
   const hero = save.hero;
-  const tally = { xp: 0, gold: 0, found: 0, worn: 0, soldGold: 0, from: null, to: null, renown: 0, runs: 0, cleared: 0 };
+  const tally = { xp: 0, gold: 0, found: 0, worn: 0, dust: 0, from: null, to: null, renown: 0, runs: 0, cleared: 0 };
   for (const e of events) {
     if (e.type === 'pay') { tally.xp += e.xp; tally.gold += e.gold; }
     if (e.type === 'runEnd') { tally.runs += 1; tally.renown += e.renown; if (e.cleared) tally.cleared += 1; }
     if (e.type === 'level') { tally.from ??= e.level - 1; tally.to = e.level; }
-    if (e.type === 'drop') { tally.found += 1; if (e.worn) tally.worn += 1; tally.soldGold += e.gold; }
+    if (e.type === 'drop') { tally.found += 1; if (e.worn) tally.worn += 1; tally.dust += e.dust ?? 0; }
+    if (e.type === 'dust') tally.dust += e.dust;
   }
-  tally.gold += tally.soldGold;
   const picked = [];
   // each run told in one line, at the moment it ended (before the level or the injury it brought)
   for (const e of events) if (e.type === 'runEnd') picked.push({ at: e.at, k: kindOf(runFor(e.run)), hl: true, text: runStory(e) });

@@ -27,7 +27,8 @@
 // aside, a failed run's pay, a shorter rest; the capstones as data/skills.js lists them.
 
 import { ZONES, ZONE_BY_ID } from '../data/zones.js';
-import { BEAT, SESSION, MOMENT_CHANCE, RECENT_MOMENTS, xpToNext, xpRate, goldRate, dropChance } from './rules.js';
+import { BEAT, SESSION, MOMENT_CHANCE, RECENT_MOMENTS, xpToNext, xpRate, goldRate, dropChance, bonuses } from './rules.js';
+import { TREASURE_DUST } from '../data/loot.js';
 import { gainXp } from './hero.js';
 import { rollDrop, takeDrop, mythicWeapon } from './loot.js';
 import { chance, randInt, random } from './rng.js';
@@ -104,7 +105,7 @@ function pay(save, xp, gold, events, where) {
 
 // A found piece from a run, at the run's tier (`better`: a Delver's rarity better).
 function runDrop(save, d, events, room, better = 0, more = {}) {
-  const found = takeDrop(save.hero, rollDrop(save, { tier: d.tier, id: d.zone }, better));
+  const found = takeDrop(save.hero, rollDrop(save, { tier: d.tier, id: d.zone }, better), save.salvage);
   save.hero.stats.found += 1;
   save.activity.bank.finds += 1;
   events.push({ type: 'drop', ...found, zone: d.zone, run: d.id, ...tierOf(save.activity), room, ...more, at: save.clock });
@@ -151,6 +152,13 @@ function endRoom(save, events) {
     }
     const extra = fx.treasure + (maybe(save, fx.luckyFind) ? 1 : 0);
     for (let n = 0; n < extra; n++) runDrop(save, d, events, i, better());
+    // one Treasure room in three also holds a pouch of enchanter's dust (Phase 5, step 2)
+    if (chance(save, TREASURE_DUST.chance)) {
+      const dust = randInt(save, TREASURE_DUST.min, TREASURE_DUST.max);
+      hero.dust += dust;
+      hero.stats.dust += dust;
+      events.push({ type: 'dust', dust, ...base });
+    }
     events.push({ type: 'room', ...base, kind: room.kind });
   } else if (room.kind === 'shrine') {
     // two of the three blessings, and the hero takes the one they need: mending when hurt, else fortune, else wisdom
@@ -212,7 +220,9 @@ function clearRun(save, events, s, wise) {
   if (unseal) moved(save, events, 'liesl', { room: a.room });
   const fx = fxOf(hero);
   const fortune = blessed(hero, a.blessing, 'fortune') ? 1 + (maybe(save, fx.blessing) ? 1 : 0) : 0;
-  const drops = bossDrops(d) + fortune + unseal;
+  // finds count in runs too (Phase 5, step 2): +10% finds is a one-in-ten chance of one more piece from the boss
+  const more = bonuses(hero).drop - 1;
+  const drops = bossDrops(d) + fortune + unseal + (maybe(save, more) ? 1 : 0);
   for (let n = 0; n < drops; n++) runDrop(save, d, events, a.room, roleOf(hero, d).boss);
   hero.renown += s.boss.renown;
   hero.stats.renown += s.boss.renown;
@@ -378,7 +388,7 @@ function endBeat(save, events) {
   const at = save.clock;
   a.beat = 0;
   if (chance(save, dropChance(hero, zone))) {
-    const found = takeDrop(hero, rollDrop(save, zone));
+    const found = takeDrop(hero, rollDrop(save, zone), save.salvage);
     hero.stats.found += 1;
     events.push({ type: 'drop', ...found, zone: zone.id, at });
   }

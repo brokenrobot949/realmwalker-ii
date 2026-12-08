@@ -47,24 +47,28 @@
 //      loads, careers spend their points.
 //  15. Phase 4, step 5: every class fork within 3% (tools/forks.mjs: each span, mixed play and runs only, every gold
 //      worth), the working out against runs played through catchUp, the blessing of wisdom paying XP and gold alike.
+//  16. Phase 5, step 2: dust, salvage and the enchanter (Realmwalker's numbers; auto-salvage and a full bag; a Treasure room's
+//      dust; relics found with a property and weapons only from the enchanter; the properties counting in questing and runs,
+//      finds as a boss's extra piece, the half floors holding; Inscribe, Reroll and Choose; a run with dust in one call
+//      against a second at a time; a save from version 7 loads; careers salvage and inscribe; the Chronicle's lines).
 // Prints what it found and exits with an error if any check fails. The careers, gold, gear, dungeons and the class forks
 // are in tools/simulate.mjs; both use the same player (tools/play.mjs).
 
 import { readFileSync } from 'node:fs';
 import { exportSave, importSave, migrate, unlisted, toStored, SAVE_VERSION } from '../js/save.js';
-import { startQuest, startRun, startRest, tithe, halveRest, runBlocked, seenEnding, evolve, hire, takeAlong, learn, respec } from '../js/actions.js';
+import { startQuest, startRun, startRest, tithe, halveRest, runBlocked, seenEnding, evolve, hire, takeAlong, learn, respec, salvage, setSalvage, enchant } from '../js/actions.js';
 import { TREES } from '../data/skills.js';
 import { SKILLS, SKILL_IDS, BRANCH_IDS, treeSize, pointsEarned, pointsToSpend, pointsWaiting, pointsLeft, learnBlocked, fxOf, fxWords, rankOf } from '../js/skills.js';
 import { catchUp, act } from '../js/game.js';
-import { xpToNext, CHRONICLE_MAX, BAG_SIZE, SESSION, bonuses, evolveOptions, classAnswers, nextClasses } from '../js/rules.js';
+import { xpToNext, CHRONICLE_MAX, BAG_SIZE, SESSION, bonuses, evolveOptions, classAnswers, nextClasses, xpRate, goldRate, dropChance, propsOf } from '../js/rules.js';
 import { awayStory } from '../js/chronicle.js';
 import { RACES } from '../data/races.js';
 import { START_CLASSES } from '../data/heroes.js';
 import { ZONES, ZONE_BY_ID, REGIONS } from '../data/zones.js';
 import { MAP_W, MAP_H, SPOTS, PLACES, REGION_MAP, RUN_SPOTS, CLOSE_UPS } from '../data/map.js';
 import { SLOTS, RARITIES } from '../data/items.js';
-import { RARITY_WEIGHTS } from '../data/loot.js';
-import { refitGear, rollDrop, MYTHIC } from '../js/loot.js';
+import { RARITY_WEIGHTS, SALVAGE_DUST, PROP_IDS, PROP_SIZES, propSize, ENCHANT_COST, TREASURE_DUST, AUTO_SALVAGE_START } from '../data/loot.js';
+import { refitGear, rollDrop, takeDrop, salvageValue, enchantCost, propWords, MYTHIC } from '../js/loot.js';
 import { COMPANIONS, FEES, BOND_HOURS, GUILD_LEVEL, MOVE_AT, STRONGER_AT } from '../data/companions.js';
 import { COMPANION_IDS, roleOf, hireFee, suggestFor, companionIn, rankFor } from '../js/guild.js';
 import { RUNS, RUN_BY_ID, CHAPTERS, BEYOND } from '../data/dungeons.js';
@@ -73,7 +77,7 @@ import { RACE_BONUS, CLASS_PLAY } from '../data/heroes.js';
 import { CLASSES } from '../data/classes.js';
 import { BLESSINGS, FLOOR, REST_ONE, REST_BOTH, APPROACH_IDS, APPROACHES, TITHE, injuryMult, restSeconds, bossLabel, runPower, clearChance, healPrice, halving,
   bestZone, runSeconds, answers, chapterState, campaignDone, nextChapter, ascend, canAscend, isEndless, tierOpen, ASCENDED, TIERS, runPay, mythicChance, MYTHIC_LOW,
-  MYTHIC_HIGH, shareSeconds, renownFor, PAY_RATE, gearPower, roomsOf, injuryChance, respecPrice, INJURY_ON_FAIL, INJURY_ON_TRAP, shares, wisdomOf, WISDOM } from '../js/runs.js';
+  MYTHIC_HIGH, shareSeconds, renownFor, PAY_RATE, gearPower, roomsOf, injuryChance, respecPrice, INJURY_ON_FAIL, INJURY_ON_TRAP, shares, wisdomOf, WISDOM, bossDrops } from '../js/runs.js';
 import { HOUR, NIGHT, fresh, play, visitsEvery, spend } from './play.mjs';
 import { PACING_MARKS, pacing, gearSurvey, typicalOdds, runTarget, RUN_SLACK, runnerCareer, typicalHourly, tunePays, forkPlayed, playedAgrees, FORK_PLAYS, middleGear } from './simulate.mjs';
 import { forkTable, FORKS, FORK_SLACK, GOLD_WEIGHTS } from './forks.mjs';
@@ -611,12 +615,14 @@ console.log('\n9. Runs (Phase 3): the dungeons and raids, the approaches, injuri
     check(clearChance({ ...save.hero, race: 'halfling' }, d) > clearChance(save.hero, d), 'a Halfling\'s luck shows in the chance the run card gives');
   }
 
-  // A save from version 1 (before runs) loads: the hero comes across unhurt and carries on.
+  // A save from version 1 (before runs) loads: the hero comes across unhurt and carries on. (Gear is compared without the
+  // properties version 8 adds.)
+  const bareGear = (g) => JSON.stringify(Object.values(g).map((i) => i && Object.fromEntries(Object.entries(i).filter(([k]) => k !== 'prop'))));
   {
     const v1 = JSON.parse(readFileSync(new URL('./fixtures/save-v1.json', import.meta.url), 'utf8'));
     const save = migrate(v1);
     const kept = ['name', 'race', 'cls', 'level', 'xp', 'gold'].every((k) => save.hero[k] === v1.hero[k]) &&
-      JSON.stringify(save.hero.gear) === JSON.stringify(v1.hero.gear) && save.activity.zone === v1.activity.zone && save.activity.kind === v1.activity.kind &&
+      bareGear(save.hero.gear) === bareGear(v1.hero.gear) && save.activity.zone === v1.activity.zone && save.activity.kind === v1.activity.kind &&
       save.chronicle.length === v1.chronicle.length;
     const later = structuredClone(save);
     catchUp(later, later.clock + 24 * HOUR);
@@ -629,7 +635,7 @@ console.log('\n9. Runs (Phase 3): the dungeons and raids, the approaches, injuri
     const v2 = JSON.parse(readFileSync(new URL('./fixtures/save-v2.json', import.meta.url), 'utf8'));
     const save = migrate(v2);
     const kept = ['name', 'race', 'cls', 'level', 'xp', 'gold', 'injuries', 'renown'].every((k) => save.hero[k] === v2.hero[k]) &&
-      JSON.stringify(save.hero.gear) === JSON.stringify(v2.hero.gear) && JSON.stringify(save.beaten) === JSON.stringify(v2.beaten) &&
+      bareGear(save.hero.gear) === bareGear(v2.hero.gear) && JSON.stringify(save.beaten) === JSON.stringify(v2.beaten) &&
       ['kind', 'zone', 'run', 'room', 'elapsed', 'share', 'power'].every((k) => JSON.stringify(save.activity[k]) === JSON.stringify(v2.activity[k]));
     const later = structuredClone(save);
     const r = catchUp(later, later.clock + 10 * HOUR);
@@ -1546,6 +1552,7 @@ console.log('\n15. Phase 4, step 5: balance, every class fork within 3%');
     const save = fresh('human', 'apprentice', 4040);
     Object.assign(save.hero, { level: Math.max(40, d.level), cls: 'cleric', skills: { divine_favour: 1 }, forks: {} });
     save.hero.gear.weapon.power = 100000;
+    save.hero.gear.relic = { ...save.hero.gear.weapon, id: 999999, slot: 'relic', kind: null, name: 'Plain Stone', prop: null }; // no find replaces it, so no property changes the pay
     act(save, startRun(save, d.id, 'steady'));
     const { events } = catchUp(save, save.clock + 3 * HOUR);
     const s = shares(d, save.hero, 'steady'), wise = wisdomOf(save.hero, 'fortune');
@@ -1557,6 +1564,192 @@ console.log('\n15. Phase 4, step 5: balance, every class fork within 3%');
       boss.xp === Math.round(s.boss.xp * wise) && boss.gold === Math.round(s.boss.gold * wise),
       `the blessing of wisdom pays a quarter more XP and gold (a Cleric with Divine Favour in ${d.name}: each Fight room after the Shrine ${rooms[0]?.xp.toLocaleString('en-GB')} XP and ${rooms[0]?.gold.toLocaleString('en-GB')} gold, not ${s.room.gold.toLocaleString('en-GB')})`);
   }
+}
+
+console.log('\n16. Phase 5, step 2: dust, salvage and the enchanter');
+{
+  const told = []; // every line written below, checked at the end for words left unfilled
+  const written = (ev, save) => told.push(...act(save, ev).map((w) => w.line ?? w));
+  const piece = (h, slot, rarity, power, more = {}) => ({ id: ++h.nextItem, slot, rarity, power, name: 'Test Piece', kind: h.gear.weapon.kind, zone: null, at: NIGHT, prop: null, ...more });
+
+  // Realmwalker's numbers, as the plan has them.
+  check(SALVAGE_DUST.join() === '2,5,14,40,100,250' && ENCHANT_COST.join() === '25,50,110,240,500,900' &&
+    PROP_SIZES.relic.boost.join() === '2,4,6,9,12,15' && PROP_SIZES.relic.reduce.join() === '2,4,7,10,12,15' &&
+    PROP_SIZES.weapon.boost.join() === '1,2,4,5,7,9' && PROP_SIZES.weapon.reduce.join() === '1,2,4,6,7,9' && PROP_IDS.length === 5 &&
+    TREASURE_DUST.chance === 1 / 3 && TREASURE_DUST.min === 20 && TREASURE_DUST.max === 40 && AUTO_SALVAGE_START === 1,
+    'salvage pays 2, 5, 14, 40, 100 and 250 dust by rarity; the enchanter asks 25 to 900; five properties, a relic\'s 2 to 15%, a weapon\'s 1 to 9%; a Treasure room\'s pouch one in three, 20 to 40; auto-salvage starts at Uncommon');
+
+  // Finds: better goes on; no better and at or under the auto-salvage line is salvaged; else the bag; a full bag salvages
+  // its weakest. Off salvages nothing.
+  {
+    const save = fresh('human', 'squire', 1601), h = save.hero;
+    h.gear.helm = piece(h, 'helm', 2, 50);
+    const better = takeDrop(h, piece(h, 'helm', 0, 60), 1);
+    const common = takeDrop(h, piece(h, 'helm', 0, 10), 1);
+    const uncommon = takeDrop(h, piece(h, 'helm', 1, 10), 1);
+    const rare = takeDrop(h, piece(h, 'helm', 2, 10), 1);
+    const off = takeDrop(h, piece(h, 'helm', 0, 10), -1);
+    const rareKept = h.bag.some((i) => i.id === rare.item.id);
+    const dustBefore = h.dust;
+    while (h.bag.length < BAG_SIZE) h.bag.push(piece(h, 'boots', 3, 40));
+    const weakest = h.bag.reduce((w, i) => (i.power < w.power ? i : w));
+    const full = takeDrop(h, piece(h, 'helm', 3, 45), 1);
+    check(better.worn && !better.salvaged && common.salvaged && common.dust === 2 && uncommon.salvaged && uncommon.dust === 5 && !rare.salvaged &&
+      rareKept && !off.salvaged && full.scrapped?.id === weakest.id && full.dust === salvageValue(weakest) &&
+      h.bag.length === BAG_SIZE && h.dust === dustBefore + full.dust && h.stats.dust === h.dust && h.stats.salvaged === 3 && h.stats.sold === 0,
+      'a find that beats what is worn goes on; one no better, Common or Uncommon, is salvaged as it is found (auto-salvage up to Uncommon); a Rare one goes in the bag; with auto-salvage off nothing is; a full bag salvages its weakest piece for dust, never sells it');
+    const ids = h.bag.filter((i) => i.slot === 'boots').slice(0, 3).map((i) => i.id);
+    const ev = salvage(save, ids);
+    const before = save.salvage;
+    setSalvage(save, 3); const epic = save.salvage; setSalvage(save, 7);
+    check(ev[0]?.dust === 3 * 40 && h.bag.length === BAG_SIZE - 3 && h.dust === dustBefore + full.dust + 120 && before === 1 && epic === 3 && save.salvage === 3,
+      'pieces salvaged from the bag pay their dust (three Epic boots, 120); auto-salvage can be set from Off to Up to Epic, nothing else');
+    written(ev, save);
+  }
+
+  // Relics are found with a property; nothing else is; a Mythic weapon too comes without one.
+  {
+    const save = fresh('elf', 'scout', 1602);
+    const drops = Array.from({ length: 3000 }, () => rollDrop(save, ZONE_BY_ID.stillwater));
+    const relics = drops.filter((i) => i.slot === 'relic');
+    const each = Object.fromEntries(PROP_IDS.map((k) => [k, relics.filter((i) => i.prop === k).length / relics.length]));
+    check(relics.length > 300 && relics.every((i) => PROP_IDS.includes(i.prop)) && drops.filter((i) => i.slot !== 'relic').every((i) => i.prop === null) &&
+      Object.values(each).every((x) => Math.abs(x - 0.2) < 0.04),
+      `every relic is found with one of the five properties, each as likely (${Object.values(each).map((x) => `${Math.round(x * 100)}%`).join(', ')}); nothing else is found with one`);
+  }
+
+  // The properties count everywhere: questing's XP, gold and finds; runs' pay and their boss's extra piece; injuries and rests,
+  // never below half.
+  {
+    const save = fresh('human', 'squire', 1603), h = save.hero, zone = ZONE_BY_ID.thornwood;
+    const plainXp = xpRate(h, zone), plainGold = goldRate(h, zone), plainDrop = dropChance(h, zone), plainPay = runPay(RUN_BY_ID.drowned_chapel, h);
+    h.gear.relic = piece(h, 'relic', 3, 20, { kind: null, prop: 'xp' });
+    h.gear.weapon = { ...h.gear.weapon, rarity: 4, prop: 'xp' };
+    const xp = xpRate(h, zone), pay = runPay(RUN_BY_ID.drowned_chapel, h);
+    h.gear.relic.prop = 'gold'; h.gear.weapon.prop = 'drop';
+    check(propsOf(h).gold === 0.09 && propsOf(h).drop === 0.07 && xp === Math.round(zone.xpPerHour * 1.1 * 1.16) && plainXp === Math.round(zone.xpPerHour * 1.1) &&
+      goldRate(h, zone) === Math.round(plainGold * 1.09) && Math.abs(dropChance(h, zone) - plainDrop * 1.07) < 1e-12 && pay.xp === Math.round(plainPay.xp * 1.16) &&
+      propWords(h.gear.relic) === '+9% gold' && propWords(h.gear.weapon) === '+7% finds',
+      `the worn weapon's and relic's properties add up and count in questing and in runs (an Epic relic's +9% and a Legendary weapon's +7% XP: ${fmt(plainXp)} to ${fmt(xp)} XP an hour in Thornwood Edge; the Drowned Chapel ${fmt(plainPay.xp)} to ${fmt(pay.xp)} XP)`);
+    // finds in a run: a boss's extra piece as often as the property says (every roll sure, 1,500 runs)
+    const d = RUN_BY_ID.drowned_chapel;
+    let extra = 0, n = 1500;
+    for (let i = 0, tries = n; i < tries; i++) {
+      const s = fresh('human', 'squire', 20000 + i), hh = s.hero;
+      Object.assign(hh, { level: 30 });
+      hh.gear.weapon = { ...hh.gear.weapon, power: 100000, rarity: 5, prop: 'drop' };
+      hh.gear.relic = piece(hh, 'relic', 4, 100000, { kind: null, prop: 'drop' });
+      s.salvage = -1;
+      act(s, startRun(s, d.id, 'steady'));
+      const { events } = catchUp(s, s.clock + 3 * HOUR);
+      if (!events.some((e) => e.type === 'runEnd' && e.cleared)) { n -= 1; continue; } // only cleared runs reach the boss's hoard
+      const fromBoss = events.filter((e) => e.type === 'drop' && e.run === d.id && e.room === roomsOf(d).length - 1).length;
+      const blessedFortune = events.some((e) => e.type === 'room' && e.blessing === 'fortune');
+      extra += fromBoss - bossDrops(d) - (blessedFortune ? 1 : 0);
+    }
+    const want = 0.09 + 0.12;
+    check(Math.abs(extra / n - want) < 0.035,
+      `finds count in runs: +21% finds (a Mythic weapon's 9% and a Legendary relic's 12%) brings the boss's extra piece in ${Math.round((extra / n) * 100)}% of ${fmt(n)} cleared runs of ${d.name} (want 21%)`);
+    // the half floors: every reduction there is together (a Dwarf Cleric with Garrick or Nell at rank 5, Cautious, mending,
+    // the properties at their largest) stops at half
+    const dw = fresh('dwarf', 'apprentice', 1604).hero;
+    Object.assign(dw, { level: 60, cls: 'cleric', hired: ['garrick', 'nell'], companion: 'garrick', bond: { garrick: 1e9, nell: 1e9 } });
+    dw.gear.weapon = { ...dw.gear.weapon, rarity: 5, prop: 'injury' };
+    dw.gear.relic = { ...dw.gear.weapon, id: 99, slot: 'relic', kind: null, rarity: 4, prop: 'injury' };
+    const injury = injuryMult(dw, RUN_BY_ID.shattered_throne, 1, 'mending', 'cautious');
+    dw.companion = 'nell'; dw.gear.weapon.prop = 'rest'; dw.gear.relic.prop = 'rest';
+    check(injury === FLOOR && restSeconds(dw, 2) === Math.round(REST_BOTH * FLOOR) && propsOf(dw).rest === 0.21,
+      'with every reduction there is (a Dwarf Cleric, a Guard or a Mender at bond rank 5, Cautious, mending), the properties at their largest (21% fewer injuries, rests 21% shorter) included, injuries and rests stop at half');
+  }
+
+  // The enchanter: Inscribe a weapon with none, Reroll, Choose; priced by rarity; not in a run, not without the dust.
+  {
+    const save = fresh('human', 'squire', 1605), h = save.hero;
+    h.gear.weapon = { ...h.gear.weapon, rarity: 2 };
+    h.dust = 109;
+    const poor = enchant(save, 'weapon', 'inscribe');
+    h.dust = 1000;
+    const ins = enchant(save, 'weapon', 'inscribe');
+    const again = enchant(save, 'weapon', 'inscribe');
+    const had = h.gear.weapon.prop;
+    const re = enchant(save, 'weapon', 'reroll');
+    const other = PROP_IDS.find((k) => k !== h.gear.weapon.prop);
+    const same = enchant(save, 'weapon', 'choose', h.gear.weapon.prop);
+    const ch = enchant(save, 'weapon', 'choose', other);
+    const none = enchant(save, 'helm', 'inscribe');
+    h.gear.relic = piece(h, 'relic', 3, 10, { kind: null, prop: 'xp' });
+    const relic = enchant(save, 'relic', 'choose', 'rest');
+    check(!poor.length && ins[0]?.dust === 110 && PROP_IDS.includes(had) && !again.length && re[0]?.dust === 66 && re[0].was === had && !same.length &&
+      ch[0]?.dust === 165 && h.gear.weapon.prop === other && !none.length && relic[0]?.dust === 360 && h.gear.relic.prop === 'rest' &&
+      h.dust === 1000 - 110 - 66 - 165 - 360 && h.stats.enchant === 110 + 66 + 165 + 360 && enchantCost(h.gear.weapon, 'choose') === 165,
+      'the enchanter inscribes a Rare weapon with none for 110 dust, rerolls it for 66 and binds the one chosen for 165 (an Epic relic 360); a piece already inscribed, the same property chosen, a helm and too little dust are refused');
+    [ins, re, ch, relic].forEach((ev) => written(ev, save));
+    act(save, startRun(save, 'ashen_crypt', 'steady'));
+    check(!enchant(save, 'weapon', 'reroll').length, 'nothing is enchanted while the hero is in a run');
+  }
+
+  // A run with a Treasure room's dust, auto-salvage and a full bag: one call equals a second at a time and the save string.
+  {
+    let found = null;
+    for (let seed = 1; seed < 400 && !found; seed++) {
+      const save = fresh('halfling', 'scout', 16000 + seed), h = save.hero;
+      Object.assign(h, { level: 20 });
+      for (const slot of Object.keys(h.gear)) h.gear[slot] = piece(h, slot, 2, 30, { kind: h.gear[slot]?.kind ?? null }); // most finds no better
+      while (h.bag.length < BAG_SIZE) h.bag.push(piece(h, 'boots', 0, 1));
+      act(save, startRun(save, 'drowned_chapel', 'bold'));
+      const probe = structuredClone(save);
+      const r = catchUp(probe, probe.clock + 9 * HOUR);
+      if (r.events.some((e) => e.type === 'dust') && r.events.some((e) => e.type === 'drop' && e.salvaged) && r.events.some((e) => e.type === 'drop' && e.scrapped)) found = save;
+    }
+    const jump = structuredClone(found), ticks = structuredClone(found), half = importSave(exportSave(structuredClone(found)));
+    const r = catchUp(jump, found.clock + 9 * HOUR);
+    for (let t = 1; t <= 9 * 3600; t++) catchUp(ticks, found.clock + t * 1000);
+    catchUp(half, found.clock + 9 * HOUR);
+    const dust = r.events.filter((e) => e.type === 'dust');
+    check(same(jump, ticks) && same(jump, half) && dust.length && dust.every((e) => e.dust >= 20 && e.dust <= 40),
+      `a run with a pouch of dust (${dust.map((e) => e.dust).join(', ')}), finds salvaged as they come and a full bag: one call equals a second at a time, and the save string`);
+    told.push(...act(structuredClone(found), r.events).map((w) => w.line ?? w));
+  }
+
+  // A pouch of dust in one Treasure room in three.
+  {
+    let rooms = 0, pouches = 0;
+    for (let i = 0; i < 600; i++) {
+      const s = fresh('human', 'squire', 30000 + i);
+      Object.assign(s.hero, { level: 30 });
+      s.hero.gear.weapon.power = 100000;
+      act(s, startRun(s, 'drowned_chapel', 'steady'));
+      const { events } = catchUp(s, s.clock + 3 * HOUR);
+      rooms += events.filter((e) => e.type === 'room' && e.kind === 'treasure').length;
+      pouches += events.filter((e) => e.type === 'dust').length;
+    }
+    check(Math.abs(pouches / rooms - 1 / 3) < 0.04, `a Treasure room holds a pouch of dust ${Math.round((pouches / rooms) * 100)}% of the time (${fmt(rooms)} rooms; want one in three)`);
+  }
+
+  // A save from version 7 (a Tiefling Ranger in the Drowned Chapel going Bold) loads as version 8: no dust, auto-salvage up to
+  // Uncommon, every relic it had with a property and no weapon with one, the run going on.
+  {
+    const v7 = JSON.parse(readFileSync(new URL('./fixtures/save-v7.json', import.meta.url), 'utf8'));
+    const up = migrate(v7);
+    const all = [...Object.values(up.hero.gear).filter(Boolean), ...up.hero.bag];
+    const later = structuredClone(up);
+    const r = catchUp(later, later.clock + 10 * HOUR);
+    check(v7.version === 7 && up.version === SAVE_VERSION && up.hero.dust === 0 && up.salvage === 1 && up.hero.stats.salvaged === 0 &&
+      all.filter((i) => i.slot === 'relic').length >= 2 && all.every((i) => (i.slot === 'relic' ? PROP_IDS.includes(i.prop) : i.prop === null)) &&
+      up.activity.run === v7.activity.run && r.events.some((e) => e.type === 'runEnd') && unlisted(toStored(later)).length === 0,
+      `a version-7 save (a level-${v7.hero.level} ${v7.hero.race} ${v7.hero.cls} in ${RUN_BY_ID[v7.activity.run].name}, going ${APPROACHES[v7.activity.approach].name}) loads as version ${SAVE_VERSION}: no dust yet, auto-salvage up to Uncommon, each of its ${all.filter((i) => i.slot === 'relic').length} relics with a property, the run going on`);
+  }
+
+  // Careers salvage and inscribe as they go (tools/play.mjs).
+  {
+    const c = runnerCareer('dwarf', 'squire', 4, { days: 20 });
+    const h = c.save.hero;
+    check(h.stats.salvaged > 50 && h.stats.dust > 1000 && h.gear.weapon.prop && h.stats.enchant > 0 && h.stats.sold === 0,
+      `a morning-and-evening career salvages and inscribes (level ${c.reached} after 20 days: ${fmt(h.stats.salvaged)} pieces salvaged, ${fmt(h.stats.dust)} dust, ${fmt(h.stats.enchant)} spent, the weapon ${propWords(h.gear.weapon)}, the relic ${propWords(h.gear.relic)})`);
+  }
+
+  const bad = told.filter((l) => !l || /[{}]|undefined|NaN/.test(l.text));
+  check(told.length >= 6 && !bad.length, `the Chronicle's lines for salvage, dust and the enchanter are whole (${told.length} told above)${bad.length ? `; unfilled: ${bad[0]?.text}` : ''}`);
 }
 
 console.log(failures ? `\n${failures} check(s) failed.` : '\nAll checks passed.');

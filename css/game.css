@@ -435,3 +435,27 @@ select.pick:focus, input.text-input:focus { outline: none; border-color: var(--s
 .sk-pick { min-height: var(--tap); display: grid; gap: 2px; text-align: left; white-space: normal; padding: 6px 8px; line-height: 1.2; }
 .sk-pick b { color: var(--gold-bright); font-weight: 600; font-size: 0.86rem; }
 .sk-pick small { color: var(--text-dim); font-size: 0.74rem; }
+
+/* ----- dust, salvage and the enchanter (Phase 5, step 2) ----- */
+.bag-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.dust-chip { font-size: 0.85rem; color: var(--muted); white-space: nowrap; }
+.dust-chip b, .enchanter .dust { color: var(--arcane); font-family: var(--display); font-size: 1.05rem; font-weight: 400; }
+.bag-all { display: grid; gap: 6px; margin-top: 8px; }
+.piece .acts { grid-column: 1 / -1; grid-row: auto; justify-content: flex-end; flex-wrap: wrap; }
+.piece .prop, .gear-prop, .ench-prop { color: var(--arcane); }
+.gear-prop { font-size: 0.74rem; }
+.salvage-pick { display: flex; flex-wrap: wrap; gap: 6px; }
+.emark { color: var(--arcane); }
+.enchanter { display: grid; gap: 10px; }
+.enchanter > .sub { margin: 0; }
+.ench-piece { display: grid; gap: 6px; padding: 8px 10px; border-radius: 8px; background: var(--bg-1); border: 1px solid var(--line); }
+.ench-piece .hint { margin: 0; }
+.ench-slot { font-size: 0.72rem; color: var(--steel); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 400; }
+.ench-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.ench-head .n { font-family: var(--display); }
+.ench-prop { font-size: 0.85rem; }
+.ench-prop.none { color: var(--muted); font-style: italic; }
+.ench-ways, .ench-pick { display: flex; flex-wrap: wrap; gap: 6px; }
+.ench-btn { border-color: color-mix(in srgb, var(--arcane) 55%, var(--line)); }
+.ench-btn.on { border-color: var(--arcane); color: var(--text); }
+.ench-pick .btn { border-color: var(--arcane); }

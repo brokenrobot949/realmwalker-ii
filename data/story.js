@@ -27,7 +27,13 @@ export const LINES = {
   worn: '{name} found {item} in {zone} and put {it} on.',
   wornOver: '{name} found {item} in {zone} and put {it} on in place of {old}.',
   bagged: '{name} found {item} in {zone}, and kept {it} in the bag.',
-  soldFull: 'The bag was full, so {name} sold {item} for {gold} gold.',
+  // dust and the enchanter (Phase 5, step 2)
+  salvaged: '{name} found {item} in {zone}, and salvaged {it} for {dust} dust.',
+  salvagedFull: 'The bag was full: {item} was salvaged for {dust} dust.',
+  salvage: '{name} salvaged {item} for {dust} dust.',
+  salvageMany: '{name} salvaged {count} pieces from the bag for {dust} dust.',
+  treasureDust: "Among the coins, a pouch of enchanter's dust ({dust}).",
+  enchant: "The enchanter bound {prop} into {name}'s {item} ({dust} dust).",
   // the classes (Phase 4, step 2): the fork reached, and the choice made (both highlights)
   paths: 'The road forks at level {level}: {name} may become {options}. The choice waits until you make it.',
   evolve: '{name} became {a}, and answers {answers} in runs from now on.',
@@ -47,6 +53,7 @@ export const RUN = {
   foundIn: '{name} found {item} {inRoom} and put {it} on.',
   foundInOver: '{name} found {item} {inRoom} and put {it} on in place of {old}.',
   baggedIn: '{name} found {item} {inRoom}, and kept {it} in the bag.',
+  salvagedIn: '{name} found {item} {inRoom}, and salvaged {it} for {dust} dust.',
   shrine: 'At {room}, {name} was offered {a} or {b}, and took {blessing}.',
   luckSaved: 'In {room} it went wrong, and Halfling luck put it right.',
   luckFailed: 'In {room} it went wrong, and not even Halfling luck could save it.',

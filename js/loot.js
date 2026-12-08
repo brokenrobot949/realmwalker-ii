@@ -3,7 +3,8 @@
 
 import { SLOTS, RARITIES } from '../data/items.js';
 import { CLASSES } from '../data/classes.js';
-import { POWER_RANGES, TIER_STEP, RARITY_WEIGHTS, SELL_VALUE, NAMES, STARTING_NAMES, STARTING_POWER } from '../data/loot.js';
+import { POWER_RANGES, TIER_STEP, RARITY_WEIGHTS, SELL_VALUE, NAMES, STARTING_NAMES, STARTING_POWER, SALVAGE_DUST, PROP_IDS, PROP_SLOTS,
+  ENCHANT_COST, ENCHANT_WAYS, propSize, propText } from '../data/loot.js';
 import { BAG_SIZE } from './rules.js';
 import { random, randInt, pick, pickWeighted } from './rng.js';
 
@@ -36,6 +37,10 @@ export const refitGear = (gear, cls) => Object.fromEntries(Object.entries(gear).
 // "Rare Riveted Coif"; a relic's name stands alone.
 export const itemName = (item) => (item.slot === 'relic' ? item.name : `${RARITIES[item.rarity].name} ${item.name}`);
 export const sellValue = (item) => SELL_VALUE[item.rarity] ?? 1;
+// Salvaging pays enchanter's dust by rarity (Phase 5, step 2).
+export const salvageValue = (item) => SALVAGE_DUST[item.rarity] ?? 1;
+// A piece's property in words ("+6% XP"), or '' for none.
+export const propWords = (item) => (item?.prop ? propText(item.prop, propSize(item.prop, item.slot, item.rarity)) : '');
 
 function nextId(hero) {
   hero.nextItem += 1;
@@ -47,7 +52,7 @@ export function startingGear(hero) {
   const gear = Object.fromEntries(SLOT_IDS.map((id) => [id, null]));
   for (const slot of ['weapon', 'armour']) {
     const kind = kindFor(hero.cls, slot);
-    gear[slot] = { id: nextId(hero), slot, rarity: 0, power: STARTING_POWER, name: STARTING_NAMES[slot][kind], kind, zone: null, at: hero.born };
+    gear[slot] = { id: nextId(hero), slot, rarity: 0, power: STARTING_POWER, name: STARTING_NAMES[slot][kind], kind, zone: null, at: hero.born, prop: null };
   }
   return gear;
 }
@@ -65,7 +70,9 @@ export function rollDrop(save, zone, better = 0) {
   const kind = kindFor(hero.cls, slot);
   const list = kind ? NAMES[slot][kind] : NAMES[slot];
   const name = list[randInt(save, 0, list.length - 1)];
-  return { id: nextId(hero), slot, rarity, power, name, kind, zone: zone.id, at: save.clock };
+  // a relic is found with a property (Phase 5, step 2); a weapon takes one only from the enchanter
+  const prop = slot === 'relic' ? pick(save, PROP_IDS) : null;
+  return { id: nextId(hero), slot, rarity, power, name, kind, zone: zone.id, at: save.clock, prop };
 }
 
 // A Mythic weapon, the only way one is ever made (doc: "Mythic is still weapons only, from the Forgotten Beyond alone"):
@@ -77,19 +84,23 @@ export function mythicWeapon(save, d) {
   const power = Math.max(1, Math.round((lo + random(save) * (hi - lo)) * (1 + TIER_STEP * (d.tier - 1))));
   const kind = kindFor(hero.cls, 'weapon');
   const list = NAMES.weapon[kind];
-  return { id: nextId(hero), slot: 'weapon', rarity: MYTHIC, power, name: list[randInt(save, 0, list.length - 1)], kind, zone: d.zone, at: save.clock };
+  return { id: nextId(hero), slot: 'weapon', rarity: MYTHIC, power, name: list[randInt(save, 0, list.length - 1)], kind, zone: d.zone, at: save.clock, prop: null };
 }
 
 // A found piece goes on if it is stronger than what is worn in its slot (Rob's choice for Phase 1: drops that beat
-// what is worn are put on at once, and the old piece goes in the bag). Anything else goes in the bag. A full bag
-// sells its weakest piece to make room. Returns what happened, for the event.
-export function takeDrop(hero, item) {
+// what is worn are put on at once, and the old piece goes in the bag). Anything else is salvaged for dust as it is found
+// if its rarity is at or below `autoUpTo` (auto-salvage, the Bag's setting; -1 off), else it goes in the bag. A full bag
+// salvages its weakest piece to make room. Returns what happened, for the event.
+export function takeDrop(hero, item, autoUpTo = -1) {
   const worn = hero.gear[item.slot];
-  const out = { item, worn: false, replaced: null, sold: null, gold: 0 };
+  const out = { item, worn: false, replaced: null, salvaged: false, scrapped: null, dust: 0 };
   if (!worn || item.power > worn.power) {
     hero.gear[item.slot] = item;
     out.worn = true;
     if (worn) { out.replaced = worn; putInBag(hero, worn, out); }
+  } else if (item.rarity <= autoUpTo) {
+    out.salvaged = true;
+    out.dust = salvaged(hero, [item]);
   } else putInBag(hero, item, out);
   return out;
 }
@@ -97,14 +108,20 @@ export function takeDrop(hero, item) {
 function putInBag(hero, item, out) {
   hero.bag.push(item);
   if (hero.bag.length <= BAG_SIZE) return;
-  // the weakest piece (lowest power, then the oldest) is sold to make room
+  // the weakest piece (lowest power, then the oldest) is salvaged to make room
   let weakest = 0;
   for (let i = 1; i < hero.bag.length; i++) if (hero.bag[i].power < hero.bag[weakest].power) weakest = i;
-  const [sold] = hero.bag.splice(weakest, 1);
-  out.sold = sold;
-  out.gold = sellValue(sold);
-  hero.gold += out.gold;
-  hero.stats.sold += 1;
+  const [gone] = hero.bag.splice(weakest, 1);
+  out.scrapped = gone;
+  out.dust = salvaged(hero, [gone]);
+}
+// Dust for pieces salvaged, paid to the hero and counted; returns it.
+function salvaged(hero, items) {
+  const dust = items.reduce((n, i) => n + salvageValue(i), 0);
+  hero.dust += dust;
+  hero.stats.dust += dust;
+  hero.stats.salvaged += items.length;
+  return dust;
 }
 
 // By hand, from the Bag tab: put a piece on (what was worn goes in its place in the bag) or sell it.
@@ -127,6 +144,41 @@ export function sellFromBag(hero, ids) {
   hero.gold += gold;
   hero.stats.sold += sold.length;
   return { sold, gold };
+}
+
+// By hand, from the Bag tab: salvage pieces for dust.
+export function salvageFromBag(hero, ids) {
+  const want = new Set(ids);
+  const gone = hero.bag.filter((i) => want.has(i.id));
+  if (!gone.length) return null;
+  hero.bag = hero.bag.filter((i) => !want.has(i.id));
+  return { salvaged: gone, dust: salvaged(hero, gone) };
+}
+
+// ----- the enchanter (Phase 5, step 2) -----
+// The worn weapon and relic only. Inscribe binds a first property, at random, into a piece with none; Reroll trades it for
+// one at random (it may come up the same); Choose binds the one picked (`key`, not the one it holds). Priced in dust by the
+// piece's rarity.
+export const enchantCost = (item, way) => Math.round(ENCHANT_COST[item.rarity] * ENCHANT_WAYS[way]);
+export function enchantBlocked(hero, slot, way, key = null) {
+  const item = hero.gear[slot];
+  if (!PROP_SLOTS.includes(slot) || !item) return 'Nothing to enchant.';
+  if (!(way in ENCHANT_WAYS)) return 'No such enchantment.';
+  if (way === 'inscribe' && item.prop) return 'It already holds a property.';
+  if (way === 'reroll' && !item.prop) return 'It holds no property yet.';
+  if (way === 'choose' && (!PROP_IDS.includes(key) || key === item.prop)) return 'Pick another property.';
+  if (hero.dust < enchantCost(item, way)) return 'Not enough dust.';
+  return null;
+}
+export function enchantPiece(save, slot, way, key = null) {
+  const hero = save.hero, item = hero.gear[slot];
+  const cost = enchantCost(item, way);
+  const was = item.prop ?? null;
+  const prop = way === 'choose' ? key : pick(save, PROP_IDS);
+  hero.dust -= cost;
+  hero.stats.enchant += cost;
+  hero.gear[slot] = { ...item, prop };
+  return { item: hero.gear[slot], was, way, dust: cost };
 }
 
 // Pieces in the bag weaker than (or as strong as) what is worn in their slot: the "sell what you won't wear" button.

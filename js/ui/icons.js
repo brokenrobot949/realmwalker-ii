@@ -20,6 +20,7 @@ const PATHS = {
   shrine: '<path d="M8.5 21 V12 H15.5 V21 Z"/><circle cx="12" cy="7.5" r="2.8"/><path d="M6.5 21 H17.5"/>',
   check: '<path d="M5 12.5 L10 17 L19 7"/>',
   guild: '<circle cx="8.5" cy="7.5" r="3"/><circle cx="16.5" cy="8.5" r="2.5"/><path d="M2.5 20 C2.5 14.8 5 12.3 8.5 12.3 C12 12.3 14.5 14.8 14.5 20"/><path d="M14.2 13.1 C14.9 12.9 15.7 12.8 16.5 12.8 C19.4 12.8 21.5 15 21.5 19"/>', // the Adventurers' Guild and companions
+  spark: '<path d="M12 2.5 L14 10 L21.5 12 L14 14 L12 21.5 L10 14 L2.5 12 L10 10 Z"/><path d="M19 3.5 L19.8 5.2 L21.5 6 L19.8 6.8 L19 8.5 L18.2 6.8 L16.5 6 L18.2 5.2 Z"/>', // dust and the enchanter
   heart: '<path d="M12 20 C5 15 3 11.5 3 8.5 C3 6 5 4 7.5 4 C9.5 4 11 5.2 12 6.8 C13 5.2 14.5 4 16.5 4 C19 4 21 6 21 8.5 C21 11.5 19 15 12 20 Z"/>', // injuries and rest
   // the seven slots, outlined where nothing is worn (the Hero tab's gear)
   slot_weapon: '<path d="M18.5 3.5 L20.5 5.5 L9 17 L7 15 Z"/><path d="M5 13 L11 19 M6.5 17.5 L4 20"/>',

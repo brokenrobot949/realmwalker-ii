@@ -19,7 +19,7 @@ import { writeFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { startQuest, startRun, runBlocked, evolve } from '../js/actions.js';
 import { catchUp, act } from '../js/game.js';
-import { SESSION, goldRate, xpToNext, evolveOptions, bonuses, classBonusText } from '../js/rules.js';
+import { SESSION, BEAT, goldRate, xpToNext, evolveOptions, bonuses, classBonusText } from '../js/rules.js';
 import { RACES } from '../data/races.js';
 import { START_CLASSES, CLASS_PLAY } from '../data/heroes.js';
 import { CLASSES } from '../data/classes.js';
@@ -70,9 +70,14 @@ const bestZone = (level) => WALK_ZONES.filter((z) => z.level <= level).at(-1);
 export function pacing(race = 'dwarf', cls = 'squire', seed = 77, upTo = 60) {
   const save = fresh(race, cls, seed);
   const start = save.clock, reached = {};
+  // no bonuses: a relic's property (Phase 5) is taken off as it is found, two minutes at a time, before it pays anything
+  const plain = () => { for (const i of Object.values(save.hero.gear)) if (i?.prop) i.prop = null; };
   while (save.hero.level < upTo) {
-    const { events } = catchUp(save, save.clock + SESSION * 1000);
-    for (const e of events) if (e.type === 'level') reached[e.level] = (e.at - start) / HOUR;
+    for (let t = 0; t < SESSION; t += BEAT) {
+      const { events } = catchUp(save, save.clock + BEAT * 1000);
+      for (const e of events) if (e.type === 'level') reached[e.level] = (e.at - start) / HOUR;
+      plain();
+    }
     act(save, startQuest(save, save.activity.zone));
   }
   return { reached, save };
@@ -110,7 +115,8 @@ export function career(pattern, race, cls, s, { log = false } = {}) {
   for (const d of [1, 7, 14, 30]) out.levelAt[d] = Math.max(1, ...Object.keys(out.day).filter((L) => out.day[L] <= d).map(Number));
   out.finalLevel = save.hero.level;
   out.finds = save.hero.stats.found;
-  out.sold = save.hero.stats.sold;
+  out.salvaged = save.hero.stats.salvaged;
+  out.dust = save.hero.stats.dust;
   return out;
 }
 const NIGHT_MONDAY = Date.UTC(2026, 0, 5, 0, 0);
@@ -523,7 +529,8 @@ function report() {
     `${all.length} careers: ${RACE_IDS.length} races x ${CLASS_IDS.length} starting classes x ${Object.keys(PATTERNS).length} play patterns x ${SEEDS} seeds,`,
     `each played until level 60 or ${CAREER_DAYS} days. A player means to look in at set times; each look comes an hour early or late`,
     `(half an hour for the keen player), and ${MISSED * 100}% are missed. On each look they send the hero questing again if the session would`,
-    'end before their next look, sell what they will not wear once the bag passes 20, and put on anything better.',
+    'end before their next look, salvage what they will not wear once the bag passes 20, put on anything better, and inscribe a',
+    'weapon with no property once the dust is there (Phase 5, step 2: auto-salvage takes Common and Uncommon finds no better than worn).',
     'Days count from the moment the hero is made (a weekend player makes theirs on a Saturday morning). Middle value, with the',
     'range of the middle 80% of careers in brackets.', '');
   const span = (xs) => { const m = median(xs); return m == null ? '-' : `${one(m)} (${one(quantile(xs, 0.1))} to ${one(quantile(xs, 0.9))})`; };
@@ -556,7 +563,7 @@ function report() {
   const goldOk = check(peak <= IDLE_GOLD_HOURS, `gold: at most ${IDLE_GOLD_HOURS} hours of income held with nothing to buy (a typical hero peaks at ${one(peak)} hours; nothing to buy until Phase 5)`, 5);
   say(`The doc's rule, read as at most ${IDLE_GOLD_HOURS} hours of best-zone income held: ${goldOk ? 'met' : `**not met yet** (a typical hero's gold peaks at ${one(peak)} hours of income, just before a new zone raises the hourly rate). ` +
     'This is expected: Phase 5 brings the shop, blacksmith, enchanter, temple and Stronghold. It is reported, not counted as a failure, until then.'}`, '');
-  say(`Selling pays little: a typical career finds ${fmt(median(all.map((c) => c.finds)))} pieces by level 60 and sells ${fmt(median(all.map((c) => c.sold)))}.`, '');
+  say(`Dust (Phase 5, step 2): a typical career finds ${fmt(median(all.map((c) => c.finds)))} pieces by level 60 and salvages ${fmt(median(all.map((c) => c.salvaged)))} of them, for ${fmt(median(all.map((c) => c.dust)))} dust in all.`, '');
 
   // ----- gear
   const gear = gearSurvey();

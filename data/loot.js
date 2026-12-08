@@ -20,6 +20,39 @@ export const RARITY_WEIGHTS = (t) => [
 // What a piece fetches when sold, by rarity, as in Realmwalker (no gold bonus applies to sales).
 export const SELL_VALUE = [1, 3, 10, 30, 100, 300];
 
+// ----- dust and the enchanter (Phase 5, step 2; Realmwalker's numbers) -----
+// Salvaging a piece pays enchanter's dust by its rarity (a quarter more for each smith upgrade, from step 3).
+export const SALVAGE_DUST = [2, 5, 14, 40, 100, 250];
+// Auto-salvage: finds that do not beat what is worn, up to this rarity, are salvaged as they are found (-1: off).
+export const AUTO_SALVAGE = [
+  { id: -1, name: 'Off' }, { id: 0, name: 'Common' }, { id: 1, name: 'Up to Uncommon' }, { id: 2, name: 'Up to Rare' }, { id: 3, name: 'Up to Epic' },
+];
+export const AUTO_SALVAGE_START = 1;
+// One Treasure room in three also holds a pouch of dust.
+export const TREASURE_DUST = { chance: 1 / 3, min: 20, max: 40 };
+
+// The five properties a relic drops with, and a weapon takes only from the enchanter. A piece holds one; its size is set
+// by the piece's slot and rarity (Common to Mythic), so a piece reforged a rarity up (step 3) holds a stronger one. None
+// touches power, so no run's odds move; the reductions stop at half with everything else (js/runs.js FLOOR).
+export const PROP_IDS = ['xp', 'gold', 'drop', 'injury', 'rest'];
+export const PROP_SIZES = {
+  relic: { boost: [2, 4, 6, 9, 12, 15], reduce: [2, 4, 7, 10, 12, 15] },
+  weapon: { boost: [1, 2, 4, 5, 7, 9], reduce: [1, 2, 4, 6, 7, 9] },
+};
+export const PROP_SLOTS = Object.keys(PROP_SIZES);
+const REDUCES = ['injury', 'rest'];
+// A property's size in percent on a piece of `slot` and `rarity`.
+export const propSize = (key, slot, rarity) => PROP_SIZES[slot]?.[REDUCES.includes(key) ? 'reduce' : 'boost'][rarity] ?? 0;
+// In words: "+6% XP", "7% fewer injuries".
+const PROP_WORDS = { xp: (n) => `+${n}% XP`, gold: (n) => `+${n}% gold`, drop: (n) => `+${n}% finds`, injury: (n) => `${n}% fewer injuries`, rest: (n) => `rests ${n}% shorter` };
+export const propText = (key, n) => PROP_WORDS[key](n);
+export const PROP_NAMES = { xp: 'XP', gold: 'Gold', drop: 'Finds', injury: 'Fewer injuries', rest: 'Shorter rests' };
+
+// The enchanter's prices in dust, by the piece's rarity: Inscribe (a first property, at random), Reroll (another at random,
+// 0.6 times) and Choose (the one picked, 1.5 times).
+export const ENCHANT_COST = [25, 50, 110, 240, 500, 900];
+export const ENCHANT_WAYS = { inscribe: 1, reroll: 0.6, choose: 1.5 };
+
 // Every new hero starts with the same humble kit: a weapon and armour in the class's family and style, Common, at
 // a fixed power (Realmwalker's starting kit). The other five slots start empty and fill as drops come in.
 export const STARTING_POWER = 5;
