@@ -561,16 +561,11 @@ export function mountMap(section, app) {
     if (picked?.place) {
       const pl = PLACES.find((x) => x.id === picked.place);
       const town = pl.id === 'town';
-      put(body,
-        town ? strip('fields', 'Millbrook') : null,
-        el('div', { className: 'card-head' }, el('h2', { textContent: pl.name }), el('p', { className: 'thread', textContent: pl.text })),
-        town ? part('The shop', icon('coin', 'icon smark'), shopCard(save, app)) : null,
-        town ? part('The blacksmith', icon('anvil', 'icon smark'), smithCard(save, app)) : null,
-        town ? part('The tavern', icon('mug', 'icon smark'), tavernCard(save, app)) : null,
-        town ? part('The enchanter', icon('spark', 'icon emark'), enchanterCard(save, app)) : null,
-        town ? part('The temple', icon('heart', 'icon tmark'), templeCard(save, { tithe: () => { sheet.hide(); app.tithe(); }, halve: () => { sheet.hide(); app.halve(); }, respec: () => { sheet.hide(); app.respec(); } }, true))
-          : part('The Adventurers\' Guild', icon('guild', 'icon gmark'), guildCard(save, app)),
-        town ? null : later('The keep\'s other rooms are built in a later update.'));
+      const head = el('div', { className: 'card-head' }, el('h2', { textContent: pl.name }), el('p', { className: 'thread', textContent: pl.text }));
+      if (town) {
+        const tab = TOWN_TABS.find((t) => t.id === townTab);
+        put(body, strip('fields', 'Millbrook'), head, townBar(hero), el('section', { className: 'card-part town-pane', attrs: { role: 'tabpanel', 'aria-label': tab.name } }, tab.card()));
+      } else put(body, head, part('The Adventurers\' Guild', icon('guild', 'icon gmark'), guildCard(save, app)), later('The keep\'s other rooms are built in a later update.'));
       return;
     }
     if (picked?.run) return runCard(body, RUN_BY_ID[picked.run]);
@@ -594,6 +589,41 @@ export function mountMap(section, app) {
       part('Raids', icon('banner', 'icon rmark'), raids.length ? el('div', { className: 'run-rows' }, raids.map((d) => runRow(d))) : later('The raids here open in a later update.')),
       beyond.length ? part('The Forgotten Beyond', icon('rift', 'icon bmark'), el('div', { className: 'run-rows' }, beyond.map((d) => runRow(d)))) : null);
     body.style.setProperty('--region', r.color);
+  }
+
+  // Millbrook's card: a row of tabs, one for each place in town, held at the top of the card while it scrolls, with the
+  // hero's gold and dust beneath them; under it the place picked (the shop when the card first opens).
+  const TOWN_TABS = [
+    { id: 'shop', name: 'Shop', mark: 'coin', cls: 'smark', card: () => shopCard(save, app) },
+    { id: 'smith', name: 'Blacksmith', mark: 'anvil', cls: 'smark', card: () => smithCard(save, app) },
+    { id: 'tavern', name: 'Tavern', mark: 'mug', cls: 'smark', card: () => tavernCard(save, app) },
+    { id: 'enchanter', name: 'Enchanter', mark: 'spark', cls: 'emark', card: () => enchanterCard(save, app) },
+    { id: 'temple', name: 'Temple', mark: 'heart', cls: 'tmark',
+      card: () => templeCard(save, { tithe: () => { sheet.hide(); app.tithe(); }, halve: () => { sheet.hide(); app.halve(); }, respec: () => { sheet.hide(); app.respec(); } }, true) },
+  ];
+  let townTab = 'shop';
+  let purseGold = null, purseDust = null; // kept up to date every second, without redrawing the card
+  function townBar(hero) {
+    purseGold = el('b', { textContent: num(hero.gold) });
+    purseDust = el('b', { textContent: num(hero.dust) });
+    // the gold and dust on top, beside the card's close button, so the tabs beneath are never under it
+    return el('div', { className: 'town-bar' },
+      el('div', { className: 'town-purse' },
+        el('span', { className: 'purse-gold' }, icon('coin', 'icon smark'), purseGold, ' gold'),
+        el('span', { className: 'purse-dust' }, icon('spark', 'icon emark'), purseDust, ' dust')),
+      el('div', { className: 'town-tabs', attrs: { role: 'tablist', 'aria-label': 'Places in Millbrook' } }, TOWN_TABS.map((t) =>
+        el('button', { type: 'button', className: 'town-tab', attrs: { role: 'tab', 'aria-selected': String(t.id === townTab) }, onclick: (e) => pickTown(t.id, e.currentTarget) },
+          icon(t.mark, `icon ${t.cls}`), el('span', { textContent: t.name })))));
+  }
+  // a new place starts at its top: if the card was scrolled past the tabs, it goes back to just under them
+  function pickTown(id, node) {
+    if (id === townTab) return;
+    townTab = id;
+    const body = node.closest('.sheet-body');
+    sheet.refresh(fillCard);
+    const tabs = body.querySelector('.town-bar'), head = tabs.previousElementSibling;
+    const under = head.offsetTop + head.offsetHeight + parseFloat(getComputedStyle(body).rowGap || 0) - body.offsetTop;
+    if (body.scrollTop > under) body.scrollTop = under;
   }
 
   // A section of a region's card: one kind of adventure under its own mark.
@@ -1100,6 +1130,7 @@ export function mountMap(section, app) {
     // (and when the enchanter, the smith, the shop or the tavern has worked, or what can be afforded has changed)
     const ck = picked?.place === 'town' ? `${key}|${Math.floor(save.clock / 60000)}|${townKey(save)}` : picked?.place === 'keep' ? `${key}|${hero.gold >= (hireFee(hero) ?? Infinity)}` : key;
     if (sheet.open && ck !== sheetKey) { sheetKey = ck; sheet.refresh(fillCard); }
+    if (sheet.open && picked?.place === 'town' && purseGold) { setText(purseGold, num(hero.gold)); setText(purseDust, num(hero.dust)); }
 
     // the scene and the numbers
     scene.node.hidden = running;

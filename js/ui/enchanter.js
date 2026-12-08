@@ -16,8 +16,7 @@ export function enchanterCard(save, app) {
   const box = el('div', { className: 'enchanter' });
   const draw = () => {
     box.replaceChildren(
-      el('p', { className: 'sub' }, `Dust binds a property into ${hero.name}'s weapon or relic: more XP, gold or finds, fewer injuries or shorter rests, everywhere. ${hero.name} has `,
-        el('b', { className: 'dust', textContent: `${num(hero.dust)} dust` }), '; salvage pieces in the Bag for more.'),
+      el('p', { className: 'sub', textContent: `Dust binds a property into ${hero.name}'s weapon or relic: more XP, gold or finds, fewer injuries or shorter rests, everywhere. Salvage pieces in the Bag for more dust.` }),
       ...SLOTS.map(([slot, label]) => pieceRow(slot, label)));
   };
   const cost = (item, way) => enchantCost(item, way);

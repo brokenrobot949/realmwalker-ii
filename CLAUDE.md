@@ -200,7 +200,11 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   shortest to the longest expedition, the Mythic chance, the pay a place, "Set out"). The Beyond's marker is a rift
   (red, glowing) by the Unmade Country, and its section in the Threshold's card; while out there the line at the top
   counts places crossed and never says how many are left, and its box adds a "?" for the places still to come. The
-  town's card holds the enchanter (from Phase 5, step 2) and the temple. The line at the top has a big ticking clock of the time left (questing, the run, the
+  town's card holds the enchanter (from Phase 5, step 2) and the temple; after Phase 5 (Rob's ask) it is tabs, one place at
+  a time: Shop, Blacksmith, Tavern, Enchanter, Temple (`TOWN_TABS`, each its mark over its name, no "The"), held at the top
+  of the card as it scrolls under a line of the hero's gold and dust, kept up to date each second without redrawing; the
+  card opens on the Shop and keeps the place picked while the game runs; it stays its full height so the tabs never jump.
+  The line at the top has a big ticking clock of the time left (questing, the run, the
   rest; in the Forgotten Beyond the time out there), and the scene shows the same clock in its corner. Every row of a
   region card says what it pays at a glance (`payLine`): a zone its XP and gold an hour, a run or chapter its length for
   this hero and its XP and gold for one go with the approach last chosen, the Beyond each place's. The line at the top
