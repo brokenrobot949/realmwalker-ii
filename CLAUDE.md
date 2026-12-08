@@ -768,14 +768,16 @@ Claude and told to Rob):
   649.12, the Forgotten Beyond 580.08; the approaches' loot and the Ascended pay levels set again; bond hours unchanged.
 
 ## Status
+- Current phase: 5 (Gear and town), being planned: the plan goes to Rob before anything is built. Phase 4 passed Rob's phone
+  test (8 December 2026), step 5 (balance) included.
 - Asked by Rob after Phase 4, step 5, before Phase 5 (8 December 2026), built and pushed: run scenes no longer cut a swing
   off in the middle of the scene (hero, companion and foe); a big clock of the time left on the Map and on the scene; the
   Dwarf Scout's hands drawing a bow; the Hero tab in four sub-tabs with the gear as a paper doll ("Worn" is now Gear); each
   region card row's XP and gold at a glance. Tested at 375 x 812 in the browser (a Dwarf Scout, a level-32 Knight with
   Liesl in the Frostbound Vault, a level-62 Elf Beastmaster with the wolf; at camp, hurt, every sub-tab, the sprite lab; no
   console errors). Waiting for Rob's phone test.
-- Current phase: 4 (Growth). Step 5 (balance) built and pushed (7 December 2026), waiting for Rob's look at the report and his
-  phone test: every class fork within 3% in every span, play and gold worth, worked out by `tools/forks.mjs` (the model
+- Phase 4 (Growth), passed. Step 5 (balance) built and pushed (7 December 2026): every class fork within 3% in every span, play
+  and gold worth, worked out by `tools/forks.mjs` (the model
   retired) and held by `check.mjs` section 15; the level-40 classes' bonuses and five skills set again, the blessing of wisdom
   paying XP and gold, every run retuned. See the step 5 decisions. That is Phase 4's done-when ("every class fork is balanced
   in the simulator"). Steps 2, 3 and 4 passed Rob's phone test (7 December 2026). Step 4 (the skill trees): 21
