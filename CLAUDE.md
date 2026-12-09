@@ -1302,6 +1302,8 @@ readings and the lines not in the list were Claude's, told to Rob):
   be met before rebirth exists.
 - Save version 15 (`UPGRADES[14]`, `tools/fixtures/save-v14.json`: a level-63 Tiefling Necromancer in the Shattered Throne, the
   campaign told); `check.mjs` section 23.
+- Decided by Rob after step 5 (9 December 2026): the ladder stays as built, each rung 20% harder (rung 2 1% at 60 and 24% at 100,
+  rungs 4 to 11 out of reach before 100), for now; to be looked at again once Phase 7's power is in.
 
 ## Status
 - Current phase: 6 (Challenges). Rob approved the plan (8 December 2026; see the Phase 6 decisions). Step 1 (the looks in the
