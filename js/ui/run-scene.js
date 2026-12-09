@@ -9,7 +9,8 @@
 // The companion along (Phase 4, step 3) fights a step behind the hero, in a chapter its story companion.
 // Sealed finds (Phase 5, step 4; doc: "a chest appears by the fallen foe"): each one made in the run appears where the
 // foe stood and joins the pile the hero carries out unopened.
-// The Arena (Phase 6, step 2) is played here too, as a run of fights on its sand (js/ui/arena.js, ARENA_RUN).
+// The Arena (Phase 6, step 2) is played here too, as a run of fights on its sand (js/ui/arena.js, ARENA_RUN), and a duel with the
+// Nemesis (step 4) as a run of one foe out in their zone (js/ui/rival.js, duelRun): the rival is drawn as a hero is (`look`).
 // `stillRun` is the interior (or the chapter's backdrop) on its own, for the run card.
 
 import { SpriteView, foeLook } from '../sprite.js';
@@ -30,7 +31,7 @@ const centreAt = (canvas, percent) => { canvas.style.left = `calc(${percent}% - 
 const ATTACKS = ['slash', 'thrust', 'shoot', 'spellcast'];
 
 function interior(d) {
-  if (d.type === 'chapter' || d.type === 'beyond') {
+  if (d.type === 'chapter' || d.type === 'beyond' || d.type === 'duel') {
     return el('div', { className: 'run-scene', attrs: { 'data-tpl': 'road', 'aria-hidden': 'true' } }, stillScene(d.look.backdrop));
   }
   const node = el('div', { className: 'run-scene', attrs: { 'data-tpl': d.look.template, 'data-feature': d.look.feature, 'aria-hidden': 'true' } },
@@ -112,6 +113,9 @@ export function makeRunScene() {
           const base = FOES[spec.lpc];
           const foe = spec.champion && base.champion ? { ...base, layers: [...base.layers, ...base.champion] } : base;
           foeView.set({ look: foeLook(foe), anim: foe.anims.find((a) => ATTACKS.includes(a)) ?? 'walk', facing: 'left' });
+          put(foeSlot, foeCanvasLpc);
+        } else if (spec.look) {
+          foeView.set({ look: spec.look, anim: spec.attack, facing: 'left' });
           put(foeSlot, foeCanvasLpc);
         } else put(foeSlot, foeCanvas(spec));
       }

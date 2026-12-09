@@ -20,9 +20,13 @@ import { keepLooks, tidyShow, showBlocked, showLook } from './looks.js';
 import { newTask, arrive, beginRest, carryOn, rollFighter, earn } from './sim.js';
 import { encounterOf, tollNow, riskOf, roadBlocked, zoneOfMet } from './encounters.js';
 import { arenaBlocked, arenaPower, winChance } from './arena.js';
+import { duelBlocked, duelTerms } from './duel.js';
+import { isSpared, rivalFirst } from './nemesis.js';
+import { NEMESIS, TROPHY } from '../data/nemesis.js';
+import { trophyWeapon, kindFor } from './loot.js';
 import { pick, randInt, chance } from './rng.js';
 import { bonuses, evolveOptions } from './rules.js';
-import { roomsOf, isRolled, traitsFor, runPower, shareSeconds, canRun, clearChance, healPrice, halving, chapterState, ascend, canAscend, tierOpen, isEndless,
+import { roomsOf, isRolled, traitsFor, runPower, shareSeconds, canRun, clearChance, healPrice, halving, chapterState, ascend, canAscend, tierOpen, isEndless, bestZone,
   respecPrice, MAX_INJURIES, APPROACHES, ASCENDED } from './runs.js';
 
 export const zoneOpen = (hero, zone) => hero.level >= zone.level;
@@ -40,10 +44,10 @@ export function beginHero(save, { name, cls, look }) {
 const idle = () => ({
   kind: 'camp', zone: START_ZONE, secs: 0, beat: 0, task: 0, xpAcc: 0, goldAcc: 0, opened: null,
   run: null, tier: 0, until: 0, room: 0, elapsed: 0, share: 0, power: 0, traits: [], lucky: false, blessing: null, approach: 'steady', moved: false, cast: 0, bank: { xp: 0, gold: 0, finds: 0 }, restFor: 0,
-  fight: 0, foe: 0, word: 0,
+  fight: 0, foe: 0, word: 0, rival: 0, duelFor: 0,
 });
-// In a run or on the Arena's sand (Phase 6, step 2): neither is broken off, so questing, resting and the temple wait.
-const away = (a) => a.kind === 'run' || a.kind === 'arena';
+// In a run, on the Arena's sand (Phase 6, step 2) or in a duel (step 4): none is broken off, so questing, resting and the temple wait.
+const away = (a) => a.kind === 'run' || a.kind === 'arena' || a.kind === 'duel';
 // A new outing keeps where the hero quests, the part-XP and part-gold, and a zone they are about to walk to.
 const outing = (was, more) => ({ ...idle(), zone: was.zone, task: was.task, xpAcc: was.xpAcc, goldAcc: was.goldAcc, opened: was.opened, ...more });
 
@@ -73,6 +77,7 @@ export function runBlocked(save, d, t = 0) {
   if (!tierOpen(hero, d, t)) return t === 1 ? 'Clear it first.' : `Clear ${ASCENDED[t - 1].name} first.`;
   if (!canRun(hero, d, t)) return `Opens at level ${d.level}.`;
   if (save.activity.kind === 'run') return 'Already in a run.';
+  if (save.activity.kind === 'duel') return 'In a duel.';
   if (save.activity.kind === 'arena') return 'On the Arena\'s sand.';
   if (hero.injuries >= MAX_INJURIES) return 'Badly hurt: the hero must rest first.';
   return null;
@@ -175,7 +180,7 @@ export function hire(save, id) {
 // Choose which hired companion goes with the hero: free, but not in a run (it plays out with the companion it began with).
 export function takeAlong(save, id) {
   const hero = save.hero;
-  if (!hero || !isHired(hero, id) || hero.companion === id || save.activity.kind === 'run') return [];
+  if (!hero || !(id === 'rival' ? isSpared(hero) : isHired(hero, id)) || hero.companion === id || save.activity.kind === 'run') return [];
   hero.companion = id;
   return [{ type: 'along', companion: id, at: save.clock }];
 }
@@ -379,4 +384,51 @@ export function meet(save, id, door) {
     if (hero.injuries >= MAX_INJURIES && save.activity.kind !== 'rest') beginRest(save, events, true);
   }
   return events;
+}
+
+// ----- the Nemesis (Phase 6, step 4; js/nemesis.js, js/duel.js) -----
+// A duel: a new outing, the duel first and then questing for the rest of the eight hours, as the Arena is. Its terms are fixed
+// now: the hero's power and the rival's, its length, and what a win pays (kept in `bank` until its end).
+export function duel(save) {
+  const hero = save.hero;
+  if (duelBlocked(save)) return [];
+  const t = duelTerms(hero);
+  save.activity = outing(save.activity, { kind: 'duel', power: t.power, rival: t.foe, duelFor: t.secs, bank: { xp: t.xp, gold: t.gold, finds: t.finds } });
+  hero.stats.duels += 1;
+  return [{ type: 'duelStart', zone: hero.rival.zone, chance: t.chance, secs: t.secs, reckoning: t.reckoning, at: save.clock }];
+}
+
+// The meeting has been shown.
+export function seenRival(save) {
+  if (save.hero?.rival.given >= 0) save.hero.rival.told = true;
+  return [];
+}
+
+// After the Reckoning is won: finish it (three times the Reckoning's XP and gold, three finds, and their weapon, a Legendary of
+// the hero's own family named for them, all at the best open zone's tier), or spare them (they go along at once, a companion
+// for the rest of the hero's life). Not in a run.
+export function finishRival(save) {
+  const hero = save.hero;
+  if (!hero || hero.rival.fate !== 'choose' || save.activity.kind === 'run') return [];
+  const at = save.clock, zone = bestZone(hero), haul = hero.rival.haul, events = [];
+  hero.rival.fate = 'finished';
+  const weapon = trophyWeapon(hero, zone, TROPHY[kindFor(hero.cls, 'weapon')].replace('{F}', rivalFirst(hero.rival)), at);
+  events.push({ type: 'rivalFate', fate: 'finished', xp: haul.xp, gold: haul.gold, weapon: weapon.name, at }); // told before the levels it brings
+  earn(save, haul.xp, haul.gold, events, { duel: true });
+  for (let i = 0; i < NEMESIS.finishFinds; i++) {
+    const found = takeDrop(hero, rollDrop(save, zone), save.salvage, 'boss');
+    hero.stats.found += 1;
+    events.push({ type: 'drop', ...found, zone: zone.id, duel: true, at });
+  }
+  const found = takeDrop(hero, weapon, -1, 'boss');
+  hero.stats.found += 1;
+  events.push({ type: 'drop', ...found, zone: zone.id, duel: true, trophy: true, at });
+  return events;
+}
+export function spareRival(save) {
+  const hero = save.hero;
+  if (!hero || hero.rival.fate !== 'choose' || save.activity.kind === 'run') return [];
+  hero.rival.fate = 'spared';
+  hero.companion = 'rival';
+  return [{ type: 'rivalFate', fate: 'spared', at: save.clock }];
 }

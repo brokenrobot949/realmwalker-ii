@@ -5,7 +5,10 @@
 // companion's lines for the Hero tab. Nothing here changes the save: the buttons call the app.
 
 import { COMPANIONS, ROLES, GUILD_LEVEL, STRONGER_AT, MOVE_AT, BOND_RANKS } from '../../data/companions.js';
-import { COMPANION_IDS, guildOpen, isHired, hireFee, rankOf, toNextRank, bondOf, roleText, suggestFor, companionIn } from '../guild.js';
+import { COMPANION_IDS, guildOpen, isHired, hireFee, rankOf, toNextRank, bondOf, roleText, suggestFor, companionIn, companionNames, answersOf, RIVAL } from '../guild.js';
+import { isSpared, rivalName, rivalWords, rivalAnswers } from '../nemesis.js';
+import { RIVAL_TEXT } from '../../data/nemesis.js';
+import { rivalPortrait } from './rival.js';
 import { classAnswers } from '../rules.js';
 import { clearChance } from '../runs.js';
 import { CLASSES } from '../../data/classes.js';
@@ -58,11 +61,28 @@ export function guildCard(save, app) {
   }
   const fee = hireFee(hero);
   const along = companionIn(hero);
-  const intro = `${along ? `${COMPANIONS[along].short} goes with ${hero.name}.` : `Nobody goes with ${hero.name} yet.`} ` +
+  const intro = `${along ? `${companionNames(hero, along).short} goes with ${hero.name}.` : `Nobody goes with ${hero.name} yet.`} ` +
     (fee == null ? 'All eight are hired. ' : fee === 0 ? 'The first hire is free. ' : `The next hire costs ${num(fee)} gold. `) +
     `Changing who goes along is free${inRun ? ', once the run is over' : ''}. A companion answers their trait in dungeons, raids and the Forgotten Beyond, and their role works there; bond grows with every hour in runs together.`;
   return el('div', { className: 'guild' }, el('p', { className: 'sub', textContent: intro }),
-    el('div', { className: 'comp-list' }, COMPANION_IDS.map((id) => companionRow(save, app, id, true))));
+    el('div', { className: 'comp-list' }, isSpared(hero) ? rivalRow(save, app) : null, COMPANION_IDS.map((id) => companionRow(save, app, id, true))));
+}
+
+// A Nemesis spared at the Reckoning (Phase 6, step 4): with the Guild's eight, never hired, never leaving.
+export function rivalText(hero) {
+  const [t1, t2] = rivalAnswers(hero);
+  return rivalWords(RIVAL_TEXT.companion, hero, { t1, t2 });
+}
+function rivalRow(save, app) {
+  const hero = save.hero, here = hero.companion === RIVAL, inRun = save.activity.kind === 'run', first = companionNames(hero, RIVAL).short;
+  return el('div', { className: 'comp-row hired rival-row' + (here ? ' here' : '') },
+    el('div', { className: 'comp-top' }, el('div', { className: 'comp-figure' }, rivalPortrait(hero)),
+      el('div', { className: 'comp-text' },
+        el('p', { className: 'comp-name' }, el('b', { textContent: rivalName(hero.rival) })),
+        el('p', { className: 'comp-answers' }, 'Answers ', el('strong', { textContent: rivalAnswers(hero).join(' and ') })))),
+    el('p', { className: 'comp-who', textContent: rivalText(hero) }),
+    here ? el('p', { className: 'comp-along', textContent: `Goes with ${hero.name}` })
+      : btn(inRun ? `Take ${first} along after the run` : `Take ${first} along`, () => app.along(RIVAL), 'btn wide', { disabled: inRun }));
 }
 
 function companionRow(save, app, id, open) {
@@ -99,26 +119,31 @@ export function alongPart(save, app, d, { toGuild }) {
     return out;
   }
   const along = companionIn(hero, d), suggest = suggestFor(hero, d);
-  if (hero.hired.length && !(inRun && along)) {
+  const pickable = [...(isSpared(hero) ? [RIVAL] : []), ...hero.hired]; // a spared rival first (Phase 6, step 4)
+  if (pickable.length && !(inRun && along)) {
     out.push(el('div', { className: 'approach comp-pick', attrs: { role: 'radiogroup', 'aria-label': 'Who goes along' } },
-      hero.hired.map((id) => {
+      pickable.map((id) => {
         const odds = hero.level >= d.level ? ` ${Math.round(clearChance({ ...hero, companion: id }, d) * 100)}%` : '';
+        const short = companionNames(hero, id).short, ans = answersOf(hero, id).join(' and ');
         return el('button', { type: 'button', className: 'appr' + (id === hero.companion ? ' on' : ''), disabled: inRun,
-          attrs: { role: 'radio', 'aria-checked': String(id === hero.companion), 'aria-label': `${COMPANIONS[id].short}, answers ${COMPANIONS[id].answers}${odds ? `,${odds} with them` : ''}` },
+          attrs: { role: 'radio', 'aria-checked': String(id === hero.companion), 'aria-label': `${short}, answers ${ans}${odds ? `,${odds} with them` : ''}` },
           onclick: () => { if (id !== hero.companion) app.along(id); } },
-        el('span', { className: 'appr-name', textContent: COMPANIONS[id].short }), el('small', { textContent: `${COMPANIONS[id].answers}${odds}` }));
+        el('span', { className: 'appr-name', textContent: short }), el('small', { textContent: `${id === RIVAL ? answersOf(hero, id).join(', ') : ans}${odds}` }));
       })));
   }
   if (along) {
-    const c = COMPANIONS[along], mine = classAnswers(hero.cls).includes(c.answers), answering = d.traits.includes(c.answers) && !mine;
-    const what = answering ? `${c.short} answers ${c.answers} here` : mine && d.traits.includes(c.answers) ? `${c.short} answers ${c.answers}, which ${an(CLASSES[hero.cls].name)} answers already` : `${c.short} answers none of this run's traits`;
-    out.push(el('p', { className: 'sub', textContent: `${inRun ? `${c.short} is with ${hero.name} in this run. ` : ''}${what}; ${roleLine(along, rankOf(hero, along))}.${rankOf(hero, along) >= MOVE_AT ? ` ${c.move.name} once a run.` : ''}` }));
+    const short = companionNames(hero, along).short, theirs = answersOf(hero, along), own = classAnswers(hero.cls);
+    const answering = theirs.filter((t) => d.traits.includes(t) && !own.includes(t)), doubled = theirs.filter((t) => d.traits.includes(t) && own.includes(t));
+    const what = answering.length ? `${short} answers ${answering.join(' and ')} here` : doubled.length ? `${short} answers ${doubled.join(' and ')}, which ${an(CLASSES[hero.cls].name)} answers already` : `${short} answers none of this run's traits`;
+    const role = along === RIVAL ? 'no role, bond or move' : `${roleLine(along, rankOf(hero, along))}.${rankOf(hero, along) >= MOVE_AT ? ` ${COMPANIONS[along].move.name} once a run.` : ''}`;
+    out.push(el('p', { className: 'sub', textContent: `${inRun ? `${short} is with ${hero.name} in this run. ` : ''}${what}; ${role}${along === RIVAL ? '.' : ''}` }));
   } else out.push(el('p', { className: 'sub', textContent: `Nobody goes with ${hero.name}.` }));
   if (suggest && suggest !== along && !inRun) {
-    const c = COMPANIONS[suggest], fee = hireFee(hero);
-    out.push(el('p', { className: 'sub suggest' }, el('b', { textContent: `${c.short} answers ${c.answers} here. ` }),
-      isHired(hero, suggest) ? `Tap ${c.short} above to take them along.` : `Hire ${c.short} at the Guild in your keep${fee === 0 ? ' (the first hire is free)' : fee != null ? ` for ${num(fee)} gold` : ''}.`));
+    const short = companionNames(hero, suggest).short, fee = hireFee(hero);
+    const t = d.traits.find((x) => answersOf(hero, suggest).includes(x) && !classAnswers(hero.cls).includes(x));
+    out.push(el('p', { className: 'sub suggest' }, el('b', { textContent: `${short} answers ${t} here. ` }),
+      suggest === RIVAL || isHired(hero, suggest) ? `Tap ${short} above to take them along.` : `Hire ${short} at the Guild in your keep${fee === 0 ? ' (the first hire is free)' : fee != null ? ` for ${num(fee)} gold` : ''}.`));
   }
-  if (!inRun && (!hero.hired.length || (suggest && !isHired(hero, suggest)))) out.push(btn('To the Guild', toGuild, 'btn wide'));
+  if (!inRun && (!pickable.length || (suggest && suggest !== RIVAL && !isHired(hero, suggest)))) out.push(btn('To the Guild', toGuild, 'btn wide'));
   return out;
 }

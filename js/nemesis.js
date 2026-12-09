@@ -3,10 +3,15 @@
 // level-40 classes, and they walk its line as their defeats climb: the starting class until 5 defeats, the level-20
 // class until 10, the level-40 class (its signature pieces and glow) after. Their gear steps up a rarity every three
 // defeats (Legendary from 12); after the fifteenth comes the Reckoning, where their weapon is Mythic.
+// From step 4 the hero's own rival (`hero.rival`): their name, worked out from the hero's id as they are met (data/nemesis.js;
+// no dice, so meeting them leaves every roll after it as it was),
+// is what they are built from; `rivalName` and the rest read them. The duel's rules are in js/duel.js.
 
 import { RACES, HAIR_STYLES, HAIR_COLORS, BEARDS } from '../data/races.js';
 import { SLOTS } from '../data/items.js';
 import { CLASSES } from '../data/classes.js';
+import { CLASS_PLAY } from '../data/heroes.js';
+import { GIVEN, FAMILY, EPITHETS, STORIES } from '../data/nemesis.js';
 import { heroLook } from './sprite.js';
 
 // FNV-1a: a small, steady hash, so a name gives the same numbers on every device.
@@ -66,3 +71,33 @@ export function nemesisLook(name, defeats, reckoning = false) {
   if (reckoning) gear.weapon = 5;
   return { ...heroLook({ ...n, cls, gear }), who: { ...n, cls } };
 }
+
+// ----- the hero's rival (Phase 6, step 4) -----
+// Who the hero's rival is: indices into the name lists and stories, from the hero's id and name (the same hero, the same rival).
+export function rivalFor(hero) {
+  let s = hash(`${hero.id}|${hero.name}|rival`) || 1;
+  const next = (n) => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s % n; };
+  return { given: next(GIVEN.length), family: next(FAMILY.length), epithet: next(EPITHETS.length), story: next(STORIES.length) };
+}
+// `hero.rival`: given, family, epithet and story are indices into data/nemesis.js's lists (given -1 until met).
+export const metRival = (hero) => (hero?.rival?.given ?? -1) >= 0; // (a hero the tools make by hand may have no rival field)
+// The name they are built from ("Corin Vael"), their whole name ({N}: "Corin Vael, the Second Name") and their given name ({F}).
+export const rivalKey = (r) => `${GIVEN[r.given]} ${FAMILY[r.family]}`;
+export const rivalName = (r) => `${rivalKey(r)}, ${EPITHETS[r.epithet]}`;
+export const rivalFirst = (r) => GIVEN[r.given];
+// A line with the rival's names and the hero's filled in, and anything else given.
+export const rivalWords = (text, hero, more = {}) => {
+  const vals = { N: rivalName(hero.rival), F: rivalFirst(hero.rival), name: hero.name, ...more };
+  return text.replace(/\{(\w+)\}/g, (m, k) => (vals[k] ?? m));
+};
+export const rivalStory = (hero) => rivalWords(STORIES[hero.rival.story], hero);
+// The class they are now, the level-40 class they become, and the two traits it answers (a spared rival's, as a companion).
+export const rivalClass = (hero) => nemesisClass(rivalKey(hero.rival), hero.rival.defeats);
+export const rivalFinal = (hero) => nemesisOf(rivalKey(hero.rival)).cls;
+export const rivalAnswers = (hero) => CLASS_PLAY[rivalFinal(hero)].answers;
+// At the Reckoning: fifteen defeats, and not settled yet.
+export const atReckoning = (hero) => metRival(hero) && hero.rival.fate === '' && hero.rival.defeats >= RECKONING_AT;
+// Spared at the Reckoning: a companion for the rest of the hero's life (js/guild.js, the id 'rival').
+export const isSpared = (hero) => metRival(hero) && hero.rival.fate === 'spared';
+// How they look now: by their defeats, at the Reckoning with the Mythic weapon; spared, in Legendary gear.
+export const rivalLook = (hero) => nemesisLook(rivalKey(hero.rival), hero.rival.defeats, atReckoning(hero));

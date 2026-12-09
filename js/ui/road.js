@@ -60,7 +60,7 @@ export function showRoad(root, { save, app }) {
     const blocked = roadBlocked(save);
     const later = btn('Later', close, 'btn small wide');
     if (blocked) {
-      put(body, words, el('p', { className: 'sub', textContent: blocked === 'run' ? ROAD_TEXT.waits : ROAD_TEXT.waitsArena }));
+      put(body, words, el('p', { className: 'sub', textContent: blocked === 'run' ? ROAD_TEXT.waits : blocked === 'duel' ? ROAD_TEXT.waitsDuel : ROAD_TEXT.waitsArena }));
       put(acts, later);
       return;
     }

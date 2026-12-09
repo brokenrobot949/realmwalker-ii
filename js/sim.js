@@ -30,6 +30,10 @@
 // (js/decree.js) is brought up to date after every step, and questing ends a step at midnight, where it changes.
 // Encounters (Phase 6, step 3; js/encounters.js): a roll at the end of each two-minute questing step, and what it brings waits
 // on the hero (`hero.road`) for the player.
+// The Nemesis (Phase 6, step 4; js/nemesis.js, js/duel.js): met at the end of the first two-minute questing step at level 5 or
+// more (`meetRival`, their name and story worked out from the hero, no dice); a duel is a part of an outing too, its terms fixed as it starts and its
+// dice at its end (`endDuel`): a win pays, counts a defeat and sends the rival away for four hours to another zone, a loss
+// costs nothing; the Reckoning won waits for the player to finish them or spare them.
 
 import { ZONES, ZONE_BY_ID } from '../data/zones.js';
 import { BEAT, SESSION, MOMENT_CHANCE, RECENT_MOMENTS, xpToNext, xpRate, goldRate, dropChance, bonuses } from './rules.js';
@@ -39,7 +43,7 @@ import { rollDrop, takeDrop, mythicWeapon, setPiece } from './loot.js';
 import { SET_BY_RUN, SET_CHANCE } from '../data/sets.js';
 import { chance, randInt, random } from './rng.js';
 import { roomsOf, roomTime, heroRoll, injuryChance, isLucky, shares, bossDrops, restSeconds, chapterState, campaignDone, playing, isEndless, canAscend, ascentsOf,
-  mythicChance, runPay, blessed, wisdomOf, BLESSINGS, MAX_INJURIES, REST_ONE, REST_BOTH, FLOOR } from './runs.js';
+  mythicChance, runPay, blessed, wisdomOf, bestZone, BLESSINGS, MAX_INJURIES, REST_ONE, REST_BOTH, FLOOR } from './runs.js';
 import { fxOf, fits } from './skills.js';
 import { companionIn, rankOf, roleOf, moverIn } from './guild.js';
 import { ARENA, FIGHTERS, WORDS, CHAMPIONS } from '../data/arena.js';
@@ -47,6 +51,9 @@ import { winChance, woundChance, safeFights, winPay, endPay, isChampion, foeName
 import { today, toMidnight } from './decree.js';
 import { ENCOUNTER } from '../data/encounters.js';
 import { rollEncounter } from './encounters.js';
+import { NEMESIS } from '../data/nemesis.js';
+import { CLASS_STEPS, rivalClass, rivalFor } from './nemesis.js';
+import { duelChance, fallBackTo } from './duel.js';
 
 // What a run's events carry besides its id: its Ascended tier, when it has one.
 const tierOf = (a) => (a.tier ? { tier: a.tier } : {});
@@ -77,6 +84,16 @@ export function advance(save, seconds) {
       left -= step;
       today(save);
       if (a.elapsed >= ARENA.fightSeconds) endFight(save, events);
+      continue;
+    }
+    if (a.kind === 'duel') {
+      const step = Math.min(left, a.duelFor - a.elapsed);
+      pass(save, step);
+      sip(save.hero, step);
+      save.hero.stats.runSeconds += step;
+      left -= step;
+      today(save);
+      if (a.elapsed >= a.duelFor) endDuel(save, events);
       continue;
     }
     if (a.kind === 'rest') {
@@ -172,7 +189,7 @@ function moved(save, events, id, more = {}) {
 // Bond: the room's time with the companion in the slot, and a new rank when it is reached.
 function together(save, events, secs) {
   const hero = save.hero, id = companionIn(hero, playing(save.activity));
-  if (!id) return;
+  if (!id || id === 'rival') return; // a spared rival has no bond
   const was = rankOf(hero, id);
   hero.bond[id] += secs;
   const now = rankOf(hero, id);
@@ -408,6 +425,53 @@ function leaveArena(save, events, wins) {
   carryOn(save, events);
 }
 
+// ----- the Nemesis (Phase 6, step 4) -----
+// Met: their name, epithet and story rolled now, waiting at the zone the hero quests in. The meeting is shown to the player
+// the next time they look (`told`).
+function meetRival(save, events, zone, at) {
+  const r = save.hero.rival;
+  Object.assign(r, { ...rivalFor(save.hero), zone: zone.id, defeats: 0, back: 0, told: false, fate: '' });
+  events.push({ type: 'rivalMet', zone: zone.id, at });
+}
+
+// The end of a duel, on the terms fixed as it began. Won: its pay and finds, a defeat counted (the class they walk steps up at 5
+// and 10), and they fall back to another zone for four hours; the fifteenth, and they stop running (the Reckoning is next, at
+// once); the Reckoning won, and the choice waits for the player, its XP and gold kept for finishing it. Lost: nothing changes.
+function endDuel(save, events) {
+  const hero = save.hero, a = save.activity, r = hero.rival, at = save.clock;
+  const reckoning = r.defeats >= NEMESIS.reckoning, zone = r.zone, stake = { ...a.bank };
+  const won = random(save) < duelChance(a.power, a.rival);
+  Object.assign(a, { elapsed: 0, rival: 0, duelFor: 0, power: 0 });
+  if (!won) {
+    events.push({ type: 'duel', won: false, zone, reckoning, defeats: r.defeats, at });
+    return carryOn(save, events);
+  }
+  let to = zone;
+  if (reckoning) Object.assign(r, { fate: 'choose', haul: { xp: stake.xp * NEMESIS.finishTimes, gold: stake.gold * NEMESIS.finishTimes } });
+  else {
+    r.defeats += 1;
+    if (r.defeats < NEMESIS.reckoning) {
+      const away = fallBackTo(hero, zone);
+      if (away.length) to = away[randInt(save, 0, away.length - 1)].id;
+      r.zone = to;
+      r.back = at + NEMESIS.away * 1000;
+    }
+  }
+  hero.stats.duelWins += 1;
+  hero.stats.duelGold += stake.gold;
+  events.push({ type: 'duel', won: true, zone, to, reckoning, defeats: r.defeats, xp: stake.xp, gold: stake.gold, at }); // told before the levels it brings
+  earn(save, stake.xp, stake.gold, events, { duel: true });
+  const best = bestZone(hero);
+  for (let i = 0; i < stake.finds; i++) {
+    const found = takeDrop(hero, rollDrop(save, best), save.salvage, 'boss');
+    hero.stats.found += 1;
+    events.push({ type: 'drop', ...found, zone: best.id, duel: true, at });
+  }
+  if (!reckoning && CLASS_STEPS.includes(r.defeats)) events.push({ type: 'rivalClass', defeats: r.defeats, cls: rivalClass(hero), at });
+  if (!reckoning && r.defeats === NEMESIS.reckoning) events.push({ type: 'rivalStops', zone, at });
+  carryOn(save, events);
+}
+
 // A rest heals every injury the hero has as it begins (four hours for one, six for both); `secs` is shorter when the
 // temple halves it.
 export function beginRest(save, events, forced = false, secs = restSeconds(save.hero, save.hero.injuries)) {
@@ -505,6 +569,8 @@ function endBeat(save, events) {
     hero.road = [...hero.road, met];
     events.push({ type: 'encounter', id: met.id, zone: zone.id, at });
   }
+  // the Nemesis, met at level 5 (Phase 6, step 4)
+  if (hero.level >= NEMESIS.level && hero.rival.given < 0) meetRival(save, events, zone, at);
   zone = moveOn(save, events, at);
   a.task = newTask(save, zone, a.task);
 }

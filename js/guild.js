@@ -11,10 +11,16 @@
 //
 // Bond grows with the time a companion spends in runs with the hero, each companion their own: stronger at rank 3, a
 // move of their own at rank 5, once a run.
+//
+// A Nemesis spared at the Reckoning (Phase 6, step 4) is a companion too, for the rest of the hero's life (the id 'rival'): they
+// answer the two traits of their level-40 class, and have no role, bond or move.
 
 import { COMPANIONS, ROLES, FEES, GUILD_LEVEL, BOND_HOURS, BOND_RANKS, STRONGER_AT, MOVE_AT } from '../data/companions.js';
 import { classAnswers } from './rules.js';
 import { setAnswers, setRole } from './sets.js';
+import { isSpared, rivalAnswers, rivalFirst, rivalName } from './nemesis.js';
+
+export const RIVAL = 'rival';
 
 export const COMPANION_IDS = Object.keys(COMPANIONS);
 export const guildOpen = (hero) => hero.level >= GUILD_LEVEL;
@@ -38,8 +44,13 @@ export const toNextRank = (hero, id) => { const r = rankOf(hero, id); return r >
 export function companionIn(hero, d = null) {
   if (d?.type === 'chapter') return null;
   const id = hero.companion;
+  if (id === RIVAL) return isSpared(hero) ? id : null;
   return id && guildOpen(hero) && isHired(hero, id) ? id : null;
 }
+// The traits a companion answers: their own one, or a spared rival's two.
+export const answersOf = (hero, id) => (id === RIVAL ? rivalAnswers(hero) : [COMPANIONS[id].answers]);
+// A companion's names: `short` ("Durra", "Corin") and `name` (the whole name).
+export const companionNames = (hero, id) => (id === RIVAL ? { short: rivalFirst(hero.rival), name: rivalName(hero.rival) } : { short: COMPANIONS[id].short, name: COMPANIONS[id].name });
 
 // A role's number at a bond rank: the first value at ranks 1 and 2, the second from rank 3.
 const roleValue = (pair, rank) => (pair ? pair[rank >= STRONGER_AT ? 1 : 0] : 1);
@@ -51,6 +62,7 @@ export function roleOf(hero, d = null) {
   const id = companionIn(hero, d);
   const set = setRole(hero);
   if (!id) return { id: null, rank: 0, ...set };
+  if (id === RIVAL) return { id, rank: 0, ...set }; // a spared rival has no role
   const role = ROLES[COMPANIONS[id].role], rank = rankOf(hero, id);
   const delver = COMPANIONS[id].role === 'delver';
   return { id, rank, set: set.set, role: set.role,
@@ -59,7 +71,7 @@ export function roleOf(hero, d = null) {
 }
 // The companion whose move is ready in this run: in the slot at bond rank 5. (The simulation also checks the move is
 // not used yet this run.)
-export const moverIn = (hero, d) => { const id = companionIn(hero, d); return id && rankOf(hero, id) >= MOVE_AT ? id : null; };
+export const moverIn = (hero, d) => { const id = companionIn(hero, d); return id && id !== RIVAL && rankOf(hero, id) >= MOVE_AT ? id : null; };
 
 // A role's effect in words, at a bond rank: "25% fewer injuries", "+3.5% power in runs".
 const pct = (x) => `${+(x * 100).toFixed(1)}%`;
@@ -80,5 +92,6 @@ export function suggestFor(hero, d) {
   if (d.type === 'chapter' || d.type === 'beyond') return null;
   const own = [...classAnswers(hero.cls), ...setAnswers(hero)]; // a set of two pieces answers its trait already
   const t = d.traits.find((x) => !own.includes(x));
+  if (t && isSpared(hero) && rivalAnswers(hero).includes(t)) return RIVAL; // a spared rival, when they answer it
   return t ? COMPANION_IDS.find((id) => COMPANIONS[id].answers === t) ?? null : null;
 }

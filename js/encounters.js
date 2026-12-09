@@ -43,7 +43,7 @@ export const riskOf = (hero) => Math.min(1, ENCOUNTER.risk * arenaInjury(hero));
 // Why nothing can be done about an encounter now ('' when it can): it waits until a run or the Arena is over.
 export function roadBlocked(save) {
   const k = save.activity.kind;
-  return k === 'run' ? 'run' : k === 'arena' ? 'arena' : '';
+  return k === 'run' ? 'run' : k === 'arena' ? 'arena' : k === 'duel' ? 'duel' : '';
 }
 
 // A boon in words, for its button and the Chronicle: "+120 gold", "+2,000 XP", "+31 dust", "a find".

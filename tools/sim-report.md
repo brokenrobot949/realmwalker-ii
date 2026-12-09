@@ -544,6 +544,29 @@ never below half). One wound changes nothing while questing; it matters in a run
 healing it at the temple costs eight hours of the best zone's gold. So the risky door is worth taking unhurt and between runs, and the safe
 one when hurt or about to go into a run: a choice, not a trap.
 
+## The Nemesis (Real game code)
+
+The rival's power: the typical hero's Arena power at level 5 (117) at first, 20.5% more with each defeat,
+1,947 at the fifteenth (1.7 times the typical level-60 hero's 1,145), 2,920 at the Reckoning.
+18 morning-and-evening careers (every race, the three starting classes) that duel whenever the rival is there and
+otherwise run the newest dungeon or raid, played 40 days (past 60). The simulated player of every other measure never duels.
+
+| Defeats | Day (middle) | Level (middle) | Day (slowest tenth) |
+| --- | --- | --- | --- |
+| 1 | 0.7 | 16.0 | 1.7 |
+| 3 | 2.0 | 27.0 | 2.7 |
+| 5 | 3.6 | 34.0 | 3.7 |
+| 8 | 5.0 | 43.0 | 6.7 |
+| 10 | 6.1 | 49.0 | 7.7 |
+| 12 | 7.7 | 57.0 | 9.0 |
+| 15 | 10.6 | 68.0 | 12.6 |
+
+Met on day 0.1 (at the end of the first two-minute step past level 5). The middle duel's chance: 95% before ten defeats, 62% from ten to fifteen.
+The Reckoning won by 18 of 18 careers in 40 days (middle day 12.0, level 76.0).
+Duels started: 22 a career (6 lost); duels paid 1% of the XP earned.
+Level 60 on day 8.7 (the runners who never duel: 7.2).
+Gold held to 60, hours of the best zone's: the middle career's most 1.1.
+
 | Result | What |
 | --- | --- |
 | met | pacing: level 12 after 16.0 questing hours (target 16) |
@@ -695,4 +718,4 @@ one when hurt or about to go into a run: a choice, not a trap.
 | met | the Arena: the middle hero's run worth 1.21 times questing, the rest counted (target about 1.2) |
 | met | hard rule: Arena gold never pays for healing (a run's gold at most 6% of healing its wound) |
 
-Took 161.5 seconds.
+Took 159.7 seconds.

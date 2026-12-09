@@ -118,6 +118,13 @@ export function mythicWeapon(save, d) {
   return { id: nextId(hero), slot: 'weapon', rarity: MYTHIC, power, name: list[randInt(save, 0, list.length - 1)], kind, zone: d.zone, at: save.clock, prop: null, ...FRESH(power) };
 }
 
+// The Nemesis's weapon, the trophy of finishing it (Phase 6, step 4): a Legendary weapon in the hero's own family, named for
+// the rival (`name`), at the top of Legendary's power range at the best open zone's tier. No dice: its power is fixed.
+export function trophyWeapon(hero, zone, name, at) {
+  const rarity = MYTHIC - 1, power = Math.round(POWER_RANGES[rarity][1] * (1 + TIER_STEP * (zone.tier - 1)));
+  return { id: nextId(hero), slot: 'weapon', rarity, power, name, kind: kindFor(hero.cls, 'weapon'), zone: zone.id, at, prop: null, ...FRESH(power) };
+}
+
 // A found piece goes on if it is stronger than what is worn in its slot (Rob's choice for Phase 1: drops that beat
 // what is worn are put on at once, and the old piece goes in the bag). Anything else is salvaged for dust as it is found
 // if its rarity is at or below `autoUpTo` (auto-salvage, the Bag's setting; -1 off), else it goes in the bag. A full bag

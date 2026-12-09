@@ -8,6 +8,7 @@ import { COMPANIONS } from '../../data/companions.js';
 import { CAST } from '../../data/campaign.js';
 import { RUN_BY_ID } from '../../data/dungeons.js';
 import { companionIn, rankOf } from '../guild.js';
+import { rivalLook, rivalClass } from '../nemesis.js';
 
 // el('div', { className: 'x', attrs: { role: 'tab' } }, child, 'text', ...)
 export function el(tag, props = {}, ...kids) {
@@ -157,6 +158,7 @@ export function partnerOf(save) {
   }
   const id = companionIn(hero);
   if (!id) return null;
+  if (id === 'rival') return { look: rivalLook(hero), attack: CLASSES[rivalClass(hero)].attack, key: 'rival' }; // spared at the Reckoning (Phase 6, step 4)
   const rank = rankOf(hero, id);
   return { look: companionLook(COMPANIONS[id], rank), attack: COMPANIONS[id].attack, key: `${id}:${rank}` };
 }

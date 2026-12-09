@@ -23,7 +23,9 @@ import { sealedSlots } from '../looks.js';
 import { icon } from './icons.js';
 import { COMPANIONS, ROLES, GUILD_LEVEL } from '../../data/companions.js';
 import { companionIn, guildOpen, rankOf, bondOf } from '../guild.js';
-import { portrait, bondPips, bondLine, roleLine, moveLine } from './guild.js';
+import { portrait, bondPips, bondLine, roleLine, moveLine, rivalText } from './guild.js';
+import { rivalPortrait } from './rival.js';
+import { rivalName, rivalAnswers } from '../nemesis.js';
 import { skillsCard } from './skills.js';
 
 const TURN = ['down', 'left', 'up', 'right'];
@@ -140,7 +142,7 @@ export function mountHero(section, app) {
       const hurt = `${hero.name}|${hero.injuries}|${a.kind}|${hero.race}|${Math.floor(save.clock / 60000)}`;
       if (hero.injuries && hurt !== hurtKey) {
         hurtKey = hurt;
-        const busy = a.kind === 'run' || a.kind === 'rest' || a.kind === 'arena';
+        const busy = a.kind === 'run' || a.kind === 'rest' || a.kind === 'arena' || a.kind === 'duel';
         put(hurtCard, el('p', { className: 'hurt' }, icon('heart'), el('b', { textContent: hero.injuries >= 2 ? ' Badly hurt: two injuries' : ' Hurt: one injury' })),
           el('p', { className: 'sub', textContent: hero.injuries >= 2
             ? `${hero.name} cannot go into a run until rested. Six hours heal both.`
@@ -159,7 +161,16 @@ export function mountHero(section, app) {
         if (!guildOpen(hero)) put(compCard, title, el('p', { className: 'sub', textContent: `The Adventurers' Guild opens in your keep at level ${GUILD_LEVEL}: a companion goes with ${hero.name}, answers a trait in runs and helps in their own way.` }));
         else if (!along) put(compCard, title, el('p', { className: 'sub', textContent: `Nobody goes with ${hero.name} yet. ${hero.hired.length ? 'Choose who goes along' : 'Hire a companion'} at the Adventurers' Guild in your keep${hero.hired.length ? '' : ' (the first hire is free)'}.` }),
           btn('To the Guild', () => app.guild(), 'btn primary wide'));
-        else {
+        else if (along === 'rival') {
+          // a Nemesis spared at the Reckoning (Phase 6, step 4)
+          put(compCard, title,
+            el('div', { className: 'comp-top' }, el('div', { className: 'comp-figure' }, rivalPortrait(hero)),
+              el('div', { className: 'comp-text' },
+                el('p', { className: 'comp-name' }, el('b', { textContent: rivalName(hero.rival) })),
+                el('p', { className: 'comp-answers' }, 'Answers ', el('strong', { textContent: rivalAnswers(hero).join(' and ') }), ' in runs'))),
+            el('p', { className: 'comp-who', textContent: rivalText(hero) }),
+            btn('Change at the Guild', () => app.guild(), 'btn wide'));
+        } else {
           const c = COMPANIONS[along], rank = rankOf(hero, along);
           put(compCard, title,
             el('div', { className: 'comp-top' }, el('div', { className: 'comp-figure' }, portrait(along, rank)),

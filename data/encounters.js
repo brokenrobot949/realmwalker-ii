@@ -157,4 +157,5 @@ export const ROAD_TEXT = {
   boon: '{name} took {title}: {what}.',
   waits: 'It waits until the run is over.',
   waitsArena: 'It waits until the Arena is done.',
+  waitsDuel: 'It waits until the duel is over.',
 };

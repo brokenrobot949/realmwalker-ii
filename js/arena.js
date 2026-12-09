@@ -59,6 +59,7 @@ export function arenaBlocked(save) {
   if (hero.level < ARENA.level) return `The Arena opens at level ${ARENA.level}.`;
   if (save.activity.kind === 'run') return 'Not while in a run.';
   if (save.activity.kind === 'arena') return 'Already on the sand.';
+  if (save.activity.kind === 'duel') return 'Not while in a duel.';
   if (hero.injuries >= MAX_INJURIES) return 'Too badly hurt to fight: rest first.';
   return null;
 }

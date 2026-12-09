@@ -317,6 +317,8 @@ select.pick:focus, input.text-input:focus { outline: none; border-color: var(--s
 .k-decree .kmark { color: var(--decree); }
 .line.k-encounter { border-left-color: var(--encounter); }
 .k-encounter .kmark { color: var(--encounter); }
+.line.k-nemesis { border-left-color: var(--nemesis); }
+.k-nemesis .kmark { color: var(--nemesis); }
 .overlay .card.tale { display: flex; flex-direction: column; gap: 8px; }
 .tale h2 { margin: 0; font-size: 1.3rem; text-align: center; }
 .tale-kicker { margin: 0; text-align: center; font-size: 0.76rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--gold); }
@@ -594,3 +596,24 @@ select.pick:focus, input.text-input:focus { outline: none; border-color: var(--s
 .road-note .icon { color: var(--encounter); vertical-align: -3px; }
 .road-note .icon svg { width: 18px; height: 18px; }
 .road-btn { border-color: var(--encounter); color: var(--encounter); }
+
+/* ----- the Nemesis (Phase 6, step 4): their card on the map, the meeting and the Reckoning's choice ----- */
+.rmark { color: var(--nemesis); }
+.rival-kicker { color: var(--nemesis); }
+.rival-head { display: flex; gap: 12px; align-items: flex-end; }
+.rival-head .comp-portrait { position: relative; left: auto; transform: none; flex: none; width: 96px; height: 96px; margin: -6px -8px -4px -10px; }
+.rival-head h2 { margin: 0; font-size: 1.1rem; line-height: 1.25; }
+.rival-head .levels { margin: 2px 0 4px; }
+.rival-count { margin: 0; font-size: 0.82rem; color: var(--text-dim); }
+.rival-pips { display: inline-flex; flex-wrap: wrap; gap: 3px; vertical-align: -1px; }
+.rival-pips i { width: 8px; height: 8px; border-radius: 50%; border: 1px solid var(--nemesis); }
+.rival-pips i.on { background: var(--nemesis); }
+.rival-reckoning { color: var(--nemesis); font-weight: 600; }
+.rival-doors { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+.rival-door b { color: var(--text); }
+.rival-door span { font-size: 0.86rem; color: var(--text-dim); font-style: italic; }
+.rival-done { display: block; margin-bottom: 6px; }
+.rival-said { max-height: 40vh; overflow-y: auto; }
+.rival-gap { flex: 1; }
+.rival-row { border-left-color: var(--nemesis) !important; }
+.rival-row .comp-answers strong { color: var(--nemesis); }

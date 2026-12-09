@@ -336,3 +336,12 @@
 .arena-odds dd { margin: 0; }
 .arena-now { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin: 0; }
 .hint.warn { color: var(--red-text); }
+
+/* the Nemesis (Phase 6, step 4): their figure where they were last seen, laid over a close-up under the hero; their given name
+   under it in red; dimmed while they are away licking their wounds */
+.map-rival { position: absolute; left: 0; top: 0; width: 48px; height: 48px; margin: -47px 0 0 -24px; pointer-events: none; z-index: 1; }
+.map-rival canvas { display: block; width: 48px; height: 48px; image-rendering: pixelated; filter: drop-shadow(0 2px 1px rgba(0, 0, 0, 0.45)); }
+.map-rival.away { opacity: 0.45; }
+.map-rival[hidden] { display: none; }
+.worldmap .rival-name { fill: #8e2318; }
+.worldmap .rival-spot .ring { stroke: #8e2318; }

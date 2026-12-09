@@ -116,7 +116,10 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   (`stats.arenaRuns`, `arenaWins`, `arenaGold`, `arenaBest`) and the fight under way (`activity.fight`, `foe`, `word`) empty, and the
   Chronicle's kinds `arena` and `decree`; `UPGRADES[12]` a version-12 save, step 3: nothing waiting on the road (`hero.road` empty, an
   encounter the game does not know tidied away on load), no encounters dealt with (`stats.road`, `tolls`, `dares`), and the Chronicle's
-  kind `encounter`; `tools/fixtures/save-v1.json` to `save-v12.json` are real saves of each that the checks load);
+  kind `encounter`; `UPGRADES[13]` a version-13 save, step 4: no rival met (`hero.rival`, `given` -1; a hero past level 5 meets
+  theirs at the end of their next questing step), no duels (`stats.duels`, `duelWins`, `duelGold`), no duel under way
+  (`activity.rival`, `duelFor`), the companion slot may hold `'rival'` (only when spared), and the Chronicle's kind `nemesis`;
+  `tools/fixtures/save-v1.json` to `save-v13.json` are real saves of each that the checks load);
   `migrate` cleans any loaded save;
   `exportSave`/`importSave` the save string (`RW2.` + base64 JSON). Stored in localStorage under `realmwalker2.save`.
 - `js/rng.js` the seeded dice (mulberry32), state in `save.rng`. `js/rules.js` the numbers (XP curve
@@ -250,6 +253,14 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   a signpost, the title and words, "Go on", "Take it" with what it is, or the two doors with the toll, the risk and the pay, and the
   warning; after a choice the Chronicle's lines for it, then "Next" or "Done"; in a run or on the sand it says it waits; opened from
   the notice under the Map's top line, "{n} things happened on the road." with "See", and from the away card),
+  `rival.js` (Phase 6, step 4: the meeting, a scene card of the rival facing the hero in the zone's backdrop, shown once over the game
+  the next time the player looks, `showRivalMet`; the rival's card on the map, `rivalCard`: their portrait, name, class, defeats as
+  fifteen red pips, story, the duel's chance, power, length and pay, "Duel", or the time until they are back, or the choice;
+  the choice after the Reckoning, `showRivalChoice`: the rival on their knees, the two doors with what each brings, "Later", then the
+  Chronicle's lines and "Done"; `duelRun`, the duel drawn as a run of one foe in the rival's zone for `run-scene.js`, the rival drawn as
+  a hero is; `rivalPortrait`, `rivalPips`. The rival stands on the map where last seen, in that region's close-up (`CLOSE_UPS`
+  `rivals`, a spot by each zone), their given name under them in red, dimmed while away, gone once the rivalry is settled; a spared
+  rival is a companion in the Guild's card, the run cards' "Who goes along" and the Hero tab, walking beside the hero),
   `chronicle-tab.js`, `settings.js` (save now, save string out and in, the last catch-up's time, start over),
   `away.js` (While you were away), `scene.js` (the backdrop, day and night from the device's clock, the hero walking
   or at camp, or sitting by the fire to rest; `stillScene` for the card's strip), `run-scene.js` (a run's interior
@@ -314,7 +325,23 @@ style), Foes, Credits.
   'risky': the find of a boon rolled then, a second wound starting a rest). `earn` in `js/sim.js` pays XP and gold with the levels
   they bring (a run's `pay` banks and calls it). `data/encounters.js` the 57 and their lines.
 - `js/nemesis.js` the Nemesis, built like a hero from its name (`nemesisOf`, `nemesisLook` by defeats; from Phase 6 a level-40
-  class whose line it walks, `nemesisClass`, `nemesisRarity`, `RECKONING_AT`). `data/bosses.js` the eleven World Bosses (Phase 6).
+  class whose line it walks, `nemesisClass`, `nemesisRarity`, `RECKONING_AT`); from step 4 the hero's own rival (`hero.rival`): who
+  they are, worked out from the hero's id and name with no dice (`rivalFor`, so meeting them leaves every roll after it unchanged),
+  their names (`rivalName` "Tobias Kell, Who Heard It First", `rivalFirst`, `rivalWords` fills a line), story, class now and at the
+  end (`rivalClass`, `rivalFinal`), the two traits a spared rival answers (`rivalAnswers`), `metRival`, `atReckoning`, `isSpared`,
+  `rivalLook`. `data/nemesis.js` the numbers (`NEMESIS`), the name lists, stories, `TROPHY` (the trophy's name for each weapon
+  family) and `RIVAL_TEXT`. `data/bosses.js` the eleven World Bosses (Phase 6).
+- `js/duel.js` the duel with the Nemesis (Phase 6, step 4), shared by the simulation, the actions, the screens, the checks and the
+  simulator: the rival's power (`rivalPower`: the typical hero's Arena power at level 5, `typicalArena`, growing the same share each
+  defeat to 1.7 times the typical level-60 hero's at the fifteenth, half as much again at the Reckoning), the hero's (`duelPower`, the
+  Arena power: level, gear and race), the chance (`duelChance`, the Arena's curve), the terms fixed as a duel starts (`duelTerms`:
+  challenge, length, pay, finds), `rivalAway`, `duelBlocked` and `fallBackTo` (the zones a beaten rival may go to). In `js/sim.js`
+  `meetRival` at the end of a questing step at level 5 or more, the activity kind `duel` and `endDuel` (a win: pay, finds, a defeat,
+  four hours away in another zone, the class step at 5 and 10, at 15 they stop running; the Reckoning won: the choice waits; a loss:
+  nothing); `together` gives a spared rival no bond. In `js/actions.js` `duel`, `seenRival`, `finishRival` (three times the
+  Reckoning's pay, three finds and `trophyWeapon` from `js/loot.js`, a named Legendary of the hero's family at the best zone's tier,
+  no dice), `spareRival`. In `js/guild.js` the id `RIVAL`: `answersOf` (two traits), `companionNames`, no role (`roleOf`), no move
+  (`moverIn`), suggested when spared and answering. A duel blocks runs, the Arena, the temple and encounters, as the Arena does.
 - `js/layer-key.js` the key that joins a layer ref to its baked files (shared with the sprite tool).
 - `data/races.js` races, builds, skins, hair, beards, body types. `data/items.js` slots, rarities, armour styles
   and every gear look (five weapon families from Phase 4: the axe). `data/classes.js` all 21 classes (`TREE`, `START_IDS`,
@@ -1175,9 +1202,51 @@ not in the list were Claude's, told to Rob):
 - Save version 13 (`UPGRADES[12]`, `tools/fixtures/save-v12.json`: a level-37 Halfling Mage questing in Hollowpine Reach); `check.mjs`
   section 21.
 
+Step 4, the Nemesis, as built (8 December 2026, within the choices above and Rob's word list; the readings and the lines not in the
+list were Claude's, told to Rob):
+- Every hero meets one rival at the end of their first two-minute questing step at level 5 or more, where they are questing. Who
+  they are (a given name, a family, an epithet, one of sixteen stories, and the level-40 class whose line they walk, from their
+  name as the lab's Nemesis) is worked out from the hero's id and name, not rolled: meeting them changes no dice, so every
+  simulated career, run, fork and the gold rule came out exactly as before (only the report's new section differs). The meeting
+  is a scene card the next time the player looks (the rival facing the hero in the zone's backdrop: waiting, their story, "Not
+  today, then. But soon."), a highlight in the Chronicle (a red mask) and a line in "While you were away".
+- Their power: the typical hero's Arena power at level 5 (117) at first, growing 20.6% with each defeat to 1,947 at the fifteenth
+  (1.7 times the typical level-60 hero's 1,145), and 2,920 at the Reckoning; tied to the Arena's typical hero (`typicalArena`, set
+  by `tune`), so it needs no tuning of its own. Their class: the starting class to 5 defeats, the level-20 class to 10, then the
+  level-40 class; gear a rarity every three; a Mythic weapon at the Reckoning.
+- The duel: one on one (no companion, class, skills or sets), on Arena power, won on the Arena's curve (70% at even power, 5% to
+  95%). Its terms are fixed as it starts: the challenge (their power over the hero's, a quarter to three), 20 minutes x the
+  challenge (at least 5), a win paying an hour of the best open zone's XP and gold x challenge^1.5 (with the hero's XP and gold
+  bonuses and the decree's run pay) and 1 + the challenge's whole part in finds (sealed in a coffer if they go on). It is an
+  outing's first part, then questing; runs, the Arena, the temple and encounters wait. A win counts a defeat and they fall back to
+  another zone the hero has open, away four hours ("licking their wounds"); a loss costs nothing (no wound, no gold, no defeat,
+  they stay). Not with two wounds.
+- The fifteenth defeat: they stop running, and the Reckoning waits at once, half as strong again. Won, the choice waits for the
+  player (put in front of them once a visit, then on the map), never in a run: finish it (three times the Reckoning's XP and
+  gold, three finds at the best zone's tier, and their weapon, "{F}'s Last Word" for a staff and so on, Legendary at the top of
+  the range at that tier, never Mythic) or spare them (they go along as a companion for the rest of the hero's life, answering
+  the two traits of their level-40 class, with no role, bond or move; with the Guild's eight, never hired, and taken along like
+  them). Either way they leave the map.
+- On the map the rival stands where they were last seen, in that region's close-up, by the zone (a spot for each zone, placed by
+  a search so they cover no marker, name, chapter, or the hero on that zone; `check.mjs` section 7), their given name in red,
+  dimmed while away; tapping them opens their card. While dueling the top line says "A duel with {F}", the chance and the clock,
+  and the scene is the duel in the rival's zone.
+- The simulator's "The Nemesis" section: 18 morning-and-evening careers that duel whenever the rival is there and otherwise run the
+  newest dungeon or raid, 40 days. The middle career: the fifth defeat on day 3.6 (level 34), the tenth on day 6.1 (49), the
+  fifteenth on day 10.6 (68), the Reckoning won on day 12 (level 76) by all 18; duels won 95% of the time before ten defeats and
+  62% from ten to fifteen; 22 duels, 6 lost; duels pay about 1% of the XP earned. Dueling every look takes that look's run, so
+  those careers reach 60 on day 8.7, the runners who never duel 7.2. The simulated player of every other measure never duels.
+- Save version 14 (`UPGRADES[13]`, `tools/fixtures/save-v13.json`: a level-41 Dwarf Beastmaster in Kingsbarrow with Durra along);
+  `check.mjs` section 22.
+
 ## Status
 - Current phase: 6 (Challenges). Rob approved the plan (8 December 2026; see the Phase 6 decisions). Step 1 (the looks in the
-  sprite lab and `tools/phase6-words.md`) approved by Rob ("Go ahead", 8 December 2026). Step 3 (encounters on the road, save
+  sprite lab and `tools/phase6-words.md`) approved by Rob ("Go ahead", 8 December 2026). Step 4 (the Nemesis, save version 14) built
+  and pushed after Rob's "Start on step 4", waiting for his phone test. Tested at 375 x 812 in the browser: a level-4 Scout back
+  after a long gap (the away card's meeting line, the meeting card, the rival by Millbrook Fields on the map, their card, "Duel",
+  the top line, the duel scene and the Chronicle's line); a level-62 Dwarf Archmage at the Reckoning (the choice card; sparing
+  Tobias: the Hero tab's companion card, walking beside the hero, the run card's "Who goes along"; finishing: the pay, the finds
+  and "Tobias's Last Word"); Rob's own hero upgraded to version 14; no console errors. Step 3 (encounters on the road, save
   version 13) built and pushed after Rob's "Start on step 3", waiting for his phone test. Tested at 375 x 812 in the browser: a
   level-26 Ranger back after nine hours (the away card's line and its "See the 3 things that happened on the road."; the notice
   under the Map's top line; a gold boon, an XP boon bringing a level, a lore; a dilemma's safe door and its risky door; the

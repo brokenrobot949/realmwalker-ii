@@ -49,7 +49,11 @@ import { sealedSlots } from '../looks.js';
 import { ROAD_TEXT } from '../../data/encounters.js';
 import { guildCard, alongPart } from './guild.js';
 import { COMPANIONS } from '../../data/companions.js';
-import { companionIn, rankOf, hireFee } from '../guild.js';
+import { companionIn, rankOf, hireFee, companionNames } from '../guild.js';
+import { rivalCard, rivalKey, duelRun, duelRoom } from './rival.js';
+import { metRival, rivalFirst, rivalName, rivalLook } from '../nemesis.js';
+import { duelChance, rivalAway } from '../duel.js';
+import { drawStill } from '../sprite.js';
 import { icon, markOf, markClass } from './icons.js';
 import { el, put, btn, bar, num, compact, pct, setText, clockTime, countdown, lookOf, noPet, gearKey, partnerOf } from './dom.js';
 
@@ -127,7 +131,7 @@ function layout(id) {
   const legs = all.slice(c.entry ? 1 : 0, (c.entry ? 1 : 0) + road.length - 1);
   const ends = [c.entry ? all[0] : null, c.exit ? all.at(-1) : null];
   const places = PLACES.filter((p) => c.places[p.id]).map((p) => ({ ...p, ...c.places[p.id] }));
-  return { id, w: MAP_W, h: c.h, region: id, spots: c.spots, runs: c.runs, chapters: c.chapters ?? {}, places, road, legs, ends, art: c.art, entry: c.entry, exit: c.exit,
+  return { id, w: MAP_W, h: c.h, region: id, spots: c.spots, runs: c.runs, chapters: c.chapters ?? {}, rivals: c.rivals ?? {}, places, road, legs, ends, art: c.art, entry: c.entry, exit: c.exit,
     spurs: Object.fromEntries(Object.keys(c.spots).filter((z) => SPOTS[z].spur && c.spots[SPOTS[z].spur]).map((z) => [z, spurPath(c.spots[SPOTS[z].spur], c.spots[z])])) };
 }
 const LAYOUTS = Object.fromEntries(['world', ...REGIONS.map((r) => r.id)].map((id) => [id, layout(id)]));
@@ -297,7 +301,10 @@ export function mountMap(section, app) {
   const walker = el('div', { className: 'map-walker', hidden: true }, compCanvas, walkCanvas);
   const walkView = new SpriteView(walkCanvas, { stageW: 64, stageH: 64, ground: 1, scale: 1 });
   const compView = new SpriteView(compCanvas, { stageW: 64, stageH: 64, ground: 1, scale: 1 });
-  const frame = el('div', { className: 'map-frame' }, mapBar, walker);
+  // the Nemesis (Phase 6, step 4): standing where they were last seen, in a close-up (CLOSE_UPS rivals), under the hero
+  const rivalCanvas = el('canvas', { attrs: { 'aria-hidden': 'true' } });
+  const rivalFig = el('div', { className: 'map-rival', hidden: true }, rivalCanvas);
+  const frame = el('div', { className: 'map-frame' }, mapBar, rivalFig, walker);
 
   // the hero at work, and the session's numbers; in a run, the room under way and the rooms in order
   const scene = makeScene({ label: 'The hero at work' });
@@ -360,7 +367,7 @@ export function mountMap(section, app) {
   };
   const startTier = (id) => (save.activity.kind === 'run' && save.activity.run === id ? save.activity.tier ?? 0 : 0);
   // where the hero is on the map: their zone, or a run's marker while in it
-  const mapZone = (a) => (a.kind === 'run' ? RUN_BY_ID[a.run].zone : a.kind === 'arena' ? ZONES[0].id : a.zone); // the Arena is in Millbrook
+  const mapZone = (a) => (a.kind === 'run' ? RUN_BY_ID[a.run].zone : a.kind === 'arena' ? ZONES[0].id : a.kind === 'duel' ? save.hero.rival.zone : a.zone); // the Arena is in Millbrook; a duel where the rival is
   const heroRegion = (sv) => ZONE_BY_ID[mapZone(sv.activity)].region;
 
   // ----- the map -----
@@ -373,7 +380,7 @@ export function mountMap(section, app) {
       map.classList.add(`zoom-${zoom.dir}`);
       map.style.transformOrigin = zoom.origin;
       walker.hidden = true;
-      map.addEventListener('animationend', () => { map.classList.remove(`zoom-${zoom?.dir}`); zoom = null; placeWalker(); }, { once: true });
+      map.addEventListener('animationend', () => { map.classList.remove(`zoom-${zoom?.dir}`); zoom = null; placeWalker(); placeRival(); }, { once: true });
     }
     return map;
   }
@@ -540,6 +547,35 @@ export function mountMap(section, app) {
     for (const d of runs) map.append(runMark(L, d, hero, a, true));
     if (ch) map.append(chapterMark(L, ch, hero, a, true));
     for (const pl of L.places) map.append(placeMark(pl, true));
+    const rs = rivalSpot(L, hero);
+    if (rs) map.append(rivalMark(rs, hero));
+  }
+
+  // The Nemesis on the map (Phase 6, step 4): until the rivalry is settled, where they were last seen, in that region's
+  // close-up; their given name under them, the whole a tap target that opens their card. Their figure is laid over the map
+  // (`placeRival`), dimmed while they are away.
+  const rivalShown = (hero) => metRival(hero) && (hero.rival.fate === '' || hero.rival.fate === 'choose');
+  const rivalSpot = (L, hero) => (rivalShown(hero) && L.rivals?.[hero.rival.zone]) || null;
+  function rivalMark(at, hero) {
+    const node = svg('g', { transform: `translate(${at.x} ${at.y})`, class: 'spot rival-spot', role: 'button', tabindex: 0,
+      'aria-label': `${rivalName(hero.rival)}, your rival: ${hero.rival.defeats} of 15 defeats` },
+      svg('circle', { cy: -20, r: 22, class: 'hit' }),
+      picked?.rival ? svg('circle', { cy: -20, r: 22, class: 'ring' }) : null,
+      words('text', { y: 12, class: 'map-name rival-name', 'text-anchor': 'middle' }, rivalFirst(hero.rival)));
+    tappable(node, () => openCard({ rival: true }));
+    return node;
+  }
+  let rivalDrawn = '';
+  function placeRival() {
+    const hero = save.hero, at = svgNow && view !== 'world' && !zoom ? rivalSpot(shown, hero) : null;
+    rivalFig.hidden = !at || section.hidden || !svgNow.getBoundingClientRect().width;
+    if (rivalFig.hidden) return;
+    const k = `${hero.rival.given}|${hero.rival.defeats}|${hero.rival.fate}`;
+    if (k !== rivalDrawn) { rivalDrawn = k; drawStill(rivalCanvas, rivalLook(hero), { anim: 'walk', facing: 'down', scale: 1 }); }
+    rivalFig.classList.toggle('away', rivalAway(save) > 0);
+    const [x, y] = toPixels(at);
+    rivalFig.style.left = `${x}px`;
+    rivalFig.style.top = `${y}px`;
   }
 
   function tappable(node, go) {
@@ -566,6 +602,7 @@ export function mountMap(section, app) {
   // ----- the region card -----
   function fillCard(body) {
     const hero = save.hero, a = save.activity;
+    if (picked?.rival) return put(body, strip(ZONE_BY_ID[hero.rival.zone].backdrop, ZONE_BY_ID[hero.rival.zone].name), ...rivalCard(save, app));
     if (picked?.place) {
       const pl = PLACES.find((x) => x.id === picked.place);
       const town = pl.id === 'town';
@@ -722,7 +759,7 @@ export function mountMap(section, app) {
 
   // ----- the run card -----
   // Who answers a trait, in words: the class, the companion along or nobody. (A chapter's card names its story companion.)
-  const answerer = (who, x, cls, hero) => (who[x] === 'class' ? `${cls} answers ${x}` : who[x] === 'companion' ? `${COMPANIONS[hero.companion].short} answers ${x}`
+  const answerer = (who, x, cls, hero) => (who[x] === 'class' ? `${cls} answers ${x}` : who[x] === 'companion' ? `${companionNames(hero, hero.companion).short} answers ${x}`
     : who[x] === 'set' ? `the ${setAnswering(hero, x).word} set answers ${x}` : `nobody answers ${x}`);
   // The run's own set (Phase 5, step 5): how many of its pieces are worn, what two and four do, and how its pieces are found.
   function setPart(d) {
@@ -732,7 +769,7 @@ export function mountMap(section, app) {
     // the same trait never counts twice: say who answers it here when the set's answer is not needed
     const by = answers(save.hero, d)[set.trait];
     const already = setAnswers(save.hero).includes(set.trait) && by !== 'set'
-      ? ` Here ${by === 'class' ? `the ${CLASSES[save.hero.cls].name}` : COMPANIONS[save.hero.companion]?.short ?? 'another'} answers it already.` : '';
+      ? ` Here ${by === 'class' ? `the ${CLASSES[save.hero.cls].name}` : (save.hero.companion ? companionNames(save.hero, save.hero.companion).short : 'another')} answers it already.` : '';
     return el('div', { className: 'card-part set-part' }, el('h3', {}, icon('hanger', 'icon'), el('span', { textContent: `The ${set.word} set` })),
       el('p', { className: 'sub', textContent: setLine(save.hero, set) + already }),
       el('p', { className: 'sub', textContent: `${odds} brings one of its pieces (a helm, armour, gloves or boots, in ${save.hero.name}'s own style): Epic, or Legendary at an Ascended tier. A failed run brings none.` }));
@@ -819,7 +856,7 @@ export function mountMap(section, app) {
       inside ? btn(`${hero.name} is in there now`, null, 'btn wide', { disabled: true })
         : blocked ? btn(blocked, null, 'btn wide', { disabled: true })
           : btn(`Go in, ${APPROACHES[choice].name}${t ? `, ${ASCENDED[t].name}` : ''}${a.kind === 'quest' ? ' (the eight hours start again)' : ''}`, go, 'btn primary wide'),
-      injuries && a.kind !== 'run' && a.kind !== 'rest' && a.kind !== 'arena' ? btn(restLabel(hero), () => { sheet.hide(); app.rest(); }, 'btn wide') : null);
+      injuries && a.kind !== 'run' && a.kind !== 'rest' && a.kind !== 'arena' && a.kind !== 'duel' ? btn(restLabel(hero), () => { sheet.hide(); app.rest(); }, 'btn wide') : null);
   }
 
   // The Forgotten Beyond's card: the chance to come back whole (on average over every length, and for a short, a middling
@@ -839,7 +876,7 @@ export function mountMap(section, app) {
     const cls = CLASSES[hero.cls].name;
     // "Paladin answers Undead and Infernal; Garrick answers Swarm"
     const by = (k) => d.traits.filter((x) => who[x] === k);
-    const answered = [['class', cls], ['companion', COMPANIONS[hero.companion]?.short]].filter(([k]) => by(k).length)
+    const answered = [['class', cls], ['companion', hero.companion ? companionNames(hero, hero.companion).short : '']].filter(([k]) => by(k).length)
       .map(([k, name]) => `${name} answers ${by(k).join(' and ')}`)
       .concat(by('set').map((x) => `the ${setAnswering(hero, x).word} set answers ${x}`));
     const others = d.traits.filter((x) => !who[x]).length;
@@ -867,7 +904,7 @@ export function mountMap(section, app) {
       inside ? btn(`${hero.name} is out there now`, null, 'btn wide', { disabled: true })
         : blocked ? btn(blocked, null, 'btn wide', { disabled: true })
           : btn(`Set out${a.kind === 'quest' ? ' (the eight hours start again)' : ''}`, go, 'btn primary wide'),
-      injuries && a.kind !== 'run' && a.kind !== 'rest' && a.kind !== 'arena' ? btn(restLabel(hero), () => { sheet.hide(); app.rest(); }, 'btn wide') : null);
+      injuries && a.kind !== 'run' && a.kind !== 'rest' && a.kind !== 'arena' && a.kind !== 'duel' ? btn(restLabel(hero), () => { sheet.hide(); app.rest(); }, 'btn wide') : null);
   }
 
   // A campaign chapter's card: the run card's parts, told as a chapter (scenes and a climax, who travels with the hero),
@@ -909,7 +946,7 @@ export function mountMap(section, app) {
       hero.level >= d.level ? el('p', { className: 'odds chapter' }, `${Math.round(chance * 100)}%`, el('small', { textContent: `to finish${lucky}` })) : null,
       el('p', { className: 'matchup', textContent: `Traits: ${d.traits.join(' and ')}. ${sentence(matchup).replace(/^./, (c) => c.toUpperCase())}.` }),
       movesLine(hero),
-      companionIn(hero) && d.escort ? el('p', { className: 'sub', textContent: `${CAST[d.escort].short} travels with ${hero.name} in this chapter; ${COMPANIONS[companionIn(hero)].short} waits at camp until it is over.` }) : null,
+      companionIn(hero) && d.escort ? el('p', { className: 'sub', textContent: `${CAST[d.escort].short} travels with ${hero.name} in this chapter; ${companionNames(hero, companionIn(hero)).short} waits at camp until it is over.` }) : null,
       el('ol', { className: 'room-list' },
         d.rooms.map((room) => el('li', {}, `${room.name[0].toUpperCase()}${room.name.slice(1)} `, el('span', { textContent: `(${KIND_NAME[room.kind]})` }))),
         el('li', { className: 'boss' }, icon('skull'), ` The climax: ${bossLabel(save, d)}`)),
@@ -921,7 +958,7 @@ export function mountMap(section, app) {
       inside ? btn(`${hero.name} is in this chapter now`, null, 'btn wide', { disabled: true })
         : blocked ? btn(blocked, null, 'btn wide', { disabled: true })
           : btn(`Set out, ${APPROACHES[choice].name}${a.kind === 'quest' ? ' (the eight hours start again)' : ''}`, go, 'btn primary wide'),
-      injuries && a.kind !== 'run' && a.kind !== 'rest' && a.kind !== 'arena' ? btn(restLabel(hero), () => { sheet.hide(); app.rest(); }, 'btn wide') : null);
+      injuries && a.kind !== 'run' && a.kind !== 'rest' && a.kind !== 'arena' && a.kind !== 'duel' ? btn(restLabel(hero), () => { sheet.hide(); app.rest(); }, 'btn wide') : null);
   }
 
   // ----- the hero on the map -----
@@ -992,7 +1029,7 @@ export function mountMap(section, app) {
   }
   // where the hero stands in the view drawn: on their zone's dot, or at a run's marker while in it; nowhere when that is
   // in another region's close-up
-  const standAt = (a) => (a.kind === 'run' ? shown.runs[a.run] ?? shown.chapters[a.run] : a.kind === 'arena' ? shown.places.find((p) => p.id === 'town') : shown.spots[a.zone]);
+  const standAt = (a) => (a.kind === 'run' ? shown.runs[a.run] ?? shown.chapters[a.run] : a.kind === 'arena' ? shown.places.find((p) => p.id === 'town') : shown.spots[a.kind === 'duel' ? save.hero.rival.zone : a.zone]);
   function rest() {
     const at = standAt(save.activity);
     if (!at) { walker.hidden = true; return; }
@@ -1031,7 +1068,7 @@ export function mountMap(section, app) {
     shownView = view;
     if (!trip) rest();
   }
-  new ResizeObserver(() => { if (save && !trip) placeWalker(); }).observe(frame);
+  new ResizeObserver(() => { if (save && !trip) placeWalker(); if (save) placeRival(); }).observe(frame);
 
   function redraw() {
     if (!save) return;
@@ -1045,7 +1082,7 @@ export function mountMap(section, app) {
     // the view: the close-up of the hero's region, unless the player picked another (or the world)
     if (view === null || (follow && view !== heroRegion(save))) { view = heroRegion(save); follow = true; }
     drawBar(hero);
-    const questing = a.kind === 'quest', running = a.kind === 'run', resting = a.kind === 'rest', fighting = a.kind === 'arena';
+    const questing = a.kind === 'quest', running = a.kind === 'run', resting = a.kind === 'rest', fighting = a.kind === 'arena', dueling = a.kind === 'duel';
     const d = running ? playing(a) : null; // the run at its Ascended tier
     const rooms = d ? roomsOf(d) : [], room = rooms[a.room];
     const endless = running && isEndless(d);
@@ -1073,6 +1110,12 @@ export function mountMap(section, app) {
       setText(nowLine, `Fight ${a.fight} against ${isChampion(a.fight) ? foeName(a) : `a ${foeName(a).replace(/^./, (c) => c.toLowerCase())}`}, ${pct(winChance(hero.level, a.power, a.fight))} to win.`);
       nowBar.set(a.elapsed / ARENA.fightSeconds);
       clock = { at: ARENA.fightSeconds - a.elapsed, word: 'left of the fight' };
+    } else if (dueling) {
+      // a duel with the Nemesis (Phase 6, step 4): its chance, fixed as it began, and the time left
+      setText(nowName, `A duel with ${rivalFirst(hero.rival)}`);
+      setText(nowLine, `At ${ZONE_BY_ID[hero.rival.zone].name.replace(/^The /, 'the ')}, ${pct(duelChance(a.power, a.rival))} to win.`);
+      nowBar.set(a.elapsed / a.duelFor);
+      clock = { at: a.duelFor - a.elapsed, word: 'left of the duel' };
     } else if (resting) {
       setText(nowName, `Resting near ${zone.name.replace(/^The /, 'the ')}`);
       setText(nowLine, `Then ${hero.injuries >= 2 ? 'both injuries are' : 'the injury is'} healed.`);
@@ -1097,7 +1140,7 @@ export function mountMap(section, app) {
       const restBtn = hero.injuries && (questing || a.kind === 'camp') ? btn('Rest', () => app.rest(), 'btn') : null;
       put(nowAct, restBtn, a.kind === 'camp' ? btn('Quest again', () => app.quest(zone.id), 'btn primary') : null);
       now.classList.toggle('camp', a.kind === 'camp');
-      put(nowMark, running ? icon(markOf(d), markClass(d)) : fighting ? icon('fight', 'icon amark') : el('span', { className: 'qmark' }));
+      put(nowMark, running ? icon(markOf(d), markClass(d)) : fighting ? icon('fight', 'icon amark') : dueling ? icon('mask', 'icon rmark') : el('span', { className: 'qmark' }));
       now.style.setProperty('--region', AREA_BY_ID[zone.region].color);
     }
 
@@ -1146,7 +1189,7 @@ export function mountMap(section, app) {
 
     // the map
     const along = companionIn(hero);
-    const key = `${view}|${hero.level}|${hero.chapters}|${a.zone}|${a.kind}|${a.run ?? ''}|${hero.injuries}|${along ?? ''}|${along ? rankOf(hero, along) : ''}|${hero.hired.length}|${picked?.region ?? ''}|${picked?.zone ?? ''}|${picked?.place ?? ''}|${picked?.run ?? ''}`;
+    const key = `${view}|${hero.level}|${hero.chapters}|${a.zone}|${a.kind}|${a.run ?? ''}|${hero.injuries}|${along ?? ''}|${along ? rankOf(hero, along) : ''}|${hero.hired.length}|${hero.rival.given}|${hero.rival.zone}|${hero.rival.fate}|${hero.rival.defeats}|${picked?.rival ? 'r' : ''}|${picked?.region ?? ''}|${picked?.zone ?? ''}|${picked?.place ?? ''}|${picked?.run ?? ''}`;
     if (key !== mapKey) {
       mapKey = key;
       svgNow?.remove();
@@ -1154,19 +1197,28 @@ export function mountMap(section, app) {
       mapBar.after(svgNow);
     }
     placeWalker();
+    placeRival();
 
     // the card, while it is open
     // (the town's card also once a minute: the temple's price falls as a rest goes on)
     // (and the keep's when the hero comes to afford the next hire)
     // (and when the enchanter, the smith, the shop or the tavern has worked, or what can be afforded has changed)
-    const ck = picked?.place === 'town' ? `${key}|${Math.floor(save.clock / 60000)}|${townKey(save)}|${arenaKey(save)}` : picked?.place === 'keep' ? `${key}|${hero.gold >= (hireFee(hero) ?? Infinity)}` : key;
+    const ck = picked?.rival ? `${key}|${rivalKey(save)}` : picked?.place === 'town' ? `${key}|${Math.floor(save.clock / 60000)}|${townKey(save)}|${arenaKey(save)}` : picked?.place === 'keep' ? `${key}|${hero.gold >= (hireFee(hero) ?? Infinity)}` : key;
     if (sheet.open && ck !== sheetKey) { sheetKey = ck; sheet.refresh(fillCard); }
     if (sheet.open && picked?.place === 'town' && purseGold) { setText(purseGold, num(hero.gold)); setText(purseDust, num(hero.dust)); }
 
     // the scene and the numbers
-    scene.node.hidden = running || fighting;
-    runScene.node.hidden = !running && !fighting;
-    if (fighting) {
+    scene.node.hidden = running || fighting || dueling;
+    runScene.node.hidden = !running && !fighting && !dueling;
+    if (dueling) {
+      // the duel: the hero alone against the rival, out in their zone (no companion: it is one on one)
+      const { room: dr, trait } = duelRoom(hero);
+      runScene.update({ d: duelRun(hero), room: dr, trait, hero, look: lookOf(hero), key: gearKey(hero), partner: null, carried: 0 });
+      setText(where, ZONE_BY_ID[hero.rival.zone].name);
+      setText(task, `Dueling ${rivalName(hero.rival)}`);
+      beatBar.hidden = false;
+      beatBar.set(a.elapsed / a.duelFor);
+    } else if (fighting) {
       // the Arena: the hero alone on the sand against the fighter of the moment (no companion: it is one on one)
       const { room: fr, trait } = arenaRoom(a);
       runScene.update({ d: ARENA_RUN, room: fr, trait, hero, look: lookOf(hero), key: gearKey(hero), partner: null, carried: 0 });
@@ -1195,7 +1247,10 @@ export function mountMap(section, app) {
     const need = xpToNext(hero.level);
     put(levelLine, el('span', { textContent: `Level ${hero.level}` }), el('span', { textContent: `${num(hero.xp)} / ${num(need)} XP` }));
     xpBar.set(hero.xp / need);
-    if (fighting) {
+    if (dueling) {
+      setText(rates, `A win pays ${num(a.bank.xp)} XP, ${num(a.bank.gold)} gold and ${a.bank.finds} find${a.bank.finds === 1 ? '' : 's'}. A loss costs nothing.`);
+      setText(nextRoll, `Then questing in ${inLine(zone.name)} for the rest of the eight hours.`);
+    } else if (fighting) {
       const b = a.bank;
       setText(rates, `Won so far: ${num(b.xp)} XP and ${num(b.gold)} gold; the crowd's purse ×${purseOf(a.fight - 1).toFixed(1)}. A loss or a wound ends the run, and it always ends in a wound.`);
       setText(nextRoll, `${pct(winChance(hero.level, a.power, a.fight))} to win this fight; ${pct(woundChance(hero, a.fight))} to be carried off wounded after it. Then questing in ${inLine(zone.name)} for the rest of the eight hours.`);

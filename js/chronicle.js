@@ -20,6 +20,8 @@ import { ARENA_LINES } from '../data/arena.js';
 import { DECREE_BY_ID, HERALD_OPENS, DECREE_AWAY } from '../data/decrees.js';
 import { ROAD_TEXT } from '../data/encounters.js';
 import { encounterOf, giftWords } from './encounters.js';
+import { RIVAL_TEXT } from '../data/nemesis.js';
+import { rivalWords, rivalFor } from './nemesis.js';
 
 const fill = (text, vals) => text.replace(/\{(\w+)\}/g, (m, k) => (vals[k] ?? m));
 const a = (noun) => (/^[aeiou]/i.test(noun) ? 'an ' : 'a ') + noun;
@@ -102,6 +104,19 @@ function lineFor(save, e) {
     case 'boon': return line('encounter', fill(ROAD_TEXT.boon, { title: encounterOf(e.id).title, what: giftWords(e) }));
     case 'toll': return line('encounter', fill(ROAD_TEXT.safe, { past: encounterOf(e.id).safePast, gold: num(e.gold) }));
     case 'dare': return line('encounter', fill(ROAD_TEXT.risky, { past: encounterOf(e.id).riskyPast, xp: num(e.xp), gold: num(e.gold) }) + (e.hurt ? ROAD_TEXT.hurt : '.'));
+    // the Nemesis (Phase 6, step 4): a highlight when met, at defeats 5, 10 and 15, at the Reckoning and when it is settled
+    // (who they are follows from the hero alone, so the line reads the same whenever it is written)
+    case 'rivalMet': return line('nemesis', rivalWords(RIVAL_TEXT.met, { ...hero, rival: { ...hero.rival, ...rivalFor(hero) } }, { zone: v.zone }), { hl: true });
+    case 'duelStart': return line('nemesis', rivalWords(RIVAL_TEXT.start, hero, { zone: v.zone }) + ` ${Math.round(e.chance * 100)}% to win.`);
+    case 'duel': {
+      const more = { zone: v.zone, zone2: zone(e.to), xp: num(e.xp), gold: num(e.gold) };
+      if (!e.won) return line('nemesis', rivalWords(RIVAL_TEXT.lost, hero, more));
+      if (e.reckoning) return line('nemesis', rivalWords(`${RIVAL_TEXT.wonLast} ${RIVAL_TEXT.reckoningWon}`, hero, more), { hl: true });
+      return line('nemesis', rivalWords(e.to === e.zone || e.defeats >= 15 ? RIVAL_TEXT.wonLast : RIVAL_TEXT.won, hero, more), e.defeats % 5 === 0 ? { hl: true } : {});
+    }
+    case 'rivalClass': return line('nemesis', rivalWords(RIVAL_TEXT.becomes, hero, { aclass: a(CLASSES[e.cls].name) }));
+    case 'rivalStops': return line('nemesis', rivalWords(RIVAL_TEXT.reckoning, hero), { hl: true });
+    case 'rivalFate': return line('nemesis', rivalWords(e.fate === 'spared' ? RIVAL_TEXT.spared : RIVAL_TEXT.finished, hero), { hl: true });
     case 'campaignDone': return line('chapter', CAMPAIGN.told, { hl: true });
     case 'tithe': return line('hurt', fill(RUN.tithe, { gold: e.gold }));
     case 'halve': return line('hurt', fill(RUN.halve, { gold: e.gold, hours: hours(e.saved) }));
@@ -319,6 +334,8 @@ export function awayStory(save, events, written) {
     if (e.type === 'arenaEnd') picked.push({ at: e.at, k: 'arena', hl: true, text: fill(ARENA_LINES.away, { name: hero.name, fights: fightsText(e.fights), wins: e.wins, how: e.beaten ? ARENA_LINES.beatenDown : ARENA_LINES.carried }) });
     if (e.type === 'decree') picked.push({ at: e.at, k: 'decree', text: fill(DECREE_AWAY, { decree: DECREE_BY_ID[e.decree].name, good: DECREE_BY_ID[e.decree].good, bad: DECREE_BY_ID[e.decree].bad }) });
   }
+  // duels with the Nemesis (Phase 6, step 4), each in one line
+  for (const e of events) if (e.type === 'duel') picked.push({ at: e.at, k: 'nemesis', hl: e.won, text: `${hero.name} ${rivalWords(e.won ? RIVAL_TEXT.awayWon : RIVAL_TEXT.awayLost, hero, { zone: inLine(ZONE_BY_ID[e.zone].name) })}.` });
   // encounters on the road that happened while away and still wait (Phase 6, step 3), in one line
   const met = events.filter((e) => e.type === 'encounter');
   if (met.length && hero.road.length) picked.push({ at: met.at(-1).at, k: 'encounter', text: ROAD_TEXT.away(hero.road.length) });
@@ -328,7 +345,7 @@ export function awayStory(save, events, written) {
     const text = levels.length === 1 ? fill(AWAY.levelsOne, { level: tally.to }) : fill(AWAY.levelsMany, { from: tally.from, level: tally.to });
     picked.push({ ...last, text });
   }
-  for (const w of written) if ((['arrive', 'moveOn', 'zoneOpens', 'sessionEnd', 'injury', 'healed', 'campaignDone'].includes(w.event.type) || (w.event.type === 'bond' && w.line.hl))) picked.push(w.line);
+  for (const w of written) if ((['arrive', 'moveOn', 'zoneOpens', 'sessionEnd', 'injury', 'healed', 'campaignDone', 'rivalMet', 'rivalStops', 'rivalClass'].includes(w.event.type) || (w.event.type === 'bond' && w.line.hl))) picked.push(w.line);
   // a fork reached while away: the choice waits for the player
   const fork = events.findLast((e) => e.type === 'level' && forkAt(hero.cls, e.level));
   if (fork) picked.push({ at: fork.at, k: 'level', hl: true, text: fill(AWAY.choice, { name: hero.name, level: fork.level, options: either(forkAt(hero.cls, fork.level)) }) });

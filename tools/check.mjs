@@ -70,6 +70,10 @@
 //  21. Phase 6, step 3: encounters on the road (the 57 and their words; one roll in twenty a questing step, a third of each kind,
 //      at most three waiting; one call equals a second at a time; the toll, the pay and the wound's chance, never below half;
 //      each choice; nothing in a run or on the sand; questing never injures on its own; a save from version 12 loads).
+//  22. Phase 6, step 4: the Nemesis (the words; met once at level 5, worked out from the hero with no dice; their power, class and
+//      gear by defeats; a duel's terms, a win in one call against a second at a time and through the save string, a loss costing
+//      nothing, what blocks a duel; the Reckoning, finishing it and the trophy, sparing them as a companion with no role, bond or
+//      move; a save from version 13 loads; the Chronicle's lines).
 // Prints what it found and exits with an error if any check fails. The careers, gold, gear, dungeons and the class forks
 // are in tools/simulate.mjs; both use the same player (tools/play.mjs).
 
@@ -117,6 +121,12 @@ import { enterArena, openFind as openFound, meet } from '../js/actions.js';
 import { ENCOUNTER, ENCOUNTERS, ENCOUNTER_IDS, ANYWHERE, BY_ZONE, KINDS, ROAD_TEXT } from '../data/encounters.js';
 import { rollEncounter, tollFor, tollNow, riskOf, roadBlocked, giftWords } from '../js/encounters.js';
 import { meetAll } from './play.mjs';
+import { duel, finishRival, spareRival } from '../js/actions.js';
+import { NEMESIS, GIVEN, FAMILY, EPITHETS, STORIES, RIVAL_TEXT, TROPHY } from '../data/nemesis.js';
+import { rivalFor, rivalName, rivalFirst, rivalClass, rivalFinal, rivalAnswers, metRival, atReckoning } from '../js/nemesis.js';
+import { duelTerms, duelBlocked, rivalAway, rivalPower } from '../js/duel.js';
+import { RIVAL, moverIn } from '../js/guild.js';
+import { kindFor } from '../js/loot.js';
 import { advance } from '../js/sim.js';
 import { ARENA, FIGHTERS, CHAMPIONS } from '../data/arena.js';
 import { arenaPower, arenaOdds, arenaBlocked, winChance, woundChance, goldCapOf, typicalArena, foePower } from '../js/arena.js';
@@ -400,9 +410,29 @@ console.log('\n7. The road: zones and regions');
       for (const hh of heroes) if (hit(n, hh)) closeOut.push(`the name of ${d.name} is under ${hh.who}`);
       if (n.x0 < 3 || n.x1 > MAP_W - 3 || n.y1 > c.h - 3) closeOut.push(`the name of ${d.name} runs off the edge`);
     }
+    // The Nemesis (Phase 6, step 4): where they stand while last seen at each zone, their figure (its feet at the spot) and their
+    // given name under it, the widest of them all. Only one is ever shown: held to every marker, name and chapter, and to the
+    // hero on its own zone (the hero standing elsewhere is drawn over them).
+    const wide = Math.max(...GIVEN.map((g) => g.length)) * CH + 6;
+    for (const z of ZONES.filter((x) => x.region === r.id)) {
+      const s = c.rivals?.[z.id];
+      if (!s) { closeOut.push(`the rival has no spot at ${z.name}`); continue; }
+      const who = `the rival at ${z.name}`, cy = s.y - 20;
+      const fig = box(s.x - 11, s.x + 11, s.y - 44, s.y, who), n = box(s.x - wide / 2, s.x + wide / 2, s.y + 3, s.y + 15, who);
+      const own = box(c.spots[z.id].x - 15, c.spots[z.id].x + 15, c.spots[z.id].y - 58, c.spots[z.id].y);
+      const chapters = CHAPTERS.filter((x) => ZONE_BY_ID[x.zone].region === r.id).map((d) => ({ name: d.name, ...c.chapters[d.id] }));
+      for (const m of [...marks, ...chapters]) {
+        const dd = Math.hypot(m.x - s.x, m.y - cy);
+        if (dd < closeNear) { closeNear = dd; closePair = `${m.name} and ${who}`; }
+        if (hit(fig, m.b ?? box(m.x - 12, m.x + 12, m.y - 15, m.y + 12)) || hit(n, m.b ?? box(m.x - 12, m.x + 12, m.y - 15, m.y + 12))) closeOut.push(`${who} covers ${m.name}`);
+      }
+      for (const o of names) if (hit(fig, o) || hit(n, o)) closeOut.push(`${who} covers the name of ${o.who}`);
+      if (hit(fig, own) || hit(n, own)) closeOut.push(`${who} is under the hero there`);
+      if (n.x0 < 3 || n.x1 > MAP_W - 3 || n.y1 > c.h - 3 || fig.y0 < 3) closeOut.push(`${who} runs off the edge`);
+    }
   }
   check(!closeOut.length && closeNear >= 44,
-    `every region has a close-up with every zone, dungeon, raid, chapter, place and the Forgotten Beyond a marker inside its edge, at least 44 units apart (closest: ${closePair}, ${closeNear.toFixed(0)}), every name clear of the rest and of the hero${closeOut.length ? `; ${closeOut.slice(0, 3).join('; ')}` : ''}`);
+    `every region has a close-up with every zone, dungeon, raid, chapter, place, the Forgotten Beyond and the rival a marker inside its edge, at least 44 units apart (closest: ${closePair}, ${closeNear.toFixed(0)}), every name clear of the rest and of the hero${closeOut.length ? `; ${closeOut.slice(0, 3).join('; ')}` : ''}`);
   check(REGIONS.every((r) => REGION_MAP[r.id]?.area && REGION_MAP[r.id].title && REGION_MAP[r.id].lock) &&
     ZONES.every((z) => !SPOTS[z.id]?.spur || (SPOTS[SPOTS[z.id].spur] && !SPOTS[SPOTS[z.id].spur].spur)),
     'every region has its outline, name and padlock on the map, and every spur leaves from a zone on the road');
@@ -414,7 +444,7 @@ console.log('\n7. The road: zones and regions');
 console.log('\n8. Realmwalker\'s hard rules (design doc, The simulator and checks)');
 {
   // Questing never injures on its own: everything catching up returned over a month of play is one of these.
-  const SAFE = ['pay', 'level', 'drop', 'moment', 'arrive', 'moveOn', 'zoneOpens', 'sessionEnd', 'encounter']; // an encounter waits for the player
+  const SAFE = ['pay', 'level', 'drop', 'moment', 'arrive', 'moveOn', 'zoneOpens', 'sessionEnd', 'encounter', 'rivalMet']; // an encounter waits for the player; the Nemesis is met (Phase 6, step 4)
   const odd = [...questingEvents].filter((t) => !SAFE.includes(t));
   check(!odd.length && career.hero.injuries === 0 && career.hero.stats.hurt === 0,
     `questing never injures on its own: a month of questing returned only ${[...questingEvents].join(', ')}${odd.length ? `; unexpected: ${odd.join(', ')}` : ''}`);
@@ -2769,6 +2799,174 @@ console.log('\n21. Phase 6, step 3: encounters on the road');
   const bad = told.filter((l) => !l || /[{}]|undefined|NaN/.test(l.text));
   const kinds = new Set(told.map((l) => l.k));
   check(told.length >= 8 && !bad.length && kinds.has('encounter'), `the Chronicle's lines for encounters are whole (${told.length} told above)${bad.length ? `; unfilled: ${bad[0]?.text}` : ''}`);
+}
+
+console.log('\n22. Phase 6, step 4: the Nemesis');
+{
+  const told = [];
+  const written = (ev, save) => told.push(...act(save, ev).map((w) => w.line ?? w));
+  const same = (a, b) => JSON.stringify(toStored(a)) === JSON.stringify(toStored(b));
+  const grown = (race, cls, level, sd) => {
+    const save = fresh(race, cls, sd);
+    let t = save.clock;
+    while (save.hero.level < level) { t += 4 * HOUR; told.push(...visit(save, t, t + 4 * HOUR).written.map((w) => w.line)); }
+    meetAll(save);
+    if (save.activity.kind === 'run') { t += 8 * HOUR; visit(save, t); }
+    act(save, startQuest(save, save.activity.zone));
+    save.hero.injuries = 0;
+    return save;
+  };
+  // a duel started on `save` that ends as `won` says (the dice moved until it does), and the clone it was played on
+  const duelTo = (save, won) => {
+    for (let i = 0; ; i++) {
+      const s = structuredClone(save); s.rng = (s.rng + i * 7919) >>> 0;
+      const ev = duel(s);
+      const t = structuredClone(s); advance(t, t.activity.duelFor);
+      if (t.hero.stats.duelWins > s.hero.stats.duelWins === won) return { s, ev };
+    }
+  };
+
+  // ----- the words
+  {
+    const lines = ['waiting', 'soon', 'away', 'costs', 'won', 'wonLast', 'lost', 'becomes', 'reckoning', 'finish', 'spare', 'finished', 'spared', 'companion', 'awayWon', 'awayLost', 'met', 'start', 'reckoningWon', 'choose', 'waits', 'waitsArena'];
+    check(GIVEN.length >= 20 && FAMILY.length >= 10 && EPITHETS.length >= 16 && STORIES.length >= 12 && lines.every((k) => typeof RIVAL_TEXT[k] === 'string' && RIVAL_TEXT[k]) &&
+      ['sword', 'bow', 'staff', 'dagger', 'axe'].every((k) => TROPHY[k]?.includes('{F}')),
+      `the Nemesis's words: ${GIVEN.length} given names, ${FAMILY.length} families, ${EPITHETS.length} epithets, ${STORIES.length} stories, every line, a trophy for each weapon family`);
+  }
+
+  // ----- the meeting: at the end of a questing step at level 5, once, the rival worked out from the hero (no dice)
+  let met;
+  {
+    const save = fresh('human', 'squire', 5100);
+    let t = save.clock, events = [];
+    for (let i = 0; i < 12; i++) { t += 4 * HOUR; const r = visit(save, t, t + 4 * HOUR); events.push(...r.events); told.push(...r.written.map((w) => w.line)); }
+    const meetings = events.filter((e) => e.type === 'rivalMet');
+    const atLevel = meetings[0] && events.filter((e) => e.type === 'level' && e.at <= meetings[0].at).map((e) => e.level).at(-1);
+    const r = save.hero.rival, want = rivalFor(save.hero);
+    check(meetings.length === 1 && atLevel >= NEMESIS.level && atLevel <= NEMESIS.level + 1 && r.given === want.given && r.family === want.family && r.epithet === want.epithet && r.story === want.story,
+      `met once, at level ${atLevel} (${rivalName(r)} at ${ZONE_BY_ID[r.zone].name}); who they are follows from the hero alone`);
+    // no dice: a hero who has already met them rolls the same dice through the meeting's step
+    const a = fresh('elf', 'scout', 5101); let ta = a.clock;
+    while (a.hero.level < NEMESIS.level - 1) { ta += HOUR; catchUp(a, ta); }
+    const b = structuredClone(a); Object.assign(b.hero.rival, rivalFor(b.hero), { zone: a.activity.zone });
+    advance(a, 2 * HOUR); advance(b, 2 * HOUR);
+    check(metRival(a.hero) && a.rng === b.rng && a.hero.xp === b.hero.xp && a.hero.gold === b.hero.gold, 'meeting the rival rolls no dice: every roll after it is as it was');
+    met = save;
+  }
+
+  // ----- their power, their class and gear by defeats
+  {
+    const p = [0, 5, 10, 15].map((n) => rivalPower(n));
+    check(p[0] === typicalArena(NEMESIS.level) && Math.abs(p[3] / (NEMESIS.topTimes * typicalArena(60)) - 1) < 0.01 && Math.abs(rivalPower(15, true) / p[3] - NEMESIS.spike) < 0.01,
+      `their power: ${p.join(', ')} at 0, 5, 10 and 15 defeats (typical at level 5, ${NEMESIS.topTimes} times the typical level-60 hero at 15), ${rivalPower(15, true)} at the Reckoning`);
+    const h = structuredClone(met.hero);
+    const at = (n) => { h.rival.defeats = n; return CLASSES[rivalClass(h)].level ?? 0; };
+    const steps = [0, 4, 5, 9, 10, 15].map(at);
+    check(START_CLASSES[(h.rival.defeats = 0, rivalClass(h))] && steps[1] === steps[0] && steps[2] === 20 && steps[3] === 20 && steps[4] === 40 && steps[5] === 40 &&
+      rivalClass({ ...h, rival: { ...h.rival, defeats: 15 } }) === rivalFinal(h) && CLASS_PLAY[rivalFinal(h)].answers.length === 2,
+      `they walk their line: the starting class to 5 defeats, the level-20 class to 10, then ${CLASSES[rivalFinal(h)].name} (answering ${rivalAnswers(h).join(' and ')})`);
+  }
+
+  // ----- the duel's terms, fixed as it starts
+  {
+    const save = grown('dwarf', 'scout', 22, 5200);
+    const t = duelTerms(save.hero);
+    const z = bestZone(save.hero), m = Math.pow(t.challenge, NEMESIS.steepPay);
+    check(t.foe === rivalPower(save.hero.rival.defeats) && t.secs === Math.max(NEMESIS.least, Math.round(NEMESIS.minutes * t.challenge)) * 60 &&
+      Math.abs(t.xp - z.xpPerHour * m * bonuses(save.hero).xp) <= 1 && t.finds === 1 + Math.floor(t.challenge) && t.power === arenaPower(save.hero),
+      `a duel's terms: power ${t.power} against ${t.foe}, challenge ${t.challenge.toFixed(2)}, ${t.secs / 60} minutes, a win ${t.xp} XP, ${t.gold} gold and ${t.finds} find${t.finds === 1 ? '' : 's'}, ${(t.chance * 100).toFixed(0)}% to win`);
+    // won: one call equals a second at a time, and through the save string
+    const { s: w, ev } = duelTo(save, true);
+    written(ev, w);
+    const a = structuredClone(w), b = structuredClone(w), c = structuredClone(w), gap = w.activity.duelFor + 1800;
+    const ra = { events: advance(a, gap) }; told.push(...act(structuredClone(w), ra.events).map((x) => x.line));
+    for (let i = 0; i < gap; i++) advance(b, 1);
+    advance(c, gap / 2); const c2 = importSave(exportSave(c)); advance(c2, gap / 2);
+    const r0 = w.hero.rival, r1 = a.hero.rival;
+    check(same(a, b) && same(a, c2) && r1.defeats === r0.defeats + 1 && r1.zone !== r0.zone && ZONE_BY_ID[r1.zone].level <= a.hero.level &&
+      r1.back === w.clock + w.activity.duelFor * 1000 + NEMESIS.away * 1000 && a.activity.kind === 'quest' && a.hero.stats.duelWins === 1 &&
+      ra.events.filter((e) => e.type === 'drop' && e.duel).length === t.finds,
+      `a duel won, in one call equal to a second at a time and through the save string: a defeat counted, ${t.finds} find${t.finds === 1 ? '' : 's'}, and they fall back to ${ZONE_BY_ID[r1.zone].name} for four hours`);
+    const back = structuredClone(a); advance(back, 60);
+    check(duelBlocked(back) === 'Not back yet.' && rivalAway(back) > 3 * 3600 && duel(back).length === 0, 'after a win they are away four hours, and no duel can start');
+    // lost: nothing changes but the time
+    const { s: l, ev: lev } = duelTo(save, false);
+    written(lev, l);
+    const l0 = structuredClone(l);
+    const lr = catchUp(l, l.clock + l.activity.duelFor * 1000); told.push(...lr.written.map((x) => x.line));
+    check(l.hero.injuries === l0.hero.injuries && l.hero.gold === l0.hero.gold && l.hero.xp === l0.hero.xp && l.hero.rival.defeats === l0.hero.rival.defeats &&
+      l.hero.rival.zone === l0.hero.rival.zone && !rivalAway(l) && !lr.events.some((e) => e.type === 'injury' || e.type === 'drop') && l.activity.kind === 'quest',
+      'a duel lost costs nothing: no wound, no gold, no defeat counted, and the rival is there to fight again');
+    // what blocks a duel
+    const inRun = structuredClone(save); inRun.activity.kind = 'run';
+    const hurt = structuredClone(save); hurt.hero.injuries = 2;
+    const dueling = structuredClone(w);
+    const fresh5 = fresh('human', 'squire', 5300);
+    check(duelBlocked(inRun) && duelBlocked(hurt) && duelBlocked(dueling) === 'Already in a duel.' && duelBlocked(fresh5) && !duelBlocked(save) &&
+      runBlocked(dueling, RUN_BY_ID.ashen_crypt) && arenaBlocked(dueling) && roadBlocked(dueling) === 'duel',
+      'no duel in a run, badly hurt, before the rival is met or while one is under way; no run, Arena or encounter while in a duel');
+  }
+
+  // ----- the Reckoning, and after it: finish it, or spare them
+  {
+    const save = grown('orc', 'apprentice', 44, 5400);
+    save.hero.rival.defeats = 14;
+    save.hero.gear = Object.fromEntries(Object.entries(save.hero.gear).map(([k, v]) => [k, v && { ...v, power: v.power * 4 }]));
+    const { s: f, ev: fe } = duelTo(save, true);
+    written(fe, f);
+    const fr = catchUp(f, f.clock + f.activity.duelFor * 1000); told.push(...fr.written.map((x) => x.line));
+    check(f.hero.rival.defeats === 15 && fr.events.some((e) => e.type === 'rivalStops') && !rivalAway(f) && atReckoning(f.hero) && duelTerms(f.hero).foe === rivalPower(15, true),
+      'the fifteenth defeat: they stop running, and the Reckoning waits at once, half as strong again');
+    const { s: rk, ev: rke } = duelTo(f, true);
+    written(rke, rk);
+    const stake = { ...rk.activity.bank };
+    const rr = catchUp(rk, rk.clock + rk.activity.duelFor * 1000); told.push(...rr.written.map((x) => x.line));
+    check(rk.hero.rival.fate === 'choose' && rk.hero.rival.haul.xp === stake.xp * 3 && rk.hero.rival.haul.gold === stake.gold * 3 && duelBlocked(rk) && rr.events.some((e) => e.type === 'duel' && e.reckoning && e.won),
+      `the Reckoning won: the choice waits, finishing it worth ${stake.xp * 3} XP and ${stake.gold * 3} gold`);
+    // finish it
+    const fin = structuredClone(rk), fin0 = structuredClone(rk);
+    const run = structuredClone(rk); run.activity.kind = 'run';
+    check(finishRival(run).length === 0 && spareRival(run).length === 0, 'not in a run');
+    const ev = finishRival(fin); written(ev, fin);
+    const trophy = ev.filter((e) => e.type === 'drop' && e.trophy).map((e) => e.item)[0];
+    const finds = ev.filter((e) => e.type === 'drop' && !e.trophy).length;
+    check(fin.hero.rival.fate === 'finished' && fin.hero.stats.xp === fin0.hero.stats.xp + rk.hero.rival.haul.xp && finds === NEMESIS.finishFinds &&
+      trophy?.rarity === MYTHIC - 1 && trophy.name === TROPHY[kindFor(fin.hero.cls, 'weapon')].replace('{F}', rivalFirst(fin.hero.rival)) && trophy.slot === 'weapon' &&
+      duelBlocked(fin) === 'The rivalry is over.' && finishRival(fin).length === 0,
+      `finished: three times the Reckoning's pay, ${finds} finds, and ${trophy?.name}, Legendary, never Mythic (${trophy?.power} power)`);
+    // spare them
+    const sp = structuredClone(rk);
+    written(spareRival(sp), sp);
+    const h = sp.hero, [t1, t2] = rivalAnswers(h);
+    const d = RUNS.find((x) => x.type !== 'chapter' && x.traits.includes(t1) && !classAnswers(h.cls).includes(t1)) ?? RUNS.find((x) => x.traits.includes(t1));
+    const bond0 = JSON.stringify(h.bond);
+    const played = structuredClone(sp); act(played, startRun(played, d.id)); catchUp(played, played.clock + 12 * HOUR);
+    check(h.companion === RIVAL && companionIn(h, d) === RIVAL && answers(h, d)[t1] && roleOf(h, d).rank === 0 && roleOf(h, d).power === roleOf({ ...h, companion: null }, d).power && moverIn(h, d) == null &&
+      JSON.stringify(played.hero.bond) === bond0 && !('rival' in played.hero.bond),
+      `spared: ${rivalFirst(h.rival)} goes along, answering ${t1} and ${t2} (${d.name}), with no role, bond or move`);
+    const other = structuredClone(sp); act(other, takeAlong(other, other.hero.hired[0] ?? COMPANION_IDS[0]));
+    const again = structuredClone(other); act(again, takeAlong(again, RIVAL));
+    const st = importSave(exportSave(sp));
+    check(again.hero.companion === RIVAL && st.hero.companion === RIVAL && st.hero.rival.fate === 'spared',
+      'a spared rival can be taken along again after another, and stays through the save string');
+    const sneaky = structuredClone(toStored(f)); sneaky.hero.companion = 'rival';
+    check(migrate(sneaky).hero.companion !== 'rival', 'a rival not spared is never along (tidied on load)');
+  }
+
+  // ----- the save
+  {
+    const v13 = JSON.parse(readFileSync(new URL('./fixtures/save-v13.json', import.meta.url), 'utf8'));
+    const up = migrate(v13);
+    const later = structuredClone(up);
+    const lr = catchUp(later, later.clock + 10 * HOUR); told.push(...lr.written.map((x) => x.line));
+    check(v13.version === 13 && up.version === SAVE_VERSION && up.hero.rival.given === -1 && up.hero.stats.duels === 0 && up.activity.run === v13.activity.run &&
+      metRival(later.hero) && lr.events.some((e) => e.type === 'rivalMet') && unlisted(toStored(later)).length === 0,
+      `a version-13 save (a level-${v13.hero.level} ${v13.hero.race} ${v13.hero.cls} in ${RUN_BY_ID[v13.activity.run].name}) loads as version ${SAVE_VERSION}: the rival not met yet, then met questing after the run`);
+  }
+
+  const bad = told.filter((l) => !l || /[{}]|undefined|NaN/.test(l.text));
+  const kinds = new Set(told.map((l) => l.k));
+  check(told.length >= 10 && !bad.length && kinds.has('nemesis'), `the Chronicle's lines for the Nemesis are whole (${told.filter((l) => l?.k === 'nemesis').length} told above)${bad.length ? `; unfilled: ${bad[0]?.text}` : ''}`);
 }
 
 console.log(failures ? `\n${failures} check(s) failed.` : '\nAll checks passed.');

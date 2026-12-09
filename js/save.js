@@ -24,9 +24,10 @@ import { WRAPS, isLook, keepLooks, tidyShow } from './looks.js';
 import { SETS, SET_SLOTS, SET_RARITIES } from '../data/sets.js';
 import { DECREE_IDS } from '../data/decrees.js';
 import { ENCOUNTER, ENCOUNTER_IDS } from '../data/encounters.js';
+import { NEMESIS, GIVEN, FAMILY, EPITHETS, STORIES } from '../data/nemesis.js';
 import { SKILL_IDS, BRANCH_IDS, SKILLS, treesOf, spentIn, pointsEarned, tierOf as treeTier, treeSize, maxRank, FORK_AT, MOVE_POINTS, CAPSTONE_POINTS } from './skills.js';
 
-export const SAVE_VERSION = 13;
+export const SAVE_VERSION = 14;
 const SAVE_KEY = 'realmwalker2.save';
 const EXPORT_PREFIX = 'RW2.';
 
@@ -130,7 +131,7 @@ export const FIELDS = record({
     // each one's bond, in seconds of runs together; and the one who goes along (one of those hired, or nobody)
     hired: listOf(oneOf(COMPANION_IDS, null), COMPANION_IDS.length),
     bond: record(Object.fromEntries(COMPANION_IDS.map((id) => [id, whole(0, BIG, 0)]))),
-    companion: maybe(oneOf(COMPANION_IDS)),
+    companion: maybe(oneOf([...COMPANION_IDS, 'rival'])), // 'rival': the Nemesis, spared at the Reckoning (Phase 6, step 4)
     // the skill trees (Phase 4, step 4): each skill's rank (a branch 0 to 5, a move or capstone 0 or 1), and the version
     // picked at each branch's fork ('' until rank 3)
     skills: record(Object.fromEntries(SKILL_IDS.map((id) => [id, whole(0, maxRank(id), 0)]))),
@@ -154,6 +155,22 @@ export const FIELDS = record({
       gold: whole(0, BIG, 0),
       dust: whole(0, 1000, 0),
     }, (m) => m.id !== '', ENCOUNTER.waiting),
+    // the Nemesis (Phase 6, step 4; js/nemesis.js, js/duel.js): their name and story (indices into data/nemesis.js's lists; given
+    // -1 until met), the zone where they were last seen, their defeats, the moment (ms) they are back after one, whether the
+    // meeting has been shown, how it ended ('choose' after the Reckoning is won, until the player finishes or spares them),
+    // and the Reckoning's XP and gold, kept for finishing it
+    rival: record({
+      given: whole(-1, GIVEN.length - 1, -1),
+      family: whole(0, FAMILY.length - 1, 0),
+      epithet: whole(0, EPITHETS.length - 1, 0),
+      story: whole(0, STORIES.length - 1, 0),
+      zone: oneOf(Object.keys(ZONE_BY_ID), START_ZONE),
+      defeats: whole(0, NEMESIS.reckoning, 0),
+      back: whole(0, BIG, 0),
+      told: flag(),
+      fate: oneOf(['', 'choose', 'finished', 'spared'], ''),
+      haul: record({ xp: whole(0, BIG, 0), gold: whole(0, BIG, 0) }),
+    }),
     stats: record({
       xp: whole(0, Number.MAX_SAFE_INTEGER, 0), // all-time totals
       gold: whole(0, Number.MAX_SAFE_INTEGER, 0),
@@ -184,12 +201,15 @@ export const FIELDS = record({
       road: whole(0, BIG, 0), // encounters dealt with, gold paid at the safe door, risky doors taken (Phase 6, step 3)
       tolls: whole(0, BIG, 0),
       dares: whole(0, BIG, 0),
+      duels: whole(0, BIG, 0), // duels with the Nemesis fought and won, and the gold they paid (Phase 6, step 4)
+      duelWins: whole(0, BIG, 0),
+      duelGold: whole(0, BIG, 0),
     }),
   })),
   // An outing: eight hours from the moment the player sends the hero out. A run or a rest comes first, then questing
   // for whatever is left of the eight hours (a rest after a run may carry it past eight hours), then camp.
   activity: record({
-    kind: oneOf(['camp', 'quest', 'run', 'rest', 'arena']), // camp: waiting; quest, run, rest, arena: the part of the outing under way
+    kind: oneOf(['camp', 'quest', 'run', 'rest', 'arena', 'duel']), // camp: waiting; quest, run, rest, arena, duel: the part of the outing under way
     zone: oneOf(Object.keys(ZONE_BY_ID), START_ZONE), // where the hero quests (a run is a detour from here)
     secs: whole(0, 4 * SESSION), // seconds into the outing
     beat: whole(0, BEAT), // seconds into the two-minute step
@@ -219,10 +239,14 @@ export const FIELDS = record({
     fight: whole(0, 1000, 0),
     foe: whole(0, 50, 0),
     word: whole(0, 50, 0),
+    // a duel with the Nemesis (Phase 6, step 4), its terms fixed as it started: the hero's power (`power`), the rival's, its length
+    // in seconds, and what a win pays in `bank` (XP, gold and finds); `elapsed` is shared with a run
+    rival: whole(0, BIG, 0),
+    duelFor: whole(0, 4 * SESSION, 0),
   }),
   chronicle: rows({
     at: time(),
-    k: oneOf(['story', 'road', 'level', 'find', 'trade', 'run', 'raid', 'chapter', 'beyond', 'hurt', 'guild', 'arena', 'decree', 'encounter']), // what kind of line: its colour and mark
+    k: oneOf(['story', 'road', 'level', 'find', 'trade', 'run', 'raid', 'chapter', 'beyond', 'hurt', 'guild', 'arena', 'decree', 'encounter', 'nemesis']), // what kind of line: its colour and mark
     text: text('', 600),
     hl: flag(), // a highlight, kept longest
     r: maybe(whole(0, RARITIES.length - 1)), // a find's rarity
@@ -335,6 +359,16 @@ export const UPGRADES = {
     h.road = [];
     if (h.stats) Object.assign(h.stats, { road: 0, tolls: 0, dares: 0 });
   },
+  // Version 14 (Phase 6, step 4: the Nemesis): no rival met yet (a hero past level 5 meets theirs at the end of their next
+  // two-minute questing step), no duels, and no duel under way.
+  13(save) {
+    const h = save.hero;
+    if (h) {
+      h.rival = { given: -1, family: 0, epithet: 0, story: 0, zone: START_ZONE, defeats: 0, back: 0, told: false, fate: '', haul: { xp: 0, gold: 0 } };
+      if (h.stats) Object.assign(h.stats, { duels: 0, duelWins: 0, duelGold: 0 });
+    }
+    if (save.activity) Object.assign(save.activity, { rival: 0, duelFor: 0 });
+  },
 };
 
 export function newSave(now = Date.now(), seed = newSeed()) {
@@ -391,7 +425,11 @@ function tidyHero(save) {
   if (!race.tail) h.tail = false;
   if (h.ending > h.chapters) h.ending = 0; // only a finished chapter's ending can wait to be seen
   h.hired = [...new Set(h.hired)]; // each companion hired once; only one of them goes along
-  if (h.companion && !h.hired.includes(h.companion)) h.companion = null;
+  if (h.companion && !(h.companion === 'rival' ? h.rival.fate === 'spared' : h.hired.includes(h.companion))) h.companion = null;
+  // a rival not met has no story yet; one met has a zone the hero has reached
+  if (h.rival.given < 0) Object.assign(h.rival, { family: 0, epithet: 0, story: 0, zone: START_ZONE, defeats: 0, back: 0, told: false, fate: '', haul: { xp: 0, gold: 0 } });
+  if (h.level < ZONE_BY_ID[h.rival.zone].level) h.rival.zone = START_ZONE;
+  if (h.rival.fate === 'choose' && h.rival.defeats < NEMESIS.reckoning) h.rival.fate = '';
   tidySkills(h);
   // only a worn piece can be sealed (one in the bag is opened); a look shown must be one kept that the hero may show
   for (const i of h.bag) Object.assign(i, { sealed: null, veil: null });
@@ -424,6 +462,9 @@ function tidyHero(save) {
   // a fight that cannot be carried on ends (nothing banked is lost but the purse)
   if (a.kind === 'arena' && (a.fight < 1 || a.power < 1)) a.kind = 'camp';
   if (a.kind !== 'arena') Object.assign(a, { fight: 0, foe: 0, word: 0 });
+  // a duel that cannot be carried on ends (nothing is lost: a duel's pay comes at its end)
+  if (a.kind === 'duel' && (h.rival.given < 0 || h.rival.fate || a.duelFor < 1 || a.power < 1 || a.rival < 1)) a.kind = 'camp';
+  if (a.kind !== 'duel') Object.assign(a, { rival: 0, duelFor: 0 });
 }
 
 // Chronicle lines store `hl` and `r` only where they apply, to keep the save small.

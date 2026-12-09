@@ -6,7 +6,7 @@
 import { loadSave, newSave, storeSave, clearSave, importSave } from './save.js';
 import { catchUp, act } from './game.js';
 import { enterArena, beginHero, startQuest, startRun, startRest, tithe, halveRest, seenEnding, wear, sell, salvage, setSalvage, enchant, evolve, hire, takeAlong, learn, respec,
-  lookInShop, buy, upgrade, reforge, drink, openFind, show, meet } from './actions.js';
+  lookInShop, buy, upgrade, reforge, drink, openFind, show, meet, duel, seenRival, finishRival, spareRival } from './actions.js';
 import { RUN_BY_ID } from '../data/dungeons.js';
 import { CHAPTERS } from '../data/campaign.js';
 import { AWAY_SECONDS } from './rules.js';
@@ -24,6 +24,7 @@ import { showTale } from './ui/tale.js';
 import { showEvolve } from './ui/evolve.js';
 import { showReveal } from './ui/reveal.js';
 import { showRoad } from './ui/road.js';
+import { showRivalMet, showRivalChoice } from './ui/rival.js';
 
 const SAVE_EVERY = 10; // seconds between automatic saves
 const TABS = [['map', 'Map', 'map'], ['hero', 'Hero', 'hero'], ['bag', 'Bag', 'bag'], ['chronicle', 'Chronicle', 'book'], ['settings', 'Settings', 'cog']];
@@ -56,6 +57,10 @@ const app = {
   // encounters on the road (Phase 6, step 3): the card, and a choice on it (the lines it wrote, for the card to show)
   road() { showRoad(root, { save, app }); },
   meet(id, door) { tick({ quiet: true }); const written = act(save, meet(save, id, door)); storeSave(save); render(); return written; },
+  // the Nemesis (Phase 6, step 4): a duel, the choice after the Reckoning (the lines it wrote, for the card to show)
+  duel() { perform(() => duel(save)); showTab('map'); },
+  reckoning() { showRivalChoice(root, { save, app }); },
+  settle(way) { tick({ quiet: true }); const written = act(save, way === 'finish' ? finishRival(save) : spareRival(save)); storeSave(save); render(); return written; },
   // the Adventurers' Guild in the keep: hire a companion, or choose who goes along; and the keep's card from another tab
   hire(id) { perform(() => hire(save, id)); },
   along(id) { perform(() => takeAlong(save, id)); },
@@ -146,12 +151,17 @@ function render() {
   screen.views[tab].update(save);
 }
 
-// A finished chapter's ending, the first time the player looks after it: over the game once nothing else is open.
+// A finished chapter's ending, the first time the player looks after it: over the game once nothing else is open. Then the
+// Nemesis met (Phase 6, step 4), the first time; then the choice after the Reckoning, while it waits (not in a run).
 function showEnding() {
-  const n = save.hero?.ending;
-  if (!n || !screen || root.querySelector('.overlay')) return;
-  showTale(root, { save, d: CHAPTERS[n - 1], part: 'outro', onDone: () => perform(() => seenEnding(save)) });
+  const hero = save.hero;
+  if (!hero || !screen || root.querySelector('.overlay')) return;
+  const n = hero.ending;
+  if (n) return showTale(root, { save, d: CHAPTERS[n - 1], part: 'outro', onDone: () => perform(() => seenEnding(save)) });
+  if (hero.rival.given >= 0 && !hero.rival.told) return showRivalMet(root, { save, onDone: () => { perform(() => seenRival(save)); showEnding(); } });
+  if (hero.rival.fate === 'choose' && !choiceShown && save.activity.kind !== 'run') { choiceShown = true; showRivalChoice(root, { save, app }); }
 }
+let choiceShown = false; // the Reckoning's choice is put in front of the player once a visit; after that it waits on the map
 
 // Run the game up to now. A long gap (the page was asleep, or the game was just opened) is timed and told.
 function tick({ quiet = false } = {}) {

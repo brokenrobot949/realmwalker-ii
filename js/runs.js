@@ -30,7 +30,7 @@ import { RUN_BY_ID, CHAPTERS } from '../data/dungeons.js';
 import { ZONES } from '../data/zones.js';
 import { RACE_BONUS } from '../data/heroes.js';
 import { bonuses, classAnswers } from './rules.js';
-import { companionIn, roleOf } from './guild.js';
+import { companionIn, roleOf, answersOf } from './guild.js';
 import { setAnswers, setHome } from './sets.js';
 import { fxOf, fits } from './skills.js';
 import { COMPANIONS } from '../data/companions.js';
@@ -138,8 +138,7 @@ export function answers(hero, d) {
     return out;
   }
   const c = companionIn(hero, d);
-  const t = c && COMPANIONS[c].answers;
-  if (t && d.traits.includes(t) && !out[t]) out[t] = 'companion';
+  for (const t of c ? answersOf(hero, c) : []) if (d.traits.includes(t) && !out[t]) out[t] = 'companion'; // a spared rival answers two
   for (const t of d.traits) if (!out[t] && sets.includes(t)) out[t] = 'set';
   return out;
 }
