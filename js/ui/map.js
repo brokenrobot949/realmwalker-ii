@@ -33,7 +33,8 @@ import { BEAT, SESSION, xpToNext, xpRate, goldRate, dropChance, bonuses, evolveO
 import { zoneOpen, runBlocked } from '../actions.js';
 import { roomsOf, roomTime, heroRunSeconds, runSeconds, runPower, restSeconds, clearChance, clearFrom, roomChances, answers, isLucky, runPay, bossLabel, isBeaten, payZone,
   INJURY_ON_FAIL, ROOM_SHARE, APPROACHES, APPROACH_IDS, lootOf, chapterState, nextChapter, ascend, playing, ascentsOf, tierOpen, canAscend,
-  isEndless, ASCENDED, TIERS, mythicChance, MYTHIC_LOW, MYTHIC_HIGH } from '../runs.js';
+  isEndless, ASCENDED, TIERS, mythicChance, MYTHIC_LOW, MYTHIC_HIGH, isWorldBoss, stirring, bossNow, clearWoundChance, campaignDone } from '../runs.js';
+import { BOSS_BY_ID, WORLD_BOSS, WORLD_RUNS } from '../../data/bosses.js';
 import { SpriteView } from '../sprite.js';
 import { makeScene, stillScene } from './scene.js';
 import { makeRunScene, stillRun } from './run-scene.js';
@@ -121,7 +122,7 @@ const spurPath = (f, s) => `M${f.x} ${f.y} Q${((f.x + s.x) / 2).toFixed(1)} ${(M
 const ON_ROAD = ZONES.filter((z) => !SPOTS[z.id].spur).map((z) => z.id);
 function layout(id) {
   if (id === 'world') {
-    return { id, w: MAP_W, h: MAP_H, spots: SPOTS, runs: RUN_SPOTS, chapters: RUN_SPOTS, places: PLACES, road: ON_ROAD, legs: curve(ON_ROAD.map((z) => SPOTS[z])), ends: [],
+    return { id, w: MAP_W, h: MAP_H, spots: SPOTS, runs: RUN_SPOTS, chapters: RUN_SPOTS, bosses: {}, places: PLACES, road: ON_ROAD, legs: curve(ON_ROAD.map((z) => SPOTS[z])), ends: [],
       spurs: Object.fromEntries(ZONES.filter((z) => SPOTS[z.id].spur).map((z) => [z.id, spurPath(SPOTS[SPOTS[z.id].spur], SPOTS[z.id])])) };
   }
   const c = CLOSE_UPS[id];
@@ -131,7 +132,7 @@ function layout(id) {
   const legs = all.slice(c.entry ? 1 : 0, (c.entry ? 1 : 0) + road.length - 1);
   const ends = [c.entry ? all[0] : null, c.exit ? all.at(-1) : null];
   const places = PLACES.filter((p) => c.places[p.id]).map((p) => ({ ...p, ...c.places[p.id] }));
-  return { id, w: MAP_W, h: c.h, region: id, spots: c.spots, runs: c.runs, chapters: c.chapters ?? {}, rivals: c.rivals ?? {}, places, road, legs, ends, art: c.art, entry: c.entry, exit: c.exit,
+  return { id, w: MAP_W, h: c.h, region: id, spots: c.spots, runs: c.runs, chapters: c.chapters ?? {}, rivals: c.rivals ?? {}, bosses: c.bosses ?? {}, places, road, legs, ends, art: c.art, entry: c.entry, exit: c.exit,
     spurs: Object.fromEntries(Object.keys(c.spots).filter((z) => SPOTS[z].spur && c.spots[SPOTS[z].spur]).map((z) => [z, spurPath(c.spots[SPOTS[z].spur], c.spots[z])])) };
 }
 const LAYOUTS = Object.fromEntries(['world', ...REGIONS.map((r) => r.id)].map((id) => [id, layout(id)]));
@@ -518,6 +519,8 @@ export function mountMap(section, app) {
     for (const r of opened) for (const z of r.zones) marks.append(zoneMark(L, z, hero, a, false));
     for (const d of runs) marks.append(runMark(L, d, hero, a, false));
     if (ch) marks.append(chapterMark(L, ch, hero, a, false));
+    const wb = stirring(hero);
+    if (wb) { const z = SPOTS[wb.zone]; marks.append(svg('g', { transform: `translate(${z.x + 15} ${z.y - 13}) scale(0.6)`, class: 'site swirl', 'aria-hidden': 'true' }, swirlShape())); }
     for (const pl of PLACES) marks.append(placeMark(pl, false));
     map.append(marks);
     for (const r of AREAS) {
@@ -549,6 +552,30 @@ export function mountMap(section, app) {
     for (const pl of L.places) map.append(placeMark(pl, true));
     const rs = rivalSpot(L, hero);
     if (rs) map.append(rivalMark(rs, hero));
+    // the World Boss that stirs (Phase 6, step 5), once the campaign is told: a dark swirl by its zone, tied to it
+    const wb = stirring(hero);
+    if (wb && L.bosses[wb.bossId]) {
+      const z = L.spots[wb.zone], at = L.bosses[wb.bossId];
+      map.append(svg('path', { class: 'tie worldboss', d: `M${z.x} ${z.y} L${at.x} ${at.y}`, 'aria-hidden': 'true' }), bossMark(L, wb, hero, a));
+    }
+  }
+
+  // A World Boss's marker: a dark swirl, "Something stirs" (or, once felled, the endless rung's name) and the chance to fell it, or
+  // "Fighting" while the hero is at it. Tapping it opens its card.
+  const swirlShape = () => [svg('circle', { class: 'glow', r: 12, cy: -2 }),
+    svg('path', { class: 'curl', d: 'M0 -2.4C1.1 -2.4 1.5 -3.4 1 -4.1C0.3 -5.2 -1.8 -4.8 -2.3 -3.3C-3 -1.2 -1.1 0.9 1.3 0.5C4.2 0 5.4 -3.4 4 -5.9C2.2 -9 -2.5 -9.1 -4.8 -6.2C-7.5 -2.8 -5.9 2.7 -1.7 4C3.2 5.4 8.4 2.2 8.8 -3.2C9.1 -8.8 4.4 -12.9 -0.9 -12.4' })];
+  function bossMark(L, d, hero, a) {
+    const at = L.bosses[d.bossId], D = bossNow(hero, d), fighting = a.kind === 'run' && a.run === d.id;
+    const chance = Math.round(clearChance(hero, D) * 100);
+    const label = isBeaten(save, d) ? d.boss.name.split(',')[0] : 'Something stirs';
+    const node = svg('g', { transform: `translate(${at.x} ${at.y})`, class: `site swirl${fighting ? ' inside' : ''}`, role: 'button', tabindex: 0,
+      'aria-label': `${isBeaten(save, d) ? d.boss.name : d.name}, a World Boss, ${chance}% to fell${fighting ? `, ${hero.name} is fighting it` : ''}` },
+      svg('circle', { r: 22, class: 'hit' }),
+      picked?.run === d.id ? svg('circle', { r: 17, cy: -2, class: 'ring' }) : null,
+      ...swirlShape(),
+      runLabel(label, fighting ? 'Fighting' : `${chance}%`, at.label));
+    tappable(node, () => openCard({ region: ZONE_BY_ID[d.zone].region, zone: d.zone, run: d.id }));
+    return node;
   }
 
   // The Nemesis on the map (Phase 6, step 4): until the rivalry is settled, where they were last seen, in that region's
@@ -632,7 +659,8 @@ export function mountMap(section, app) {
         el('div', { className: 'run-rows' }, CHAPTERS_IN[r.id].map((d) => chapterRow(d)))),
       part('Dungeons', icon('door', 'icon dmark'), dungeons.length ? el('div', { className: 'run-rows' }, dungeons.map((d) => runRow(d))) : later('The dungeons here open in a later update.')),
       part('Raids', icon('banner', 'icon rmark'), raids.length ? el('div', { className: 'run-rows' }, raids.map((d) => runRow(d))) : later('The raids here open in a later update.')),
-      beyond.length ? part('The Forgotten Beyond', icon('rift', 'icon bmark'), el('div', { className: 'run-rows' }, beyond.map((d) => runRow(d)))) : null);
+      beyond.length ? part('The Forgotten Beyond', icon('rift', 'icon bmark'), el('div', { className: 'run-rows' }, beyond.map((d) => runRow(d)))) : null,
+      worldPart(r));
     body.style.setProperty('--region', r.color);
   }
 
@@ -670,6 +698,24 @@ export function mountMap(section, app) {
     const tabs = body.querySelector('.town-bar'), head = tabs.previousElementSibling;
     const under = head.offsetTop + head.offsetHeight + parseFloat(getComputedStyle(body).rowGap || 0) - body.offsetTop;
     if (body.scrollTop > under) body.scrollTop = under;
+  }
+
+  // The World Boss section of a region's card (Phase 6, step 5): the rung that stirs here, a row that opens its card; before the
+  // campaign is told, a line on what waits.
+  function worldPart(r) {
+    const hero = save.hero, wb = stirring(hero);
+    if (!campaignDone(hero)) return r.id === AREAS.at(-1).id ? part('World Bosses', icon('swirl', 'icon wmark'), later('Once the campaign is told, something stirs somewhere in the realm.')) : null;
+    if (!wb || ZONE_BY_ID[wb.zone].region !== r.id) return null;
+    const a = save.activity, fighting = a.kind === 'run' && a.run === wb.id, D = bossNow(hero, wb);
+    const row = el('button', { type: 'button', className: 'run-row worldboss' + (fighting ? ' inside' : ''),
+      onclick: () => { picked = { region: r.id, zone: wb.zone, run: wb.id }; approach = save.approach; sheet.refresh(fillCard); sheet.toTop(); redraw(); } },
+    icon('swirl', 'icon wmark'),
+    el('span', { className: 'run-text' }, el('span', { className: 'name', textContent: isBeaten(save, wb) ? wb.boss.name : wb.name }),
+      el('span', { className: 'where', textContent: `Rung ${wb.rung} of ${WORLD_RUNS.length}${wb.endless ? ', the endless rung' : ''} · ${roomsOf(D).length} phases` }),
+      el('span', { className: 'pay' }, el('span', { className: 'pay-time', textContent: hours(Math.round(heroRunSeconds(hero, D, runPower(hero, D), APPROACHES[save.approach] ? save.approach : 'steady') / 60)).replace('minutes', 'min') }),
+        el('span', { className: 'pay-xp', textContent: `${compact(runPay(D, hero, APPROACHES[save.approach] ? save.approach : 'steady').xp)} XP` }))),
+    fighting ? el('em', { textContent: 'Fighting' }) : el('span', { className: 'odds-small', textContent: `${Math.round(clearChance(hero, D) * 100)}%` }));
+    return part('World Boss', icon('swirl', 'icon wmark'), el('div', { className: 'run-rows' }, row));
   }
 
   // A section of a region's card: one kind of adventure under its own mark.
@@ -784,7 +830,8 @@ export function mountMap(section, app) {
     if (id === 'steady') return 'The run as planned. Each way pays about the same an hour once resting from injuries is counted.';
     const parts = [];
     parts.push(ap.length < 1 ? `${Math.round((1 - ap.length) * 100)}% faster` : `${Math.round((ap.length - 1) * 100)}% slower`);
-    parts.push(loot > 1 ? `${Math.round((loot - 1) * 100)}% more XP and gold` : `${Math.round((1 - loot) * 100)}% less XP and gold`);
+    const what = isWorldBoss(d) ? 'XP' : 'XP and gold';
+    parts.push(loot > 1 ? `${Math.round((loot - 1) * 100)}% more ${what}` : `${Math.round((1 - loot) * 100)}% less ${what}`);
     parts.push(ap.injury === 0.5 ? 'half as likely to be hurt' : ap.injury < 1 ? `${Math.round((1 - ap.injury) * 100)}% less likely to be hurt` : `${ap.injury} times as likely to be hurt`);
     return `${parts.join(', ')}. The odds stay the same.`.replace(/^./, (c) => c.toUpperCase());
   }
@@ -802,6 +849,7 @@ export function mountMap(section, app) {
 
   function runCard(body, d) {
     if (d.type === 'chapter') return chapterCard(body, d);
+    if (isWorldBoss(d)) return bossCard(body, d);
     if (isEndless(d)) return beyondCard(body, d);
     const hero = save.hero, a = save.activity, zone = ZONE_BY_ID[d.zone];
     const choice = APPROACHES[approach] ? approach : 'steady';
@@ -904,6 +952,57 @@ export function mountMap(section, app) {
       inside ? btn(`${hero.name} is out there now`, null, 'btn wide', { disabled: true })
         : blocked ? btn(blocked, null, 'btn wide', { disabled: true })
           : btn(`Set out${a.kind === 'quest' ? ' (the eight hours start again)' : ''}`, go, 'btn primary wide'),
+      injuries && a.kind !== 'run' && a.kind !== 'rest' && a.kind !== 'arena' && a.kind !== 'duel' ? btn(restLabel(hero), () => { sheet.hide(); app.rest(); }, 'btn wide') : null);
+  }
+
+  // A World Boss's card (Phase 6, step 5): "Something stirs at {zone}" until it is felled, then its name; the rung, its phases (the
+  // last veiled), the chance to fell it, who answers which trait, who goes along, the approach, the pay (XP and renown, no gold, no
+  // finds) and the warning that it hurts the hero even when it falls.
+  function bossCard(body, d) {
+    const hero = save.hero, a = save.activity, zone = ZONE_BY_ID[d.zone];
+    const D = bossNow(hero, d), named = isBeaten(save, d);
+    const choice = APPROACHES[approach] ? approach : 'steady';
+    const power = runPower(hero, D), chance = clearChance(hero, D, power);
+    const blocked = runBlocked(save, d, d.endless ? hero.endless : 0);
+    const pay = runPay(D, hero, choice);
+    const who = answers(hero, D), cls = CLASSES[hero.cls].name;
+    const matchup = D.traits.map((x) => answerer(who, x, cls, hero));
+    const sentence = (list) => (list.length === 1 ? list[0] : `${list.slice(0, -1).join(', ')}; ${list.at(-1)}`);
+    const lucky = isLucky(hero) ? ' (with Halfling luck)' : '';
+    const length = hours(Math.round(heroRunSeconds(hero, D, power, choice) / 60));
+    const fighting = a.kind === 'run' && a.run === d.id;
+    const injuries = hero.injuries;
+    const pc = (x) => `${Math.round(x * 100)}%`;
+    const back = btn(`‹ ${zone.name}`, () => { picked = { region: zone.region, zone: zone.id }; sheet.refresh(fillCard); sheet.toTop(); redraw(); }, 'btn small back');
+    const go = () => { sheet.hide(); app.run(d.id, choice, d.endless ? hero.endless : 0); };
+    const pick = el('div', { className: 'approach', attrs: { role: 'radiogroup', 'aria-label': 'Approach' } },
+      APPROACH_IDS.map((id) => el('button', { type: 'button', className: 'appr' + (id === choice ? ' on' : ''), attrs: { role: 'radio', 'aria-checked': String(id === choice) },
+        onclick: () => { approach = id; sheet.refresh(fillCard); } }, APPROACHES[id].name)));
+    const grown = d.endless && hero.endless ? ` Felled ${hero.endless === 1 ? 'once' : `${hero.endless} times`}: each time it comes back ${Math.round((WORLD_BOSS.endless - 1) * 100)}% stronger, and pays ${Math.round((WORLD_BOSS.endless - 1) * 100)}% more.` : '';
+    put(body,
+      el('div', { className: 'strip' }, stillRun(d), el('span', { className: 'strip-name' }, icon('swirl', 'icon wmark'), ` ${named ? d.boss.name : d.name}`)),
+      el('div', { className: 'card-head' }, back,
+        el('p', { className: 'kicker' }, icon('swirl', 'icon wmark'), el('span', { textContent: `World Boss, rung ${d.rung} of ${WORLD_RUNS.length}${d.endless ? ', the endless rung' : ''}` })),
+        el('h2', { textContent: named ? d.boss.name : d.name }),
+        el('p', { className: 'levels', textContent: `${roomsOf(D).length} phases · about ${length} · ${D.traits.join(' and ')}` }),
+        el('p', { className: 'thread', textContent: named ? BOSS_BY_ID[d.bossId].felled : d.blurb })),
+      el('p', { className: 'odds worldboss' }, pc(chance), el('small', { textContent: `to fell it${lucky}` })),
+      el('p', { className: 'sub', textContent: `Every phase is fought like a boss: lose one and the fight is over.${grown}` }),
+      el('p', { className: 'matchup', textContent: `Traits: ${D.traits.join(' and ')}, either in any phase. ${sentence(matchup).replace(/^./, (c) => c.toUpperCase())}.` }),
+      alongCard(D),
+      movesLine(hero),
+      el('ol', { className: 'room-list' },
+        D.rooms.map((room) => el('li', {}, `${room.name[0].toUpperCase()}${room.name.slice(1)}`)),
+        el('li', { className: 'boss' }, icon('skull'), ` Last: ${named ? D.boss.room : 'what waits at the end'}`)),
+      el('div', { className: 'card-part approach-part' }, el('h3', {}, el('span', { textContent: 'How to go in' })), pick, el('p', { className: 'sub', textContent: approachText(D, choice) })),
+      el('p', { className: 'sub', textContent: `Felling it pays ${num(pay.xp)} XP and ${pay.renown} renown: no gold and no finds. Each phase held banks ${Math.round(ROOM_SHARE * 100)}% of the XP, shared out, and a lost fight keeps what was banked. ` +
+        (d.endless ? 'It never stays down: felled, it rises again here.' : `Felled, it is gone, and something else stirs.`) + ` Afterwards ${hero.name} quests in ${inLine(ZONE_BY_ID[a.zone].name)} for the rest of the eight hours.` }),
+      el('p', { className: 'sub' + (injuries ? ' hurt' : ''), textContent: `A World Boss hurts the hero even when it falls: ${pc(WORLD_BOSS.onClear)} of the time after a win, ${pc(WORLD_BOSS.onFail)} after a lost phase (less with surplus power, fewer-injury bonuses and Cautious, never below half). ` +
+        `For ${hero.name} going in ${APPROACHES[choice].name}: ${pc(clearWoundChance(hero, D, power, null, choice))} after felling it.${classRisk(hero)} ` +
+        (injuries ? `${hero.name} has ${injuries === 1 ? 'one injury' : 'two injuries'}; two, and the hero must rest six hours.` : `${hero.name} is unhurt; two injuries, and the hero must rest six hours.`) }),
+      fighting ? btn(`${hero.name} is fighting it now`, null, 'btn wide', { disabled: true })
+        : blocked ? btn(blocked, null, 'btn wide', { disabled: true })
+          : btn(`Go in, ${APPROACHES[choice].name}${a.kind === 'quest' ? ' (the eight hours start again)' : ''}`, go, 'btn primary wide'),
       injuries && a.kind !== 'run' && a.kind !== 'rest' && a.kind !== 'arena' && a.kind !== 'duel' ? btn(restLabel(hero), () => { sheet.hide(); app.rest(); }, 'btn wide') : null);
   }
 
@@ -1029,7 +1128,7 @@ export function mountMap(section, app) {
   }
   // where the hero stands in the view drawn: on their zone's dot, or at a run's marker while in it; nowhere when that is
   // in another region's close-up
-  const standAt = (a) => (a.kind === 'run' ? shown.runs[a.run] ?? shown.chapters[a.run] : a.kind === 'arena' ? shown.places.find((p) => p.id === 'town') : shown.spots[a.kind === 'duel' ? save.hero.rival.zone : a.zone]);
+  const standAt = (a) => (a.kind === 'run' ? shown.runs[a.run] ?? shown.chapters[a.run] ?? shown.bosses[RUN_BY_ID[a.run]?.bossId] ?? shown.spots[RUN_BY_ID[a.run]?.zone] : a.kind === 'arena' ? shown.places.find((p) => p.id === 'town') : shown.spots[a.kind === 'duel' ? save.hero.rival.zone : a.zone]);
   function rest() {
     const at = standAt(save.activity);
     if (!at) { walker.hidden = true; return; }
@@ -1092,8 +1191,15 @@ export function mountMap(section, app) {
     if (running) {
       const done = rooms.slice(0, a.room).reduce((n, r, i) => n + roomTime(hero, d, a.share, i, r), 0) + a.elapsed;
       const chapter = d.type === 'chapter';
-      setText(nowName, d.name);
-      if (endless) {
+      const boss = isWorldBoss(d), named = boss && isBeaten(save, d);
+      setText(nowName, named ? d.boss.name : d.name);
+      if (boss) {
+        // a World Boss (Phase 6, step 5): its phases, the last veiled until it is felled
+        const total = rooms.reduce((n, r, i) => n + roomTime(hero, d, a.share, i, r), 0);
+        setText(nowLine, `Phase ${a.room + 1} of ${rooms.length}, ${room.kind === 'boss' ? (named ? room.name : 'what waits at the end') : room.name}.`);
+        nowBar.set(done / total);
+        clock = { at: total - done, word: 'left of the fight' };
+      } else if (endless) {
         // the Forgotten Beyond: how long out so far, never how long to go; the bar runs against the longest expedition
         setText(nowLine, `Place ${a.room + 1}, ${room.name}. Nobody knows how much longer.`);
         nowBar.set(done / runSeconds(d, a.power));
@@ -1258,6 +1364,9 @@ export function mountMap(section, app) {
       const b = a.bank;
       setText(rates, `Gathered so far: ${num(b.xp)} XP and ${num(b.gold)} gold. A fall keeps it.`);
       setText(nextRoll, `Back whole after this place, a ${Math.round(mythicChance(d, a.room + 1) * 100)}% chance of a Mythic weapon; more for each place after it.`);
+    } else if (running && isWorldBoss(d)) {
+      setText(rates, `Banked so far: ${num(a.bank.xp)} XP. A lost phase keeps it; felling it pays the rest and the renown.`);
+      setText(nextRoll, `Then questing in ${inLine(zone.name)} for the rest of the eight hours.`);
     } else if (running) {
       const b = a.bank;
       setText(rates, `Banked so far: ${num(b.xp)} XP, ${num(b.gold)} gold, ${b.finds} ${b.finds === 1 ? 'find' : 'finds'}. A failed room keeps it.`);
@@ -1283,7 +1392,8 @@ export function mountMap(section, app) {
     // a chapter's latest scene, as the Chronicle told it (or its opening, before the first)
     const told = d.type === 'chapter' ? (a.room > 0 ? d.rooms[a.room - 1].text : d.blurb).replace(/\{name\}/g, hero.name) : null;
     put(runBox,
-      el('div', { className: 'split' }, el('strong', { textContent: d.name }), el('span', { textContent: `${Math.round(left * 100)}% to ${d.type === 'chapter' ? 'finish' : 'clear'} from here` })),
+      el('div', { className: 'split' }, el('strong', { textContent: isWorldBoss(d) && isBeaten(save, d) ? d.boss.name : d.name }),
+        el('span', { textContent: `${Math.round(left * 100)}% to ${d.type === 'chapter' ? 'finish' : isWorldBoss(d) ? 'fell it' : 'clear'} from here` })),
       told ? el('p', { className: 'run-told', textContent: told }) : null,
       el('div', { className: 'rooms', attrs: { role: 'list', 'aria-label': 'The rooms' } }, rooms.map((r, i) => el('div', {
         className: `pip${i < a.room ? ' done' : i === a.room ? ' now' : ''}${r.kind === 'boss' ? ' boss' : ''}`,

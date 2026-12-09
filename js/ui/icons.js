@@ -11,6 +11,7 @@ const PATHS = {
   // runs (Phase 3)
   door: '<path d="M6 21 V10 C6 6.1 8.7 3 12 3 C15.3 3 18 6.1 18 10 V21 Z"/><path d="M3.5 21 H20.5"/><path d="M14.5 13.5 V14.5"/>', // a dungeon
   banner: '<path d="M6 21.5 V3"/><path d="M6 4 H18.5 L15.5 8.5 L18.5 13 H6"/>', // a raid
+  swirl: '<path d="M12 12.2 C12.9 12.2 13.3 11.4 12.9 10.8 C12.3 9.9 10.6 10.2 10.2 11.4 C9.6 13.1 11.2 14.8 13.1 14.5 C15.5 14.1 16.5 11.3 15.3 9.2 C13.8 6.7 9.9 6.6 8 9 C5.8 11.8 7.1 16.4 10.6 17.4 C14.6 18.6 19 15.9 19.3 11.5 C19.6 6.8 15.6 3.4 11.2 3.8 C6.8 4.2 3.8 8.3 4.5 12.8"/>', // a World Boss: something stirs
   rift: '<path d="M12 2.5 L15.2 9 L12.6 12.2 L16.6 17 L12 21.5 L8.4 15.6 L11 11.6 L7.4 6.2 Z"/>', // the Forgotten Beyond: a tear in the drawing
   scroll: '<path d="M7 4 H18 C19.7 4 20.5 5 20.5 6.5 C20.5 8 19.7 9 18 9 H16.5 V18 C16.5 19.7 15.5 21 13.5 21 H6 C4.3 21 3.5 20 3.5 18.5 C3.5 17 4.3 16 6 16 H7 Z"/><path d="M7 16 V5.5 C7 4.6 7.6 4 8.5 4"/><path d="M10 9 H13.5 M10 12.5 H13.5"/>', // a campaign chapter
   skull: '<path d="M5 11 C5 6.5 8 4 12 4 C16 4 19 6.5 19 11 C19 13.5 18 15 16.5 15.7 V19.5 H7.5 V15.7 C6 15 5 13.5 5 11 Z"/><circle cx="9.3" cy="11" r="1.5"/><circle cx="14.7" cy="11" r="1.5"/><path d="M10.5 19.5 V17.5 M13.5 19.5 V17.5"/>', // a boss
@@ -46,8 +47,8 @@ const PATHS = {
 
 // The mark of each kind of run, at the start of its lines and wherever it shows: a dungeon's door, a raid's banner, a
 // campaign chapter's scroll, the Forgotten Beyond's rift.
-export const KMARK = { run: 'door', raid: 'banner', chapter: 'scroll', beyond: 'rift', guild: 'guild', arena: 'fight', decree: 'decree', encounter: 'signpost', nemesis: 'mask' };
-const MARKS = { dungeon: ['door', 'dmark'], raid: ['banner', 'rmark'], chapter: ['scroll', 'cmark'], beyond: ['rift', 'bmark'] };
+export const KMARK = { run: 'door', raid: 'banner', chapter: 'scroll', beyond: 'rift', guild: 'guild', arena: 'fight', decree: 'decree', encounter: 'signpost', nemesis: 'mask', worldboss: 'swirl' };
+const MARKS = { dungeon: ['door', 'dmark'], raid: ['banner', 'rmark'], chapter: ['scroll', 'cmark'], beyond: ['rift', 'bmark'], worldboss: ['swirl', 'wmark'] };
 export const markOf = (d) => (MARKS[d.type] ?? MARKS.dungeon)[0];
 // the class of a run's mark where it shows as an icon: its colour
 export const markClass = (d) => `icon ${(MARKS[d.type] ?? MARKS.dungeon)[1]}`;

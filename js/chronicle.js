@@ -10,7 +10,7 @@ import { LINES, AWAY, RUN, CHAPTER, BEYOND_LINES, BLESSING_NAMES, APPROACH_HOW, 
 import { SKILLS } from './skills.js';
 import { COMPANIONS, STRONGER_AT, MOVE_AT } from '../data/companions.js';
 import { roleText } from './guild.js';
-import { roomsOf, runFor, playing, isEndless, ASCENDED } from './runs.js';
+import { roomsOf, runFor, playing, isEndless, isWorldBoss, ASCENDED } from './runs.js';
 import { itemName, propWords } from './loot.js';
 import { CHRONICLE_MAX, HIGHLIGHTS_KEPT, nextClasses, classAnswers } from './rules.js';
 import { CLASSES } from '../data/classes.js';
@@ -21,6 +21,7 @@ import { DECREE_BY_ID, HERALD_OPENS, DECREE_AWAY } from '../data/decrees.js';
 import { ROAD_TEXT } from '../data/encounters.js';
 import { encounterOf, giftWords } from './encounters.js';
 import { RIVAL_TEXT } from '../data/nemesis.js';
+import { WORLD_LINES } from '../data/bosses.js';
 import { rivalWords, rivalFor, RECKONING_AT, CLASS_STEPS } from './nemesis.js';
 
 const fill = (text, vals) => text.replace(/\{(\w+)\}/g, (m, k) => (vals[k] ?? m));
@@ -68,6 +69,7 @@ function lineFor(save, e) {
   const rk = d?.type ?? 'run'; // a dungeon's lines are marked with its door ('run'), a raid's with its banner ('raid')
   if (d?.type === 'chapter') { const told = chapterLine(save, e, d, v, line); if (told !== undefined) return told; }
   if (d && isEndless(d)) { const told = beyondLine(e, d, v, line); if (told !== undefined) return told; }
+  if (d && isWorldBoss(d)) { const told = worldLine(save, e, d, v, line, num); if (told !== undefined) return told; }
   switch (e.type) {
     case 'runStart': return line(rk === 'raid' ? 'raid' : 'run', fill(rk === 'raid' ? RUN.raidStart : RUN.start, { how: APPROACH_HOW[e.approach] ?? '' }));
     case 'room': {
@@ -118,6 +120,7 @@ function lineFor(save, e) {
     case 'rivalStops': return line('nemesis', rivalWords(RIVAL_TEXT.reckoning, hero), { hl: true });
     case 'rivalFate': return line('nemesis', rivalWords(e.fate === 'spared' ? RIVAL_TEXT.spared : RIVAL_TEXT.finished, hero), { hl: true });
     case 'campaignDone': return line('chapter', CAMPAIGN.told, { hl: true });
+    case 'bossStirs': return line('worldboss', fill(WORLD_LINES.stirs, { zone: inLine(ZONE_BY_ID[runFor(e.run).zone].name) }), { hl: true });
     case 'tithe': return line('hurt', fill(RUN.tithe, { gold: e.gold }));
     case 'halve': return line('hurt', fill(RUN.halve, { gold: e.gold, hours: hours(e.saved) }));
     case 'injury': return line('hurt', e.injuries >= 2 ? RUN.hurtTwo : RUN.hurtOne, { hl: true });
@@ -255,11 +258,36 @@ function beyondLine(e, d, v, line) {
   }
 }
 
+// A World Boss's lines (Phase 6, step 5), marked with its dark swirl ('worldboss'): going to meet it, each phase held, felling it
+// (and the next rung stirring), falling back, and the wound. It is "whatever stirs at {zone}" until felled on this save.
+// Undefined for what it tells as any run does (luck, moves).
+// "Old Hob, the Harvest King, at Millbrook Fields": a name with a title takes a comma after it too
+const titled = (name) => (name.includes(',') ? `${name},` : name);
+const whoStirs = (d, named) => (named ? `${titled(d.boss.name)} at ${inLine(ZONE_BY_ID[d.zone].name)}` : d.boss.veil);
+function worldLine(save, e, d, v, line, num) {
+  const k = 'worldboss', named = save.beaten.includes(d.id);
+  const w = { zone: inLine(ZONE_BY_ID[d.zone].name), boss: titled(d.boss.name), phase: v.room, xp: num(e.xp), renown: e.renown };
+  switch (e.type) {
+    case 'runStart': return line(k, fill(WORLD_LINES.start, { who: whoStirs(d, named && (e.tier ?? 0) > 0), how: APPROACH_HOW[e.approach] ?? '' }));
+    case 'room': return line(k, fill(WORLD_LINES.phase, w));
+    case 'runEnd':
+      if (e.cleared) return line(k, fill(WORLD_LINES.felled, w) + (d.endless ? WORLD_LINES.again : ''), { hl: true });
+      return line(k, fill(WORLD_LINES.failed, { ...w, who: whoStirs(d, e.named) }), { hl: true });
+    case 'injury': return line('hurt', fill(WORLD_LINES.wound, { who: whoStirs(d, e.felled || e.named) }) + ' ' + fill(e.injuries >= 2 ? RUN.hurtTwo : RUN.hurtOne, v).replace(/^.*?: /, '').replace(/^./, (c) => c.toUpperCase()), { hl: true });
+    case 'felled': return null; // told by the run's end
+    default: return undefined;
+  }
+}
+
 // A run in one line, from where it ended: "The Drowned Chapel: cleared the flooded porch, the nave and the crypt, then
 // fell to whatever waits in the bell tower." Every room before the one it ended in is named, even those passed before
 // the player went away.
 function runStory(end) {
   const d = runFor(end.run, end.tier), rooms = roomsOf(d);
+  if (isWorldBoss(d)) {
+    const w = { name: '{name}', zone: inLine(ZONE_BY_ID[d.zone].name), boss: titled(d.boss.name), phase: rooms[end.room].name, who: whoStirs(d, end.named) };
+    return fill(end.cleared ? WORLD_LINES.awayFelled : WORLD_LINES.awayFailed, w);
+  }
   if (isEndless(d)) {
     const v = { run: d.name, places: placesText(end.cleared ? end.places : end.room), room: rooms[end.room].name };
     if (end.cleared) return fill(AWAY.beyondBack, { ...v, span: span(end.places * d.roomMinutes), mythic: end.mythic?.sealed ? AWAY.beyondSealed : end.mythic ? fill(AWAY.beyondMythic, { item: itemName(end.mythic) }) : AWAY.beyondNone });
@@ -275,6 +303,11 @@ function runStory(end) {
 // The run under way, told so far: the rooms passed (this gap's or earlier) and the room it is in now.
 function runSoFar(save) {
   const a = save.activity, d = playing(a), rooms = roomsOf(d);
+  if (isWorldBoss(d)) {
+    const passed = rooms.slice(0, a.room).map((r) => r.name);
+    const phases = passed.length <= 1 ? passed.join('') : `${passed.slice(0, -1).join(', ')} and ${passed.at(-1)}`;
+    return fill(passed.length ? WORLD_LINES.awayOn : WORLD_LINES.awayOnFirst, { name: save.hero.name, who: whoStirs(d, save.beaten.includes(d.id)), phases, phase: rooms[a.room].name });
+  }
   if (isEndless(d)) return fill(a.room ? AWAY.beyondOn : AWAY.beyondOnFirst, { run: d.name, places: placesText(a.room), room: rooms[a.room].name });
   const passed = rooms.slice(0, a.room).map((r) => r.name);
   const list = passed.length <= 1 ? passed.join('') : `${passed.slice(0, -1).join(', ')} and ${passed.at(-1)}`;
@@ -283,7 +316,7 @@ function runSoFar(save) {
 
 // The kind of line a run's story is told in: a dungeon's ('run', its door), a raid's (its banner), a chapter's (the
 // campaign's scroll), the Forgotten Beyond's (its rift).
-export const kindOf = (d) => (d.type === 'raid' ? 'raid' : d.type === 'chapter' ? 'chapter' : d.type === 'beyond' ? 'beyond' : 'run');
+export const kindOf = (d) => (d.type === 'raid' ? 'raid' : d.type === 'chapter' ? 'chapter' : d.type === 'beyond' ? 'beyond' : d.type === 'worldboss' ? 'worldboss' : 'run');
 
 // Write the lines for a list of events and return them, each with the event it tells.
 export function record(save, events) {
@@ -328,7 +361,7 @@ export function awayStory(save, events, written) {
   }
   const picked = [];
   // each run told in one line, at the moment it ended (before the level or the injury it brought)
-  for (const e of events) if (e.type === 'runEnd') picked.push({ at: e.at, k: kindOf(runFor(e.run)), hl: true, text: runStory(e) });
+  for (const e of events) if (e.type === 'runEnd') picked.push({ at: e.at, k: kindOf(runFor(e.run)), hl: true, text: fill(runStory(e), { name: hero.name }) });
   // each Arena run in one line (Phase 6, step 2), and the decree read, if a new one was
   for (const e of events) {
     if (e.type === 'arenaEnd') picked.push({ at: e.at, k: 'arena', hl: true, text: fill(ARENA_LINES.away, { name: hero.name, fights: fightsText(e.fights), wins: e.wins, how: e.beaten ? ARENA_LINES.beatenDown : ARENA_LINES.carried }) });
@@ -345,7 +378,7 @@ export function awayStory(save, events, written) {
     const text = levels.length === 1 ? fill(AWAY.levelsOne, { level: tally.to }) : fill(AWAY.levelsMany, { from: tally.from, level: tally.to });
     picked.push({ ...last, text });
   }
-  for (const w of written) if ((['arrive', 'moveOn', 'zoneOpens', 'sessionEnd', 'injury', 'healed', 'campaignDone', 'rivalMet', 'rivalStops', 'rivalClass'].includes(w.event.type) || (w.event.type === 'bond' && w.line.hl))) picked.push(w.line);
+  for (const w of written) if ((['arrive', 'moveOn', 'zoneOpens', 'sessionEnd', 'injury', 'healed', 'campaignDone', 'bossStirs', 'rivalMet', 'rivalStops', 'rivalClass'].includes(w.event.type) || (w.event.type === 'bond' && w.line.hl))) picked.push(w.line);
   // a fork reached while away: the choice waits for the player
   const fork = events.findLast((e) => e.type === 'level' && forkAt(hero.cls, e.level));
   if (fork) picked.push({ at: fork.at, k: 'level', hl: true, text: fill(AWAY.choice, { name: hero.name, level: fork.level, options: either(forkAt(hero.cls, fork.level)) }) });

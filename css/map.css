@@ -303,6 +303,7 @@
 /* the Forgotten Beyond (step 5): a rift torn in the parchment, burning Mythic red, tied to the Unmade Country; dimmed
    and dashed until level 60, lit while the hero is out there */
 .bmark { color: var(--beyond); }
+.wmark { color: var(--worldboss); }
 .worldmap .tie.beyond { stroke: #c0462a; }
 .worldmap .rift .glow { fill: #ff8a5a; opacity: 0.35; animation: rift 2.4s ease-in-out infinite; }
 .worldmap .rift .tear { fill: #2b1410; stroke: var(--beyond); stroke-width: 1.8; stroke-linejoin: round; }
@@ -345,3 +346,11 @@
 .map-rival[hidden] { display: none; }
 .worldmap .rival-name { fill: #8e2318; }
 .worldmap .rival-spot .ring { stroke: #8e2318; }
+/* the World Bosses (Phase 6, step 5): a dark swirl, smoke over violet, slowly breathing, tied to its zone */
+.worldmap .tie.worldboss { stroke: #5a4a78; }
+.worldmap .swirl .glow { fill: #3a2c52; opacity: 0.3; animation: rift 3.2s ease-in-out infinite; }
+.worldmap .swirl .curl { fill: none; stroke: #2a2036; stroke-width: 2.6; stroke-linecap: round; }
+.worldmap .swirl .run-name .run-odds { fill: #5a3a8a; }
+.worldmap .swirl.inside .curl { stroke: #8a5ad0; }
+.worldmap .swirl:focus-visible .curl { stroke: var(--gold); }
+@media (prefers-reduced-motion: reduce) { .worldmap .swirl .glow { animation: none; } }

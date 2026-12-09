@@ -119,7 +119,9 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   kind `encounter`; `UPGRADES[13]` a version-13 save, step 4: no rival met (`hero.rival`, `given` -1; a hero past level 5 meets
   theirs at the end of their next questing step), no duels (`stats.duels`, `duelWins`, `duelGold`), no duel under way
   (`activity.rival`, `duelFor`), the companion slot may hold `'rival'` (only when spared), and the Chronicle's kind `nemesis`;
-  `tools/fixtures/save-v1.json` to `save-v13.json` are real saves of each that the checks load);
+  `UPGRADES[14]` a version-14 save, step 5: no rung felled (`hero.ladder` 0, `endless` 0), no World Boss fights (`stats.bossFights`,
+  `felled`), and the Chronicle's kind `worldboss`;
+  `tools/fixtures/save-v1.json` to `save-v14.json` are real saves of each that the checks load);
   `migrate` cleans any loaded save;
   `exportSave`/`importSave` the save string (`RW2.` + base64 JSON). Stored in localStorage under `realmwalker2.save`.
 - `js/rng.js` the seeded dice (mulberry32), state in `save.rng`. `js/rules.js` the numbers (XP curve
@@ -330,7 +332,17 @@ style), Foes, Credits.
   their names (`rivalName` "Tobias Kell, Who Heard It First", `rivalFirst`, `rivalWords` fills a line), story, class now and at the
   end (`rivalClass`, `rivalFinal`), the two traits a spared rival answers (`rivalAnswers`), `metRival`, `atReckoning`, `isSpared`,
   `rivalLook`. `data/nemesis.js` the numbers (`NEMESIS`), the name lists, stories, `TROPHY` (the trophy's name for each weapon
-  family) and `RIVAL_TEXT`. `data/bosses.js` the eleven World Bosses (Phase 6).
+  family) and `RIVAL_TEXT`. `data/bosses.js` the eleven World Bosses (Phase 6): each one's look, phases, veil and story, and from step 5
+  its length, XP and renown (Realmwalker's), `WORLD_BOSS` (the numbers: rung 1's difficulty set by `tune`, 20% a rung, 5% a kill of the
+  endless rung, XP x0.953, wounds 35% after felling and 85% after a lost phase, the approaches' loot), `WORLD_RUNS` (each a run of type
+  `worldboss`, its phases fight rooms and its last the boss, in `RUN_BY_ID` but not `RUNS`) and `WORLD_LINES`.
+- World Bosses in play (Phase 6, step 5): `js/runs.js` `isWorldBoss`, `stirring` (the rung that stirs once the campaign is told,
+  `hero.ladder` the rungs felled), `bossNow` (the endless rung grown by `ascend`/`regrown`, 1.05 times a kill, `hero.endless`),
+  `clearWoundChance` (the wound after felling, with every reduction and the half floor); every phase fails as a boss does and carries
+  either trait; no gold, no finds. In `js/sim.js` `clearRun` counts the kill (`felled`) and the next rung stirs (`bossStirs`), and
+  `afterRun` rolls the wound after felling (Garrick's Shield Wall turns aside a second). On the map a swirl by the zone in its region's
+  close-up (`CLOSE_UPS` `bosses`), "Something stirs" and the chance until felled; its card (`bossCard` in `js/ui/map.js`) and the region
+  card's World Boss section (`worldPart`); the fight is played outdoors in the zone. The Chronicle's kind `worldboss`, a swirl.
 - `js/duel.js` the duel with the Nemesis (Phase 6, step 4), shared by the simulation, the actions, the screens, the checks and the
   simulator: the rival's power (`rivalPower`: from Rob's reshaping after step 4 it keeps pace with the hero's level, whatever gives a
   typical hero of that level, `typicalArena`, the chance `rivalAim` sets: 85% for the first duel sliding to 75% for the tenth, 55% at
@@ -1264,9 +1276,41 @@ list were Claude's, told to Rob):
     (level 66) by all 18; 14 duels a career, 3 lost; dueling careers reach 60 on day 6.9, the runners 7.2. The gold rule holds (1.0
     hours). Nothing else moved.
 
+Step 5, the World Bosses and the hard-rule checks, as built (9 December 2026, within the choices above and Rob's word list; the
+readings and the lines not in the list were Claude's, told to Rob):
+- The eleven of step 1 are a ladder that opens when the campaign is told ("Something stirs at Millbrook Fields.", a highlight): one
+  rung stirs at a time, in order, and felling it wakes the next. The eleventh, Aeverin, is the endless rung: felled again and again,
+  each time 5% harder and paying 5% more XP and renown. A swirl marks the stirring rung in its region's close-up (a small one on the
+  world view), "Something stirs" with the chance; its card and the region card's World Boss section say "Something stirs at {zone}",
+  the phases with the last veiled, the pay, the wound warning, the approach and "Who goes along". Never named until felled: the map,
+  the card, the top line, the scene's label, the Chronicle and the away card all call it "whatever stirs at {zone}" until then.
+- A World Boss is a run (type `worldboss`): its phases are fight rooms and its last the boss, each rolled like a boss room (failing
+  twice as often), any phase carrying either of its two traits; the companion along, class, skills, sets and every move count as in a
+  run. Fought outdoors in its zone, the boss drawn as in step 1's lab. Realmwalker's lengths (2.5 to 7 hours), XP x0.953 and renown;
+  the phases held bank 40% of the XP, felling pays the rest and the renown; no gold, no finds, no shrine, no Hidden Cache. The
+  approaches change its length, wounds and XP as in any run. A lost phase wounds 85% of the time, a felled boss 35%, each with
+  every reduction and the half floor.
+- Rung 1's difficulty (1,108.99) set by `tune` for 26% for the typical level-60 hero, each rung 20% harder. Worked out: rung 1 26% at
+  60, 42% at 70, 62% at 100; rung 2 1% at 60, 24% at 100; rung 3 3% at 100; rungs 4 to 11 0% before 100. 2,000 played: 25%. 18
+  morning-and-evening careers that fight the stirring rung whenever their chance is 40% or more: the campaign told on day 8.0 (level
+  66), rung 1 felled on day 8.7 (71) by all 18, 3 rungs felled by day 40 (level 132); World Bosses 3% of the XP earned. The higher
+  rungs wait for Phase 7's power, as planned. Nothing else in the report moved (the simulated player of every other measure never
+  fights one).
+- Realmwalker's hard rules together (`check.mjs` section 23): questing never injures on its own, unbeaten bosses (World Bosses too)
+  never named, reductions stopping at half (World Bosses included), Arena gold never paying for healing: all checked. The fifth, only
+  rebirth boons carrying power across rebirths, waits for Phase 7, which builds rebirth. That is Phase 6's done-when as far as it can
+  be met before rebirth exists.
+- Save version 15 (`UPGRADES[14]`, `tools/fixtures/save-v14.json`: a level-63 Tiefling Necromancer in the Shattered Throne, the
+  campaign told); `check.mjs` section 23.
+
 ## Status
 - Current phase: 6 (Challenges). Rob approved the plan (8 December 2026; see the Phase 6 decisions). Step 1 (the looks in the
-  sprite lab and `tools/phase6-words.md`) approved by Rob ("Go ahead", 8 December 2026). Step 4 (the Nemesis, save version 14) built
+  sprite lab and `tools/phase6-words.md`) approved by Rob ("Go ahead", 8 December 2026). Step 5 (the World Bosses and the hard-rule
+  checks, save version 15) built and pushed after Rob's "Start step 5"; with it every step of Phase 6 is built, waiting for his phone
+  test. Tested at 375 x 812 in the browser: a level-64 Elf Beastmaster with the campaign told (the swirl by Millbrook Fields, the
+  card, "Go in", the top line's phases, Old Hob in the fields at night with three pips); back after a fight (the away card: felled,
+  the level, the wound, the next rung stirring); Grathmaw drawn in code in Cragside's scene; the endless rung felled twice (named,
+  "Felled 2 times"); the Chronicle's swirl line; no console errors. Rob's own hero was put back as it was. Step 4 (the Nemesis, save version 14) built
   and pushed after Rob's "Start on step 4", waiting for his phone test; then, at Rob's ask, ten defeats before the Reckoning, faster
   growth and bigger pay, then the growth reshaped to keep pace with the hero's level (see the step 4 decisions), pushed. Tested at 375 x 812 in the browser: a level-4 Scout back
   after a long gap (the away card's meeting line, the meeting card, the rival by Millbrook Fields on the map, their card, "Duel",

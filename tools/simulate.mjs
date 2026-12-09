@@ -41,7 +41,8 @@ import { SETS, SET_CHANCE, SET_ANSWER_AT, SET_ROLE_AT, SET_HOME_POWER } from '..
 import { setsWorn } from '../js/sets.js';
 import { ARENA, TYPICAL_GEAR } from '../data/arena.js';
 import { arenaOdds, typicalArena, goldCapOf } from '../js/arena.js';
-import { bestZone as heroBestZone, healPrice, REST_ONE } from '../js/runs.js';
+import { bestZone as heroBestZone, healPrice, REST_ONE, clearWoundChance, stirring, ladderOf, clearChance, bossNow as bossNowOf } from '../js/runs.js';
+import { WORLD_BOSS, WORLD_RUNS, BOSS_BY_ID } from '../data/bosses.js';
 import { forkTable, FORK_SLACK, GOLD_WEIGHTS, BUILDS as FORK_BUILDS, heroOf, readyHero, runValue, playValue } from './forks.mjs';
 
 // The agreed pacing target (Rob, Phase 2), from the design doc's Pacing section: questing alone, before any bonus,
@@ -189,7 +190,7 @@ export function gearSurvey(upTo = 60) {
 // Vigil 52%), campaign chapters 82% (chapter 1 about 95%), the Forgotten Beyond 75% to come back whole, averaged over
 // every length. tools/check.mjs holds each within RUN_SLACK. Ascended tiers are reported, not targeted.
 export const RUN_TARGET = { ashen_crypt: 0.95, ch1: 0.95, shattered_throne: 0.6, shattered_vigil: 0.52, forgotten_beyond: 0.75 };
-export const runTarget = (d) => RUN_TARGET[d.id] ?? (d.type === 'raid' ? 0.66 : d.type === 'chapter' ? 0.82 : 0.75);
+export const runTarget = (d) => RUN_TARGET[d.id] ?? (d.type === 'worldboss' ? WORLD_BOSS.target : d.type === 'raid' ? 0.66 : d.type === 'chapter' ? 0.82 : 0.75);
 export const RUN_SLACK = 0.03;
 export const middleGear = (gear, L, q = 0.5) => quantile(gear[Math.min(60, Math.max(2, L))].map((g) => g.power), q);
 const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
@@ -314,6 +315,29 @@ export function tune(gear) {
   }));
 }
 
+// ----- the World Bosses (Phase 6, step 5) -----
+// Rung 1's difficulty: the typical level-60 hero (their skills, the companion answering its first trait) fells it WORLD_BOSS.target
+// of the time; every other rung follows from it, 20% harder each.
+export function tuneWorld(gear) {
+  const d = WORLD_RUNS[0], L = WORLD_BOSS.level, p = rawPower(gear, L, 0.5, 1, d), ans = typicalAnswers(d, L);
+  let lo = p / 10, hi = p * 2;
+  for (let i = 0; i < 40; i++) {
+    const mid = (lo + hi) / 2;
+    if (skilledOdds({ ...d, difficulty: mid }, L, p, ans) >= WORLD_BOSS.target) lo = mid; else hi = mid;
+  }
+  const first = Math.round(lo * 100) / 100;
+  // the approaches' XP: each pays what Steady does an hour, rest counted, for the typical hero at rung 1 (the same for every rung)
+  const one = { ...d, difficulty: first };
+  const steady = typicalHourly(gear, one, 'steady').perHour;
+  const loot = {};
+  for (const id of APPROACH_IDS.filter((x) => x !== 'steady')) {
+    const plain = typicalHourly(gear, { ...one, loot: { ...one.loot, [id]: 1 } }, id).perHour;
+    const even = Math.round((steady / plain) * 100) / 100;
+    loot[id] = id === 'cautious' ? Math.min(0.99, even) : Math.max(1.01, even);
+  }
+  return { first, loot };
+}
+
 // ----- the Arena (Phase 6, step 2) -----
 // What an Arena run is worth to a hero with no bonus that touches it (a Tiefling Scout) at level L with gear of the q-th
 // quantile: its XP, as a multiple of what questing the best zone pays in the time the wound costs (half the six-hour rest
@@ -368,6 +392,8 @@ export function hourly(d, power, answered, approach = 'steady') {
     if (r.kind === 'fight') xp += alive * room;
     if (r.kind === 'boss') xp += alive * (pay.xp - room * fights);
   });
+  // a World Boss wounds even when it falls
+  if (d.onClear) q += alive * clearWoundChance(TYPICAL, d, power, null, approach);
   const rest = (q / 2) * REST_BOTH;
   return { xp, t, q, rest, perHour: xp / ((t + rest) / 3600) };
 }
@@ -404,6 +430,7 @@ export function playRuns(gear, d, times = 2000, { race = 'dwarf', cls = 'squire'
     const h = save.hero;
     h.level = level;
     if (d.type === 'chapter') h.chapters = d.chapter - 1; // the chapters before it told
+    if (d.type === 'worldboss') { h.chapters = CHAPTERS.length; h.ladder = d.rung - 1; } // the campaign told, the rungs below felled
     if (tier) h.ascents[base.id] = tier;
     const build = skilled?.[n % skilled.length];
     if (build) Object.assign(h, { cls: build.cls, skills: { ...build.skills }, forks: { ...build.forks } });
@@ -518,6 +545,45 @@ export function duelCareer(race, cls, s, { days = 40 } = {}) {
     const open = RUNS.filter((d) => (d.type === 'dungeon' || d.type === 'raid') && !runBlocked(save, d)).sort((a, b) => a.level - b.level).at(-1);
     if (open && save.activity.kind !== 'run') { act(save, readyFor(save, open)); act(save, startRun(save, open.id)); }
   }
+  out.save = save;
+  return out;
+}
+
+// The World Bosses (Phase 6, step 5): the morning-and-evening runner who follows the story (as `runnerCareer` with the campaign),
+// and once it is told, on each look, fights the rung that stirs whenever their chance to fell it is at least BOSS_NERVE (the fight
+// first, then questing), else goes into the newest dungeon or raid.
+export const BOSS_NERVE = 0.4;
+export function bossCareer(race, cls, s, { days = 40, onVisit } = {}) {
+  const seed = 9500 + 100 * RACE_IDS.indexOf(race) + 10 * CLASS_IDS.indexOf(cls) + s;
+  const visits = schedule('twice', NIGHT_MONDAY, days + 7, seed);
+  const start = visits[0];
+  const save = fresh(race, cls, seed, start);
+  save.tz = 0;
+  const out = { race, cls, seed, told: null, fights: 0, felled: [], hurt: 0, bossXp: 0, xp: 0, renown: 0, chances: [] };
+  for (const t of visits.slice(1).filter((x) => x <= start + days * DAY)) {
+    const r = visit(save, t, null, (sv, at) => catchUp(sv, at), chooser(s));
+    for (const e of r.events) {
+      const day = (e.at - start) / DAY;
+      if (e.type === 'campaignDone') out.told = { day, level: save.hero.level };
+      if (e.type === 'pay') { out.xp += e.xp ?? 0; if (RUN_BY_ID[e.run]?.type === 'worldboss') out.bossXp += e.xp ?? 0; }
+      if (e.type === 'felled') out.felled.push({ day, at: e.at, level: save.hero.level, rung: e.rung });
+      if (e.type === 'injury' && RUN_BY_ID[e.run]?.type === 'worldboss') out.hurt += 1;
+    }
+    onVisit?.(save, r);
+    const h = save.hero;
+    if (save.activity.kind === 'run') continue;
+    const boss = stirring(h), next = nextChapter(h);
+    const go = next && !runBlocked(save, next) ? next
+      : boss && !runBlocked(save, boss) && clearChance(h, bossNowOf(h, boss)) >= BOSS_NERVE ? boss
+        : RUNS.filter((d) => (d.type === 'dungeon' || d.type === 'raid') && !runBlocked(save, d)).sort((a, b) => a.level - b.level).at(-1);
+    if (!go) continue;
+    act(save, readyFor(save, go));
+    if (go === boss) { out.fights += 1; out.chances.push({ rung: boss.rung, level: h.level, chance: clearChance(h, bossNowOf(h, boss)) }); }
+    const ev = startRun(save, go.id);
+    onVisit?.(save, { events: ev, written: act(save, ev), action: true });
+  }
+  out.renown = save.hero.renown;
+  out.reached = save.hero.level;
   out.save = save;
   return out;
 }
@@ -1040,6 +1106,42 @@ function report() {
       `Gold held to 60, hours of the best zone's: the middle career's most ${q(careers.map((c) => Math.max(0, ...c.held)), 0.5).toFixed(1)}.`, '');
   }
 
+  // ----- the World Bosses (Phase 6, step 5)
+  {
+    const pct = (x) => `${Math.round(x * 100)}%`;
+    say('## The World Bosses (Real game code)', '',
+      `Rob's plan, Phase 6 choice 5: the ladder opens once the campaign is told, one rung at a time; each phase is rolled like a boss room, with the`,
+      `companion along; rung 1 about ${pct(WORLD_BOSS.target)} for a typical level-60 hero (difficulty ${WORLD_BOSS.first}, set by \`tune\`), each rung ${Math.round((WORLD_BOSS.step - 1) * 100)}% harder, the endless`,
+      `rung ${Math.round((WORLD_BOSS.endless - 1) * 100)}% harder (and paying ${Math.round((WORLD_BOSS.endless - 1) * 100)}% more) each time it falls. Realmwalker's lengths, renown and XP (x ${WORLD_BOSS.xp}); no gold, no finds;`,
+      `a wound ${pct(WORLD_BOSS.onClear)} of the time after felling it, ${pct(WORLD_BOSS.onFail)} after a lost phase, with every reduction and the half floor.`,
+      `Cautious brings ${pct(WORLD_BOSS.loot.cautious)} of the XP and Bold ${pct(WORLD_BOSS.loot.bold)}, so the three pay alike an hour (a World Boss wounds so often that`,
+      'the rest it forces weighs heavily).', '',
+      'The chance to fell each rung for a typical hero (worked out: the middle gear of each level, the companion answering the first trait, the',
+      'skills spent as the simulated player spends them):', '');
+    const LV = [60, 70, 80, 90, 100];
+    const wide = gearSurvey(100);
+    table(['Rung', 'Boss', 'Phases', 'Length', 'XP', 'Renown', ...LV.map((L) => `Level ${L}`)], WORLD_RUNS.map((d) => [d.rung + (d.endless ? ' (endless)' : ''),
+      BOSS_BY_ID[d.bossId].name, roomsOf(d).length, `${Math.floor(d.minutes / 60)}h ${String(d.minutes % 60).padStart(2, '0')}`, fmt(d.xp), d.renown,
+      ...LV.map((L) => pct(typicalOdds(wide, d, L)))]));
+    const one = WORLD_RUNS[0], worked = typicalOdds(gear, one, 60), played = playRuns(gear, one, 2000, { cls: 'scout' }); // a Scout answers neither of its traits
+    check(Math.abs(worked - WORLD_BOSS.target) <= 0.03, `World Bosses: rung 1 ${pct(worked)} to fell for a typical level-60 hero (target ${pct(WORLD_BOSS.target)}, within 3 points)`, 6);
+    check(Math.abs(played.cleared - worked) <= 0.03, `World Bosses: rung 1 played 2,000 times through catchUp, ${pct(played.cleared)} felled (worked out ${pct(worked)})`, 6);
+    say(`Rung 1 played 2,000 times through catchUp by a typical level-60 hero: felled ${pct(played.cleared)} (worked out ${pct(worked)}); hurt after ${pct(played.hurt)} of fights;`,
+      `${played.hours.toFixed(1)} hours a fight on average. The higher rungs are far beyond a typical hero before level 100: each is 20% harder and has more`,
+      'phases, all rolled like a boss room, as the plan set them. They wait for more power than a hero of this phase has (Phase 7: rebirth boons, the Stronghold).', '');
+    const careers = RACE_IDS.flatMap((race) => ['squire', 'scout', 'apprentice'].map((cls, i) => bossCareer(race, cls, i + 1)));
+    const q = (xs, p) => { const v = xs.filter((x) => x != null).sort((a, b) => a - b); return v.length ? v[Math.min(v.length - 1, Math.floor(p * v.length))] : null; };
+    const d1 = (x) => (x == null ? 'none' : x.toFixed(1));
+    const first = careers.map((c) => c.felled[0]);
+    say(`${careers.length} morning-and-evening careers (every race, the three starting classes) that follow the story and, once it is told, fight the rung that`,
+      `stirs whenever their chance is at least ${pct(BOSS_NERVE)}, else run the newest dungeon or raid, played 40 days. The simulated player of every other measure`,
+      'never fights one.', '',
+      `The campaign told on day ${d1(q(careers.map((c) => c.told?.day), 0.5))} (level ${d1(q(careers.map((c) => c.told?.level), 0.5))}). Rung 1 felled by ${first.filter(Boolean).length} of ${careers.length}, in the middle on day ${d1(q(first.map((x) => x?.day), 0.5))}`,
+      `(level ${d1(q(first.map((x) => x?.level), 0.5))}); rungs felled by day 40: ${q(careers.map((c) => c.felled.length), 0.5)} in the middle (${q(careers.map((c) => c.felled.length), 0.1)} to ${q(careers.map((c) => c.felled.length), 0.9)}, the tenths);`,
+      `level ${q(careers.map((c) => c.reached), 0.5)} at day 40. Fights: ${q(careers.map((c) => c.fights), 0.5)} a career, the middle chance going in ${pct(q(careers.flatMap((c) => c.chances.map((x) => x.chance)), 0.5) ?? 0)};`,
+      `World Bosses paid ${(q(careers.map((c) => c.bossXp / Math.max(1, c.xp)), 0.5) * 100).toFixed(0)}% of the XP earned and wounded ${q(careers.map((c) => c.hurt), 0.5)} times a career.`, '');
+  }
+
   table(['Result', 'What'], checks.map((c) => [status(c), c.what]));
   say(`Took ${((performance.now() - t0) / 1000).toFixed(1)} seconds.`);
   return { md: md.join('\n') + '\n', checks, base, all };
@@ -1061,6 +1163,8 @@ function main() {
     const pays = tunePays(gear);
     for (const [id, levels] of Object.entries(pays)) console.log(`  ${id}: paysLike ${JSON.stringify(levels)} (now ${JSON.stringify(RUN_BY_ID[id].paysLike ?? [])})`);
     console.log(`  bond: hours ${JSON.stringify(tuneBond())} (now ${JSON.stringify(BOND_HOURS)})`);
+    const world = tuneWorld(gear);
+    console.log(`  world bosses: first ${world.first} (now ${WORLD_BOSS.first}); loot ${JSON.stringify(world.loot)} (now ${JSON.stringify(WORLD_BOSS.loot)})`);
     const arena = tuneArena(gear);
     console.log(`  arena: TYPICAL_GEAR ${JSON.stringify(arena.typical)}${JSON.stringify(arena.typical) === JSON.stringify(TYPICAL_GEAR) ? ' (unchanged)' : ' (changed)'}`);
     console.log(`  arena: xp ${arena.xp} (now ${ARENA.xp}, worth ${arena.now.toFixed(2)} times questing)`);

@@ -33,6 +33,7 @@
   --decree: #c9a0d8; /* the Daily Decree's seal */
   --encounter: #a8c98e; /* encounters on the road (Phase 6, step 3): a signpost's green */
   --nemesis: #e0574a; /* the Nemesis (Phase 6, step 4): a red mask */
+  --worldboss: #9d8fc0; /* the World Bosses (Phase 6, step 5): a dark swirl, smoke over violet */
   /* the stages the sprites stand on */
   --sky: #d9e4e4;
   --floor: #b9a77e;

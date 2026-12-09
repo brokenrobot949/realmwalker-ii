@@ -31,7 +31,7 @@ const centreAt = (canvas, percent) => { canvas.style.left = `calc(${percent}% - 
 const ATTACKS = ['slash', 'thrust', 'shoot', 'spellcast'];
 
 function interior(d) {
-  if (d.type === 'chapter' || d.type === 'beyond' || d.type === 'duel') {
+  if (d.type === 'chapter' || d.type === 'beyond' || d.type === 'duel' || d.type === 'worldboss') {
     return el('div', { className: 'run-scene', attrs: { 'data-tpl': 'road', 'aria-hidden': 'true' } }, stillScene(d.look.backdrop));
   }
   const node = el('div', { className: 'run-scene', attrs: { 'data-tpl': d.look.template, 'data-feature': d.look.feature, 'aria-hidden': 'true' } },

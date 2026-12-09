@@ -573,6 +573,45 @@ Duels started: 14 a career (3 lost); duels paid 2% of the XP earned.
 Level 60 on day 6.9 (the runners who never duel: 7.2).
 Gold held to 60, hours of the best zone's: the middle career's most 1.0.
 
+## The World Bosses (Real game code)
+
+Rob's plan, Phase 6 choice 5: the ladder opens once the campaign is told, one rung at a time; each phase is rolled like a boss room, with the
+companion along; rung 1 about 26% for a typical level-60 hero (difficulty 1108.99, set by `tune`), each rung 20% harder, the endless
+rung 5% harder (and paying 5% more) each time it falls. Realmwalker's lengths, renown and XP (x 0.953); no gold, no finds;
+a wound 35% of the time after felling it, 85% after a lost phase, with every reduction and the half floor.
+Cautious brings 75% of the XP and Bold 109%, so the three pay alike an hour (a World Boss wounds so often that
+the rest it forces weighs heavily).
+
+The chance to fell each rung for a typical hero (worked out: the middle gear of each level, the companion answering the first trait, the
+skills spent as the simulated player spends them):
+
+| Rung | Boss | Phases | Length | XP | Renown | Level 60 | Level 70 | Level 80 | Level 90 | Level 100 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | Old Hob, the Harvest King | 3 | 2h 30 | 381,200 | 40 | 26% | 42% | 48% | 56% | 62% |
+| 2 | Nauris, Whom the Marsh Kept | 3 | 2h 47 | 495,560 | 52 | 1% | 5% | 9% | 15% | 24% |
+| 3 | Grathmaw, the Stone That Eats | 3 | 3h 05 | 644,228 | 68 | 0% | 0% | 0% | 2% | 3% |
+| 4 | Cindrach, the Ash-Crowned | 4 | 3h 25 | 837,687 | 88 | 0% | 0% | 0% | 0% | 0% |
+| 5 | Hesketh, Who Was Frozen Standing | 4 | 3h 48 | 1,089,279 | 114 | 0% | 0% | 0% | 0% | 0% |
+| 6 | Velka, Who Spins the Pines | 4 | 4h 13 | 1,416,158 | 149 | 0% | 0% | 0% | 0% | 0% |
+| 7 | Threnn, First Voice of the Hollow Choir | 4 | 4h 41 | 1,840,243 | 193 | 0% | 0% | 0% | 0% | 0% |
+| 8 | Quill, the Unfinished | 5 | 5h 12 | 2,392,983 | 251 | 0% | 0% | 0% | 0% | 0% |
+| 9 | Vespera, Queen of the Eternal Night | 5 | 5h 46 | 3,110,592 | 327 | 0% | 0% | 0% | 0% | 0% |
+| 10 | Ballaster, the Watchman Who Answered | 5 | 6h 24 | 4,043,579 | 425 | 0% | 0% | 0% | 0% | 0% |
+| 11 (endless) | Aeverin, Who Is Never Finished | 5 | 7h 00 | 4,852,295 | 510 | 0% | 0% | 0% | 0% | 0% |
+
+Rung 1 played 2,000 times through catchUp by a typical level-60 hero: felled 25% (worked out 26%); hurt after 59% of fights;
+1.5 hours a fight on average. The higher rungs are far beyond a typical hero before level 100: each is 20% harder and has more
+phases, all rolled like a boss room, as the plan set them. They wait for more power than a hero of this phase has (Phase 7: rebirth boons, the Stronghold).
+
+18 morning-and-evening careers (every race, the three starting classes) that follow the story and, once it is told, fight the rung that
+stirs whenever their chance is at least 40%, else run the newest dungeon or raid, played 40 days. The simulated player of every other measure
+never fights one.
+
+The campaign told on day 8.0 (level 66.0). Rung 1 felled by 18 of 18, in the middle on day 8.7
+(level 71.0); rungs felled by day 40: 3 in the middle (3 to 4, the tenths);
+level 132 at day 40. Fights: 5 a career, the middle chance going in 49%;
+World Bosses paid 3% of the XP earned and wounded 1 times a career.
+
 | Result | What |
 | --- | --- |
 | met | pacing: level 12 after 16.0 questing hours (target 16) |
@@ -723,5 +762,7 @@ Gold held to 60, hours of the best zone's: the middle career's most 1.0.
 | met | forks: a level-64 Cleric's The Forgotten Beyond worked out as played (XP 247,331 / 248,432, cleared 64.3% / 64.2%) |
 | met | the Arena: the middle hero's run worth 1.21 times questing, the rest counted (target about 1.2) |
 | met | hard rule: Arena gold never pays for healing (a run's gold at most 6% of healing its wound) |
+| met | World Bosses: rung 1 26% to fell for a typical level-60 hero (target 26%, within 3 points) |
+| met | World Bosses: rung 1 played 2,000 times through catchUp, 25% felled (worked out 26%) |
 
-Took 158.7 seconds.
+Took 184.3 seconds.

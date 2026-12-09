@@ -61,8 +61,10 @@ export function createHero({ name, cls, look, now }) {
     gear: {}, bag: [], wardrobe: [], show: Object.fromEntries(SLOT_IDS.map((id) => [id, null])), nextItem: 0,
     seen: [], recent: [], road: [],
     // the Nemesis (Phase 6, step 4): not met yet
+    ladder: 0,
+    endless: 0,
     rival: { given: -1, family: 0, epithet: 0, story: 0, zone: START_ZONE, defeats: 0, back: 0, told: false, fate: '', haul: { xp: 0, gold: 0 } },
-    stats: { xp: 0, gold: 0, found: 0, sold: 0, sessions: 0, questSeconds: 0, runs: 0, clears: 0, hurt: 0, runSeconds: 0, restSeconds: 0, renown: 0, temple: 0, guild: 0, respec: 0, dust: 0, salvaged: 0, enchant: 0, shop: 0, smith: 0, tavern: 0, wardrobe: 0, arenaRuns: 0, arenaWins: 0, arenaGold: 0, arenaBest: 0, road: 0, tolls: 0, dares: 0, duels: 0, duelWins: 0, duelGold: 0 },
+    stats: { xp: 0, gold: 0, found: 0, sold: 0, sessions: 0, questSeconds: 0, runs: 0, clears: 0, hurt: 0, runSeconds: 0, restSeconds: 0, renown: 0, temple: 0, guild: 0, respec: 0, dust: 0, salvaged: 0, enchant: 0, shop: 0, smith: 0, tavern: 0, wardrobe: 0, arenaRuns: 0, arenaWins: 0, arenaGold: 0, arenaBest: 0, road: 0, tolls: 0, dares: 0, duels: 0, duelWins: 0, duelGold: 0, bossFights: 0, felled: 0 },
   };
   hero.gear = startingGear(hero);
   keepLooks(hero); // the starting kit is the wardrobe's first look

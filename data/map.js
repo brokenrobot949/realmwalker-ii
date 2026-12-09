@@ -98,6 +98,9 @@ export const REGION_MAP = {
 // `rivals` (Phase 6, step 4): where the Nemesis stands while last seen at each zone, the point at their feet, their given name
 // under them. Only one is ever shown, so each keeps clear of every other marker and name, every chapter, and the hero on its
 // own zone, by the same search; the hero standing elsewhere may cover them (the hero is drawn on top).
+// From Phase 6, step 5, `bosses`: where each World Boss's swirl stands while it stirs, by its zone (found by a search: 44 units from every
+// marker and rival, its name clear of every name and of the hero on any zone or run). Only one stirs at a time, and only once the
+// campaign is told (no chapter is on the map then), so they are held to neither.
 export const CLOSE_UPS = {
   old_realm: {
     h: 480,
@@ -113,6 +116,7 @@ export const CLOSE_UPS = {
     },
     places: { town: { x: 36, y: 420 }, keep: { x: 40, y: 240 } },
     chapters: { ch1: { x: 50, y: 348 }, ch2: { x: 180, y: 312, label: 'right' }, ch3: { x: 174, y: 50, label: 'left' } },
+    bosses: { hob: { x: 170, y: 300, label: 'right' }, nauris: { x: 182, y: 300, label: 'right' }, grathmaw: { x: 168, y: 68, label: 'right' }, cindrach: { x: 152, y: 68, label: 'right' } },
     rivals: {
       millbrook: { x: 62, y: 318 }, thornwood: { x: 158, y: 410 }, wardens_ford: { x: 240, y: 386 }, cragside: { x: 252, y: 106 },
       marsh: { x: 270, y: 222 }, emberfall: { x: 112, y: 116 }, gilded_ossuary: { x: 102, y: 100 },
@@ -132,6 +136,7 @@ export const CLOSE_UPS = {
     },
     places: {},
     chapters: { ch4: { x: 28, y: 310, label: 'right' }, ch5: { x: 202, y: 146, label: 'right' }, ch6: { x: 276, y: 332 } },
+    bosses: { hesketh: { x: 28, y: 314, label: 'right' }, velka: { x: 198, y: 142, label: 'right' }, threnn: { x: 264, y: 174, label: 'right' } },
     rivals: { pale_road: { x: 32, y: 244 }, hollowpine: { x: 130, y: 146 }, rime_barrows: { x: 308, y: 244 } },
     entry: { x: 112, y: 380 }, exit: { x: 300, y: 0 },
     art: [['snow', 0, 0], ['vault', 34, 319], ['pines', 136, 119], ['pines', 206, 132], ['mounds', 262, 322], ['peaks', 40, 89]],
@@ -142,6 +147,7 @@ export const CLOSE_UPS = {
     runs: { inkwell: { x: 298, y: 228 }, mirror_grotto: { x: 118, y: 96, label: 'right' }, sunless_observatory: { x: 170, y: 160 } },
     places: {},
     chapters: { ch7: { x: 216, y: 254 }, ch8: { x: 52, y: 128 } },
+    bosses: { quill: { x: 216, y: 254 }, vespera: { x: 42, y: 154 } },
     rivals: { margins: { x: 292, y: 198 }, stillwater: { x: 68, y: 98 } },
     entry: { x: 290, y: 340 }, exit: { x: 60, y: 0 },
     art: [['grid', 0, 0], ['lake', 150, 189], ['lake', 70, 217], ['stake', 300, 151], ['contour', 160, 290]],
@@ -155,6 +161,7 @@ export const CLOSE_UPS = {
     },
     places: {},
     chapters: { ch9: { x: 206, y: 162, label: 'right' }, ch10: { x: 268, y: 28, label: 'left' } },
+    bosses: { ballaster: { x: 206, y: 160, label: 'right' }, aeverin: { x: 268, y: 178 } },
     rivals: { shattered_peaks: { x: 122, y: 270 }, threshold_watch: { x: 226, y: 222 }, unmade_country: { x: 306, y: 90 } },
     entry: { x: 220, y: 420 },
     art: [['peaks', 30, 229], ['peaks', 120, 369], ['seal', 172, 224], ['unmade', 0, 0], ['unfinished', 250, 51]],

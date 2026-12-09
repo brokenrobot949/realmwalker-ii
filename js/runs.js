@@ -34,6 +34,7 @@ import { companionIn, roleOf, answersOf } from './guild.js';
 import { setAnswers, setHome } from './sets.js';
 import { fxOf, fits } from './skills.js';
 import { COMPANIONS } from '../data/companions.js';
+import { WORLD_BOSS, WORLD_RUNS } from '../data/bosses.js';
 
 export const STEEP = 4.5;
 export const ROLL_MIN = 0.05;
@@ -65,6 +66,8 @@ const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
 export const runOf = (id) => RUN_BY_ID[id];
 export const isRolled = (room) => room.kind === 'fight' || room.kind === 'trap' || room.kind === 'boss';
 export const isEndless = (d) => d.type === 'beyond';
+// A World Boss (Phase 6, step 5): every phase rolled like a boss room, the last its climax.
+export const isWorldBoss = (d) => d?.type === 'worldboss';
 
 // The run's rooms with the boss last, as the simulation walks them (the Forgotten Beyond: its places, no boss; an
 // expedition walks the first of them, as many as its hidden length).
@@ -87,6 +90,7 @@ const ascended = new Map();
 // The run at an Ascended tier (0: as it is): harder, a room longer for each tier, paid as a run of the level it matches,
 // its finds better.
 export function ascend(d, t = 0) {
+  if (t && isWorldBoss(d) && d.endless) return regrown(d, t);
   if (!t || !d || !canAscend(d)) return d;
   const key = `${d.id}:${t}`;
   if (!ascended.has(key)) {
@@ -102,13 +106,23 @@ export function ascend(d, t = 0) {
   }
   return ascended.get(key);
 }
+// The endless rung felled `kills` times: 5% harder for each, paying 5% more XP and renown (Realmwalker's). The activity keeps the
+// count it was fought at in `tier`, so its terms are fixed as it starts.
+function regrown(d, kills) {
+  const key = `${d.id}:${kills}`;
+  if (!ascended.has(key)) {
+    const m = Math.pow(WORLD_BOSS.endless, kills);
+    ascended.set(key, { ...d, kills, difficulty: Math.round(d.difficulty * m * 100) / 100, xp: Math.round(d.xp * m), renown: Math.round(d.renown * m) });
+  }
+  return ascended.get(key);
+}
 // The run as an event or the activity names it: its id and its Ascended tier.
 export const runFor = (id, t = 0) => ascend(RUN_BY_ID[id], t ?? 0);
 export const playing = (a) => runFor(a.run, a.tier);
 // How far this hero has taken a run: 0 never cleared, 1 cleared, 2 to 4 Ascended I to III cleared. Tier t is open once
 // the run is cleared at the tier before it.
 export const ascentsOf = (hero, d) => hero.ascents?.[d.id] ?? 0;
-export const tierOpen = (hero, d, t) => t === 0 || (canAscend(d) && ascentsOf(hero, d) >= t);
+export const tierOpen = (hero, d, t) => t === 0 || (canAscend(d) && ascentsOf(hero, d) >= t) || (isWorldBoss(d) && d.endless && t === (hero.endless ?? 0));
 
 // ----- the hero ----------------------------------------------------------------------------------------------
 export function gearPower(hero) {
@@ -147,7 +161,9 @@ export function answers(hero, d) {
 // `k` (a hero's skills in this room, `skillRoom`): `mult` their power here; `killShot` the boss fails no more often than a
 // room; `twice` a Trap rolled twice, passing if either roll does.
 export function rollChance(d, power, kind, answered, k = null) {
-  const fail = Math.pow(d.difficulty / Math.max(1, power * (k?.mult ?? 1)), STEEP) * (kind === 'boss' && !k?.killShot ? BOSS_FAIL : 1) * (answered ? ANSWERED : 1);
+  // a World Boss's phases are rolled like its climax (Kill Shot works on the climax alone)
+  const bossy = kind === 'boss' ? !k?.killShot : isWorldBoss(d) && kind === 'fight';
+  const fail = Math.pow(d.difficulty / Math.max(1, power * (k?.mult ?? 1)), STEEP) * (bossy ? BOSS_FAIL : 1) * (answered ? ANSWERED : 1);
   const p = clamp(1 - fail, ROLL_MIN, ROLL_MAX);
   return kind === 'trap' && k?.twice ? 1 - (1 - p) * (1 - p) : p;
 }
@@ -169,7 +185,8 @@ const hasPassives = (fx) => fx.fight || fx.trap || fx.boss || Object.keys(fx.vs)
 export const heroRoll = (hero, d, power, i, kind, trait) => rollChance(d, power, kind, !!answers(hero, d)[trait], skillRoom(hero, d, i, kind, trait));
 
 // The traits a room may carry, each as likely: the boss carries the first; in a one-trait run every room does.
-export const traitsFor = (d, room) => (room.kind === 'boss' ? [d.traits[0]] : d.traits);
+// A World Boss's climax carries either of its traits, as its other phases do.
+export const traitsFor = (d, room) => (room.kind === 'boss' && !isWorldBoss(d) ? [d.traits[0]] : d.traits);
 
 // Each rolled room's chance, given what is answered: `known` is the room's trait when it has been rolled already
 // (a run under way), else the chance is the average over the traits the room may carry. `hero`: their skills too.
@@ -275,7 +292,10 @@ export function injuryMult(hero, d, power, blessing = null, approach = 'steady',
   return Math.max(FLOOR, race * cls * own * roleOf(hero, d).injury * safetyOf(surplus(d, power) ** fx.surplus) * bless * ap * (d.injury ?? 1));
 }
 export const injuryChance = (hero, d, power, kind, blessing = null, approach = 'steady') =>
-  Math.min(1, (kind === 'trap' ? INJURY_ON_TRAP : INJURY_ON_FAIL) * injuryMult(hero, d, power, blessing, approach, kind));
+  Math.min(1, (kind === 'trap' ? INJURY_ON_TRAP : d.onFail ?? INJURY_ON_FAIL) * injuryMult(hero, d, power, blessing, approach, kind));
+// A World Boss wounds even when it falls (Realmwalker's 35%), with every reduction and the half floor, as a lost climax would.
+export const clearWoundChance = (hero, d, power, blessing = null, approach = 'steady') =>
+  Math.min(1, (d.onClear ?? 0) * injuryMult(hero, d, power, blessing, approach, 'boss'));
 // Whether a blessing works on this run: the one a Shrine gave (`blessing`); all three once a Shrine is passed for a hero
 // with Divine Favour; mending from the start for one with Benediction.
 export function blessed(hero, blessing, name) {
@@ -325,9 +345,11 @@ export const payZone = (d) => ZONES.filter((z) => z.moveOn !== false && z.level 
 // XP and gold and a class's reward (an Ascended tier paid as a run of the level it matches, for its own length). For the
 // Forgotten Beyond: what each place pays as it is crossed, and the renown for coming back whole from `places` of them.
 export function runPay(d, hero = null, approach = 'steady', places = 1) {
+  const b = hero ? bonuses(hero) : { xp: 1, gold: 1, reward: 1, renown: 1 };
+  // a World Boss: its own XP (Realmwalker's, times 0.953) and renown; no gold
+  if (isWorldBoss(d)) return { xp: Math.round(d.xp * lootOf(d, approach) * b.xp * b.reward), gold: 0, renown: Math.max(1, Math.round(d.renown * b.renown)) };
   const minutes = isEndless(d) ? d.roomMinutes : d.minutes;
   const xp = PAY_RATE[d.type] * payZone(d).xpPerHour * (minutes / 60) * lootOf(d, approach);
-  const b = hero ? bonuses(hero) : { xp: 1, gold: 1, reward: 1, renown: 1 };
   const raid = hero && d.type === 'raid' ? 1 + fxOf(hero).raid : 1; // the Warlord's Warband
   return { xp: Math.round(xp * b.xp * b.reward * raid), gold: Math.round((xp / 20) * b.gold * b.reward * raid),
     renown: Math.max(1, Math.round(renownFor(d, isEndless(d) ? d.roomMinutes * places : d.minutes) * b.renown)) };
@@ -346,7 +368,7 @@ export function shares(d, hero, approach = 'steady') {
   const boss = { xp: pay.xp - room.xp * fights, gold: pay.gold - room.gold * fights, renown: pay.renown };
   return { room, boss, pay };
 }
-export const bossDrops = (d) => (isEndless(d) ? 0 : Math.max(1, d.drops - d.rooms.filter((r) => r.kind === 'treasure').length));
+export const bossDrops = (d) => (isEndless(d) || isWorldBoss(d) ? 0 : Math.max(1, d.drops - d.rooms.filter((r) => r.kind === 'treasure').length));
 
 // ----- the temple --------------------------------------------------------------------------------------------------
 // The temple in Millbrook sells back the time a rest takes (Rob's Phase 3 decision): healing at once costs twice the
@@ -376,7 +398,7 @@ export function halving(hero, a) {
 export const isBeaten = (save, d) => save.beaten.includes(d.id);
 // The boss as the game may tell it: by name once beaten on this save, veiled until then.
 export const bossLabel = (save, d) => (!d.boss ? '' : isBeaten(save, d) ? d.boss.name : d.boss.veil);
-export const canRun = (hero, d, t = 0) => hero.level >= d.level && (d.type !== 'chapter' || chapterState(hero, d) === 'next') && tierOpen(hero, d, t);
+export const canRun = (hero, d, t = 0) => hero.level >= d.level && (d.type !== 'chapter' || chapterState(hero, d) === 'next') && (!isWorldBoss(d) || stirring(hero)?.id === d.id) && tierOpen(hero, d, t);
 
 // ----- the campaign ------------------------------------------------------------------------------------------------
 // Ten chapters in a line (data/campaign.js): one opens when the one before it is finished and the hero has reached its
@@ -384,3 +406,11 @@ export const canRun = (hero, d, t = 0) => hero.level >= d.level && (d.type !== '
 export const nextChapter = (hero) => CHAPTERS[hero.chapters] ?? null; // null once the campaign is finished
 export const chapterState = (hero, d) => (d.chapter <= hero.chapters ? 'done' : d.chapter === hero.chapters + 1 ? 'next' : 'later');
 export const campaignDone = (hero) => hero.chapters >= CHAPTERS.length;
+
+// ----- the World Bosses (Phase 6, step 5) ------------------------------------------------------------------------
+// The ladder opens once the campaign is told; one rung stirs at a time, the next once it is felled (`hero.ladder`, the rungs
+// felled), and the last, the endless rung, stays (`hero.endless`, the times it has been felled).
+export const ladderOf = (hero) => hero.ladder ?? 0;
+export const stirring = (hero) => (campaignDone(hero) ? WORLD_RUNS[Math.min(ladderOf(hero), WORLD_RUNS.length - 1)] : null);
+// The rung as it is fought now: the endless one grown by the times it has been felled.
+export const bossNow = (hero, d) => (d.endless ? ascend(d, hero.endless ?? 0) : d);

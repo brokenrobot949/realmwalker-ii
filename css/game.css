@@ -319,6 +319,10 @@ select.pick:focus, input.text-input:focus { outline: none; border-color: var(--s
 .k-encounter .kmark { color: var(--encounter); }
 .line.k-nemesis { border-left-color: var(--nemesis); }
 .k-nemesis .kmark { color: var(--nemesis); }
+/* the World Bosses (Phase 6, step 5): their lines marked with a dark swirl */
+.line.k-worldboss { border-left-color: var(--worldboss); }
+.k-worldboss .kmark { color: var(--worldboss); }
+.moment.k-worldboss p { color: var(--text); }
 .overlay .card.tale { display: flex; flex-direction: column; gap: 8px; }
 .tale h2 { margin: 0; font-size: 1.3rem; text-align: center; }
 .tale-kicker { margin: 0; text-align: center; font-size: 0.76rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--gold); }

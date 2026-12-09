@@ -442,3 +442,12 @@
 .run-scene[data-tpl='arena'] .rs-floor { background:
   radial-gradient(ellipse 40px 6px at 30% 40%, rgba(0, 0, 0, 0.1), transparent), radial-gradient(ellipse 50px 7px at 75% 70%, rgba(0, 0, 0, 0.08), transparent),
   linear-gradient(color-mix(in srgb, var(--rs-floor) 85%, #fff 15%), var(--rs-floor) 40%, color-mix(in srgb, var(--rs-floor) 80%, #000)); }
+
+/* ----- the World Bosses (Phase 6, step 5): the row and the card in smoke over violet ----- */
+.run-row.worldboss { border-color: color-mix(in srgb, var(--worldboss) 45%, var(--line)); border-left-color: var(--worldboss);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--worldboss) 14%, var(--bg-0)), var(--bg-0)); }
+.run-row .wmark svg { width: 24px; height: 24px; vertical-align: 0; }
+.run-row.worldboss .odds-small { border-color: var(--worldboss); }
+.run-row.worldboss em { background: var(--worldboss); }
+.odds.worldboss { color: var(--worldboss); }
+.kicker .wmark { color: var(--worldboss); }

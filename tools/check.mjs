@@ -74,6 +74,11 @@
 //      gear by defeats; a duel's terms, a win in one call against a second at a time and through the save string, a loss costing
 //      nothing, what blocks a duel; the Reckoning, finishing it and the trophy, sparing them as a companion with no role, bond or
 //      move; a save from version 13 loads; the Chronicle's lines).
+//  23. Phase 6, step 5: the World Bosses (the eleven rungs and their numbers; the ladder opening once the campaign is told, one rung
+//      at a time; rung 1 at its target; a fight in one call against a second at a time and through the save string; felling it:
+//      XP and renown, no gold, no finds, the next rung stirring, the endless rung growing; the wounds after a win and a lost phase
+//      against their chances; the hard rules for World Bosses: never named until felled, reductions stop at half; a save from
+//      version 14 loads; the Chronicle's lines) and Realmwalker's hard rules together, Phase 6's done-when.
 // Prints what it found and exits with an error if any check fails. The careers, gold, gear, dungeons and the class forks
 // are in tools/simulate.mjs; both use the same player (tools/play.mjs).
 
@@ -128,6 +133,9 @@ import { duelTerms, duelBlocked, rivalAway, rivalPower, duelChance } from '../js
 import { RIVAL, moverIn } from '../js/guild.js';
 import { kindFor } from '../js/loot.js';
 import { advance } from '../js/sim.js';
+import { BOSSES, WORLD_BOSS, WORLD_RUNS, WORLD_LINES } from '../data/bosses.js';
+import { isWorldBoss, stirring, bossNow, clearWoundChance, ladderOf, injuryChance as injuryChanceOf } from '../js/runs.js';
+import { bossCareer } from './simulate.mjs';
 import { ARENA, FIGHTERS, CHAMPIONS } from '../data/arena.js';
 import { arenaPower, arenaOdds, arenaBlocked, winChance, woundChance, goldCapOf, typicalArena, foePower } from '../js/arena.js';
 import { DECREES, DECREE_BY_ID } from '../data/decrees.js';
@@ -484,7 +492,7 @@ console.log('\n8. Realmwalker\'s hard rules (design doc, The simulator and check
   // approach, power from none to a hundred times what a run needs, with and without a Guard along at bond rank 5; every
   // rest, as it is and halved by the temple (begun now or part done), with and without a Mender along at rank 5.
   let lowInjury = Infinity, lowRest = Infinity;
-  const ALL = RUNS.flatMap((d) => (canAscend(d) ? TIERS.map((t) => ascend(d, t)) : [d]));
+  const ALL = [...RUNS.flatMap((d) => (canAscend(d) ? TIERS.map((t) => ascend(d, t)) : [d])), ...WORLD_RUNS, ascend(WORLD_RUNS.at(-1), 20)]; // the World Bosses (Phase 6, step 5)
   const team = (c) => ({ level: 60, hired: c ? [c] : [], companion: c, bond: c ? { [c]: BOND_HOURS[MOVE_AT] * 3600 } : {} });
   for (const race of Object.keys(RACE_BONUS)) for (const cls of Object.keys(CLASSES)) for (const d of ALL) for (const [guard, mender] of [[null, null], ['garrick', 'osric']]) {
     const hero = { race, cls, gear: {}, ...team(guard) };
@@ -501,7 +509,7 @@ console.log('\n8. Realmwalker\'s hard rules (design doc, The simulator and check
     }
   }
   check(lowInjury >= FLOOR && lowRest >= FLOOR,
-    `reductions stop at half: over every race and all ${Object.keys(CLASSES).length} classes, the lowest injury chance is ${lowInjury.toFixed(2)} of its base (a Dwarf Shadowdancer going in Cautious, far stronger than the run, blessed with mending, Garrick along), the shortest rest ${lowRest.toFixed(2)} of its length (an Elf Cleric's with Osric along, halved at the temple)`);
+    `reductions stop at half (World Bosses too): over every race and all ${Object.keys(CLASSES).length} classes, the lowest injury chance is ${lowInjury.toFixed(2)} of its base (a Dwarf Shadowdancer going in Cautious, far stronger than the run, blessed with mending, Garrick along), the shortest rest ${lowRest.toFixed(2)} of its length (an Elf Cleric's with Osric along, halved at the temple)`);
 
   // Mythic weapons come from the Forgotten Beyond alone (doc), and only from an expedition that comes back whole: none
   // in the month of runs above (dungeons, raids and the campaign; the far regions' and Ascended tiers' finds included);
@@ -2974,6 +2982,161 @@ console.log('\n22. Phase 6, step 4: the Nemesis');
   const bad = told.filter((l) => !l || /[{}]|undefined|NaN/.test(l.text));
   const kinds = new Set(told.map((l) => l.k));
   check(told.length >= 10 && !bad.length && kinds.has('nemesis'), `the Chronicle's lines for the Nemesis are whole (${told.filter((l) => l?.k === 'nemesis').length} told above)${bad.length ? `; unfilled: ${bad[0]?.text}` : ''}`);
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+console.log('\n23. Phase 6, step 5: the World Bosses, and Realmwalker\'s hard rules together');
+{
+  const told = []; // every line written below, checked at the end for words left unfilled
+  const written = (ev, save) => told.push(...act(save, ev).map((w) => w.line ?? w));
+  // ----- the rungs: Realmwalker's lengths, XP (x 0.953) and renown; rung 1's difficulty set by the simulator, each 20% harder
+  const RW = [[150, 400000, 40], [167, 520000, 52], [185, 676000, 68], [205, 879000, 88], [228, 1143000, 114], [253, 1486000, 149],
+    [281, 1931000, 193], [312, 2511000, 251], [346, 3264000, 327], [384, 4243000, 425], [420, 5091600, 510]];
+  check(BOSSES.length === 11 && WORLD_RUNS.every((d, i) => d.rung === i + 1 && d.type === 'worldboss' && d.minutes === RW[i][0] && d.xp === Math.round(RW[i][1] * WORLD_BOSS.xp) &&
+    d.renown === RW[i][2] && Math.abs(d.difficulty - Math.round(WORLD_BOSS.first * WORLD_BOSS.step ** i * 100) / 100) < 0.01 && d.traits.length === 2 &&
+    roomsOf(d).length === BOSSES[i].phases.length && roomsOf(d).at(-1).kind === 'boss' && d.drops === 0 && !!d.endless === (i === 10) && RUN_BY_ID[d.id] === d && !RUNS.includes(d)) &&
+    BOSSES.map((b) => b.phases.length).join() === '3,3,3,4,4,4,4,5,5,5,5' && new Set(BOSSES.map((b) => b.zone)).size === BOSSES.length,
+    `the eleven rungs, each in a zone of its own: Realmwalker's lengths (${RW[0][0]} to ${RW[10][0]} minutes), XP x ${WORLD_BOSS.xp} and renown; rung 1 difficulty ${WORLD_BOSS.first}, each ${Math.round((WORLD_BOSS.step - 1) * 100)}% harder; 3, 4 or 5 phases; no finds; the last endless`);
+  const shown = (d) => [d.name, d.boss.veil, d.blurb, ...roomsOf(d).map((r) => r.name)];
+  check(WORLD_RUNS.every((d) => !shown(d).some((t) => t.includes(d.boss.name.split(',')[0]))),
+    'a World Boss\'s name is in nothing shown before it is felled: its marker\'s words, its card, its veil and its phases');
+  const gear = gearSurvey(), want = WORLD_BOSS.target, at60 = WORLD_RUNS.map((d) => typicalOdds(gear, d, 60));
+  check(Math.abs(at60[0] - want) <= 0.03 && at60.every((x, i) => !i || x <= at60[i - 1] + 1e-4),
+    `rung 1: ${Math.round(at60[0] * 100)}% to fell for a typical level-60 hero (target ${Math.round(want * 100)}%, within 3 points); each rung after it as hard or harder (rung 2 ${(at60[1] * 100).toFixed(1)}%, rung 3 ${(at60[2] * 100).toFixed(1)}%)`);
+
+  // A level-62 Scout (who answers none of the bosses' traits), armed to the power given.
+  const armed = (seed, power, level = 62) => {
+    const save = fresh('human', 'scout', seed);
+    const h = save.hero;
+    h.level = level;
+    h.gear = { ...Object.fromEntries(Object.keys(h.gear).map((k) => [k, null])), weapon: { ...h.gear.weapon, power } };
+    return save;
+  };
+  // ----- the ladder opens once the campaign is told, one rung at a time
+  {
+    const s = armed(2300, 9000);
+    const before = !stirring(s.hero) && runBlocked(s, WORLD_RUNS[0]) === 'Tell the campaign first.';
+    s.hero.chapters = CHAPTERS.length - 1;
+    act(s, startRun(s, CHAPTERS.at(-1).id));
+    const r = catchUp(s, s.clock + 3 * HOUR); written(r.events, s);
+    const stirs = r.events.filter((e) => e.type === 'bossStirs');
+    check(before && campaignDone(s.hero) && stirs.length === 1 && stirs[0].run === WORLD_RUNS[0].id && stirring(s.hero) === WORLD_RUNS[0] &&
+      runBlocked(s, WORLD_RUNS[1]) === 'Nothing stirs here yet.' && r.written.some((w) => w.line.k === 'worldboss' && w.line.hl && w.line.text === 'Something stirs at Millbrook Fields.'),
+      'the ladder opens as the campaign is told: "Something stirs at Millbrook Fields." (a highlight), rung 1 stirs and no other');
+  }
+  // ----- a fight in one call equals a second at a time, and through the save string (a hero about even with rung 1)
+  {
+    const d = WORLD_RUNS[0];
+    let lo = 100, hi = 20000;
+    for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2, t = armed(1, m); t.hero.chapters = CHAPTERS.length; if (clearChance(t.hero, d) < 0.5) lo = m; else hi = m; }
+    let same3 = 0, ended = 0;
+    for (const seed of [2301, 2302, 2303]) {
+      const w = armed(seed, Math.round(lo)); w.hero.chapters = CHAPTERS.length;
+      act(w, startRun(w, d.id, 'bold'));
+      const a = structuredClone(w), b = structuredClone(w), c = structuredClone(w), gap = d.minutes * 60 + 1800;
+      const ev = advance(a, gap); written(ev, structuredClone(w));
+      for (let i = 0; i < gap; i++) advance(b, 1);
+      advance(c, gap / 2); const c2 = importSave(exportSave(c)); advance(c2, gap / 2);
+      if (same(a, b) && same(a, c2)) same3 += 1;
+      if (ev.some((e) => e.type === 'runEnd')) ended += 1;
+    }
+    check(same3 === 3 && ended === 3, `three fights with ${d.name.replace('Something stirs at ', 'whatever stirs at ')}, going in Bold: one call equals a second at a time, and through the save string`);
+  }
+  // ----- felling it: XP and renown, no gold, no finds; it is named from then on, and the next rung stirs
+  {
+    const d = WORLD_RUNS[0], s = armed(2310, 50000); s.hero.chapters = CHAPTERS.length;
+    const renown0 = s.hero.renown, gold0 = s.hero.gold;
+    act(s, startRun(s, d.id));
+    const r = catchUp(s, s.clock + 4 * HOUR); written(r.events, s);
+    const end = r.events.find((e) => e.type === 'runEnd'), pay = runPay(d, s.hero);
+    const runGold = r.events.filter((e) => e.type === 'pay' && e.run === d.id).reduce((n, e) => n + e.gold, 0);
+    const runXp = r.events.filter((e) => e.type === 'pay' && e.run === d.id).reduce((n, e) => n + e.xp, 0);
+    check(end.cleared && runGold === 0 && Math.abs(runXp - pay.xp) <= 2 && !r.events.some((e) => e.type === 'drop' && e.run === d.id) && s.hero.renown - renown0 === pay.renown &&
+      ladderOf(s.hero) === 1 && s.beaten.includes(d.id) && stirring(s.hero) === WORLD_RUNS[1] && r.events.some((e) => e.type === 'bossStirs' && e.run === WORLD_RUNS[1].id) &&
+      s.hero.stats.felled === 1 && s.hero.stats.bossFights === 1 && runBlocked(s, d) === 'Felled.' &&
+      r.written.some((w) => w.line.hl && w.line.text.includes(`fells ${d.boss.name}, at Millbrook Fields`)),
+      `felled: ${runXp.toLocaleString('en-GB')} XP and ${pay.renown} renown, no gold and no finds; named from then on ("fells ${d.boss.name}"), and the next rung stirs`);
+    // the endless rung: felled again and again, 5% harder and paying 5% more each time, the terms fixed as the fight starts
+    const e = armed(2311, 900000); Object.assign(e.hero, { chapters: CHAPTERS.length, ladder: 10, endless: 3 });
+    const top = WORLD_RUNS[10], grown = bossNow(e.hero, top);
+    act(e, startRun(e, top.id));
+    const tier = e.activity.tier;
+    const er = catchUp(e, e.clock + 9 * HOUR); written(er.events, e);
+    check(tier === 3 && Math.abs(grown.difficulty - top.difficulty * WORLD_BOSS.endless ** 3) < 0.02 && grown.renown === Math.round(top.renown * WORLD_BOSS.endless ** 3) &&
+      e.hero.endless === 4 && ladderOf(e.hero) === 10 && stirring(e.hero) === top && !er.events.some((x) => x.type === 'bossStirs') &&
+      er.events.find((x) => x.type === 'runEnd')?.renown === Math.round(grown.renown * bonuses(e.hero).renown),
+      `the endless rung felled for the fourth time: ${WORLD_BOSS.endless} times harder and better paid each time (difficulty ${grown.difficulty}, ${grown.renown} renown), and it stays`);
+  }
+  // ----- the wounds: after felling it and after a lost phase, against their chances, never below half
+  {
+    const d = WORLD_RUNS[0];
+    let hurtWin = 0, wins = 0, expectWin = 0, hurtLoss = 0, losses = 0, expectLoss = 0;
+    for (let n = 0; n < 500; n++) {
+      for (const [power, win] of [[60000, true], [1, false]]) {
+        const s = armed(24000 + n * 2 + (win ? 0 : 1), power); s.hero.chapters = CHAPTERS.length;
+        act(s, startRun(s, d.id));
+        const p = s.activity.power;
+        const r = catchUp(s, s.clock + 4 * HOUR);
+        const end = r.events.find((e) => e.type === 'runEnd');
+        const hurt = r.events.some((e) => e.type === 'injury');
+        if (end.cleared) { wins += 1; hurtWin += hurt; expectWin += clearWoundChance(s.hero, d, p); } else { losses += 1; hurtLoss += hurt; expectLoss += injuryChanceOf(s.hero, d, p, end.kind); }
+      }
+    }
+    check(wins >= 450 && losses >= 450 && Math.abs(hurtWin / wins - expectWin / wins) <= 0.05 && Math.abs(hurtLoss / losses - expectLoss / losses) <= 0.05 &&
+      expectWin / wins >= WORLD_BOSS.onClear * FLOOR - 1e-9,
+      `wounds: after felling it ${Math.round((hurtWin / wins) * 100)}% of ${wins} (worked out ${Math.round((expectWin / wins) * 100)}%, a hero far stronger than it, at the half floor); after a lost phase ${Math.round((hurtLoss / losses) * 100)}% of ${losses} (worked out ${Math.round((expectLoss / losses) * 100)}%)`);
+  }
+  // ----- hard rule: an unfelled World Boss is never named: a career that fights the ladder; every Chronicle line naming a boss
+  // comes after that boss fell on the save
+  {
+    // every line written and every line of "While you were away", as they are told
+    const lines = [];
+    const c = bossCareer('human', 'squire', 1, { days: 20, onVisit: (save, r) => {
+      lines.push(...r.written.map((w) => w.line));
+      if (!r.action) lines.push(...awayStory(save, r.events, r.written).moments);
+    } });
+    const fell = (b) => c.felled.find((f) => WORLD_RUNS[f.rung - 1].bossId === b.id)?.at ?? Infinity;
+    const early = lines.filter((l) => BOSSES.some((b) => l.text.includes(b.name.split(',')[0]) && l.at < fell(b)));
+    const named = lines.filter((l) => l.k === 'worldboss' && BOSSES.some((b) => l.text.includes(b.name))).length;
+    const veiled = lines.filter((l) => l.k === 'worldboss' && l.text.includes('whatever stirs')).length;
+    check(!early.length && c.felled.length > 0 && named > 0 && veiled > 0,
+      `hard rule: an unfelled World Boss is never named: a career fighting the ladder for 20 days (${c.fights} fights, ${c.felled.length} felled), ${named} lines naming a boss it felled, ${veiled} calling one "whatever stirs"${early.length ? `; named too soon: ${early[0].text}` : ''}`);
+  }
+  // ----- the map: each boss a swirl by its zone in its region's close-up, clear of every marker, rival and name
+  {
+    const CH = 5.3, box = (x0, x1, y0, y1) => ({ x0, x1, y0, y1 });
+    const hit = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+    const out = [];
+    let near = Infinity;
+    for (const b of BOSSES) {
+      const z = ZONE_BY_ID[b.zone], c = CLOSE_UPS[z.region], s = c.bosses?.[b.id];
+      if (!s) { out.push(`${b.name} has no spot`); continue; }
+      const w = 10 * CH + 6, h = 24, side = s.label ?? 'below';
+      const n = side === 'below' ? box(s.x - w / 2, s.x + w / 2, s.y + 12, s.y + 12 + h) : side === 'right' ? box(s.x + 14, s.x + 14 + w, s.y - h / 2 - 2, s.y + h / 2 - 2) : box(s.x - 14 - w, s.x - 14, s.y - h / 2 - 2, s.y + h / 2 - 2);
+      const others = [...Object.values(c.spots), ...Object.values(c.runs), ...Object.values(c.places), ...Object.values(c.rivals).map((r) => ({ x: r.x, y: r.y - 20 }))];
+      for (const o of others) near = Math.min(near, Math.hypot(o.x - s.x, o.y - s.y));
+      for (const o of [...Object.values(c.spots), ...Object.values(c.runs), ...Object.values(c.places)]) if (hit(n, box(o.x - 12, o.x + 12, o.y - 15, o.y + 12))) out.push(`${b.name}'s words cover a marker`);
+      if (!(s.x >= 22 && s.x <= MAP_W - 22 && s.y >= 22 && s.y <= c.h - 16) || n.x0 < 3 || n.x1 > MAP_W - 3 || n.y1 > c.h - 3) out.push(`${b.name} too near the edge`);
+    }
+    check(!out.length && near >= 44, `every World Boss has a swirl by its zone in its region's close-up, inside the edge and at least 44 units from every marker and the rival (closest ${near.toFixed(0)})${out.length ? `; ${out[0]}` : ''}`);
+  }
+  // ----- the save
+  {
+    const v14 = JSON.parse(readFileSync(new URL('./fixtures/save-v14.json', import.meta.url), 'utf8'));
+    const up = migrate(v14);
+    const later = structuredClone(up);
+    const lr = catchUp(later, later.clock + 10 * HOUR); written([], later); told.push(...lr.written.map((x) => x.line));
+    check(v14.version === 14 && up.version === SAVE_VERSION && SAVE_VERSION === 15 && up.hero.ladder === 0 && up.hero.endless === 0 && up.hero.stats.bossFights === 0 &&
+      up.activity.run === v14.activity.run && up.activity.room === v14.activity.room && stirring(later.hero) === WORLD_RUNS[0] && unlisted(toStored(later)).length === 0,
+      `a version-14 save (a level-${v14.hero.level} ${v14.hero.race} ${v14.hero.cls} in ${RUN_BY_ID[v14.activity.run].name}, the campaign told) loads as version ${SAVE_VERSION}: no rung felled, the run carried on, then rung 1 stirs`);
+  }
+  const bad = told.filter((l) => !l || /[{}]|undefined|NaN/.test(l.text));
+  check(told.length >= 10 && !bad.length && told.some((l) => l.k === 'worldboss'), `the Chronicle's lines for the World Bosses are whole (${told.filter((l) => l?.k === 'worldboss').length} told above)${bad.length ? `; unfilled: ${bad[0]?.text}` : ''}`);
+
+  // Realmwalker's hard rules together (Phase 6's done-when): every one whose system exists is checked above.
+  console.log('  note  Realmwalker\'s hard rules: questing never injures on its own (sections 8 and 21), unbeaten bosses are never named (8, and World');
+  console.log('        Bosses here), Arena gold never pays for healing (20), reductions stop at half (8, World Bosses included); only rebirth boons');
+  console.log('        carry power across rebirths waits for Phase 7, which builds rebirth.');
 }
 
 console.log(failures ? `\n${failures} check(s) failed.` : '\nAll checks passed.');

@@ -27,7 +27,7 @@ import { trophyWeapon, kindFor } from './loot.js';
 import { pick, randInt, chance } from './rng.js';
 import { bonuses, evolveOptions } from './rules.js';
 import { roomsOf, isRolled, traitsFor, runPower, shareSeconds, canRun, clearChance, healPrice, halving, chapterState, ascend, canAscend, tierOpen, isEndless, bestZone,
-  respecPrice, MAX_INJURIES, APPROACHES, ASCENDED } from './runs.js';
+  respecPrice, MAX_INJURIES, APPROACHES, ASCENDED, isWorldBoss, campaignDone, stirring, ladderOf } from './runs.js';
 
 export const zoneOpen = (hero, zone) => hero.level >= zone.level;
 
@@ -72,7 +72,10 @@ export function runBlocked(save, d, t = 0) {
   if (!hero || !d) return 'No such run.';
   if (d.type === 'chapter' && chapterState(hero, d) === 'done') return 'This chapter is told.';
   if (d.type === 'chapter' && chapterState(hero, d) === 'later') return `Chapter ${d.chapter - 1} comes first.`;
-  if (t && !canAscend(d)) return 'No Ascended tiers here.';
+  if (isWorldBoss(d)) {
+    if (!campaignDone(hero)) return 'Tell the campaign first.';
+    if (stirring(hero)?.id !== d.id) return ladderOf(hero) >= d.rung ? 'Felled.' : 'Nothing stirs here yet.';
+  } else if (t && !canAscend(d)) return 'No Ascended tiers here.';
   if (hero.level < d.level) return `Opens at level ${d.level}.`;
   if (!tierOpen(hero, d, t)) return t === 1 ? 'Clear it first.' : `Clear ${ASCENDED[t - 1].name} first.`;
   if (!canRun(hero, d, t)) return `Opens at level ${d.level}.`;
@@ -89,6 +92,7 @@ export function runBlocked(save, d, t = 0) {
 // and never shown.
 export function startRun(save, runId, approach = save.approach, t = 0) {
   const hero = save.hero, base = RUN_BY_ID[runId];
+  if (isWorldBoss(base)) t = base.endless ? hero.endless : 0; // the endless rung as grown by the times it has been felled
   if (runBlocked(save, base, t) || !APPROACHES[approach]) return [];
   const d = ascend(base, t), endless = isEndless(d);
   const way = endless ? 'steady' : approach;
@@ -100,6 +104,7 @@ export function startRun(save, runId, approach = save.approach, t = 0) {
   if (!endless) save.approach = approach;
   save.activity = outing(save.activity, { kind: 'run', run: d.id, tier: t, until, power, share: shareSeconds(d, power, way, bonuses(hero).speed, fxOf(hero).surplus), traits, approach: way });
   hero.stats.runs += 1;
+  if (isWorldBoss(d)) hero.stats.bossFights += 1;
   return [{ type: 'runStart', run: d.id, ...(t ? { tier: t } : {}), chance, approach: way, at: save.clock }];
 }
 

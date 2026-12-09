@@ -15,7 +15,8 @@ import { SLOTS, RARITIES } from '../data/items.js';
 import { ZONE_BY_ID, START_ZONE } from '../data/zones.js';
 import { RUN_BY_ID, RUNS, TRAITS, CHAPTERS, BEYOND } from '../data/dungeons.js';
 import { BEAT, SESSION } from './rules.js';
-import { MAX_INJURIES, BLESSINGS, APPROACH_IDS, ASCENDED, canAscend, runFor, roomsOf, isEndless } from './runs.js';
+import { MAX_INJURIES, BLESSINGS, APPROACH_IDS, ASCENDED, canAscend, runFor, roomsOf, isEndless, isWorldBoss } from './runs.js';
+import { WORLD_RUNS } from '../data/bosses.js';
 import { newSeed } from './rng.js';
 import { COMPANIONS } from '../data/companions.js';
 import { PROP_IDS, AUTO_SALVAGE, AUTO_SALVAGE_START } from '../data/loot.js';
@@ -27,7 +28,7 @@ import { ENCOUNTER, ENCOUNTER_IDS } from '../data/encounters.js';
 import { NEMESIS, GIVEN, FAMILY, EPITHETS, STORIES } from '../data/nemesis.js';
 import { SKILL_IDS, BRANCH_IDS, SKILLS, treesOf, spentIn, pointsEarned, tierOf as treeTier, treeSize, maxRank, FORK_AT, MOVE_POINTS, CAPSTONE_POINTS } from './skills.js';
 
-export const SAVE_VERSION = 14;
+export const SAVE_VERSION = 15;
 const SAVE_KEY = 'realmwalker2.save';
 const EXPORT_PREFIX = 'RW2.';
 
@@ -159,6 +160,9 @@ export const FIELDS = record({
     // -1 until met), the zone where they were last seen, their defeats, the moment (ms) they are back after one, whether the
     // meeting has been shown, how it ended ('choose' after the Reckoning is won, until the player finishes or spares them),
     // and the Reckoning's XP and gold, kept for finishing it
+    // the World Bosses (Phase 6, step 5): the rungs of the ladder felled (the next one stirs), and the times the endless rung has been
+    ladder: whole(0, WORLD_RUNS.length - 1, 0),
+    endless: whole(0, BIG, 0),
     rival: record({
       given: whole(-1, GIVEN.length - 1, -1),
       family: whole(0, FAMILY.length - 1, 0),
@@ -204,6 +208,8 @@ export const FIELDS = record({
       duels: whole(0, BIG, 0), // duels with the Nemesis fought and won, and the gold they paid (Phase 6, step 4)
       duelWins: whole(0, BIG, 0),
       duelGold: whole(0, BIG, 0),
+      bossFights: whole(0, BIG, 0), // World Boss fights gone into, and bosses felled (Phase 6, step 5)
+      felled: whole(0, BIG, 0),
     }),
   })),
   // An outing: eight hours from the moment the player sends the hero out. A run or a rest comes first, then questing
@@ -219,7 +225,7 @@ export const FIELDS = record({
     opened: maybe(oneOf(Object.keys(ZONE_BY_ID))), // a zone just opened, moved to at the end of the step
     // a run under way
     run: maybe(oneOf(RUN_IDS)),
-    tier: whole(0, ASCENDED.length - 1, 0), // the run's Ascended tier (0: as it is)
+    tier: whole(0, BIG, 0), // the run's Ascended tier (0: as it is); a World Boss's endless rung: the times it had been felled as it began
     until: whole(0, BEYOND.longest, 0), // the Forgotten Beyond: the places this expedition has, rolled as it set out and never shown
     room: whole(0, MAX_ROOMS), // the room under way (the boss is the last)
     elapsed: whole(0, 4 * SESSION), // seconds into this room, or into the rest
@@ -246,7 +252,7 @@ export const FIELDS = record({
   }),
   chronicle: rows({
     at: time(),
-    k: oneOf(['story', 'road', 'level', 'find', 'trade', 'run', 'raid', 'chapter', 'beyond', 'hurt', 'guild', 'arena', 'decree', 'encounter', 'nemesis']), // what kind of line: its colour and mark
+    k: oneOf(['story', 'road', 'level', 'find', 'trade', 'run', 'raid', 'chapter', 'beyond', 'hurt', 'guild', 'arena', 'decree', 'encounter', 'nemesis', 'worldboss']), // what kind of line: its colour and mark
     text: text('', 600),
     hl: flag(), // a highlight, kept longest
     r: maybe(whole(0, RARITIES.length - 1)), // a find's rarity
@@ -369,6 +375,14 @@ export const UPGRADES = {
     }
     if (save.activity) Object.assign(save.activity, { rival: 0, duelFor: 0 });
   },
+  // Version 15 (Phase 6, step 5: the World Bosses): no rung felled (the first stirs once the campaign is told, for a hero who has
+  // told it already too), no fights.
+  14(save) {
+    const h = save.hero;
+    if (!h) return;
+    Object.assign(h, { ladder: 0, endless: 0 });
+    if (h.stats) Object.assign(h.stats, { bossFights: 0, felled: 0 });
+  },
 };
 
 export function newSave(now = Date.now(), seed = newSeed()) {
@@ -452,7 +466,8 @@ function tidyHero(save) {
   if (a.kind === 'quest' && a.secs >= SESSION) a.kind = 'camp';
   // a run that cannot be carried on (no run, or rooms that do not match it) ends, keeping what was banked; so does
   // a rest of no length
-  const run = RUN_BY_ID[a.run] && (a.tier === 0 || canAscend(RUN_BY_ID[a.run])) ? runFor(a.run, a.tier) : null;
+  const base = RUN_BY_ID[a.run];
+  const run = base && (a.tier === 0 || (canAscend(base) && a.tier < ASCENDED.length) || (isWorldBoss(base) && base.endless)) ? runFor(a.run, a.tier) : null;
   const rooms = !run ? 0 : isEndless(run) ? a.until : roomsOf(run).length;
   const sound = run && (!isEndless(run) || (a.until >= run.shortest && a.tier === 0));
   if (a.kind === 'run' && (!sound || a.traits.length !== rooms || a.room >= rooms || a.share < 1)) a.kind = 'camp';

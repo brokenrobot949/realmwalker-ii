@@ -34,6 +34,9 @@
 // more (`meetRival`, their name and story worked out from the hero, no dice); a duel is a part of an outing too, its terms fixed as it starts and its
 // dice at its end (`endDuel`): a win pays, counts a defeat and sends the rival away for four hours to another zone, a loss
 // costs nothing; the Reckoning won waits for the player to finish them or spare them.
+// The World Bosses (Phase 6, step 5): each rung is a run (js/runs.js, type 'worldboss') of phases rolled like a boss room; felling
+// it pays XP and renown alone, may still wound (`clearWoundChance`, after the companion's healing), names it from then on and stirs
+// the next rung (the endless one grows instead). The first stirs as the campaign is told.
 
 import { ZONES, ZONE_BY_ID } from '../data/zones.js';
 import { BEAT, SESSION, MOMENT_CHANCE, RECENT_MOMENTS, xpToNext, xpRate, goldRate, dropChance, bonuses } from './rules.js';
@@ -43,7 +46,7 @@ import { rollDrop, takeDrop, mythicWeapon, setPiece } from './loot.js';
 import { SET_BY_RUN, SET_CHANCE } from '../data/sets.js';
 import { chance, randInt, random } from './rng.js';
 import { roomsOf, roomTime, heroRoll, injuryChance, isLucky, shares, bossDrops, restSeconds, chapterState, campaignDone, playing, isEndless, canAscend, ascentsOf,
-  mythicChance, runPay, blessed, wisdomOf, bestZone, BLESSINGS, MAX_INJURIES, REST_ONE, REST_BOTH, FLOOR } from './runs.js';
+  mythicChance, runPay, blessed, wisdomOf, bestZone, BLESSINGS, MAX_INJURIES, REST_ONE, REST_BOTH, FLOOR, isWorldBoss, clearWoundChance, stirring } from './runs.js';
 import { fxOf, fits } from './skills.js';
 import { companionIn, rankOf, roleOf, moverIn } from './guild.js';
 import { ARENA, FIGHTERS, WORDS, CHAMPIONS } from '../data/arena.js';
@@ -264,40 +267,51 @@ function endRoom(save, events) {
   }
   a.room += 1;
   // the Assassin's Hidden Cache: one more find before the boss
-  if (!isEndless(d) && fxOf(hero).cache && rooms[a.room]?.kind === 'boss') runDrop(save, d, events, a.room, 0, { cache: true });
+  if (!isEndless(d) && !isWorldBoss(d) && fxOf(hero).cache && rooms[a.room]?.kind === 'boss') runDrop(save, d, events, a.room, 0, { cache: true });
   if (isEndless(d) && a.room >= a.until) comeBack(save, events);
 }
 
 function clearRun(save, events, s, wise) {
   const hero = save.hero, a = save.activity, d = playing(a), at = save.clock;
   // the first clear: of the run on this save (its boss is named from now on), or of this Ascended tier by this hero
-  const first = a.tier ? ascentsOf(hero, d) <= a.tier : !save.beaten.includes(d.id);
+  const first = a.tier && canAscend(d) ? ascentsOf(hero, d) <= a.tier : !save.beaten.includes(d.id);
   if (!save.beaten.includes(d.id)) save.beaten = [...save.beaten, d.id];
   if (canAscend(d)) hero.ascents = { ...hero.ascents, [d.id]: Math.max(ascentsOf(hero, d), a.tier + 1) };
   // Sable's Ashfire: the boss pays a quarter more; Liesl's Unseal: one more find from its hoard
   const ash = ready(save, 'sable') ? 1.25 : 1;
   if (ash > 1) moved(save, events, 'sable', { room: a.room });
   pay(save, Math.round(s.boss.xp * wise * ash), Math.round(s.boss.gold * wise * ash), events, d.id);
-  const unseal = ready(save, 'liesl') ? 1 : 0;
-  if (unseal) moved(save, events, 'liesl', { room: a.room });
-  const fx = fxOf(hero);
-  const fortune = blessed(hero, a.blessing, 'fortune') ? 1 + (maybe(save, fx.blessing) ? 1 : 0) : 0;
-  // finds count in runs too (Phase 5, step 2): +10% finds is a one-in-ten chance of one more piece from the boss
-  const more = bonuses(hero).drop - 1;
-  const drops = bossDrops(d) + fortune + unseal + (maybe(save, more) ? 1 : 0);
-  // a dungeon's or raid's set (Phase 5, step 5): the boss's first find is one of its pieces, 1 in 4 (a raid 1 in 2)
-  const set = SET_BY_RUN[d.id] && chance(save, SET_CHANCE[d.type] ?? 0) ? SET_BY_RUN[d.id] : null;
-  for (let n = 0; n < drops; n++) runDrop(save, d, events, a.room, roleOf(hero, d).boss, {}, n === 0 ? set : null);
+  // a World Boss has no hoard: no finds, so neither Liesl's Unseal nor a find bonus (Phase 6, step 5)
+  if (!isWorldBoss(d)) {
+    const unseal = ready(save, 'liesl') ? 1 : 0;
+    if (unseal) moved(save, events, 'liesl', { room: a.room });
+    const fx = fxOf(hero);
+    const fortune = blessed(hero, a.blessing, 'fortune') ? 1 + (maybe(save, fx.blessing) ? 1 : 0) : 0;
+    // finds count in runs too (Phase 5, step 2): +10% finds is a one-in-ten chance of one more piece from the boss
+    const more = bonuses(hero).drop - 1;
+    const drops = bossDrops(d) + fortune + unseal + (maybe(save, more) ? 1 : 0);
+    // a dungeon's or raid's set (Phase 5, step 5): the boss's first find is one of its pieces, 1 in 4 (a raid 1 in 2)
+    const set = SET_BY_RUN[d.id] && chance(save, SET_CHANCE[d.type] ?? 0) ? SET_BY_RUN[d.id] : null;
+    for (let n = 0; n < drops; n++) runDrop(save, d, events, a.room, roleOf(hero, d).boss, {}, n === 0 ? set : null);
+  }
   hero.renown += s.boss.renown;
   hero.stats.renown += s.boss.renown;
   hero.stats.clears += 1;
   events.push({ type: 'runEnd', run: d.id, ...tierOf(a), cleared: true, first, room: a.room, renown: s.boss.renown, ...a.bank, at });
+  // a World Boss felled: the next rung stirs (the endless rung grows instead)
+  if (isWorldBoss(d)) {
+    hero.stats.felled += 1;
+    if (d.endless) hero.endless = (hero.endless ?? 0) + 1;
+    else hero.ladder = d.rung;
+    events.push({ type: 'felled', run: d.id, rung: d.rung, kills: d.endless ? hero.endless : 0, xp: a.bank.xp, renown: s.boss.renown, at });
+    if (!d.endless) events.push({ type: 'bossStirs', run: stirring(hero).id, at });
+  }
   // a chapter finished: the next one opens, and its ending waits to be shown (hero.ending) until the player has seen it
   if (d.type === 'chapter' && chapterState(hero, d) === 'next') {
     hero.chapters = d.chapter;
     hero.ending = d.chapter;
     events.push({ type: 'chapterDone', run: d.id, chapter: d.chapter, at });
-    if (campaignDone(hero)) events.push({ type: 'campaignDone', at });
+    if (campaignDone(hero)) events.push({ type: 'campaignDone', at }, { type: 'bossStirs', run: stirring(hero).id, at });
   }
   afterRun(save, events, true);
 }
@@ -341,19 +355,30 @@ function failRun(save, events, room, pact = false) {
   if (hurt && hero.injuries < MAX_INJURIES) {
     hero.injuries += 1;
     hero.stats.hurt += 1;
-    events.push({ type: 'injury', run: d.id, injuries: hero.injuries, at });
+    events.push({ type: 'injury', run: d.id, named: save.beaten.includes(d.id), injuries: hero.injuries, at });
   }
   afterRun(save, events);
 }
 
 // After a run: rest if badly hurt, else quest for what is left of the outing, else camp. A Mender's move first: after a
-// clear (`cleared`, which never wounds) Osric heals an injury the hero carried in; Nell's poultice halves a rest the run
+// clear (`cleared`, which never wounds, but for a World Boss) Osric heals an injury the hero carried in; Nell's poultice halves a rest the run
 // forces (never below half its length).
 function afterRun(save, events, cleared = false) {
   const hero = save.hero, a = save.activity;
   if (cleared && hero.injuries > 0 && ready(save, 'osric')) {
     hero.injuries -= 1;
     moved(save, events, 'osric', { injuries: hero.injuries });
+  }
+  // a World Boss wounds even when it falls (after the companion's healing, so Last Rites never takes it away); Garrick's Shield
+  // Wall turns aside the wound that would be the second, as after a lost fight
+  const d = cleared && a.run ? playing(a) : null;
+  if (d && isWorldBoss(d) && chance(save, clearWoundChance(hero, d, a.power, a.blessing, a.approach))) {
+    if (hero.injuries === 1 && ready(save, 'garrick')) moved(save, events, 'garrick', { room: a.room });
+    else if (hero.injuries < MAX_INJURIES) {
+      hero.injuries += 1;
+      hero.stats.hurt += 1;
+      events.push({ type: 'injury', run: d.id, felled: true, injuries: hero.injuries, at: save.clock });
+    }
   }
   const forced = hero.injuries >= MAX_INJURIES;
   let secs = forced ? restSeconds(hero, hero.injuries) : 0;

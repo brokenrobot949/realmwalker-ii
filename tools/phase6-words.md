@@ -103,6 +103,8 @@ The five from Realmwalker who are not back: Sangrell, Golgoras, Umbris, Kaeloth 
 - Chronicle, a failed phase: "{name} falls back from whatever stirs at {zone}, at {phase}. {n} XP banked." (the boss never named)
 - Chronicle, a wound: "{name} is wounded by whatever stirs at {zone}."
 - Away: "fought whatever stirs at {zone} and fell back at {phase}" / "felled {boss}".
+- Added in step 5: "{name} went to meet whatever stirs at {zone}." as the fight starts; " It will rise again, stronger." after the
+  endless rung's kill; a felled boss is named with its title and a comma ("fells Old Hob, the Harvest King, at Millbrook Fields").
 - The card's warning: "A World Boss hurts the hero even when it falls: 35% of the time after a win, 85% after a lost phase (less with surplus power, fewer-injury bonuses and Cautious, never below half)."
 
 ## The Arena (step 2)
