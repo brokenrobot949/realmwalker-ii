@@ -17,7 +17,8 @@ import { shopFresh, stockShop, shopPrice, upgradeBlocked, upgradePrice, upPower,
   DRINK_SECONDS } from './town.js';
 import { AUTO_SALVAGE } from '../data/loot.js';
 import { keepLooks, tidyShow, showBlocked, showLook } from './looks.js';
-import { newTask, arrive, beginRest, carryOn } from './sim.js';
+import { newTask, arrive, beginRest, carryOn, rollFighter } from './sim.js';
+import { arenaBlocked, arenaPower, winChance } from './arena.js';
 import { pick, randInt } from './rng.js';
 import { bonuses, evolveOptions } from './rules.js';
 import { roomsOf, isRolled, traitsFor, runPower, shareSeconds, canRun, clearChance, healPrice, halving, chapterState, ascend, canAscend, tierOpen, isEndless,
@@ -38,7 +39,10 @@ export function beginHero(save, { name, cls, look }) {
 const idle = () => ({
   kind: 'camp', zone: START_ZONE, secs: 0, beat: 0, task: 0, xpAcc: 0, goldAcc: 0, opened: null,
   run: null, tier: 0, until: 0, room: 0, elapsed: 0, share: 0, power: 0, traits: [], lucky: false, blessing: null, approach: 'steady', moved: false, cast: 0, bank: { xp: 0, gold: 0, finds: 0 }, restFor: 0,
+  fight: 0, foe: 0, word: 0,
 });
+// In a run or on the Arena's sand (Phase 6, step 2): neither is broken off, so questing, resting and the temple wait.
+const away = (a) => a.kind === 'run' || a.kind === 'arena';
 // A new outing keeps where the hero quests, the part-XP and part-gold, and a zone they are about to walk to.
 const outing = (was, more) => ({ ...idle(), zone: was.zone, task: was.task, xpAcc: was.xpAcc, goldAcc: was.goldAcc, opened: was.opened, ...more });
 
@@ -47,7 +51,7 @@ const outing = (was, more) => ({ ...idle(), zone: was.zone, task: was.task, xpAc
 // (its injuries stay).
 export function startQuest(save, zoneId) {
   const hero = save.hero, zone = ZONE_BY_ID[zoneId];
-  if (!hero || !zone || !zoneOpen(hero, zone) || save.activity.kind === 'run') return [];
+  if (!hero || !zone || !zoneOpen(hero, zone) || away(save.activity)) return [];
   const was = save.activity;
   const again = hero.stats.sessions > 0 && was.zone === zoneId;
   save.activity = outing(was, { kind: 'quest', zone: zoneId, task: newTask(save, zone), opened: null });
@@ -68,6 +72,7 @@ export function runBlocked(save, d, t = 0) {
   if (!tierOpen(hero, d, t)) return t === 1 ? 'Clear it first.' : `Clear ${ASCENDED[t - 1].name} first.`;
   if (!canRun(hero, d, t)) return `Opens at level ${d.level}.`;
   if (save.activity.kind === 'run') return 'Already in a run.';
+  if (save.activity.kind === 'arena') return 'On the Arena\'s sand.';
   if (hero.injuries >= MAX_INJURIES) return 'Badly hurt: the hero must rest first.';
   return null;
 }
@@ -90,6 +95,18 @@ export function startRun(save, runId, approach = save.approach, t = 0) {
   save.activity = outing(save.activity, { kind: 'run', run: d.id, tier: t, until, power, share: shareSeconds(d, power, way, bonuses(hero).speed, fxOf(hero).surplus), traits, approach: way });
   hero.stats.runs += 1;
   return [{ type: 'runStart', run: d.id, ...(t ? { tier: t } : {}), chance, approach: way, at: save.clock }];
+}
+
+// Onto the Arena's sand (Phase 6, step 2): a new outing, the Arena first and then questing for the rest of the eight hours,
+// as a run is. The hero's Arena power is taken now (level, gear and race), and the first fighter is rolled.
+export function enterArena(save) {
+  const hero = save.hero;
+  if (arenaBlocked(save)) return [];
+  const power = arenaPower(hero);
+  save.activity = outing(save.activity, { kind: 'arena', fight: 1, power, bank: { xp: 0, gold: 0, finds: 0 } });
+  rollFighter(save);
+  hero.stats.arenaRuns += 1;
+  return [{ type: 'arenaStart', power, chance: winChance(hero.level, power, 1), at: save.clock }];
 }
 
 // The hero becomes one of the two classes of the fork ahead, once they have reached its level (20, then 40). The class
@@ -165,7 +182,7 @@ export function takeAlong(save, id) {
 // A rest the player chooses: four hours heal one injury, six heal both; then questing for the rest of the outing.
 export function startRest(save) {
   const hero = save.hero;
-  if (!hero || hero.injuries < 1 || save.activity.kind === 'run' || save.activity.kind === 'rest') return [];
+  if (!hero || hero.injuries < 1 || away(save.activity) || save.activity.kind === 'rest') return [];
   save.activity = outing(save.activity, {});
   const events = [];
   beginRest(save, events, false);
@@ -176,7 +193,7 @@ export function startRest(save) {
 // under way ends, and the hero quests for whatever is left of the outing.
 export function tithe(save) {
   const hero = save.hero, a = save.activity;
-  if (!hero || hero.injuries < 1 || a.kind === 'run') return [];
+  if (!hero || hero.injuries < 1 || away(a)) return [];
   const price = healPrice(hero, a);
   if (hero.gold < price) return [];
   pay(hero, price);
@@ -194,7 +211,7 @@ export function tithe(save) {
 // is), never below half its base length. Priced on the time it saves.
 export function halveRest(save) {
   const hero = save.hero, a = save.activity;
-  if (!hero || hero.injuries < 1 || a.kind === 'run') return [];
+  if (!hero || hero.injuries < 1 || away(a)) return [];
   const plan = halving(hero, a);
   if (!plan || hero.gold < plan.price) return [];
   pay(hero, plan.price);

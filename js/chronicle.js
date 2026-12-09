@@ -16,6 +16,8 @@ import { CHRONICLE_MAX, HIGHLIGHTS_KEPT, nextClasses, classAnswers } from './rul
 import { CLASSES } from '../data/classes.js';
 import { RARITIES } from '../data/items.js';
 import { DRINK_BY_ID } from '../data/town.js';
+import { ARENA_LINES } from '../data/arena.js';
+import { DECREE_BY_ID, HERALD_OPENS, DECREE_AWAY } from '../data/decrees.js';
 
 const fill = (text, vals) => text.replace(/\{(\w+)\}/g, (m, k) => (vals[k] ?? m));
 const a = (noun) => (/^[aeiou]/i.test(noun) ? 'an ' : 'a ') + noun;
@@ -24,6 +26,8 @@ export const inLine = (name) => name.replace(/^The /, 'the ');
 const hours = (secs) => { const h = Math.round((secs / 3600) * 10) / 10; return `${h} hour${h === 1 ? '' : 's'}`; };
 // "2 hours 15 minutes", "45 minutes"
 const span = (minutes) => { const h = Math.floor(minutes / 60), m = minutes % 60; return h ? `${h} hour${h > 1 ? 's' : ''}${m ? ` ${m} minutes` : ''}` : `${m} minutes`; };
+const winsText = (n) => (n === 1 ? 'one win' : `${n} wins`);
+const fightsText = (n) => (n === 1 ? 'one fight' : `${n} fights`);
 const placesText = (n) => (n === 1 ? 'one place' : `${n} places`);
 // "a Knight or a Berserker"; "Undead and Infernal"
 const aClass = (id) => a(CLASSES[id].name);
@@ -74,6 +78,22 @@ function lineFor(save, e) {
       const k = rk === 'raid' ? 'raid' : 'run';
       if (e.cleared) return line(k, fill(e.first ? RUN.clearedFirst : RUN.cleared, { boss: d.boss.name }), { hl: true });
       return line(k, e.kind === 'boss' ? fill(RUN.fellBoss, { boss: bossOf(d, e.named) }) : RUN.fellRoom, { hl: true });
+    }
+    // the Arena (Phase 6, step 2), marked with its crossed swords
+    case 'arenaStart': return line('arena', ARENA_LINES.start);
+    case 'fight': {
+      const w = { n: e.n, foe: e.foe.replace(/^[A-Z]/, (c) => c.toLowerCase()), champion: e.foe };
+      if (!e.won) return line('arena', fill(e.champion ? ARENA_LINES.beatenChampion : ARENA_LINES.beaten, w));
+      if (e.hurt) return line('arena', fill(ARENA_LINES.wounded, w));
+      if (e.safe) return line('arena', fill(ARENA_LINES.orcSafe, w));
+      return line('arena', fill(e.champion ? ARENA_LINES.wonChampion : ARENA_LINES.won, w));
+    }
+    case 'arenaEnd': return line('arena', fill(ARENA_LINES.end, { wins: winsText(e.wins), xp: num(e.xp), gold: num(e.gold), renown: e.renown,
+      purse: e.mult > 1 ? fill(ARENA_LINES.purse, { mult: e.mult.toFixed(1) }) : '' }), { hl: true });
+    // the Daily Decree (Phase 6, step 2), marked with its sealed scroll
+    case 'decree': {
+      const d = DECREE_BY_ID[e.decree];
+      return line('decree', `${HERALD_OPENS} ${d.name}. ${d.line} (${d.good}; ${d.bad}.)`);
     }
     case 'campaignDone': return line('chapter', CAMPAIGN.told, { hl: true });
     case 'tithe': return line('hurt', fill(RUN.tithe, { gold: e.gold }));
@@ -279,6 +299,7 @@ export function awayStory(save, events, written) {
   for (const e of events) {
     if (e.type === 'pay') { tally.xp += e.xp; tally.gold += e.gold; }
     if (e.type === 'runEnd') { tally.runs += 1; tally.renown += e.renown; if (e.cleared) tally.cleared += 1; }
+    if (e.type === 'arenaEnd') tally.renown += e.renown;
     if (e.type === 'level') { tally.from ??= e.level - 1; tally.to = e.level; }
     if (e.type === 'drop') { tally.found += 1; if (e.worn) tally.worn += 1; tally.dust += e.dust ?? 0; }
     if (e.type === 'dust') tally.dust += e.dust;
@@ -286,6 +307,11 @@ export function awayStory(save, events, written) {
   const picked = [];
   // each run told in one line, at the moment it ended (before the level or the injury it brought)
   for (const e of events) if (e.type === 'runEnd') picked.push({ at: e.at, k: kindOf(runFor(e.run)), hl: true, text: runStory(e) });
+  // each Arena run in one line (Phase 6, step 2), and the decree read, if a new one was
+  for (const e of events) {
+    if (e.type === 'arenaEnd') picked.push({ at: e.at, k: 'arena', hl: true, text: fill(ARENA_LINES.away, { name: hero.name, fights: fightsText(e.fights), wins: e.wins, how: e.beaten ? ARENA_LINES.beatenDown : ARENA_LINES.carried }) });
+    if (e.type === 'decree') picked.push({ at: e.at, k: 'decree', text: fill(DECREE_AWAY, { decree: DECREE_BY_ID[e.decree].name, good: DECREE_BY_ID[e.decree].good, bad: DECREE_BY_ID[e.decree].bad }) });
+  }
   const levels = written.filter((w) => w.event.type === 'level');
   if (levels.length) {
     const last = levels[levels.length - 1].line;

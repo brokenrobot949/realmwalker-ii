@@ -22,9 +22,10 @@ import { PROP_IDS, AUTO_SALVAGE, AUTO_SALVAGE_START } from '../data/loot.js';
 import { SHOP, SMITH, DRINK_IDS, DRINK_HOURS } from '../data/town.js';
 import { WRAPS, isLook, keepLooks, tidyShow } from './looks.js';
 import { SETS, SET_SLOTS, SET_RARITIES } from '../data/sets.js';
+import { DECREE_IDS } from '../data/decrees.js';
 import { SKILL_IDS, BRANCH_IDS, SKILLS, treesOf, spentIn, pointsEarned, tierOf as treeTier, treeSize, maxRank, FORK_AT, MOVE_POINTS, CAPSTONE_POINTS } from './skills.js';
 
-export const SAVE_VERSION = 11;
+export const SAVE_VERSION = 12;
 const SAVE_KEY = 'realmwalker2.save';
 const EXPORT_PREFIX = 'RW2.';
 
@@ -91,6 +92,9 @@ const goodItem = (slot) => ({ ...maybe(item), read: (v) => { const i = v == null
 export const FIELDS = record({
   version: whole(1, SAVE_VERSION, SAVE_VERSION),
   clock: time(), // the moment (ms) the simulation has been run up to
+  // the phone's time zone (Phase 6, step 2), minutes as Date.getTimezoneOffset gives them, so the simulation knows where
+  // midnight falls and which decree is read without looking at the device; none: no decree (the dev tools' heroes)
+  tz: maybe(whole(-900, 900, 0)),
   rng: whole(0, 0xffffffff, 1), // the seeded generator's state
   beaten: listOf(oneOf(RUN_IDS, null), 100), // runs whose boss has been beaten on this save: only these bosses are named
   approach: oneOf(APPROACH_IDS, 'steady'), // the approach the player last chose for a run: the run card starts on it
@@ -115,6 +119,7 @@ export const FIELDS = record({
     dust: whole(0, BIG, 0), // enchanter's dust (Phase 5, step 2), from salvage and Treasure rooms
     drinks: record(Object.fromEntries(DRINK_IDS.map((id) => [id, whole(0, DRINK_HOURS * 3600, 0)]))), // the tavern's: seconds left
     injuries: whole(0, MAX_INJURIES, 0), // from failed runs; two, and the hero must rest
+    decree: oneOf(['', ...DECREE_IDS], ''), // the day's decree where the simulation has reached (Phase 6, step 2; '' none)
     renown: whole(0, BIG, 0), // from cleared runs
     chapters: whole(0, CHAPTERS.length, 0), // campaign chapters finished, in order
     ending: whole(0, CHAPTERS.length, 0), // a finished chapter whose ending the player has not seen yet (0: none)
@@ -160,12 +165,16 @@ export const FIELDS = record({
       smith: whole(0, BIG, 0),
       tavern: whole(0, BIG, 0),
       wardrobe: whole(0, BIG, 0), // dust paid to show looks (Phase 5, step 4)
+      arenaRuns: whole(0, BIG, 0), // the Arena (Phase 6, step 2): runs, fights won, gold won, the most wins in one run
+      arenaWins: whole(0, BIG, 0),
+      arenaGold: whole(0, BIG, 0),
+      arenaBest: whole(0, BIG, 0),
     }),
   })),
   // An outing: eight hours from the moment the player sends the hero out. A run or a rest comes first, then questing
   // for whatever is left of the eight hours (a rest after a run may carry it past eight hours), then camp.
   activity: record({
-    kind: oneOf(['camp', 'quest', 'run', 'rest']), // camp: waiting; quest, run, rest: the part of the outing under way
+    kind: oneOf(['camp', 'quest', 'run', 'rest', 'arena']), // camp: waiting; quest, run, rest, arena: the part of the outing under way
     zone: oneOf(Object.keys(ZONE_BY_ID), START_ZONE), // where the hero quests (a run is a detour from here)
     secs: whole(0, 4 * SESSION), // seconds into the outing
     beat: whole(0, BEAT), // seconds into the two-minute step
@@ -190,10 +199,15 @@ export const FIELDS = record({
     bank: record({ xp: whole(0, BIG, 0), gold: whole(0, BIG, 0), finds: whole(0, 50, 0) }), // banked so far
     // a rest under way
     restFor: whole(0, 4 * SESSION), // its length in seconds
+    // the Arena (Phase 6, step 2): the fight under way (from 1), its fighter's kind and word (or champion); `power`, `elapsed`
+    // and `bank` are shared with a run
+    fight: whole(0, 1000, 0),
+    foe: whole(0, 50, 0),
+    word: whole(0, 50, 0),
   }),
   chronicle: rows({
     at: time(),
-    k: oneOf(['story', 'road', 'level', 'find', 'trade', 'run', 'raid', 'chapter', 'beyond', 'hurt', 'guild']), // what kind of line: its colour and mark
+    k: oneOf(['story', 'road', 'level', 'find', 'trade', 'run', 'raid', 'chapter', 'beyond', 'hurt', 'guild', 'arena', 'decree']), // what kind of line: its colour and mark
     text: text('', 600),
     hl: flag(), // a highlight, kept longest
     r: maybe(whole(0, RARITIES.length - 1)), // a find's rarity
@@ -288,6 +302,17 @@ export const UPGRADES = {
     if (!h) return;
     for (const i of [...Object.values(h.gear ?? {}), ...(h.bag ?? [])]) if (i) { i.set = null; if (i.veil) i.veil.set = null; }
   },
+  // Version 12 (Phase 6, step 2: the Arena and the Daily Decree): no time zone yet (the phone sets it on opening, and the
+  // decree is read from then on), never in the Arena.
+  11(save) {
+    save.tz = null;
+    const h = save.hero;
+    if (h) {
+      h.decree = '';
+      if (h.stats) Object.assign(h.stats, { arenaRuns: 0, arenaWins: 0, arenaGold: 0, arenaBest: 0 });
+    }
+    if (save.activity) Object.assign(save.activity, { fight: 0, foe: 0, word: 0 });
+  },
 };
 
 export function newSave(now = Date.now(), seed = newSeed()) {
@@ -374,6 +399,9 @@ function tidyHero(save) {
   if (a.kind !== 'run') { a.tier = 0; a.until = 0; }
   if (a.kind === 'rest' && a.restFor < 1) a.kind = 'camp';
   if (a.kind !== 'run') a.run = null;
+  // a fight that cannot be carried on ends (nothing banked is lost but the purse)
+  if (a.kind === 'arena' && (a.fight < 1 || a.power < 1)) a.kind = 'camp';
+  if (a.kind !== 'arena') Object.assign(a, { fight: 0, foe: 0, word: 0 });
 }
 
 // Chronicle lines store `hl` and `r` only where they apply, to keep the save small.

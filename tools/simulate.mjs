@@ -12,7 +12,8 @@
 //   node tools/simulate.mjs replay <pattern> <race> <class> <seed>   one career again, level by level
 //   node tools/simulate.mjs tune                              the difficulty that sets each run (dungeon, raid, chapter, the
 //                                                             Forgotten Beyond) at its target, and its loot under Cautious and Bold,
-//                                                             and the hours in runs each companion bond rank takes
+//                                                             and the hours in runs each companion bond rank takes; the
+//                                                             Arena's typical gear and its XP a win (Phase 6, step 2)
 // Every career is seeded, so any run can be repeated exactly. tools/check.mjs uses `pacing` for its pacing check.
 
 import { writeFileSync } from 'node:fs';
@@ -35,6 +36,9 @@ import { COMPANIONS, ROLES, GUILD_LEVEL, STRONGER_AT, BOND_HOURS } from '../data
 import { COMPANION_IDS, roleOf, rankFor } from '../js/guild.js';
 import { SETS, SET_CHANCE, SET_ANSWER_AT, SET_ROLE_AT, SET_HOME_POWER } from '../data/sets.js';
 import { setsWorn } from '../js/sets.js';
+import { ARENA, TYPICAL_GEAR } from '../data/arena.js';
+import { arenaOdds, typicalArena, goldCapOf } from '../js/arena.js';
+import { bestZone as heroBestZone, healPrice, REST_ONE } from '../js/runs.js';
 import { forkTable, FORK_SLACK, GOLD_WEIGHTS, BUILDS as FORK_BUILDS, heroOf, readyHero, runValue, playValue } from './forks.mjs';
 
 // The agreed pacing target (Rob, Phase 2), from the design doc's Pacing section: questing alone, before any bonus,
@@ -95,6 +99,7 @@ export function career(pattern, race, cls, s, { log = false, upTo = 60, days = C
   const visits = schedule(pattern, NIGHT_MONDAY, days + 7, seed);
   const start = visits[0];
   const save = fresh(race, cls, seed, start);
+  save.tz = 0; // the Daily Decree read (Phase 6, step 2), changing at midnight
   const out = { pattern, race, cls, seed, day: {}, hours: {}, gold: {}, levelAt: {}, idlePeak: 0, idlePeakAt: null, idleLate: 0, lines: [] };
   const rest = visits.slice(1).filter((t) => t <= start + days * DAY);
   for (let i = 0; i < rest.length && save.hero.level < upTo; i++) {
@@ -305,6 +310,25 @@ export function tune(gear) {
   }));
 }
 
+// ----- the Arena (Phase 6, step 2) -----
+// What an Arena run is worth to a hero with no bonus that touches it (a Tiefling Scout) at level L with gear of the q-th
+// quantile: its XP, as a multiple of what questing the best zone pays in the time the wound costs (half the six-hour rest
+// two wounds force: a player who fights twice then rests), its wins, its gold in hours of the best zone's and its renown.
+export const ARENA_TARGET = 1.2; // about 1.2 times questing an hour, the rest counted (Realmwalker's figure)
+export const ARENA_COST = REST_BOTH / 2 / 3600;
+const arenaHero = fresh('tiefling', 'scout', 3).hero;
+export function arenaWorth(gear, L, q = 0.5) {
+  const h = { ...arenaHero, level: L }, z = heroBestZone(h), o = arenaOdds(h, 10 + 5 * L + middleGear(gear, L, q));
+  return { ratio: o.xp / z.xpPerHour / ARENA_COST, wins: o.wins, gold: o.gold / z.goldPerHour, renown: o.renown, first: o.first, fights: o.fights };
+}
+const ARENA_LEVELS = [10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60];
+// The typical gear the fighters are matched to, and the XP a win that brings the middle hero to the target.
+export function tuneArena(gear) {
+  const typical = Array.from({ length: 51 }, (_, i) => Math.round(middleGear(gear, 10 + i)));
+  const now = median(ARENA_LEVELS.map((L) => arenaWorth(gear, L).ratio));
+  return { typical, xp: Math.round((ARENA.xp * ARENA_TARGET / now) * 1000) / 1000, now };
+}
+
 // The level an Ascended tier pays as (Rob, after step 5): the level at which the typical hero clears the tier as often
 // as the run itself was set to be cleared (its target). No zone pays more past 60, so 60 at most. A tier whose odds cannot
 // reach the target however strong the hero (the Ashen Crypt's deeper tiers, held under 95% by the 99% cap on each roll)
@@ -419,6 +443,7 @@ export function runnerCareer(race, cls, s, { days = CAREER_DAYS, onVisit, campai
   const visits = schedule('twice', NIGHT_MONDAY, days + 7, seed);
   const start = visits[0];
   const save = fresh(race, cls, seed, start);
+  save.tz = 0; // the Daily Decree read (Phase 6, step 2)
   const out = { race, cls, seed, day: {}, runs: 0, clears: 0, hurt: 0, restHours: 0, tries: {}, firstClear: {}, told: {}, level: {}, bond: {}, setFound: 0 };
   for (const t of visits.slice(1).filter((x) => x <= start + days * DAY)) {
     if (campaign ? campaignDone(save.hero) : save.hero.level >= 60) break;
@@ -902,6 +927,26 @@ function report() {
     '  `tools/check.mjs` and checked as their systems are built (Phases 6 and 7).', '');
 
   say('## Summary', '');
+  // ----- the Arena (Phase 6, step 2)
+  {
+    say('## The Arena (Worked out)', '',
+      'An Arena run worked out exactly (`arenaOdds` in `js/arena.js`) for a hero with no bonus that touches it, at each level, with the',
+      "unlucky tenth's, the middle and the lucky tenth's gear. Its worth is its XP as a multiple of what questing the best zone pays in the",
+      `time its wound costs (${ARENA_COST} hours: half the six-hour rest two wounds force). XP a win: ${ARENA.xp} hours of the best zone's XP`,
+      `times the fight's number, to fight ${ARENA.xpGrowsTo}. The target: about ${ARENA_TARGET} times for the middle hero.`, '');
+    const rows = ARENA_LEVELS.map((L) => { const w = [0.1, 0.5, 0.9].map((q) => arenaWorth(gear, L, q)); return { L, w }; });
+    table(['Level', 'Worth (unlucky, middle, lucky)', 'Wins (middle)', "Gold, hours of the best zone's", 'Renown'], rows.map(({ L, w }) =>
+      [L, w.map((x) => x.ratio.toFixed(2)).join(', '), w[1].wins.toFixed(2), w[1].gold.toFixed(3), w[1].renown.toFixed(1)]));
+    const mid = median(rows.map((r) => r.w[1].ratio));
+    check(Math.abs(mid - ARENA_TARGET) <= 0.1, `the Arena: the middle hero's run worth ${mid.toFixed(2)} times questing, the rest counted (target about ${ARENA_TARGET})`, 6);
+    // the hard rule: Arena gold never pays for healing. A run's gold is capped at half an hour of the best zone's; healing the
+    // wound it ends in costs at least four hours of it (the rest floor, two hours, at twice)
+    const worst = Math.max(...ARENA_LEVELS.map((L) => { const h = { ...arenaHero, level: L, injuries: 1 }; return goldCapOf(h) / healPrice(h, { kind: 'quest' }); }));
+    check(worst < 1, `hard rule: Arena gold never pays for healing (a run's gold at most ${(worst * 100).toFixed(0)}% of healing its wound)`, 6);
+    say(`A run's gold is capped at ${ARENA.goldCap} hours of the best zone's gold; healing one wound at the temple costs at least four`,
+      `(the most a run pays is ${(worst * 100).toFixed(0)}% of it), so Arena gold never pays for healing. The Orc's first fight never rolls for a wound.`, '');
+  }
+
   table(['Result', 'What'], checks.map((c) => [status(c), c.what]));
   say(`Took ${((performance.now() - t0) / 1000).toFixed(1)} seconds.`);
   return { md: md.join('\n') + '\n', checks, base, all };
@@ -923,6 +968,9 @@ function main() {
     const pays = tunePays(gear);
     for (const [id, levels] of Object.entries(pays)) console.log(`  ${id}: paysLike ${JSON.stringify(levels)} (now ${JSON.stringify(RUN_BY_ID[id].paysLike ?? [])})`);
     console.log(`  bond: hours ${JSON.stringify(tuneBond())} (now ${JSON.stringify(BOND_HOURS)})`);
+    const arena = tuneArena(gear);
+    console.log(`  arena: TYPICAL_GEAR ${JSON.stringify(arena.typical)}${JSON.stringify(arena.typical) === JSON.stringify(TYPICAL_GEAR) ? ' (unchanged)' : ' (changed)'}`);
+    console.log(`  arena: xp ${arena.xp} (now ${ARENA.xp}, worth ${arena.now.toFixed(2)} times questing)`);
     return;
   }
   if (cmd === 'replay') {

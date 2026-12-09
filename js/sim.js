@@ -25,6 +25,9 @@
 // The hero's skills (Phase 4, step 4; js/skills.js) count in every roll, and a class's signature move works once a run when
 // its moment comes (a `cast` event): a failed roll rolled again (`a.cast` marks each tree's move used), a wound turned
 // aside, a failed run's pay, a shorter rest; the capstones as data/skills.js lists them.
+// The Arena (Phase 6, step 2; js/arena.js) is a part of an outing too: a fight every ten seconds, each with its dice at its
+// end (`endFight`), until the hero is beaten or wounded (`leaveArena`: the purse paid, and always a wound). The day's decree
+// (js/decree.js) is brought up to date after every step, and questing ends a step at midnight, where it changes.
 
 import { ZONES, ZONE_BY_ID } from '../data/zones.js';
 import { BEAT, SESSION, MOMENT_CHANCE, RECENT_MOMENTS, xpToNext, xpRate, goldRate, dropChance, bonuses } from './rules.js';
@@ -37,6 +40,9 @@ import { roomsOf, roomTime, heroRoll, injuryChance, isLucky, shares, bossDrops, 
   mythicChance, runPay, blessed, wisdomOf, BLESSINGS, MAX_INJURIES, REST_ONE, REST_BOTH, FLOOR } from './runs.js';
 import { fxOf, fits } from './skills.js';
 import { companionIn, rankOf, roleOf, moverIn } from './guild.js';
+import { ARENA, FIGHTERS, WORDS, CHAMPIONS } from '../data/arena.js';
+import { winChance, woundChance, safeFights, winPay, endPay, isChampion, foeName, fighterOf } from './arena.js';
+import { today, toMidnight } from './decree.js';
 
 // What a run's events carry besides its id: its Ascended tier, when it has one.
 const tierOf = (a) => (a.tier ? { tier: a.tier } : {});
@@ -46,7 +52,8 @@ export function advance(save, seconds) {
   let left = Math.max(0, Math.floor(seconds));
   while (left > 0) {
     const a = save.activity;
-    if (!save.hero || a.kind === 'camp') { save.clock += left * 1000; break; } // at camp, nothing happens
+    today(save);
+    if (!save.hero || a.kind === 'camp') { save.clock += left * 1000; today(save); break; } // at camp, nothing happens
     if (a.kind === 'run') {
       const d = playing(a), room = roomsOf(d)[a.room], len = roomTime(save.hero, d, a.share, a.room, room);
       const step = Math.min(left, len - a.elapsed);
@@ -54,7 +61,18 @@ export function advance(save, seconds) {
       sip(save.hero, step);
       save.hero.stats.runSeconds += step;
       left -= step;
+      today(save);
       if (a.elapsed >= len) endRoom(save, events);
+      continue;
+    }
+    if (a.kind === 'arena') {
+      const step = Math.min(left, ARENA.fightSeconds - a.elapsed);
+      pass(save, step);
+      sip(save.hero, step);
+      save.hero.stats.runSeconds += step;
+      left -= step;
+      today(save);
+      if (a.elapsed >= ARENA.fightSeconds) endFight(save, events);
       continue;
     }
     if (a.kind === 'rest') {
@@ -63,14 +81,17 @@ export function advance(save, seconds) {
       sip(save.hero, step);
       save.hero.stats.restSeconds += step;
       left -= step;
+      today(save);
       if (a.elapsed >= a.restFor) endRest(save, events);
       continue;
     }
-    // a drink running out changes questing's pay, so a step ends there (as it would a second at a time)
-    const step = Math.min(left, BEAT - a.beat, SESSION - a.secs, drinkLeft(save.hero));
+    // a drink running out changes questing's pay, and so does the decree changing at midnight, so a step ends there (as it
+    // would a second at a time)
+    const step = Math.min(left, BEAT - a.beat, SESSION - a.secs, drinkLeft(save.hero), toMidnight(save));
     work(save, step, events);
     sip(save.hero, step);
     left -= step;
+    today(save);
     if (a.beat >= BEAT) endBeat(save, events);
     if (a.secs >= SESSION) endSession(save, events);
   }
@@ -93,7 +114,7 @@ function pass(save, step) {
 
 // XP and gold paid all at once (a room's share, a boss's), with any levels reached, dated to now. A zone opening at
 // a new level is walked to when questing next ends a two-minute step, as when questing.
-function pay(save, xp, gold, events, where) {
+function pay(save, xp, gold, events, where, more = {}) {
   const hero = save.hero, a = save.activity, at = save.clock;
   let left = xp;
   while (hero.xp + left >= xpToNext(hero.level)) {
@@ -111,7 +132,7 @@ function pay(save, xp, gold, events, where) {
   hero.stats.gold += gold;
   a.bank.xp += xp;
   a.bank.gold += gold;
-  if (xp || gold) events.push({ type: 'pay', xp, gold, run: where, ...tierOf(a), at });
+  if (xp || gold) events.push({ type: 'pay', xp, gold, ...(where ? { run: where } : {}), ...tierOf(a), ...more, at });
 }
 
 // A found piece from a run, at the run's tier (`better`: a Delver's rarity better): a chest from its rooms, a coffer from
@@ -323,6 +344,58 @@ function afterRun(save, events, cleared = false) {
   }
   Object.assign(a, { run: null, tier: 0, until: 0, room: 0, elapsed: 0, share: 0, power: 0, traits: [], lucky: false, blessing: null, approach: 'steady', moved: false, cast: 0 });
   if (forced) return beginRest(save, events, true, secs);
+  carryOn(save, events);
+}
+
+// ----- the Arena (Phase 6, step 2) -----
+// The end of a fight: won or lost on the hero's Arena power as they stepped onto the sand. A win banks its XP and gold, then
+// may wound (never the Orc's first); a loss or a wound ends the run.
+function endFight(save, events) {
+  const hero = save.hero, a = save.activity, n = a.fight, at = save.clock;
+  a.elapsed = 0;
+  const foe = { fighter: fighterOf(a).id, champion: isChampion(n), foe: foeName(a) };
+  if (random(save) >= winChance(hero.level, a.power, n)) {
+    events.push({ type: 'fight', n, won: false, ...foe, at });
+    return leaveArena(save, events, n - 1);
+  }
+  const won = winPay(hero, n);
+  a.bank.xp += won.xp;
+  a.bank.gold += won.gold;
+  hero.stats.arenaWins += 1;
+  const safe = n <= safeFights(hero);
+  const hurt = !safe && random(save) < woundChance(hero, n);
+  events.push({ type: 'fight', n, won: true, hurt, safe, ...foe, xp: won.xp, gold: won.gold, at });
+  if (hurt) return leaveArena(save, events, n);
+  a.fight += 1;
+  rollFighter(save);
+}
+
+// The next fighter: one of the eight kinds, and the word in front of it (a champion's name every fifth fight).
+export function rollFighter(save) {
+  const a = save.activity;
+  a.foe = randInt(save, 0, FIGHTERS.length - 1);
+  a.word = randInt(save, 0, (isChampion(a.fight) ? CHAMPIONS : WORDS).length - 1);
+}
+
+// The run is over: what the wins banked is paid with the crowd's purse (the gold never past its cap), and the hero always
+// leaves wounded. Two injuries, and they rest; else they quest for the rest of the outing.
+function leaveArena(save, events, wins) {
+  const hero = save.hero, a = save.activity, at = save.clock;
+  const fights = a.fight, e = endPay(hero, a.bank, wins);
+  a.bank = { xp: 0, gold: 0, finds: 0 };
+  events.push({ type: 'arenaEnd', fights, wins, xp: e.xp, gold: e.gold, renown: e.renown, mult: e.mult, beaten: wins < fights, at }); // told before the levels it brings
+  pay(save, e.xp, e.gold, events, null, { arena: true });
+  hero.renown += e.renown;
+  hero.stats.renown += e.renown;
+  hero.stats.arenaGold += e.gold;
+  hero.stats.arenaBest = Math.max(hero.stats.arenaBest, wins);
+  if (hero.injuries < MAX_INJURIES) {
+    hero.injuries += 1;
+    hero.stats.hurt += 1;
+  }
+  events.push({ type: 'injury', arena: true, injuries: hero.injuries, at });
+  Object.assign(a, { fight: 0, foe: 0, word: 0, power: 0, elapsed: 0 });
+  if (hero.injuries >= MAX_INJURIES) return beginRest(save, events, true);
   carryOn(save, events);
 }
 

@@ -5,7 +5,7 @@
 
 import { loadSave, newSave, storeSave, clearSave, importSave } from './save.js';
 import { catchUp, act } from './game.js';
-import { beginHero, startQuest, startRun, startRest, tithe, halveRest, seenEnding, wear, sell, salvage, setSalvage, enchant, evolve, hire, takeAlong, learn, respec,
+import { enterArena, beginHero, startQuest, startRun, startRest, tithe, halveRest, seenEnding, wear, sell, salvage, setSalvage, enchant, evolve, hire, takeAlong, learn, respec,
   lookInShop, buy, upgrade, reforge, drink, openFind, show } from './actions.js';
 import { RUN_BY_ID } from '../data/dungeons.js';
 import { CHAPTERS } from '../data/campaign.js';
@@ -51,6 +51,7 @@ const app = {
   // the evolution card: the two classes of the fork the hero has reached; choosing one evolves them
   choose() { showEvolve(root, { save, onChoose: (cls) => perform(() => evolve(save, cls)) }); },
   rest() { perform(() => startRest(save)); showTab('map'); },
+  arena() { perform(() => enterArena(save)); showTab('map'); }, // onto the Arena's sand (Phase 6, step 2)
   // the Adventurers' Guild in the keep: hire a companion, or choose who goes along; and the keep's card from another tab
   hire(id) { perform(() => hire(save, id)); },
   along(id) { perform(() => takeAlong(save, id)); },
@@ -152,6 +153,7 @@ function showEnding() {
 function tick({ quiet = false } = {}) {
   if (!save.hero) return;
   const t0 = performance.now();
+  save.tz = new Date().getTimezoneOffset(); // where midnight falls on this phone: the Daily Decree changes there (Phase 6, step 2)
   const { seconds, events, written } = catchUp(save, Date.now());
   const ms = performance.now() - t0;
   sinceStore += seconds;

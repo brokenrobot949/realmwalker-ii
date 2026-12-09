@@ -1,15 +1,21 @@
 // The one path game time takes, on the phone and in the checks alike: run the simulation, then write the
 // Chronicle from what it returned. Nothing here touches the page.
-//   catchUp(save, now)  run the save up to `now` (ms): every second while playing, and the whole gap on opening
+//   catchUp(save, now)  run the save up to `now` (ms): every second while playing, and the whole gap on opening, and tell
+//                       the day's decree when it has changed
 //   act(save, events)   write the Chronicle for a player's action (js/actions.js), after catching up to now
 
 import { advance } from './sim.js';
 import { record } from './chronicle.js';
+import { decreeEvent } from './decree.js';
 
 export function catchUp(save, now) {
   let seconds = Math.floor((now - save.clock) / 1000);
   if (seconds < 0) { save.clock = now; seconds = 0; } // the device's clock was moved back: carry on from now
+  const was = save.hero?.decree;
   const events = advance(save, seconds);
+  // the day's decree, when the catch-up ends on a new one (Phase 6, step 2): told once, however many midnights it crossed
+  const told = decreeEvent(save, was);
+  if (told) events.push(told);
   const written = record(save, events);
   return { seconds, events, written };
 }

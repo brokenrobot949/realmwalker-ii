@@ -7,6 +7,7 @@ import { POWER_RANGES } from '../data/loot.js';
 import { RARITIES } from '../data/items.js';
 import { bestZone } from './runs.js';
 import { rollDrop, MYTHIC } from './loot.js';
+import { decreeFx } from './decree.js';
 
 const HOUR = 3600 * 1000;
 const LEGENDARY = MYTHIC - 1;
@@ -14,7 +15,8 @@ const LEGENDARY = MYTHIC - 1;
 // ----- prices -----
 export const goldHour = (hero) => bestZone(hero).goldPerHour;
 export const discountOf = (hero) => DISCOUNT[hero.race] ?? 1;
-export const townPrice = (hero, hours) => Math.max(1, Math.ceil(hours * goldHour(hero) * discountOf(hero)));
+// the day's decree (Phase 6, step 2) may raise or lower them
+export const townPrice = (hero, hours) => Math.max(1, Math.ceil(hours * goldHour(hero) * discountOf(hero) * decreeFx(hero).price));
 
 // ----- the shop -----
 // Six hours of game time make a window; its stock is rolled the first time anyone looks in it (`stockShop`), so a hero

@@ -63,6 +63,10 @@
 //      the role, the stronger with a companion of the same role; never salvaged on its own; the smith and reforging; evolving
 //      refits a set piece; its look on the sprite and in the wardrobe; a run with a set piece in one call against a second at a
 //      time; a save from version 10 loads; the Chronicle's lines).
+//  20. Phase 6, step 2: the Arena and the Daily Decree (the twelve decrees, one a day by the phone's calendar, changing at its
+//      midnight; their effects, none on power; the Arena's rules, every run ending in a wound, the Orc's safe first fight, its
+//      odds against fights played, a run in one call against a second at a time and through the save string; the hard rule
+//      that Arena gold never pays for healing; a save from version 11 loads; the Chronicle's lines).
 // Prints what it found and exits with an error if any check fails. The careers, gold, gear, dungeons and the class forks
 // are in tools/simulate.mjs; both use the same player (tools/play.mjs).
 
@@ -98,13 +102,20 @@ import { CLASSES } from '../data/classes.js';
 import { BLESSINGS, FLOOR, REST_ONE, REST_BOTH, APPROACH_IDS, APPROACHES, TITHE, injuryMult, restSeconds, bossLabel, runPower, clearChance, healPrice, halving,
   bestZone, runSeconds, answers, chapterState, campaignDone, nextChapter, ascend, canAscend, isEndless, tierOpen, ASCENDED, TIERS, runPay, mythicChance, MYTHIC_LOW,
   MYTHIC_HIGH, shareSeconds, renownFor, PAY_RATE, gearPower, roomsOf, injuryChance, respecPrice, INJURY_ON_FAIL, INJURY_ON_TRAP, shares, wisdomOf, WISDOM, bossDrops } from '../js/runs.js';
-import { HOUR, NIGHT, fresh, play, visitsEvery, spend } from './play.mjs';
+import { HOUR, NIGHT, fresh, play, visitsEvery, spend, visit } from './play.mjs';
+import { heroRunSeconds } from '../js/runs.js';
 import { career as playCareer, IDLE_GOLD_HOURS, PACING_MARKS, pacing, gearSurvey, typicalOdds, runTarget, RUN_SLACK, runnerCareer, typicalHourly, tunePays, forkPlayed, playedAgrees, FORK_PLAYS, middleGear } from './simulate.mjs';
 import { forkTable, FORKS, FORK_SLACK, GOLD_WEIGHTS } from './forks.mjs';
 import { SETS, SET_BY_ID, SET_BY_RUN, SET_SLOTS, SET_CHANCE, SET_RARITIES, SET_HOME_POWER, setPieceName } from '../data/sets.js';
 import { setsWorn, setAnswers, setLine, setRole } from '../js/sets.js';
 import { outclassed } from '../js/loot.js';
 import { keepLooks } from '../js/looks.js';
+import { enterArena, openFind as openFound } from '../js/actions.js';
+import { advance } from '../js/sim.js';
+import { ARENA, FIGHTERS, CHAMPIONS } from '../data/arena.js';
+import { arenaPower, arenaOdds, arenaBlocked, winChance, woundChance, goldCapOf, typicalArena, foePower } from '../js/arena.js';
+import { DECREES, DECREE_BY_ID } from '../data/decrees.js';
+import { decreeOn, decreeAt, dayOf, nextMidnight } from '../js/decree.js';
 
 let failures = 0;
 function check(ok, what) {
@@ -478,7 +489,6 @@ console.log('\n8. Realmwalker\'s hard rules (design doc, The simulator and check
 
   // The rest wait for the systems they guard. Each becomes a check when its phase builds that system.
   for (const [rule, phase] of [
-    ['Arena gold can never pay for temple healing', 'Phase 6 (the Arena; the temple comes in Phase 3)'],
     ['only rebirth boons carry power across rebirths', 'Phase 7 (rebirth)'],
   ]) console.log(`  wait  ${rule}: checked from ${phase}`);
 }
@@ -2415,6 +2425,169 @@ console.log('\n19. Phase 5, step 5: the sets');
 
   const bad = told.filter((l) => !l || /[{}]|undefined|NaN/.test(l.text));
   check(told.length >= 4 && !bad.length, `the Chronicle's lines for set pieces are whole (${told.length} told above)${bad.length ? `; unfilled: ${bad[0]?.text}` : ''}`);
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+console.log('\n20. Phase 6, step 2: the Arena and the Daily Decree');
+{
+  const told = [];
+  const written = (ev, save) => told.push(...act(save, ev).map((w) => w.line ?? w));
+  const same = (a, b) => JSON.stringify(toStored(a)) === JSON.stringify(toStored(b));
+  const heroAt = (race, cls, level, sd) => {
+    const save = fresh(race, cls, sd);
+    let t = save.clock;
+    while (save.hero.level < level) { t += 4 * HOUR; visit(save, t, t + 4 * HOUR); }
+    return save;
+  };
+
+  // ----- the Daily Decree
+  {
+    const keys = new Set(DECREES.flatMap((d) => Object.keys(d.fx)));
+    const bad = { injury: 1, rest: 1, price: 1, length: 1 }; // more of these is worse
+    const goodBad = DECREES.every((d) => { const e = Object.entries(d.fx); return e.length === 2 && e.filter(([k, v]) => (bad[k] ? v < 1 : v > 1)).length === 1; });
+    check(DECREES.length === 12 && goodBad && !keys.has('power') && ![...keys].some((k) => /chance|odds/.test(k)),
+      `twelve decrees, each one thing better and one worse, none touching power or a run's odds (${[...keys].join(', ')})`);
+    // one a day, the same for everyone on that date, every one of the twelve coming round
+    const seen = new Set(), days = Array.from({ length: 120 }, (_, i) => 20500 + i);
+    for (const d of days) seen.add(decreeOn(d).id);
+    const repeats = days.filter((d, i) => i && decreeOn(d).id === decreeOn(d - 1).id).length;
+    check(seen.size === 12 && decreeOn(20500).id === decreeOn(20500).id && repeats < 30,
+      `a decree a day from the date alone: all twelve in 120 days (${repeats} days the same as the day before)`);
+    // midnight on the phone's own clock: a time zone an hour ahead of Greenwich changes an hour earlier
+    const at = Date.UTC(2026, 11, 8, 23, 30);
+    check(dayOf(at, 0) === dayOf(at - 3600e3, 0) && dayOf(at, -60) === dayOf(at, 0) + 1 && nextMidnight(at, 0) === Date.UTC(2026, 11, 9, 0, 0) && nextMidnight(at, -60) === Date.UTC(2026, 11, 9, 23, 0),
+      'the decree changes at midnight on the phone\'s own clock (a time zone an hour ahead changes an hour sooner)');
+    // a hero questing across midnight: one call equals a second at a time, the decree changing at the very second
+    const save = heroAt('human', 'scout', 12, 20001);
+    save.tz = -120;
+    act(save, startQuest(save, save.activity.zone));
+    const a = structuredClone(save), b = structuredClone(save);
+    const gap = Math.ceil((nextMidnight(save.clock, save.tz) - save.clock) / 1000) + 3 * 3600 + 17;
+    const ea = advance(a, gap);
+    for (let i = 0; i < gap; i++) advance(b, 1);
+    const crossed = decreeAt(a) !== decreeAt({ ...save });
+    check(same(a, b) && a.hero.decree === decreeAt(a) && crossed,
+      `questing across midnight (${Math.round(gap / 3600)} hours, ${DECREE_BY_ID[save.hero.decree || decreeAt(save)]?.name ?? 'none'} to ${DECREE_BY_ID[a.hero.decree].name}): one call equals a second at a time`);
+    // the catch-up tells a new decree once, however many midnights it crossed
+    const week = structuredClone(save);
+    const r = catchUp(week, week.clock + 7 * 24 * HOUR + 1000);
+    const lines = r.written.filter((w) => w.line.k === 'decree');
+    const away = awayStory(week, r.events, r.written).moments.filter((m) => m.k === 'decree');
+    told.push(...lines.map((w) => w.line), ...away);
+    check(lines.length === 1 && away.length === 1 && lines[0].line.text.includes(DECREE_BY_ID[week.hero.decree].name),
+      `a week away tells the day's decree once: "${lines[0]?.line.text}" and "${away[0]?.text}"`);
+    // a save with no time zone (the tools' heroes) has no decree: questing pays as it always did
+    check(fresh('human', 'scout', 20002).hero.decree === '' && decreeAt({ tz: null, clock: Date.now() }) === '',
+      'a save with no time zone has no decree (the pacing and the forks are measured without one)');
+  }
+  // the effects
+  {
+    const save = heroAt('dwarf', 'scout', 30, 20003);
+    const h = save.hero;
+    const as = (id) => ({ ...h, decree: id });
+    const d = RUN_BY_ID.frostbound_vault;
+    const len = (hh) => heroRunSeconds(hh, d, runPower(hh, d));
+    const beyond = (hh) => heroRunSeconds({ ...hh, level: 60 }, BEYOND, 1000, 'steady', 8);
+    check(Math.abs(bonuses(as('red_sky')).xp / bonuses(h).xp - 1.25) < 1e-9 && Math.abs(bonuses(as('market_day')).gold / bonuses(h).gold - 1.3) < 1e-9 &&
+      Math.abs(bonuses(as('pedlars_fair')).drop / bonuses(h).drop - 1.35) < 1e-9 && townPrice(as('market_day'), 1) > townPrice(h, 1) && townPrice(as('clearance'), 1) < townPrice(h, 1) &&
+      healPrice(as('market_day'), { kind: 'quest' }) === healPrice(h, { kind: 'quest' }) &&
+      len(as('short_road')) < len(h) && len(as('muster')) > len(h) && beyond(as('forced_march')) === beyond(h) &&
+      runPay(d, as('wardens_bounty')).xp > runPay(d, h).xp && runPower(as('red_sky'), d) === runPower(h, d) && clearChance(as('red_sky'), d) === clearChance(h, d) &&
+      restSeconds(as('healers_round'), 1) < restSeconds(h, 1) && injuryMult(as('red_sky'), d, runPower(h, d)) > injuryMult(h, d, runPower(h, d)),
+      'the decrees work: XP, gold and finds everywhere; prices at the shop, the smith and the tavern (never the temple); runs shorter or longer (never the Forgotten Beyond) and paying more; rests and injuries; never power or the odds');
+    // the floors hold with the worst decrees for them: a hero stacked with every reduction never goes below half
+    const stacked = { ...h, race: 'dwarf', decree: 'healers_round', drinks: { ale: 0, tonic: 0, brew: 3600, posset: 3600 } };
+    check(injuryMult(stacked, d, 1e6) >= FLOOR && restSeconds(stacked, 1) >= REST_ONE * FLOOR && heroRunSeconds({ ...h, cls: 'dragoon', decree: 'forced_march' }, d, 1e6, 'bold') >= Math.floor(d.minutes * 60 * 0.5 / (d.rooms.length + 2)) * (d.rooms.length + 1),
+      'injuries and rests never below half, and runs never below half their length, with the decrees on top of everything else');
+  }
+
+  // ----- the Arena
+  {
+    const save = heroAt('human', 'squire', 25, 20004);
+    const h = save.hero;
+    const low = fresh('human', 'squire', 20005);
+    act(low, startQuest(low, low.activity.zone));
+    check(arenaBlocked(low) === `The Arena opens at level ${ARENA.level}.` && !enterArena(low).length, `the Arena opens at level ${ARENA.level}`);
+    const knight = { ...h, cls: 'knight', skills: { ...h.skills } };
+    check(arenaPower(knight) === arenaPower(h) && arenaPower({ ...h, race: 'orc' }) === Math.round(arenaPower(h) * 1.1) && arenaPower(h) < runPower(h),
+      `Arena power is level, gear and race alone (${arenaPower(h)}; a Knight the same, an Orc a tenth more; no companion, skills or set)`);
+    // the run's dice: one call against a second at a time, and through the save string half way
+    const a = structuredClone(save), b = structuredClone(save);
+    const go = enterArena(a);
+    act(b, structuredClone(go).length ? enterArena(b) : []);
+    told.push(...act(a, go).map((w) => w.line));
+    check(a.activity.kind === 'arena' && !startQuest(a, a.activity.zone).length && !startRest(a).length && !tithe(a).length && runBlocked(a, RUN_BY_ID.ashen_crypt) !== null && !enterArena(a).length,
+      'on the sand: questing, resting, the temple, a run and the Arena again all wait until it is over');
+    const ea = advance(a, 3600);
+    const eb = [];
+    for (let i = 0; i < 1800; i++) eb.push(...advance(b, 1));
+    const c = importSave(exportSave(b));
+    for (let i = 0; i < 1800; i++) eb.push(...advance(c, 1));
+    told.push(...act(a, ea).map((w) => w.line));
+    act(c, eb);
+    const end = ea.find((e) => e.type === 'arenaEnd');
+    check(same(a, c) && end && a.hero.injuries === 1 && a.activity.kind === 'quest',
+      `an Arena run (${end?.fights} fights, ${end?.wins} won, ${end?.xp?.toLocaleString('en-GB')} XP, ${end?.gold} gold, ${end?.renown} renown): one call equals a second at a time and the save string half way; the hero leaves it wounded and quests on`);
+    // two wounds and the hero rests; with two, no Arena
+    const two = structuredClone(a);
+    const r2 = advance(two, 0);
+    act(two, enterArena(two));
+    const e2 = advance(two, 600);
+    check(two.hero.injuries === 2 && two.activity.kind === 'rest' && e2.some((e) => e.type === 'restStart' && e.forced) && arenaBlocked(two) === 'Too badly hurt to fight: rest first.' && r2.length === 0,
+      'a second wound from the Arena and the hero rests on their own; badly hurt, they cannot step onto the sand');
+  }
+  // every run ends in a wound; the Orc's first fight never rolls for one; the odds worked out match fights played
+  {
+    const played = (race, n, sd) => {
+      const base = heroAt(race, 'scout', 20, sd);
+      const out = { runs: 0, wins: 0, xp: 0, gold: 0, wounds: 0, firstWound: 0, firstWon: 0, maxGold: 0, cap: goldCapOf(base.hero), odds: arenaOdds(base.hero) };
+      for (let i = 0; i < n; i++) {
+        const s = structuredClone(base);
+        s.rng = (sd * 7919 + i * 104729) >>> 0;
+        act(s, enterArena(s));
+        const ev = advance(s, 3600);
+        const end = ev.find((e) => e.type === 'arenaEnd');
+        const first = ev.find((e) => e.type === 'fight' && e.n === 1);
+        out.runs += 1; out.wins += end.wins; out.xp += end.xp; out.gold += end.gold; out.maxGold = Math.max(out.maxGold, end.gold);
+        out.wounds += s.hero.injuries === 1 ? 1 : 0;
+        if (first.won) out.firstWon += 1;
+        if (first.won && first.hurt) out.firstWound += 1;
+      }
+      return out;
+    };
+    const human = played('human', 2000, 20101), orc = played('orc', 2000, 20102);
+    const near = (x, y, slack) => Math.abs(x / y - 1) <= slack;
+    check(human.wounds === human.runs && orc.wounds === orc.runs, `every Arena run ends in a wound (${human.runs + orc.runs} of ${human.runs + orc.runs})`);
+    check(orc.firstWound === 0 && orc.firstWon > 1500 && human.firstWound > 50,
+      `the Orc's first fight never rolls for a wound (0 of ${orc.firstWon} first wins; a Human was carried off after ${human.firstWound} of ${human.firstWon})`);
+    check(near(human.wins / human.runs, human.odds.wins, 0.05) && near(human.xp / human.runs, human.odds.xp, 0.05) && near(orc.wins / orc.runs, orc.odds.wins, 0.05),
+      `the Arena's odds worked out match 2,000 runs played: a Human ${(human.wins / human.runs).toFixed(2)} wins a run (${human.odds.wins.toFixed(2)} worked out), an Orc ${(orc.wins / orc.runs).toFixed(2)} (${orc.odds.wins.toFixed(2)})`);
+    // the hard rule: Arena gold never pays for healing, for any hero at any level, with every rest reduction stacked
+    let worst = 0;
+    for (const race of Object.keys(RACES)) for (let L = ARENA.level; L <= 100; L += 5) {
+      const hh = { ...fresh(race, 'scout', 20200).hero, level: L, injuries: 1, decree: 'healers_round', drinks: { ale: 0, tonic: 0, brew: 0, posset: 3600 } };
+      worst = Math.max(worst, goldCapOf(hh) / healPrice(hh, { kind: 'quest' }));
+    }
+    check(worst < 1 && human.maxGold <= human.cap && orc.maxGold <= orc.cap,
+      `hard rule: Arena gold never pays for healing (a run pays at most ${ARENA.goldCap} hours of the best zone's gold, ${(worst * 100).toFixed(0)}% of healing one wound at the cheapest; the most in 4,000 runs ${human.maxGold} of a ${human.cap} cap)`);
+  }
+  // a version-11 save loads as version 12: no time zone, no decree, never in the Arena, the run going on
+  {
+    const v11 = JSON.parse(readFileSync(new URL('./fixtures/save-v11.json', import.meta.url), 'utf8'));
+    const up = migrate(v11);
+    const later = structuredClone(up);
+    later.tz = 0;
+    const r = catchUp(later, later.clock + 10 * HOUR);
+    check(v11.version === 11 && up.version === SAVE_VERSION && up.tz === null && up.hero.decree === '' && up.hero.stats.arenaRuns === 0 && up.activity.fight === 0 &&
+      up.activity.run === v11.activity.run && r.events.some((e) => e.type === 'runEnd') && later.hero.decree !== '' && unlisted(toStored(later)).length === 0,
+      `a version-11 save (a level-${v11.hero.level} ${v11.hero.race} ${v11.hero.cls} in ${RUN_BY_ID[v11.activity.run].name}) loads as version ${SAVE_VERSION}: no decree until the phone gives its time zone, the run going on`);
+    const bad = structuredClone(toStored(up));
+    Object.assign(bad.activity, { kind: 'arena', fight: 0, power: 0 });
+    check(migrate(bad).activity.kind === 'camp', 'an Arena run that cannot be carried on loads as camp');
+  }
+
+  const bad = told.filter((l) => !l || /[{}]|undefined|NaN/.test(l.text));
+  check(told.length >= 6 && !bad.length && told.some((l) => l.k === 'arena'), `the Chronicle's lines for the Arena and the decree are whole (${told.length} told above)${bad.length ? `; unfilled: ${bad[0]?.text}` : ''}`);
 }
 
 console.log(failures ? `\n${failures} check(s) failed.` : '\nAll checks passed.');

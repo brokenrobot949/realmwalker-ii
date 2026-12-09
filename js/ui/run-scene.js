@@ -9,6 +9,7 @@
 // The companion along (Phase 4, step 3) fights a step behind the hero, in a chapter its story companion.
 // Sealed finds (Phase 5, step 4; doc: "a chest appears by the fallen foe"): each one made in the run appears where the
 // foe stood and joins the pile the hero carries out unopened.
+// The Arena (Phase 6, step 2) is played here too, as a run of fights on its sand (js/ui/arena.js, ARENA_RUN).
 // `stillRun` is the interior (or the chapter's backdrop) on its own, for the run card.
 
 import { SpriteView, foeLook } from '../sprite.js';
@@ -100,14 +101,16 @@ export function makeRunScene() {
       if (partner && pk !== partnerKey) partnerView.set({ look: partner.look, anim: pp.anim, facing: 'right', still: pp.still });
       partnerKey = pk;
       // the foe: the boss, or the one met in a room of this trait; none in a Trap, Treasure or Shrine room
-      const spec = room.kind === 'boss' ? d.boss.foe : room.kind === 'fight' ? d.foes[trait] ?? Object.values(d.foes)[0] : null;
+      // (the Arena, Phase 6, step 2: every fighter is a "room's" foe, a champion as its boss, in the red cape)
+      const spec = room.kind === 'boss' ? d.boss.foe ?? d.foes[trait] : room.kind === 'fight' ? d.foes[trait] ?? Object.values(d.foes)[0] : null;
       const fk = `${room.kind}|${trait}|${d.id}`;
       if (fk !== foeKey) {
         foeKey = fk;
         foeSlot.className = 'rs-foe' + (room.kind === 'boss' ? ' boss' : '');
         if (!spec) put(foeSlot);
         else if (spec.lpc) {
-          const foe = FOES[spec.lpc];
+          const base = FOES[spec.lpc];
+          const foe = spec.champion && base.champion ? { ...base, layers: [...base.layers, ...base.champion] } : base;
           foeView.set({ look: foeLook(foe), anim: foe.anims.find((a) => ATTACKS.includes(a)) ?? 'walk', facing: 'left' });
           put(foeSlot, foeCanvasLpc);
         } else put(foeSlot, foeCanvas(spec));

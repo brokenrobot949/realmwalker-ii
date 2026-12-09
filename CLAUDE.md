@@ -111,8 +111,10 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   version-9 save, step 4: every piece opened (`sealed` and `veil` null), the wardrobe holding the looks worn now
   (`hero.wardrobe`, the level-40 signature pieces among them), each slot showing what is worn (`hero.show`), no dust spent on
   looks (`stats.wardrobe`); `UPGRADES[10]` a version-10 save, step 5: no piece of a set (`set` null on every piece and veil;
-  a set piece is a helm, armour, gloves or boots, Epic or Legendary, in a style, else tidied on load); `tools/fixtures/save-v1.json`
-  to `save-v10.json` are real saves of each that the checks load);
+  a set piece is a helm, armour, gloves or boots, Epic or Legendary, in a style, else tidied on load); `UPGRADES[11]` a version-11
+  save, Phase 6 step 2: no time zone (`save.tz` null until the phone gives it), no decree (`hero.decree` ''), the Arena's counts
+  (`stats.arenaRuns`, `arenaWins`, `arenaGold`, `arenaBest`) and the fight under way (`activity.fight`, `foe`, `word`) empty, and the
+  Chronicle's kinds `arena` and `decree`; `tools/fixtures/save-v1.json` to `save-v11.json` are real saves of each that the checks load);
   `migrate` cleans any loaded save;
   `exportSave`/`importSave` the save string (`RW2.` + base64 JSON). Stored in localStorage under `realmwalker2.save`.
 - `js/rng.js` the seeded dice (mulberry32), state in `save.rng`. `js/rules.js` the numbers (XP curve
@@ -238,6 +240,10 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   Reroll, Choose with the five as buttons, each priced in dust), `town.js` (Phase 5, step 3: the town's card's Shop, its
   pieces against what is worn with "Buy"; the Blacksmith, each worn piece's "Upgrade" and at +5 "Reforge"; the Tavern, the four
   drinks with "Drink" or the time left; "A Tiefling pays 10% less here."; `townKey`, what redraws the card),
+  `arena.js` (Phase 6, step 2: the town's sixth tab, Arena, with Arena power, the first fight's chance, a run worked out and "Step
+  onto the sand"; the herald Pim Corwell at the top of the town's card reading the decree, `heraldPart`; the decree's strip under the
+  Map's top line, `decreeStrip`, which opens the town's card; `ARENA_RUN`, the Arena drawn as a run on its sand for
+  `run-scene.js`, a champion in the red cape; the Blacksmith's tab says "Smith" so six tabs fit),
   `chronicle-tab.js`, `settings.js` (save now, save string out and in, the last catch-up's time, start over),
   `away.js` (While you were away), `scene.js` (the backdrop, day and night from the device's clock, the hero walking
   or at camp, or sitting by the fire to rest; `stillScene` for the card's strip), `run-scene.js` (a run's interior
@@ -277,6 +283,21 @@ style), Foes, Credits.
   foe shape one sprite pixel to a pixel, on the hero's ground line beside them, behind them, trotting while they walk;
   a figure with one gets a wider line-up column). A hero's gear slot is a rarity number (the lab) or `{ rarity, kind }`
   (the game: the piece's own weapon family or armour style, else the class's).
+- `js/arena.js` the Arena's rules (Phase 6, step 2), shared by the simulation, the town's card, the checks and the simulator: Arena
+  power (`arenaPower`: level, gear and race only), the fighters matched to the typical hero of the level (`typicalArena`, from
+  `TYPICAL_GEAR` in `data/arena.js`, set by `tune`; `foePower`), Realmwalker's win curve (`winChance`), the wound after a win
+  (`woundChance`, `arenaInjury`: race, perk, props, the brew and the decree, never below half; `safeFights`, the Orc's first), the pay
+  (`winPay`, `purseOf`, `endPay`, the gold capped at half an hour of the best zone's, `goldCapOf`), `arenaBlocked`, the fighter's name
+  (`foeName`, `isChampion`), and a run worked out exactly (`arenaOdds`). In `js/sim.js` kind `arena`: a fight every ten seconds, its
+  dice at its end (`endFight`, `rollFighter`), then `leaveArena` (the purse paid, always a wound, a rest at two); `enterArena` in
+  `js/actions.js` (questing, resting, the temple and runs wait while on the sand). `data/arena.js` its numbers, fighters, champions
+  and words.
+- `js/decree.js` the Daily Decree (Phase 6, step 2): a pure function of the day on the phone's calendar (`dayOf`, `decreeOn`, Realmwalker's
+  day mixer), the phone's time zone kept in the save (`save.tz`, set by `js/main.js` on every tick; none in the dev tools' heroes,
+  so no decree there unless a tool sets one), the decree in force on the hero (`hero.decree`, brought up to date after every step,
+  `today`; questing steps end at midnight, `toMidnight`), told by `catchUp` once when it has changed (`decreeEvent`), and what it
+  multiplies (`decreeFx`: XP, gold, finds, injuries, rests in `bonuses`; a run's pay as `reward` and length as `speed`; prices in
+  `townPrice`). `data/decrees.js` the twelve, the herald and the lines.
 - `js/nemesis.js` the Nemesis, built like a hero from its name (`nemesisOf`, `nemesisLook` by defeats; from Phase 6 a level-40
   class whose line it walks, `nemesisClass`, `nemesisRarity`, `RECKONING_AT`). `data/bosses.js` the eleven World Bosses (Phase 6).
 - `js/layer-key.js` the key that joins a layer ref to its baked files (shared with the sprite tool).
@@ -1082,9 +1103,42 @@ Step 1, the looks (in the sprite lab), as built (8 December 2026; names, lines a
 - The lab's Foes page: the Nemesis by defeats (0 to 15 and the Reckoning) and the line it walks; the Arena's fighters, plain or as
   champions; the eleven World Bosses in ladder order; the herald; the runs' skeleton and lizardfolk.
 
+Step 2, the Arena and the Daily Decree, as built (8 December 2026, within the choices above; the numbers not in the doc were set
+with the simulator and the lines not in the word list written by Claude, told to Rob):
+- The Daily Decree: the twelve of the word list, picked from the date on the phone's own calendar (Realmwalker's day mixer, so
+  the same date gives the same decree), changing at its midnight. The phone's time zone is saved, so the simulation never reads
+  the device; questing steps end at midnight. XP, gold, finds, injuries and rests count everywhere (as a race's would), a run's pay
+  in dungeons, raids, chapters, the Forgotten Beyond and the Arena, run length in dungeons, raids and chapters (never the Beyond;
+  the half floor holds), prices at the shop, the smith and the tavern (not the temple, the Guild or the enchanter). None touches
+  power or odds. A new decree is told once in the Chronicle (the herald's line, marked with a sealed scroll) and in "While you were
+  away", however many midnights a gap crossed. The herald stands at the top of Millbrook's card; a strip under the Map's top line
+  says the day's decree and opens the card.
+- The Arena, Millbrook's sixth tab, from level 10: solo, Arena power level, gear and race (an Orc or Elf a tenth more, as in runs),
+  a fight every ten seconds against a fighter of the typical level-L hero's power x (0.6 + 0.12 n), won 0.7 x ratio^1.675 (5% to
+  95%), a wound after a win at (0.04 + 0.03 n) x the hero's injury bonuses (no class or skills), the Orc's first fight never rolling.
+  A loss or a wound ends it, and the hero always leaves wounded (two injuries, and they rest). The wins bank XP (0.405 hours of the
+  best zone's XP x the fight's number, to fight 5, set by the simulator) and gold (0.015 hours x the fight's number), paid at the end
+  with the crowd's purse (+10% a win, to +50%); the gold never past half an hour of the best zone's; renown 6 a win. Every fifth
+  fight is a named champion in a red cape. Started like a run, it is an outing's first part, then questing; questing, resting,
+  the temple and runs wait while on the sand (under a minute in the middle). The "Wartotaur champion" kind is now "Wartotaur".
+- Worth (`node tools/simulate.mjs`, "The Arena"): for the middle hero a run is worth 1.20 times questing an hour with the wound's
+  rest counted (half the six-hour rest two wounds force), about 2.8 wins, 23 renown; the unlucky tenth's gear 0.75 to 0.92 times,
+  the lucky tenth's 1.51 to 1.78 (the win curve is steep). Hard rule met: a run's gold is at most 6% of healing its wound (12% at the
+  cheapest healing, every rest reduction stacked).
+- The simulated careers now read the decree (`tz` 0); pacing, the forks and the run targets are measured without it, and all still
+  hold. Morning and evening to 60 in 8.8 days (9.2 before; within the 10% Rob asked to hear about). The simulated player never
+  goes into the Arena. Save version
+  12 (`UPGRADES[11]`, `tools/fixtures/save-v11.json`: a level-24 Orc Knight in the Drowned Chapel); `check.mjs` section 20, and the
+  hard rule "Arena gold never pays for healing" moved from waiting to checked.
+
 ## Status
 - Current phase: 6 (Challenges). Rob approved the plan (8 December 2026; see the Phase 6 decisions). Step 1 (the looks in the
-  sprite lab and `tools/phase6-words.md`) built and pushed, waiting for Rob's look at them and his reading of the words.
+  sprite lab and `tools/phase6-words.md`) approved by Rob ("Go ahead", 8 December 2026). Step 2 (the Arena and the Daily Decree
+  with its herald, save version 12) built and pushed, waiting for Rob's phone test. Tested at 375 x 812 in the browser: a
+  level-25 Orc Ranger back after four weeks (the decree in the away card and its strip on the Map; the strip opening Millbrook's
+  card with the herald; the six tabs; the Arena tab's odds; "Step onto the sand": the top line, the walker going to Millbrook, the
+  sand scene with each fighter and a champion in the red cape, the Chronicle's fight lines with the Orc's safe first fight, the end
+  line and the wound); a version-11 save upgraded; no console errors.
 - Phase 5 (Gear and town): Rob approved the plan (8 December 2026; see the Phase 5 decisions). Step 1 (the sets'
   looks, in the sprite lab only, and `tools/phase5-words.md`) approved by Rob with no changes to the sets or the words (8
   December 2026). Step 5 (sets in the game and the final balance report, save version 11) built and pushed, waiting for Rob's

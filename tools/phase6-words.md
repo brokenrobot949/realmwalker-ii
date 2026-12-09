@@ -126,7 +126,7 @@ Each fight is against one of eight kinds, at random, named with a word in front.
 | Wolf-folk reaver | a wolf-headed fighter with two daggers' worth of claws and a dagger |
 | Troll bruiser | a grey-green troll with a club |
 | Goblin knife-dancer | a goblin in rags with a dagger |
-| Wartotaur champion | a heavier bull-headed fighter in plate, with a great axe |
+| Wartotaur (called "Wartotaur champion" before step 2; renamed so it is not mistaken for the named champions) | a heavier bull-headed fighter in plate, with a great axe |
 
 - The word in front (one at random): Scar-backed, One-eyed, Iron-jawed, Bloodied, Grinning, Hungry, Old, Shaven, Stitched, Quick, Patient, Loud.
 - Champions (every fifth fight, one at random): Grall Ironhide, Mother Tusk, Seven-Fingers Pell, the Brothers Horn (fought one at a time), Ysolde of the Long Reach, Kettle, Old Grudge, Bram the Unbroken, Saffi Quickstep, the Masked Fourth, Dun Corran, Hollis Bell.

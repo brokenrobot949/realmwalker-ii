@@ -6,6 +6,7 @@ import { CLASSES } from '../data/classes.js';
 import { fxOf } from './skills.js';
 import { PROP_SLOTS, propSize } from '../data/loot.js';
 import { DRINKS } from '../data/town.js';
+import { decreeFx } from './decree.js';
 
 // XP to go from `level` to the next: Realmwalker's curve, 100 x level^1.9 (doc, Pacing: pacing matches Realmwalker).
 // Past level 60 each level costs more, ramping up as Realmwalker's did (its xpNeeded): 15% more over the twenty levels
@@ -39,7 +40,9 @@ export const classType = (cls) => START_CLASSES[startClassOf(cls)]?.type ?? 'mar
 // `injury`, `rest`, `reward`: data/heroes.js CLASS_PLAY), and so do the skills' passives of those kinds (Phase 4, step 4:
 // js/skills.js; each kind's ranks add up, then multiply). Power bonuses also count toward the power the Hero tab shows.
 // The properties on the worn weapon and relic (Phase 5, step 2: `propsOf`) count everywhere, questing and runs alike, and so
-// do the tavern's drinks while they last (step 3: `drinkFx`).
+// do the tavern's drinks while they last (step 3: `drinkFx`). The day's decree (Phase 6, step 2: js/decree.js) counts
+// everywhere too: XP, gold, finds, injuries and rests; a run's pay (`reward`) and length (`speed`, so the half floor and the
+// Forgotten Beyond's rule hold for it as for a class's speed). No decree touches power.
 export function bonuses(hero) {
   const race = RACE_BONUS[hero.race] ?? {};
   const perk = START_CLASSES[hero.cls]?.perk ?? {};
@@ -47,15 +50,16 @@ export function bonuses(hero) {
   const fx = fxOf(hero);
   const p = propsOf(hero);
   const k = drinkFx(hero);
+  const day = decreeFx(hero);
   return {
-    xp: (race.xp ?? 1) * (perk.xp ?? 1) * (1 + p.xp) * (1 + k.xp),
-    gold: (race.gold ?? 1) * (1 + p.gold),
-    drop: (perk.drop ?? 1) * (1 + p.drop) * (1 + k.drop),
+    xp: (race.xp ?? 1) * (perk.xp ?? 1) * (1 + p.xp) * (1 + k.xp) * day.xp,
+    gold: (race.gold ?? 1) * (1 + p.gold) * day.gold,
+    drop: (perk.drop ?? 1) * (1 + p.drop) * (1 + k.drop) * day.drop,
     power: (race.power?.[classType(hero.cls)] ?? 1) * (cls.power ?? 1) * (1 + fx.power),
-    injury: (perk.injury ?? 1) * (cls.injury ?? 1) * (1 + fx.injury) * (1 - p.injury) * (1 - k.injury),
-    rest: (cls.rest ?? 1) * (1 + fx.rest) * (1 - p.rest) * (1 - k.rest),
-    speed: (cls.speed ?? 1) * (1 + fx.speed),
-    reward: (cls.reward ?? 1) * (1 + fx.reward),
+    injury: (perk.injury ?? 1) * (cls.injury ?? 1) * (1 + fx.injury) * (1 - p.injury) * (1 - k.injury) * day.injury,
+    rest: (cls.rest ?? 1) * (1 + fx.rest) * (1 - p.rest) * (1 - k.rest) * day.rest,
+    speed: (cls.speed ?? 1) * (1 + fx.speed) * day.length,
+    reward: (cls.reward ?? 1) * (1 + fx.reward) * day.pay,
     renown: 1 + fx.renown,
   };
 }

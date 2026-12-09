@@ -32,10 +32,10 @@ range of the middle 80% of careers in brackets.
 
 | Play pattern | Questing a day | Days to 12 | Days to 25 | Days to 40 | Days to 60 | Level after a week | After two weeks |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Morning and evening | 14.3 h | 0.9 (0.9 to 1.6) | 2.1 (1.9 to 3.1) | 4.9 (4.2 to 5.9) | 9.2 (8.1 to 10.6) | 50 | 61 |
-| Once a day | 7.4 h | 1.4 (1.3 to 3.0) | 4.1 (3.4 to 5.1) | 9.3 (8.3 to 11.1) | 18.1 (17.0 to 20.2) | 33 | 50 |
-| Weekends only | 4.6 h | 0.9 (0.8 to 1.3) | 7.1 (7.0 to 7.6) | 14.8 (14.3 to 15.6) | 29.2 (28.5 to 35.5) | 23 | 35 |
-| Keen (every 3 hours, 7 am to 10 pm) | 22.5 h | 0.6 (0.6 to 0.7) | 1.5 (1.4 to 1.6) | 3.1 (2.9 to 3.3) | 6.0 (5.5 to 6.3) | 60 | 60 |
+| Morning and evening | 14.5 h | 0.8 (0.8 to 1.2) | 1.9 (1.8 to 2.7) | 4.7 (4.1 to 5.3) | 8.8 (7.7 to 9.9) | 51 | 61 |
+| Once a day | 7.4 h | 1.3 (1.2 to 1.3) | 4.1 (3.3 to 5.1) | 9.1 (8.1 to 10.2) | 17.3 (16.1 to 20.0) | 34 | 51 |
+| Weekends only | 4.5 h | 0.9 (0.8 to 1.3) | 7.1 (1.8 to 7.6) | 14.7 (14.2 to 15.3) | 29.1 (28.2 to 30.4) | 24 | 36 |
+| Keen (every 3 hours, 7 am to 10 pm) | 22.6 h | 0.5 (0.5 to 0.5) | 1.3 (1.2 to 1.4) | 2.9 (2.7 to 3.1) | 5.7 (5.4 to 6.1) | 60 | 60 |
 
 Every career reached level 60 within 120 days. A career ends at 60, where rebirth will open. Past 60 the hero keeps levelling in the Unmade Country, each level costing a little more (doc, Pacing): a month of morning-and-evening play reaches about level 100 (`tools/check.mjs` holds it there).
 
@@ -43,12 +43,12 @@ Questing hours to level 60, by race and starting class (all patterns; only quest
 
 | Race | Squire | Scout | Apprentice |
 | --- | --- | --- | --- |
-| Human | 125.9 | 125.1 | 123.8 |
-| Dwarf | 138.1 | 136.2 | 136.1 |
-| Elf | 136.5 | 135.9 | 137.0 |
-| Orc | 137.3 | 137.0 | 135.0 |
-| Halfling | 136.2 | 136.9 | 135.5 |
-| Tiefling | 137.0 | 136.6 | 135.9 |
+| Human | 121.3 | 120.7 | 119.7 |
+| Dwarf | 130.5 | 131.6 | 130.0 |
+| Elf | 132.0 | 132.5 | 130.4 |
+| Orc | 131.9 | 131.7 | 130.5 |
+| Halfling | 133.2 | 131.1 | 130.0 |
+| Tiefling | 132.1 | 132.4 | 131.7 |
 
 ## Gold (Real game code)
 
@@ -58,29 +58,29 @@ drinks. "Hours of income held" is the gold left after spending, less the fee kep
 
 | Level | Gold earned | Gold held | Hours of income held (middle) | Unlucky tenth |
 | --- | --- | --- | --- | --- |
-| 5 | 492 | 29 | 0.3 | 0.7 |
-| 12 | 3,339 | 188 | 0.2 | 0.6 |
-| 20 | 15,473 | 331 | 0.3 | 0.7 |
-| 25 | 24,986 | 392 | 0.3 | 0.7 |
-| 30 | 35,994 | 494 | 0.4 | 0.8 |
-| 40 | 77,884 | 719 | 0.4 | 0.9 |
-| 50 | 144,278 | 1,192 | 0.5 | 1.3 |
-| 60 | 249,045 | 2,223 | 0.6 | 2.0 |
+| 5 | 550 | 28 | 0.3 | 0.7 |
+| 12 | 3,537 | 172 | 0.2 | 0.6 |
+| 20 | 11,274 | 285 | 0.3 | 0.7 |
+| 25 | 22,240 | 423 | 0.4 | 0.8 |
+| 30 | 39,003 | 480 | 0.4 | 0.9 |
+| 40 | 81,070 | 747 | 0.4 | 0.9 |
+| 50 | 147,225 | 1,131 | 0.5 | 1.2 |
+| 60 | 247,859 | 2,307 | 0.6 | 1.9 |
 
-The doc's rule, read as at most 3 hours of best-zone income held after spending at every level to 60: met. The most a career holds at any visit to 60: 1.4 hours in the middle career, 3.2 for the unlucky tenth; by pattern:
+The doc's rule, read as at most 3 hours of best-zone income held after spending at every level to 60: met. The most a career holds at any visit to 60: 1.2 hours in the middle career, 3.2 for the unlucky tenth; by pattern:
 
 | Pattern | Most held, middle | Unlucky tenth |
 | --- | --- | --- |
-| Morning and evening | 1.1 | 2.1 |
-| Once a day | 1.0 | 1.8 |
-| Weekends only | 1.2 | 2.1 |
-| Keen (every 3 hours, 7 am to 10 pm) | 2.5 | 4.0 |
+| Morning and evening | 1.1 | 2.0 |
+| Once a day | 1.1 | 2.0 |
+| Weekends only | 1.1 | 2.0 |
+| Keen (every 3 hours, 7 am to 10 pm) | 2.6 | 5.1 |
 
-Where the gold earned to 60 goes (middle career): the smith 85%, the shop 5%, the tavern 9%, the temple 0%, the Guild 0%.
+Where the gold earned to 60 goes (middle career): the smith 86%, the shop 4%, the tavern 9%, the temple 0%, the Guild 0%.
 
-Past 60 (reported, not held): 18 morning-and-evening careers played for a month reach level 101.0; past 60 they hold at most 165.0 hours of income (the unlucky tenth 217.2), and 165.0 hours at the month's end. Gold piles up past 60 once every piece is at +5 and reforged: the Stronghold (Phase 7) is the answer the plan gave.
+Past 60 (reported, not held): 18 morning-and-evening careers played for a month reach level 102.0; past 60 they hold at most 169.7 hours of income (the unlucky tenth 208.6), and 169.7 hours at the month's end. Gold piles up past 60 once every piece is at +5 and reforged: the Stronghold (Phase 7) is the answer the plan gave.
 
-Dust (Phase 5, step 2): a typical career finds 407 pieces by level 60 and salvages 405 of them, for 3,386 dust in all.
+Dust (Phase 5, step 2): a typical career finds 386 pieces by level 60 and salvages 380 of them, for 3,115 dust in all.
 
 ## Gear worn (Real game code)
 
@@ -223,8 +223,8 @@ player questing only. 90 careers, middle values.
 
 | Play | Days to 12 | Days to 25 | Days to 40 | Days to 60 | Runs to 60 | Cleared | Injuries a run | Hours resting | Renown at 60 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Questing only | 0.9 | 2.1 | 4.9 | 9.2 | - | - | - | - | - |
-| Runs, then questing | 0.9 | 2.1 | 4.6 | 7.9 | 15 | 75% | 0.07 | 0.0 | 223 |
+| Questing only | 0.8 | 1.9 | 4.7 | 8.8 | - | - | - | - | - |
+| Runs, then questing | 0.8 | 1.8 | 4.1 | 7.1 | 14 | 77% | 0.07 | 0.0 | 218 |
 
 The runner goes into the newest dungeon or raid of any region, so from level 30 the far regions' runs (step 5). These careers leave
 the campaign and the Forgotten Beyond alone (see below).
@@ -235,17 +235,17 @@ From level 5 the runner above takes along the companion each run's card suggests
 not), hiring them at the Guild when the fee can be paid (Phase 4, step 3). Bond is the time in runs a companion spends with the hero,
 each their own. Rob's choice: the companion used most reaches rank 3 about level 30 and rank 5 about level 60. The hours each rank
 takes (`BOND_HOURS` in `data/companions.js`, set by `node tools/simulate.mjs tune`): rank 2 1, rank 3 2, rank 4 5, rank 5 8
-(measured now: 0.5, 1.5, 4.5, 7.5). The bond of the companion used most, in hours, as the hero first stands at each level:
+(measured now: 1, 3, 5.5, 8). The bond of the companion used most, in hours, as the hero first stands at each level:
 
 | Level | 10 | 20 | 30 | 40 | 50 | 60 |
 | --- | --- | --- | --- | --- | --- | --- |
-| 10th percentile | 0.3 | 0.4 | 0.9 | 1.6 | 3.3 | 4.5 |
-| Middle | 0.3 | 0.7 | 1.5 | 2.4 | 4.2 | 7.5 |
-| 90th percentile | 0.3 | 0.9 | 3.3 | 3.7 | 6.4 | 10.2 |
-| Rank of the middle | 1 | 1 | 2 | 3 | 3 | 4 |
+| 10th percentile | 0.3 | 0.4 | 2.5 | 2.5 | 3.5 | 4.0 |
+| Middle | 0.3 | 0.4 | 2.9 | 3.3 | 5.8 | 7.9 |
+| 90th percentile | 0.3 | 0.4 | 3.3 | 3.8 | 7.3 | 10.6 |
+| Rank of the middle | 1 | 1 | 3 | 3 | 4 | 4 |
 
 By level 60 the runner has hired 6 of the eight (middle) and spent 25,000 gold at the Guild.
-The companion used most: Osric in 66, Tamsin in 18, Rusk in 3, Garrick in 2, Nell in 1 careers.
+The companion used most: Osric in 66, Tamsin in 18, Garrick in 3, Rusk in 2, Sable in 1 careers.
 
 ### The Forgotten Beyond (Real game code)
 
@@ -379,20 +379,20 @@ the chapter at the first attempt.
 
 | Chapter | Level | Target | First try | Tries (middle, most) | Level when played (middle) | Day told (middle) |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1. The Cart on the North Road | 1 | 95% | 96% | 1, 2 | 7 | 0.6 |
-| 2. In Step | 8 | 82% | 98% | 1, 2 | 12 | 1.0 |
-| 3. The Stride in the Archive | 16 | 82% | 90% | 1, 2 | 19 | 1.7 |
-| 4. The Open Vault | 30 | 82% | 96% | 1, 3 | 32 | 3.3 |
-| 5. Names in the Pines | 34 | 82% | 83% | 1, 3 | 35 | 4.0 |
-| 6. The Gathering at the Barrows | 38 | 82% | 89% | 1, 3 | 39 | 4.6 |
-| 7. The Land That Moves | 42 | 82% | 88% | 1, 3 | 43 | 5.1 |
-| 8. What the Water Shows | 47 | 82% | 89% | 1, 3 | 48 | 6.0 |
-| 9. Past the Seal | 56 | 82% | 81% | 1, 3 | 57 | 7.7 |
-| 10. The Unmade Country | 60 | 82% | 77% | 1, 3 | 61 | 8.1 |
+| 1. The Cart on the North Road | 1 | 95% | 96% | 1, 2 | 8 | 0.6 |
+| 2. In Step | 8 | 82% | 94% | 1, 2 | 15 | 1.0 |
+| 3. The Stride in the Archive | 16 | 82% | 96% | 1, 2 | 21 | 1.7 |
+| 4. The Open Vault | 30 | 82% | 91% | 1, 2 | 32 | 3.0 |
+| 5. Names in the Pines | 34 | 82% | 88% | 1, 2 | 36 | 4.0 |
+| 6. The Gathering at the Barrows | 38 | 82% | 92% | 1, 2 | 40 | 4.6 |
+| 7. The Land That Moves | 42 | 82% | 93% | 1, 3 | 43 | 5.0 |
+| 8. What the Water Shows | 47 | 82% | 87% | 1, 3 | 48 | 6.0 |
+| 9. Past the Seal | 56 | 82% | 84% | 1, 4 | 57 | 7.1 |
+| 10. The Unmade Country | 60 | 82% | 78% | 1, 5 | 61.5 | 7.9 |
 
-The whole campaign: told in 11 tries (middle; 10 to 16), 89% of chapters finished at the first
-try, the tenth chapter told on day 8.1 (middle; 7.1 to 9.7 for the 10th to 90th percentile). Renown at the end:
-227 (middle).
+The whole campaign: told in 11 tries (middle; 10 to 16), 90% of chapters finished at the first
+try, the tenth chapter told on day 7.9 (middle; 7.0 to 9.1 for the 10th to 90th percentile). Renown at the end:
+208 (middle).
 
 ## The sets (Worked out, and Real game code)
 
@@ -432,7 +432,7 @@ traits alone was worth about 2 points (the skills' moves, since Phase 4, roll a 
 carried), so Rob chose option C: four pieces add +2% power in their own run, set for about 4 points there, the plan's 3 to 5.
 The set's answer also works in every other run with its trait. Ashwarden drops from a run with one trait, which the companion answers already: its pieces lift it at an Ascended tier, where a second trait comes in, and in every other run with its trait.
 
-Careers that run the newest dungeon or raid on every look (90, morning and evening, to level 60, wearing what has the most power): 3 set pieces found by level 60 in the middle (1 to 5), and 0 of them (0%) wear two or more of one set at 60 without choosing to. A player who goes back for a set clears its run more often than the tables above.
+Careers that run the newest dungeon or raid on every look (90, morning and evening, to level 60, wearing what has the most power): 3 set pieces found by level 60 in the middle (1 to 6), and 0 of them (0%) wear two or more of one set at 60 without choosing to. A player who goes back for a set clears its run more often than the tables above.
 
 ## Class forks (Worked out)
 
@@ -504,13 +504,37 @@ Worked out against played: each hero sent into the run 6,000 times through `catc
 
 ## Summary
 
+## The Arena (Worked out)
+
+An Arena run worked out exactly (`arenaOdds` in `js/arena.js`) for a hero with no bonus that touches it, at each level, with the
+unlucky tenth's, the middle and the lucky tenth's gear. Its worth is its XP as a multiple of what questing the best zone pays in the
+time its wound costs (3 hours: half the six-hour rest two wounds force). XP a win: 0.405 hours of the best zone's XP
+times the fight's number, to fight 5. The target: about 1.2 times for the middle hero.
+
+| Level | Worth (unlucky, middle, lucky) | Wins (middle) | Gold, hours of the best zone's | Renown |
+| --- | --- | --- | --- | --- |
+| 10 | 0.89, 1.21, 1.70 | 2.84 | 0.149 | 22.9 |
+| 15 | 0.90, 1.20, 1.53 | 2.83 | 0.146 | 22.8 |
+| 20 | 0.91, 1.20, 1.67 | 2.83 | 0.145 | 22.7 |
+| 25 | 0.84, 1.19, 1.67 | 2.82 | 0.144 | 22.6 |
+| 30 | 0.83, 1.20, 1.78 | 2.82 | 0.144 | 22.7 |
+| 35 | 0.75, 1.20, 1.70 | 2.83 | 0.145 | 22.8 |
+| 40 | 0.81, 1.20, 1.73 | 2.83 | 0.144 | 22.8 |
+| 45 | 0.85, 1.20, 1.64 | 2.83 | 0.145 | 22.7 |
+| 50 | 0.86, 1.20, 1.56 | 2.83 | 0.144 | 22.7 |
+| 55 | 0.91, 1.20, 1.51 | 2.83 | 0.144 | 22.7 |
+| 60 | 0.92, 1.20, 1.54 | 2.83 | 0.145 | 22.7 |
+
+A run's gold is capped at 0.5 hours of the best zone's gold; healing one wound at the temple costs at least four
+(the most a run pays is 6% of it), so Arena gold never pays for healing. The Orc's first fight never rolls for a wound.
+
 | Result | What |
 | --- | --- |
 | met | pacing: level 12 after 16.0 questing hours (target 16) |
 | met | pacing: level 25 after 34.6 questing hours (target 35) |
 | met | pacing: level 40 after 74.1 questing hours (target 74) |
 | met | pacing: level 60 after 143.5 questing hours (target 143) |
-| met | gold: at most 3 hours of income held after spending, at every level to 60 (the middle career's most is 1.4 hours; the unlucky tenth's 3.2) |
+| met | gold: at most 3 hours of income held after spending, at every level to 60 (the middle career's most is 1.2 hours; the unlucky tenth's 3.2) |
 | met | The Ashen Crypt: 95% to clear for a typical hero at level 1 (target 95%, within 3 points) |
 | met | The Ashen Crypt: 2,000 real runs cleared 95% (worked out 95%) |
 | met | Wolfsbane Hollow: 75% to clear for a typical hero at level 6 (target 75%, within 3 points) |
@@ -607,8 +631,8 @@ Worked out against played: each hero sent into the run 6,000 times through `catc
 | met | Chapter 9, Past the Seal: Bold pays 100% of Steady an hour, rest included (within 3%) |
 | met | Chapter 10, The Unmade Country: Cautious pays 100% of Steady an hour, rest included (within 3%) |
 | met | Chapter 10, The Unmade Country: Bold pays 100% of Steady an hour, rest included (within 3%) |
-| met | the companion used most is at bond rank 3 or more by level 30 in 49% of 90 runner careers (about half) |
-| met | the companion used most is at bond rank 5 or more by level 60 in 40% of 90 runner careers (about half) |
+| not yet (Phase 4) | the companion used most is at bond rank 3 or more by level 30 in 93% of 90 runner careers (about half) |
+| met | the companion used most is at bond rank 5 or more by level 60 in 50% of 90 runner careers (about half) |
 | met | The Forgotten Beyond: 75% of expeditions come back whole for a typical hero at level 60, every length alike (target 75%, within 3 points) |
 | met | The Forgotten Beyond: 2,000 real expeditions came back whole 75% (worked out 75%) |
 | met | Chapter 1, The Cart on the North Road: 95% to finish for a typical hero at level 1 (target 95%, within 3 points) |
@@ -652,5 +676,7 @@ Worked out against played: each hero sent into the run 6,000 times through `catc
 | met | forks: a level-50 Warlock's The Mirror Grotto worked out as played (XP 119,264 / 119,219, cleared 94.1% / 94.2%) |
 | met | forks: a level-66 Necromancer's The Sunken Court, Ascended III worked out as played (XP 358,729 / 358,998, cleared 94.1% / 93.9%) |
 | met | forks: a level-64 Cleric's The Forgotten Beyond worked out as played (XP 247,104 / 248,107, cleared 64.2% / 65.2%) |
+| met | the Arena: the middle hero's run worth 1.20 times questing, the rest counted (target about 1.2) |
+| met | hard rule: Arena gold never pays for healing (a run's gold at most 6% of healing its wound) |
 
-Took 163.9 seconds.
+Took 170.6 seconds.

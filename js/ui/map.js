@@ -41,6 +41,9 @@ import { makeSheet } from './sheet.js';
 import { templeCard } from './temple.js';
 import { enchanterCard } from './enchanter.js';
 import { shopCard, smithCard, tavernCard, townKey } from './town.js';
+import { arenaCard, arenaKey, heraldPart, decreeStrip, ARENA_RUN, arenaRoom } from './arena.js';
+import { winChance, woundChance, purseOf, foeName, isChampion } from '../arena.js';
+import { ARENA } from '../../data/arena.js';
 import { pointsToSpend, fxOf, SKILLS } from '../skills.js';
 import { sealedSlots } from '../looks.js';
 import { guildCard, alongPart } from './guild.js';
@@ -281,6 +284,7 @@ export function mountMap(section, app) {
   // under it, once the hero reaches a fork (level 20, then 40) and until the player chooses: the choice is ready
   const forkNote = el('div', { className: 'fork-note', hidden: true });
   const sealNote = el('div', { className: 'fork-note seal-note', hidden: true }); // sealed finds to open (Phase 5, step 4)
+  const decreeNote = el('div', { className: 'decree-note', hidden: true }); // the day's decree (Phase 6, step 2)
 
   // the map, with a bar over it (the region shown and "World", or the world and what tapping does), and the hero's
   // sprite laid over it
@@ -306,7 +310,7 @@ export function mountMap(section, app) {
   const xpBar = bar('xp');
   const nextRoll = el('p', { className: 'sub' });
   section.append(
-    el('div', { className: 'pad map-top' }, now, forkNote, sealNote, frame),
+    el('div', { className: 'pad map-top' }, now, decreeNote, forkNote, sealNote, frame),
     el('div', { className: 'scene-wrap' }, scene.node, runScene.node, where, sceneClock, el('div', { className: 'scene-task' }, task, beatBar)),
     el('div', { className: 'pad' }, el('div', { className: 'card' }, runBox, levelLine, xpBar, rates, nextRoll)));
 
@@ -320,6 +324,7 @@ export function mountMap(section, app) {
   let nowKey = '';
   let forkKey = '';
   let sealKey = -1;
+  let decreeKey = null;
   let svgNow = null;
   let shown = LAYOUTS.world; // the layout drawn
   let view = null; // 'world' or a region's id; null until the first update, then the hero's region
@@ -352,7 +357,7 @@ export function mountMap(section, app) {
   };
   const startTier = (id) => (save.activity.kind === 'run' && save.activity.run === id ? save.activity.tier ?? 0 : 0);
   // where the hero is on the map: their zone, or a run's marker while in it
-  const mapZone = (a) => (a.kind === 'run' ? RUN_BY_ID[a.run].zone : a.zone);
+  const mapZone = (a) => (a.kind === 'run' ? RUN_BY_ID[a.run].zone : a.kind === 'arena' ? ZONES[0].id : a.zone); // the Arena is in Millbrook
   const heroRegion = (sv) => ZONE_BY_ID[mapZone(sv.activity)].region;
 
   // ----- the map -----
@@ -564,7 +569,7 @@ export function mountMap(section, app) {
       const head = el('div', { className: 'card-head' }, el('h2', { textContent: pl.name }), el('p', { className: 'thread', textContent: pl.text }));
       if (town) {
         const tab = TOWN_TABS.find((t) => t.id === townTab);
-        put(body, strip('fields', 'Millbrook'), head, townBar(hero), el('section', { className: 'card-part town-pane', attrs: { role: 'tabpanel', 'aria-label': tab.name } }, tab.card()));
+        put(body, strip('fields', 'Millbrook'), head, heraldPart(hero), townBar(hero), el('section', { className: 'card-part town-pane', attrs: { role: 'tabpanel', 'aria-label': tab.name } }, tab.card()));
       } else put(body, head, part('The Adventurers\' Guild', icon('guild', 'icon gmark'), guildCard(save, app)), later('The keep\'s other rooms are built in a later update.'));
       return;
     }
@@ -591,15 +596,16 @@ export function mountMap(section, app) {
     body.style.setProperty('--region', r.color);
   }
 
-  // Millbrook's card: a row of tabs, one for each place in town, held at the top of the card while it scrolls, with the
+  // Millbrook's card: a row of tabs, one for each place in town (six from Phase 6, so the Blacksmith's tab says "Smith"), held at the top of the card while it scrolls, with the
   // hero's gold and dust beneath them; under it the place picked (the shop when the card first opens).
   const TOWN_TABS = [
     { id: 'shop', name: 'Shop', mark: 'coin', cls: 'smark', card: () => shopCard(save, app) },
-    { id: 'smith', name: 'Blacksmith', mark: 'anvil', cls: 'smark', card: () => smithCard(save, app) },
+    { id: 'smith', name: 'Blacksmith', short: 'Smith', mark: 'anvil', cls: 'smark', card: () => smithCard(save, app) },
     { id: 'tavern', name: 'Tavern', mark: 'mug', cls: 'smark', card: () => tavernCard(save, app) },
     { id: 'enchanter', name: 'Enchanter', mark: 'spark', cls: 'emark', card: () => enchanterCard(save, app) },
     { id: 'temple', name: 'Temple', mark: 'heart', cls: 'tmark',
       card: () => templeCard(save, { tithe: () => { sheet.hide(); app.tithe(); }, halve: () => { sheet.hide(); app.halve(); }, respec: () => { sheet.hide(); app.respec(); } }, true) },
+    { id: 'arena', name: 'Arena', mark: 'fight', cls: 'amark', card: () => arenaCard(save, { arena: () => { sheet.hide(); app.arena(); } }) },
   ];
   let townTab = 'shop';
   let purseGold = null, purseDust = null; // kept up to date every second, without redrawing the card
@@ -613,7 +619,7 @@ export function mountMap(section, app) {
         el('span', { className: 'purse-dust' }, icon('spark', 'icon emark'), purseDust, ' dust')),
       el('div', { className: 'town-tabs', attrs: { role: 'tablist', 'aria-label': 'Places in Millbrook' } }, TOWN_TABS.map((t) =>
         el('button', { type: 'button', className: 'town-tab', attrs: { role: 'tab', 'aria-selected': String(t.id === townTab) }, onclick: (e) => pickTown(t.id, e.currentTarget) },
-          icon(t.mark, `icon ${t.cls}`), el('span', { textContent: t.name })))));
+          icon(t.mark, `icon ${t.cls}`), el('span', { textContent: t.short ?? t.name, attrs: t.short ? { 'aria-label': t.name } : {} })))));
   }
   // a new place starts at its top: if the card was scrolled past the tabs, it goes back to just under them
   function pickTown(id, node) {
@@ -810,7 +816,7 @@ export function mountMap(section, app) {
       inside ? btn(`${hero.name} is in there now`, null, 'btn wide', { disabled: true })
         : blocked ? btn(blocked, null, 'btn wide', { disabled: true })
           : btn(`Go in, ${APPROACHES[choice].name}${t ? `, ${ASCENDED[t].name}` : ''}${a.kind === 'quest' ? ' (the eight hours start again)' : ''}`, go, 'btn primary wide'),
-      injuries && a.kind !== 'run' && a.kind !== 'rest' ? btn(restLabel(hero), () => { sheet.hide(); app.rest(); }, 'btn wide') : null);
+      injuries && a.kind !== 'run' && a.kind !== 'rest' && a.kind !== 'arena' ? btn(restLabel(hero), () => { sheet.hide(); app.rest(); }, 'btn wide') : null);
   }
 
   // The Forgotten Beyond's card: the chance to come back whole (on average over every length, and for a short, a middling
@@ -858,7 +864,7 @@ export function mountMap(section, app) {
       inside ? btn(`${hero.name} is out there now`, null, 'btn wide', { disabled: true })
         : blocked ? btn(blocked, null, 'btn wide', { disabled: true })
           : btn(`Set out${a.kind === 'quest' ? ' (the eight hours start again)' : ''}`, go, 'btn primary wide'),
-      injuries && a.kind !== 'run' && a.kind !== 'rest' ? btn(restLabel(hero), () => { sheet.hide(); app.rest(); }, 'btn wide') : null);
+      injuries && a.kind !== 'run' && a.kind !== 'rest' && a.kind !== 'arena' ? btn(restLabel(hero), () => { sheet.hide(); app.rest(); }, 'btn wide') : null);
   }
 
   // A campaign chapter's card: the run card's parts, told as a chapter (scenes and a climax, who travels with the hero),
@@ -912,7 +918,7 @@ export function mountMap(section, app) {
       inside ? btn(`${hero.name} is in this chapter now`, null, 'btn wide', { disabled: true })
         : blocked ? btn(blocked, null, 'btn wide', { disabled: true })
           : btn(`Set out, ${APPROACHES[choice].name}${a.kind === 'quest' ? ' (the eight hours start again)' : ''}`, go, 'btn primary wide'),
-      injuries && a.kind !== 'run' && a.kind !== 'rest' ? btn(restLabel(hero), () => { sheet.hide(); app.rest(); }, 'btn wide') : null);
+      injuries && a.kind !== 'run' && a.kind !== 'rest' && a.kind !== 'arena' ? btn(restLabel(hero), () => { sheet.hide(); app.rest(); }, 'btn wide') : null);
   }
 
   // ----- the hero on the map -----
@@ -983,7 +989,7 @@ export function mountMap(section, app) {
   }
   // where the hero stands in the view drawn: on their zone's dot, or at a run's marker while in it; nowhere when that is
   // in another region's close-up
-  const standAt = (a) => (a.kind === 'run' ? shown.runs[a.run] ?? shown.chapters[a.run] : shown.spots[a.zone]);
+  const standAt = (a) => (a.kind === 'run' ? shown.runs[a.run] ?? shown.chapters[a.run] : a.kind === 'arena' ? shown.places.find((p) => p.id === 'town') : shown.spots[a.zone]);
   function rest() {
     const at = standAt(save.activity);
     if (!at) { walker.hidden = true; return; }
@@ -1036,7 +1042,7 @@ export function mountMap(section, app) {
     // the view: the close-up of the hero's region, unless the player picked another (or the world)
     if (view === null || (follow && view !== heroRegion(save))) { view = heroRegion(save); follow = true; }
     drawBar(hero);
-    const questing = a.kind === 'quest', running = a.kind === 'run', resting = a.kind === 'rest';
+    const questing = a.kind === 'quest', running = a.kind === 'run', resting = a.kind === 'rest', fighting = a.kind === 'arena';
     const d = running ? playing(a) : null; // the run at its Ascended tier
     const rooms = d ? roomsOf(d) : [], room = rooms[a.room];
     const endless = running && isEndless(d);
@@ -1058,6 +1064,12 @@ export function mountMap(section, app) {
         nowBar.set(done / total);
         clock = { at: total - done, word: `left of the ${chapter ? 'chapter' : 'run'}` };
       }
+    } else if (fighting) {
+      // the Arena (Phase 6, step 2): the fight under way, its fighter and the chance to win it
+      setText(nowName, 'The Arena in Millbrook');
+      setText(nowLine, `Fight ${a.fight} against ${isChampion(a.fight) ? foeName(a) : `a ${foeName(a).replace(/^./, (c) => c.toLowerCase())}`}, ${pct(winChance(hero.level, a.power, a.fight))} to win.`);
+      nowBar.set(a.elapsed / ARENA.fightSeconds);
+      clock = { at: ARENA.fightSeconds - a.elapsed, word: 'left of the fight' };
     } else if (resting) {
       setText(nowName, `Resting near ${zone.name.replace(/^The /, 'the ')}`);
       setText(nowLine, `Then ${hero.injuries >= 2 ? 'both injuries are' : 'the injury is'} healed.`);
@@ -1082,8 +1094,16 @@ export function mountMap(section, app) {
       const restBtn = hero.injuries && (questing || a.kind === 'camp') ? btn('Rest', () => app.rest(), 'btn') : null;
       put(nowAct, restBtn, a.kind === 'camp' ? btn('Quest again', () => app.quest(zone.id), 'btn primary') : null);
       now.classList.toggle('camp', a.kind === 'camp');
-      put(nowMark, running ? icon(markOf(d), markClass(d)) : el('span', { className: 'qmark' }));
+      put(nowMark, running ? icon(markOf(d), markClass(d)) : fighting ? icon('fight', 'icon amark') : el('span', { className: 'qmark' }));
       now.style.setProperty('--region', AREA_BY_ID[zone.region].color);
+    }
+
+    // the day's decree (Phase 6, step 2), under the top line; tapping it opens Millbrook's card at the herald
+    if (hero.decree !== decreeKey) {
+      decreeKey = hero.decree;
+      const strip = decreeStrip(hero, () => openCard({ place: 'town' }));
+      decreeNote.hidden = !strip;
+      put(decreeNote, strip);
     }
 
     // the fork ahead, when the hero has reached it: the choice waits for the player (not in a run)
@@ -1128,14 +1148,22 @@ export function mountMap(section, app) {
     // (the town's card also once a minute: the temple's price falls as a rest goes on)
     // (and the keep's when the hero comes to afford the next hire)
     // (and when the enchanter, the smith, the shop or the tavern has worked, or what can be afforded has changed)
-    const ck = picked?.place === 'town' ? `${key}|${Math.floor(save.clock / 60000)}|${townKey(save)}` : picked?.place === 'keep' ? `${key}|${hero.gold >= (hireFee(hero) ?? Infinity)}` : key;
+    const ck = picked?.place === 'town' ? `${key}|${Math.floor(save.clock / 60000)}|${townKey(save)}|${arenaKey(save)}` : picked?.place === 'keep' ? `${key}|${hero.gold >= (hireFee(hero) ?? Infinity)}` : key;
     if (sheet.open && ck !== sheetKey) { sheetKey = ck; sheet.refresh(fillCard); }
     if (sheet.open && picked?.place === 'town' && purseGold) { setText(purseGold, num(hero.gold)); setText(purseDust, num(hero.dust)); }
 
     // the scene and the numbers
-    scene.node.hidden = running;
-    runScene.node.hidden = !running;
-    if (running) {
+    scene.node.hidden = running || fighting;
+    runScene.node.hidden = !running && !fighting;
+    if (fighting) {
+      // the Arena: the hero alone on the sand against the fighter of the moment (no companion: it is one on one)
+      const { room: fr, trait } = arenaRoom(a);
+      runScene.update({ d: ARENA_RUN, room: fr, trait, hero, look: lookOf(hero), key: gearKey(hero), partner: null, carried: 0 });
+      setText(where, 'The Arena');
+      setText(task, `Fight ${a.fight}: ${isChampion(a.fight) ? foeName(a) : `the ${foeName(a).replace(/^./, (c) => c.toLowerCase())}`}`);
+      beatBar.hidden = false;
+      beatBar.set(a.elapsed / ARENA.fightSeconds);
+    } else if (running) {
       runScene.update({ d, room, trait: a.traits[a.room], hero, look: lookOf(hero), key: gearKey(hero), partner: partnerOf(save),
         carried: Object.values(hero.gear).filter((i) => i?.sealed === 'chest' || i?.sealed === 'coffer').length });
       setText(where, `${room.name[0].toUpperCase()}${room.name.slice(1)}`); // the boss's room is named, never the boss
@@ -1156,7 +1184,11 @@ export function mountMap(section, app) {
     const need = xpToNext(hero.level);
     put(levelLine, el('span', { textContent: `Level ${hero.level}` }), el('span', { textContent: `${num(hero.xp)} / ${num(need)} XP` }));
     xpBar.set(hero.xp / need);
-    if (endless) {
+    if (fighting) {
+      const b = a.bank;
+      setText(rates, `Won so far: ${num(b.xp)} XP and ${num(b.gold)} gold; the crowd's purse ×${purseOf(a.fight - 1).toFixed(1)}. A loss or a wound ends the run, and it always ends in a wound.`);
+      setText(nextRoll, `${pct(winChance(hero.level, a.power, a.fight))} to win this fight; ${pct(woundChance(hero, a.fight))} to be carried off wounded after it. Then questing in ${inLine(zone.name)} for the rest of the eight hours.`);
+    } else if (endless) {
       const b = a.bank;
       setText(rates, `Gathered so far: ${num(b.xp)} XP and ${num(b.gold)} gold. A fall keeps it.`);
       setText(nextRoll, `Back whole after this place, a ${Math.round(mythicChance(d, a.room + 1) * 100)}% chance of a Mythic weapon; more for each place after it.`);

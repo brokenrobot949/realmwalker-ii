@@ -221,14 +221,14 @@
 /* the town's card stays its full height, so the tabs do not jump when a short place (the temple) is picked */
 .sheet:has(.town-bar) { height: 82vh; height: 82dvh; }
 .sheet:has(.town-bar) .sheet-body { flex: 1; align-content: start; }
-.town-tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.town-tabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 3px; } /* six places from Phase 6: the Arena */
 .town-tab {
   min-height: 52px; display: grid; justify-items: center; align-content: center; gap: 3px; padding: 4px 2px; border-radius: 8px;
-  border: 1px solid var(--line); background: var(--panel); color: var(--text-dim); font-family: var(--display); font-size: 0.72rem;
+  border: 1px solid var(--line); background: var(--panel); color: var(--text-dim); font-family: var(--display); font-size: 0.64rem;
   line-height: 1.1; cursor: pointer; min-width: 0;
 }
 .town-tab .icon svg { width: 19px; height: 19px; }
-.town-tab span { max-width: 100%; overflow-wrap: anywhere; }
+.town-tab span { max-width: 100%; overflow-wrap: normal; white-space: nowrap; }
 .town-tab[aria-selected='true'] { color: var(--gold-bright); background: var(--bg-1); border-color: var(--gold-dim); box-shadow: inset 0 -2px 0 var(--gold); }
 /* as tall as the close button (top 8px, 44 high), and clear of it on the right */
 .town-purse { display: flex; align-items: center; gap: 18px; min-height: 48px; padding-right: 52px; font-size: 0.85rem; color: var(--muted); }
@@ -312,3 +312,27 @@
 .worldmap .rift.inside .tear { fill: #ffb35a; }
 .worldmap .rift:focus-visible .tear { stroke: var(--gold); stroke-width: 3; }
 @keyframes rift { 50% { opacity: 0.6; } }
+
+/* ----- Phase 6, step 2: the herald and the Daily Decree, the Arena ----- */
+.amark { color: var(--arena); }
+.decmark { color: var(--decree); }
+.herald { display: grid; grid-template-columns: 64px 1fr; gap: 10px; align-items: center; padding: 8px 10px; border: 1px solid var(--line);
+  border-radius: 10px; background: linear-gradient(color-mix(in srgb, var(--decree) 10%, var(--panel)), var(--panel)); }
+.herald-fig { width: 64px; height: 64px; image-rendering: pixelated; background: radial-gradient(closest-side, rgba(255, 255, 255, 0.08), transparent); }
+.herald-text p { margin: 0; }
+.herald-who { font-size: 0.85rem; color: var(--muted); }
+.herald-who .icon svg { width: 15px; height: 15px; vertical-align: -2px; }
+.herald-line { font-style: italic; font-size: 0.9rem; margin-top: 3px !important; }
+.decree-fx, .decree-strip { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 0.8rem; }
+.decree-fx { margin-top: 5px !important; }
+.decree-fx .good, .decree-strip .good { color: #8fd49a; }
+.decree-fx .bad, .decree-strip .bad { color: var(--red-text); }
+.decree-note { margin-top: 6px; }
+.decree-strip { width: 100%; min-height: 44px; align-items: center; padding: 6px 10px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--decree) 45%, var(--line));
+  background: color-mix(in srgb, var(--decree) 8%, var(--panel)); color: var(--text); font: inherit; font-size: 0.8rem; text-align: left; cursor: pointer; }
+.decree-strip .decree-name { font-family: var(--display); color: var(--decree); }
+.arena-odds { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; margin: 0; font-size: 0.85rem; }
+.arena-odds dt { color: var(--muted); }
+.arena-odds dd { margin: 0; }
+.arena-now { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin: 0; }
+.hint.warn { color: var(--red-text); }

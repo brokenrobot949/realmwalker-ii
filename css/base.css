@@ -29,6 +29,8 @@
   --raid: #a06be0;
   --beyond: #ff5c3a;
   --guild: #6fc2b0; /* the Adventurers' Guild and companions (Phase 4, step 3) */
+  --arena: #e0b25a; /* the Arena's sand (Phase 6, step 2) */
+  --decree: #c9a0d8; /* the Daily Decree's seal */
   /* the stages the sprites stand on */
   --sky: #d9e4e4;
   --floor: #b9a77e;

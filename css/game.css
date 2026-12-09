@@ -309,6 +309,12 @@ select.pick:focus, input.text-input:focus { outline: none; border-color: var(--s
 .line.k-beyond { border-left-color: var(--beyond); }
 .k-beyond .kmark { color: var(--beyond); }
 .moment.k-beyond p { color: var(--text); }
+/* the Arena and the Daily Decree (Phase 6, step 2) */
+.line.k-arena { border-left-color: var(--arena); }
+.k-arena .kmark { color: var(--arena); }
+.moment.k-arena p { color: var(--text); }
+.line.k-decree { border-left-color: var(--decree); }
+.k-decree .kmark { color: var(--decree); }
 .overlay .card.tale { display: flex; flex-direction: column; gap: 8px; }
 .tale h2 { margin: 0; font-size: 1.3rem; text-align: center; }
 .tale-kicker { margin: 0; text-align: center; font-size: 0.76rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--gold); }
