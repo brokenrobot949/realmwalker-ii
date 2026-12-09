@@ -332,8 +332,9 @@ style), Foes, Credits.
   `rivalLook`. `data/nemesis.js` the numbers (`NEMESIS`), the name lists, stories, `TROPHY` (the trophy's name for each weapon
   family) and `RIVAL_TEXT`. `data/bosses.js` the eleven World Bosses (Phase 6).
 - `js/duel.js` the duel with the Nemesis (Phase 6, step 4), shared by the simulation, the actions, the screens, the checks and the
-  simulator: the rival's power (`rivalPower`: the typical hero's Arena power at level 5, `typicalArena`, growing the same share each
-  defeat to 1.7 times the typical level-60 hero's at the tenth, half as much again at the Reckoning), the hero's (`duelPower`, the
+  simulator: the rival's power (`rivalPower`: from Rob's reshaping after step 4 it keeps pace with the hero's level, whatever gives a
+  typical hero of that level, `typicalArena`, the chance `rivalAim` sets: 85% for the first duel sliding to 75% for the tenth, 55% at
+  the Reckoning, `rivalShare` the power that takes), the hero's (`duelPower`, the
   Arena power: level, gear and race), the chance (`duelChance`, the Arena's curve), the terms fixed as a duel starts (`duelTerms`:
   challenge, length, pay, finds), `rivalAway`, `duelBlocked` and `fallBackTo` (the zones a beaten rival may go to). In `js/sim.js`
   `meetRival` at the end of a questing step at level 5 or more, the activity kind `duel` and `endDuel` (a win: pay, finds, a defeat,
@@ -1252,12 +1253,22 @@ list were Claude's, told to Rob):
     43%, and 19% at the Reckoning: the hero outgrows them early and they overtake the hero late, as before, in fewer duels. A won duel
     pays 2.9 hours of the best zone's XP in the middle (1.5 to 6.7); 18 duels a career, 7 lost; dueling careers reach 60 on day 7.1,
     the runners who never duel 7.2 (8.7 before). The gold rule holds (1.1 hours held at most). Nothing else moved.
+- Then reshaped at Rob's word ("Reshape the rivals growth", 8 December 2026), since the hero outgrew the rival early and the rival
+  outgrew the hero late: the rival's power now keeps pace with the hero's level (`rivalPower(level, defeats, reckoning)`), set so a
+  typical hero of that level (`typicalArena`) wins the first duel 85% of the time, sliding evenly to 75% for the duel that brings the
+  tenth defeat, and 55% at the Reckoning (`NEMESIS.chances`; the rival at 89%, 96% and 115% of the typical hero's Arena power). The
+  terms are still fixed as a duel starts. A hero with better gear than typical wins more often. The pay is unchanged (four hours x
+  the challenge), so with the challenge near 0.9 a win pays more: 3.7 hours of the best zone's XP in the middle (2.3 to 4.9).
+  - The simulator, the same 18 careers: the middle chance at each duel 72% to 88% (95% for the second, a hero at level 17 to 24
+    whose gear runs ahead of the typical), 62% at the Reckoning; the tenth defeat on day 7.1 (level 63), the Reckoning won on day 8
+    (level 66) by all 18; 14 duels a career, 3 lost; dueling careers reach 60 on day 6.9, the runners 7.2. The gold rule holds (1.0
+    hours). Nothing else moved.
 
 ## Status
 - Current phase: 6 (Challenges). Rob approved the plan (8 December 2026; see the Phase 6 decisions). Step 1 (the looks in the
   sprite lab and `tools/phase6-words.md`) approved by Rob ("Go ahead", 8 December 2026). Step 4 (the Nemesis, save version 14) built
   and pushed after Rob's "Start on step 4", waiting for his phone test; then, at Rob's ask, ten defeats before the Reckoning, faster
-  growth and bigger pay (see the step 4 decisions), pushed. Tested at 375 x 812 in the browser: a level-4 Scout back
+  growth and bigger pay, then the growth reshaped to keep pace with the hero's level (see the step 4 decisions), pushed. Tested at 375 x 812 in the browser: a level-4 Scout back
   after a long gap (the away card's meeting line, the meeting card, the rival by Millbrook Fields on the map, their card, "Duel",
   the top line, the duel scene and the Chronicle's line); a level-62 Dwarf Archmage at the Reckoning (the choice card; sparing
   Tobias: the Hero tab's companion card, walking beside the hero, the run card's "Who goes along"; finishing: the pay, the finds

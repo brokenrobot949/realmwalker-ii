@@ -124,7 +124,7 @@ import { meetAll } from './play.mjs';
 import { duel, finishRival, spareRival } from '../js/actions.js';
 import { NEMESIS, GIVEN, FAMILY, EPITHETS, STORIES, RIVAL_TEXT, TROPHY } from '../data/nemesis.js';
 import { rivalFor, rivalName, rivalFirst, rivalClass, rivalFinal, rivalAnswers, metRival, atReckoning, nemesisRarity, RECKONING_AT } from '../js/nemesis.js';
-import { duelTerms, duelBlocked, rivalAway, rivalPower } from '../js/duel.js';
+import { duelTerms, duelBlocked, rivalAway, rivalPower, duelChance } from '../js/duel.js';
 import { RIVAL, moverIn } from '../js/guild.js';
 import { kindFor } from '../js/loot.js';
 import { advance } from '../js/sim.js';
@@ -2856,10 +2856,14 @@ console.log('\n22. Phase 6, step 4: the Nemesis');
 
   // ----- their power, their class and gear by defeats
   {
-    const p = [0, 3, 7, 10].map((n) => rivalPower(n));
-    check(NEMESIS.reckoning === 10 && RECKONING_AT === 10 && p[0] === typicalArena(NEMESIS.level) && Math.abs(p[3] / (NEMESIS.topTimes * typicalArena(60)) - 1) < 0.01 &&
-      rivalPower(11) === p[3] && Math.abs(rivalPower(10, true) / p[3] - NEMESIS.spike) < 0.01,
-      `their power: ${p.join(', ')} at 0, 3, 7 and 10 defeats (typical at level 5, ${NEMESIS.topTimes} times the typical level-60 hero at 10), ${rivalPower(10, true)} at the Reckoning`);
+    // their power keeps pace with the hero's level: a typical hero of the level wins 85% of the first duel, 75% of the tenth, 55%
+    // of the Reckoning (each within a point, the power rounded)
+    const typ = (L, d, rk = false) => duelChance(typicalArena(L), rivalPower(L, d, rk));
+    const levels = [5, 20, 40, 60, 80];
+    const aims = levels.flatMap((L) => [[typ(L, 0), 0.85], [typ(L, 9), 0.75], [typ(L, 10, true), 0.55], [typ(L, 4), 0.85 - 0.1 * 4 / 9]]);
+    check(NEMESIS.reckoning === 10 && RECKONING_AT === 10 && aims.every(([c, want]) => Math.abs(c - want) < 0.01) &&
+      rivalPower(40, 3) > rivalPower(20, 3) && rivalPower(40, 9) > rivalPower(40, 0) && rivalPower(40, 12) === rivalPower(40, 9),
+      `their power keeps pace with the hero's level: at level 40 ${rivalPower(40, 0)}, ${rivalPower(40, 9)} for the tenth defeat and ${rivalPower(40, 10, true)} at the Reckoning against the typical ${typicalArena(40)} (85%, 75% and 55% to win at every level)`);
     const rar = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(nemesisRarity);
     check(rar.join() === '0,0,1,1,2,2,3,3,4,4,4', `their gear a rarity every two defeats, Legendary from 8 (${rar.join(', ')})`);
     const h = structuredClone(met.hero);
@@ -2875,7 +2879,7 @@ console.log('\n22. Phase 6, step 4: the Nemesis');
     const save = grown('dwarf', 'scout', 22, 5200);
     const t = duelTerms(save.hero);
     const z = bestZone(save.hero), m = Math.pow(t.challenge, NEMESIS.steepPay);
-    check(t.foe === rivalPower(save.hero.rival.defeats) && t.secs === Math.max(NEMESIS.least, Math.round(NEMESIS.minutes * t.challenge)) * 60 &&
+    check(t.foe === rivalPower(save.hero.level, save.hero.rival.defeats) && t.secs === Math.max(NEMESIS.least, Math.round(NEMESIS.minutes * t.challenge)) * 60 &&
       Math.abs(t.xp - z.xpPerHour * NEMESIS.hours * m * bonuses(save.hero).xp) <= 1 && NEMESIS.hours === 4 && NEMESIS.steepPay === 1 && t.finds === 2 + Math.floor(t.challenge) && t.power === arenaPower(save.hero),
       `a duel's terms: power ${t.power} against ${t.foe}, challenge ${t.challenge.toFixed(2)}, ${t.secs / 60} minutes, a win ${t.xp} XP, ${t.gold} gold and ${t.finds} find${t.finds === 1 ? '' : 's'}, ${(t.chance * 100).toFixed(0)}% to win`);
     // won: one call equals a second at a time, and through the save string
@@ -2918,8 +2922,8 @@ console.log('\n22. Phase 6, step 4: the Nemesis');
     const { s: f, ev: fe } = duelTo(save, true);
     written(fe, f);
     const fr = catchUp(f, f.clock + f.activity.duelFor * 1000); told.push(...fr.written.map((x) => x.line));
-    check(f.hero.rival.defeats === 10 && fr.events.some((e) => e.type === 'rivalStops') && !rivalAway(f) && atReckoning(f.hero) && duelTerms(f.hero).foe === rivalPower(10, true),
-      'the tenth defeat: they stop running, and the Reckoning waits at once, half as strong again');
+    check(f.hero.rival.defeats === 10 && fr.events.some((e) => e.type === 'rivalStops') && !rivalAway(f) && atReckoning(f.hero) && duelTerms(f.hero).foe === rivalPower(f.hero.level, 10, true),
+      'the tenth defeat: they stop running, and the Reckoning waits at once, stronger again');
     const { s: rk, ev: rke } = duelTo(f, true);
     written(rke, rk);
     const stake = { ...rk.activity.bank };

@@ -2,8 +2,8 @@
 // simulator. Nothing here touches the page, the clock or the dice. The numbers are in data/nemesis.js; who the rival is, in
 // js/nemesis.js.
 //
-// The rival's power is typical for level 5 at first and grows the same share with each defeat, to 1.7 times a typical level-60
-// hero at the tenth; the Reckoning is half as strong again (Realmwalker's growth and Reckoning, matched as its were). A
+// The rival's power keeps pace with the hero's level (Rob, after step 4): it is whatever gives a typical hero of that level 85%
+// to win the first duel, sliding evenly to 75% for the tenth, and 55% at the Reckoning (`NEMESIS.chances`). A
 // duel is one on one, so the hero fights on their Arena power (level, gear and race: no class, skills, companion or set). Its
 // terms are fixed as it starts (Realmwalker's rule: "a duel's difficulty is fixed when it starts"): the challenge, the rival's
 // power over the hero's (a quarter to three), sets its length (20 minutes x the challenge, at least 5) and its pay (three hours
@@ -19,22 +19,26 @@ import { bonuses } from './rules.js';
 import { decreeFx } from './decree.js';
 import { metRival, atReckoning } from './nemesis.js';
 
-// The rival's power after `defeats` defeats, and at the Reckoning.
-export const RIVAL_START = typicalArena(NEMESIS.level);
-export const RIVAL_TOP = NEMESIS.topTimes * typicalArena(60);
-export const GROWTH = Math.pow(RIVAL_TOP / RIVAL_START, 1 / NEMESIS.reckoning);
-export const rivalPower = (defeats, reckoning = false) =>
-  Math.round(RIVAL_START * Math.pow(GROWTH, Math.min(defeats, NEMESIS.reckoning)) * (reckoning ? NEMESIS.spike : 1));
 // The hero's power in a duel: their Arena power.
 export const duelPower = (hero) => arenaPower(hero);
 // The chance to win with this power against theirs.
 export const duelChance = (power, foe) => Math.min(NEMESIS.max, Math.max(NEMESIS.min, NEMESIS.even * Math.pow(power / foe, NEMESIS.steep)));
+// The chance a typical hero of the level is given against them after `defeats` defeats, or at the Reckoning.
+export function rivalAim(defeats, reckoning = false) {
+  const { first, last } = NEMESIS.chances;
+  if (reckoning) return NEMESIS.chances.reckoning;
+  return first + (last - first) * Math.min(1, Math.max(0, defeats) / (NEMESIS.reckoning - 1));
+}
+// Their power against a hero of `level` after `defeats` defeats, or at the Reckoning: the typical hero's Arena power over the
+// power ratio that wins with the chance aimed at.
+export const rivalShare = (defeats, reckoning = false) => 1 / Math.pow(rivalAim(defeats, reckoning) / NEMESIS.even, 1 / NEMESIS.steep);
+export const rivalPower = (level, defeats, reckoning = false) => Math.round(typicalArena(level) * rivalShare(defeats, reckoning));
 
 // The terms of a duel started now: the rival's power (`foe`), the challenge, its length in seconds, what a win pays and the
 // chance to win it.
 export function duelTerms(hero, power = duelPower(hero)) {
   const reckoning = atReckoning(hero);
-  const foe = rivalPower(hero.rival.defeats, reckoning);
+  const foe = rivalPower(hero.level, hero.rival.defeats, reckoning);
   const challenge = Math.min(NEMESIS.high, Math.max(NEMESIS.low, foe / power));
   const secs = Math.max(NEMESIS.least, Math.round(NEMESIS.minutes * challenge)) * 60;
   const zone = bestZone(hero), b = bonuses(hero), day = decreeFx(hero).pay, m = Math.pow(challenge, NEMESIS.steepPay);

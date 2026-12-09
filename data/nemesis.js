@@ -1,17 +1,18 @@
 // The Nemesis (design doc, Activities: The Nemesis), Phase 6, step 4: every hero's one rival, met at level 5. Realmwalker's
 // rules and numbers (its NEMESIS_* constants), with Rob's Phase 6 choices (CLAUDE.md): built like a hero from their name
-// (js/nemesis.js), walking a level-40 class's line as their defeats climb; their power typical for level 5 at first and 1.7
-// times a typical level-60 hero's at the tenth defeat (Rob, after step 4: ten, not fifteen), growing the same share with each; the Reckoning half as strong
-// again. A duel is one on one (no companion), fought on the hero's Arena power (level, gear and race). The words are Rob's
+// (js/nemesis.js), walking a level-40 class's line as their defeats climb; ten defeats, then the Reckoning (Rob, after step 4:
+// ten, not fifteen). Their power keeps pace with the hero's level (Rob, after step 4: reshaped so every duel is a real choice;
+// it was typical for level 5 at first, growing the same share with each defeat to 1.7 times a typical level-60 hero's at the
+// last, which the hero outgrew early and which outgrew the hero late). A duel is one on one (no companion), fought on the hero's Arena power (level, gear and race). The words are Rob's
 // list, tools/phase6-words.md. The rules are in js/nemesis.js.
 
 export const NEMESIS = {
   level: 5, // met at level 5
-  // their power: the typical hero's Arena power at level 5 (js/arena.js `typicalArena`, from the gear survey `tune` sets) at
-  // first, growing the same share with each defeat, so the tenth leaves them `topTimes` times the typical level-60 hero's
-  topTimes: 1.7,
+  // their power: whatever gives a typical hero of the hero's level (js/arena.js `typicalArena`, from the gear survey `tune`
+  // sets) `first` to win the first duel, sliding evenly to `last` for the duel that brings the last defeat, and `reckoning` at
+  // the Reckoning; a hero with better gear than typical wins more often, one with worse less
+  chances: { first: 0.85, last: 0.75, reckoning: 0.55 },
   reckoning: 10, // defeats before the Reckoning
-  spike: 1.5, // the Reckoning's power over the tenth defeat's
   away: 4 * 3600, // seconds they are away licking their wounds after a defeat (not after the tenth: they stop running)
   // the duel: its challenge is their power over the hero's, between `low` and `high`; it lasts `minutes` x the challenge (at
   // least `least`) and a win pays `hours` of the best open zone's XP and gold x challenge^`steepPay`, and `finds` + the

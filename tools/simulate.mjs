@@ -19,7 +19,7 @@
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { startQuest, startRun, runBlocked, evolve, duel, finishRival } from '../js/actions.js';
-import { duelBlocked, duelTerms, rivalPower, RIVAL_START, RIVAL_TOP } from '../js/duel.js';
+import { duelBlocked, duelTerms, rivalAim, rivalShare } from '../js/duel.js';
 import { NEMESIS } from '../data/nemesis.js';
 import { catchUp, act } from '../js/game.js';
 import { SESSION, BEAT, goldRate, xpToNext, evolveOptions, bonuses, classBonusText } from '../js/rules.js';
@@ -1016,9 +1016,9 @@ function report() {
     const d1 = (x) => (x == null ? 'not reached' : x.toFixed(1));
     const R = NEMESIS.reckoning;
     say('## The Nemesis (Real game code)', '',
-      `The rival's power: the typical hero's Arena power at level ${NEMESIS.level} (${fmt(RIVAL_START)}) at first, ${((rivalPower(1) / rivalPower(0) - 1) * 100).toFixed(1)}% more with each defeat,`,
-      `${fmt(rivalPower(R))} at the tenth (${NEMESIS.topTimes} times the typical level-60 hero's ${fmt(RIVAL_TOP / NEMESIS.topTimes)}), ${fmt(rivalPower(R, true))} at the Reckoning`,
-      `(ten defeats, not fifteen, and the faster growth to match: Rob, after step 4). A won duel pays ${NEMESIS.hours} hours of the best open zone's XP and gold`,
+      `The rival's power keeps pace with the hero's level: a typical hero of that level wins the first duel ${Math.round(rivalAim(0) * 100)}% of the time (the rival at`,
+      `${Math.round(rivalShare(0) * 100)}% of their Arena power), sliding evenly to ${Math.round(rivalAim(R - 1) * 100)}% for the ${R === 10 ? 'tenth' : R + 'th'} defeat (${Math.round(rivalShare(R - 1) * 100)}%), and ${Math.round(rivalAim(R, true) * 100)}% at the Reckoning (${Math.round(rivalShare(R, true) * 100)}%)`,
+      `(ten defeats, not fifteen, and the growth reshaped: Rob, after step 4). A won duel pays ${NEMESIS.hours} hours of the best open zone's XP and gold`,
       `x the challenge (the rival's power over the hero's) and ${NEMESIS.finds} + the challenge's whole part in finds (it was an hour x challenge^1.5 and one find).`,
       `${careers.length} morning-and-evening careers (every race, the three starting classes) that duel whenever the rival is there and`,
       'otherwise run the newest dungeon or raid, played 40 days (past 60). The simulated player of every other measure never duels.', '');
