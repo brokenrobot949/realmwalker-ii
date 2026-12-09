@@ -1306,7 +1306,8 @@ readings and the lines not in the list were Claude's, told to Rob):
   rungs 4 to 11 out of reach before 100), for now; to be looked at again once Phase 7's power is in.
 
 ## Status
-- Current phase: 6 (Challenges). Rob approved the plan (8 December 2026; see the Phase 6 decisions). Step 1 (the looks in the
+- Current phase: 7 (Legacy), not started: the plan is to be proposed to Rob before anything is built.
+- Phase 6 (Challenges) passed Rob's phone test (9 December 2026), every step included. Rob approved the plan (8 December 2026; see the Phase 6 decisions). Step 1 (the looks in the
   sprite lab and `tools/phase6-words.md`) approved by Rob ("Go ahead", 8 December 2026). Step 5 (the World Bosses and the hard-rule
   checks, save version 15) built and pushed after Rob's "Start step 5"; with it every step of Phase 6 is built, waiting for his phone
   test. Tested at 375 x 812 in the browser: a level-64 Elf Beastmaster with the campaign told (the swirl by Millbrook Fields, the
