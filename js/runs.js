@@ -356,7 +356,9 @@ export function runPay(d, hero = null, approach = 'steady', places = 1) {
 }
 // Renown grows with the run: paid by its level and its length (doc, Economy), 6 an hour at level 0 and a quarter
 // more for each level (times an Ascended tier's).
-export const renownFor = (d, minutes = d.minutes) => Math.max(1, Math.round((minutes / 60) * (6 + d.level / 4) * (d.renownMult ?? 1)));
+// The renown a cleared run pays an hour at a level (also what the Arena's renown is measured in).
+export const renownRate = (level) => 6 + level / 4;
+export const renownFor = (d, minutes = d.minutes) => Math.max(1, Math.round((minutes / 60) * renownRate(d.level) * (d.renownMult ?? 1)));
 
 // What each Fight room banks, and what the boss pays: the Fight rooms share 40% of the run's XP and gold.
 // (In the Forgotten Beyond each place crossed banks what it pays.)

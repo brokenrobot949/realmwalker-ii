@@ -2,7 +2,7 @@
 // totals (design doc, Story: How it is told). Built by awayStory in js/chronicle.js from the events of the gap.
 
 import { ZONE_BY_ID } from '../../data/zones.js';
-import { awayStory } from '../chronicle.js';
+import { awayStory, awayResults } from '../chronicle.js';
 import { sealedSlots } from '../looks.js';
 import { el, btn, num, duration, timeOfLine, rarityColor } from './dom.js';
 import { icon, KMARK } from './icons.js';
@@ -11,6 +11,7 @@ export function showAway(root, { save, seconds, events, written, onQuest, onOpen
   root.querySelector('.overlay')?.remove();
   const hero = save.hero;
   const { moments, tally } = awayStory(save, events, written);
+  const results = awayResults(save, events);
   const chip = (text) => el('span', { className: 'chip', textContent: text });
   const camp = save.activity.kind === 'camp';
   const close = () => { overlay.remove(); onClose(); };
@@ -19,6 +20,11 @@ export function showAway(root, { save, seconds, events, written, onQuest, onOpen
     el('div', { className: 'card away' },
       el('h2', { id: 'away-title', textContent: 'While you were away' }),
       el('p', { className: 'sub', textContent: `${hero.name} carried on without you for ${duration(seconds)}.` }),
+      // how each run, Arena run and duel came out, plain at a glance: a green banner for a success, a red one for a failure
+      results.length ? el('div', { className: 'results' }, results.map((r) => el('div', { className: `result ${r.ok ? 'ok' : 'bad'}` },
+        el('span', { className: 'result-mark' }, icon(KMARK[r.k] ?? 'door', 'icon')),
+        el('div', { className: 'result-text' }, el('b', { textContent: r.title }), el('span', { textContent: r.detail })),
+        el('span', { className: 'result-verdict', textContent: r.verdict })))) : null,
       el('div', { className: 'moments' }, moments.map((m) => {
         // a run's line starts with its mark, as on the map and in its card: a dungeon's door, a raid's banner
         const row = el('div', { className: `moment k-${m.k}` + (m.hl ? ' hl' : '') }, el('time', { textContent: timeOfLine(m.at) }),

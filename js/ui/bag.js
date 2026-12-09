@@ -80,6 +80,7 @@ function mountWardrobe(card, app) {
   let picked = null; // { slot, id }
   let key = '';
   let save = null;
+  let open = false; // folded shut at first
   const preview = () => {
     const hero = save.hero;
     const show = { ...hero.show };
@@ -143,12 +144,22 @@ function mountWardrobe(card, app) {
       if (k === key) return;
       if (key && picked && !hero.wardrobe.includes(picked.id)) picked = null;
       key = k;
-      put(card, el('h2', {}, icon('hanger', 'icon'), ' Wardrobe'),
-        el('p', { className: 'sub', textContent: `Every look ${hero.name} has worn. Show one over what's worn; it changes nothing but the look.` }),
-        el('div', { className: 'robe-top' }, el('div', { className: 'robe-hero' }, canvas), pick),
-        body,
-        el('p', { className: 'hint', textContent: "A weapon can only show its own kind: a Knight's sword stays a sword." }));
-      draw();
+      fill();
     },
   };
+  // Folded shut until tapped open (Rob's ask after Phase 6); it stays as left while the game runs.
+  function fill() {
+    const hero = save.hero;
+    const head = el('button', { type: 'button', className: 'robe-head', onclick: () => { open = !open; fill(); }, attrs: { 'aria-expanded': String(open) } },
+      el('h2', {}, icon('hanger', 'icon'), ' Wardrobe'),
+      el('span', { className: 'robe-count', textContent: `${hero.wardrobe.length} look${hero.wardrobe.length === 1 ? '' : 's'}` }),
+      el('span', { className: 'robe-fold', attrs: { 'aria-hidden': 'true' }, textContent: open ? '▴' : '▾' }));
+    if (!open) return put(card, head);
+    put(card, head,
+      el('p', { className: 'sub', textContent: `Every look ${hero.name} has worn. Show one over what's worn; it changes nothing but the look.` }),
+      el('div', { className: 'robe-top' }, el('div', { className: 'robe-hero' }, canvas), pick),
+      body,
+      el('p', { className: 'hint', textContent: "A weapon can only show its own kind: a Knight's sword stays a sword." }));
+    draw();
+  }
 }

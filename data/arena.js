@@ -21,14 +21,18 @@ export const ARENA = {
   woundStep: 0.03,
   safe: { orc: 1 }, // the Orc's first fight never rolls for a wound (doc, Races: "+1 safe Arena fight")
   // XP a win: the best open zone's questing XP an hour x xp x the fight's number, growing to fight `xpGrowsTo` and then
-  // flat (set by the simulator for about 1.2 times questing an hour, the rest the wound forces counted)
-  xp: 0.405,
+  // flat (set by the simulator for about 0.4 times questing an hour, the rest the wound forces counted; it was 1.2 until Rob
+  // asked, after Phase 6, for the Arena to be about renown rather than XP)
+  xp: 0.134,
   xpGrowsTo: 5,
   // gold a win: the best open zone's gold an hour x gold x the fight's number; a run never pays more than `goldCap` hours
   // of it, so the gold never pays for healing the wound it ends in (a wound costs at least four hours of it at the temple)
   gold: 0.015,
   goldCap: 0.5,
-  renown: 6, // renown a win
+  // renown a win: this many times the renown a cleared run pays an hour at the hero's level (6 + level / 4: 8.5 at level 10, 21
+  // at 60), set by the simulator so the middle hero's Arena pays about twice a cleared run's renown an hour, the rest counted
+  // (Rob, after Phase 6: the Arena is where renown is won; it was a flat 6 a win)
+  renown: 1.56,
   // the crowd's purse: what a run banked grows by `survival` for each win, up to `survivalMax` (+50% at five wins)
   survival: 0.1,
   survivalMax: 0.5,
@@ -58,7 +62,7 @@ export const CHAMPIONS = ['Grall Ironhide', 'Mother Tusk', 'Seven-Fingers Pell',
 // The Arena's words (tools/phase6-words.md). {name} the hero, {n} a number, {foe} the fighter, {champion} a champion.
 export const ARENA_TEXT = {
   title: 'The Arena',
-  about: 'Behind the market the old cattle ring is sand now, and Millbrook comes out to watch. One on one, no companions: the fighters are matched to {name}\'s level, so better gear wins more. Every Arena run ends in a wound, win or lose.',
+  about: 'Behind the market the old cattle ring is sand now, and Millbrook comes out to watch. One on one, no companions: the fighters are matched to {name}\'s level, so better gear wins more. The crowd pays in renown more than anything: no surer way to make a name. Every Arena run ends in a wound, win or lose.',
   closed: 'The Arena opens at level {level}.',
   go: 'Step onto the sand',
   hurt: 'Too badly hurt to fight: rest first.',

@@ -41,7 +41,7 @@ import { SETS, SET_CHANCE, SET_ANSWER_AT, SET_ROLE_AT, SET_HOME_POWER } from '..
 import { setsWorn } from '../js/sets.js';
 import { ARENA, TYPICAL_GEAR } from '../data/arena.js';
 import { arenaOdds, typicalArena, goldCapOf } from '../js/arena.js';
-import { bestZone as heroBestZone, healPrice, REST_ONE, clearWoundChance, stirring, ladderOf, clearChance, bossNow as bossNowOf } from '../js/runs.js';
+import { bestZone as heroBestZone, healPrice, REST_ONE, clearWoundChance, stirring, ladderOf, clearChance, bossNow as bossNowOf, renownRate } from '../js/runs.js';
 import { WORLD_BOSS, WORLD_RUNS, BOSS_BY_ID } from '../data/bosses.js';
 import { forkTable, FORK_SLACK, GOLD_WEIGHTS, BUILDS as FORK_BUILDS, heroOf, readyHero, runValue, playValue } from './forks.mjs';
 
@@ -342,19 +342,24 @@ export function tuneWorld(gear) {
 // What an Arena run is worth to a hero with no bonus that touches it (a Tiefling Scout) at level L with gear of the q-th
 // quantile: its XP, as a multiple of what questing the best zone pays in the time the wound costs (half the six-hour rest
 // two wounds force: a player who fights twice then rests), its wins, its gold in hours of the best zone's and its renown.
-export const ARENA_TARGET = 1.2; // about 1.2 times questing an hour, the rest counted (Realmwalker's figure)
+// The Arena is where renown is won (Rob, after Phase 6): about 0.4 times questing's XP an hour (it was Realmwalker's 1.2), and
+// about twice the renown an hour of a cleared run of the hero's level, the rest counted.
+export const ARENA_TARGET = 0.4;
+export const ARENA_RENOWN_TARGET = 2;
 export const ARENA_COST = REST_BOTH / 2 / 3600;
 const arenaHero = fresh('tiefling', 'scout', 3).hero;
 export function arenaWorth(gear, L, q = 0.5) {
   const h = { ...arenaHero, level: L }, z = heroBestZone(h), o = arenaOdds(h, 10 + 5 * L + middleGear(gear, L, q));
-  return { ratio: o.xp / z.xpPerHour / ARENA_COST, wins: o.wins, gold: o.gold / z.goldPerHour, renown: o.renown, first: o.first, fights: o.fights };
+  return { ratio: o.xp / z.xpPerHour / ARENA_COST, wins: o.wins, gold: o.gold / z.goldPerHour, renown: o.renown, fame: o.renown / ARENA_COST / renownRate(L), first: o.first, fights: o.fights };
 }
 const ARENA_LEVELS = [10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60];
-// The typical gear the fighters are matched to, and the XP a win that brings the middle hero to the target.
+// The typical gear the fighters are matched to, and the XP and renown a win that bring the middle hero to the targets.
 export function tuneArena(gear) {
   const typical = Array.from({ length: 51 }, (_, i) => Math.round(middleGear(gear, 10 + i)));
   const now = median(ARENA_LEVELS.map((L) => arenaWorth(gear, L).ratio));
-  return { typical, xp: Math.round((ARENA.xp * ARENA_TARGET / now) * 1000) / 1000, now };
+  const fame = median(ARENA_LEVELS.map((L) => arenaWorth(gear, L).fame));
+  return { typical, xp: Math.round((ARENA.xp * ARENA_TARGET / now) * 1000) / 1000, now,
+    renown: Math.round((ARENA.renown * ARENA_RENOWN_TARGET / fame) * 100) / 100, fame };
 }
 
 // The level an Ascended tier pays as (Rob, after step 5): the level at which the typical hero clears the tier as often
@@ -1043,12 +1048,16 @@ function report() {
       'An Arena run worked out exactly (`arenaOdds` in `js/arena.js`) for a hero with no bonus that touches it, at each level, with the',
       "unlucky tenth's, the middle and the lucky tenth's gear. Its worth is its XP as a multiple of what questing the best zone pays in the",
       `time its wound costs (${ARENA_COST} hours: half the six-hour rest two wounds force). XP a win: ${ARENA.xp} hours of the best zone's XP`,
-      `times the fight's number, to fight ${ARENA.xpGrowsTo}. The target: about ${ARENA_TARGET} times for the middle hero.`, '');
+      `times the fight's number, to fight ${ARENA.xpGrowsTo}. The target: about ${ARENA_TARGET} times for the middle hero (Rob, after Phase 6: the`,
+      `Arena is for renown, not XP). Renown a win: ${ARENA.renown} times what a cleared run pays an hour at the hero's level (6 + level / 4);`,
+      `its fame is the run's renown over the same time as a multiple of that, the target about ${ARENA_RENOWN_TARGET}.`, '');
     const rows = ARENA_LEVELS.map((L) => { const w = [0.1, 0.5, 0.9].map((q) => arenaWorth(gear, L, q)); return { L, w }; });
-    table(['Level', 'Worth (unlucky, middle, lucky)', 'Wins (middle)', "Gold, hours of the best zone's", 'Renown'], rows.map(({ L, w }) =>
-      [L, w.map((x) => x.ratio.toFixed(2)).join(', '), w[1].wins.toFixed(2), w[1].gold.toFixed(3), w[1].renown.toFixed(1)]));
+    table(['Level', 'Worth (unlucky, middle, lucky)', 'Wins (middle)', "Gold, hours of the best zone's", 'Renown (middle)', 'Fame (unlucky, middle, lucky)'], rows.map(({ L, w }) =>
+      [L, w.map((x) => x.ratio.toFixed(2)).join(', '), w[1].wins.toFixed(2), w[1].gold.toFixed(3), w[1].renown.toFixed(1), w.map((x) => x.fame.toFixed(2)).join(', ')]));
     const mid = median(rows.map((r) => r.w[1].ratio));
-    check(Math.abs(mid - ARENA_TARGET) <= 0.1, `the Arena: the middle hero's run worth ${mid.toFixed(2)} times questing, the rest counted (target about ${ARENA_TARGET})`, 6);
+    check(Math.abs(mid - ARENA_TARGET) <= 0.1, `the Arena: the middle hero's run worth ${mid.toFixed(2)} times questing's XP, the rest counted (target about ${ARENA_TARGET})`, 6);
+    const fame = median(rows.map((r) => r.w[1].fame));
+    check(Math.abs(fame - ARENA_RENOWN_TARGET) <= 0.2, `the Arena: the middle hero's run worth ${fame.toFixed(2)} times a cleared run's renown an hour, the rest counted (target about ${ARENA_RENOWN_TARGET})`, 6);
     // the hard rule: Arena gold never pays for healing. A run's gold is capped at half an hour of the best zone's; healing the
     // wound it ends in costs at least four hours of it (the rest floor, two hours, at twice)
     const worst = Math.max(...ARENA_LEVELS.map((L) => { const h = { ...arenaHero, level: L, injuries: 1 }; return goldCapOf(h) / healPrice(h, { kind: 'quest' }); }));
@@ -1168,6 +1177,7 @@ function main() {
     const arena = tuneArena(gear);
     console.log(`  arena: TYPICAL_GEAR ${JSON.stringify(arena.typical)}${JSON.stringify(arena.typical) === JSON.stringify(TYPICAL_GEAR) ? ' (unchanged)' : ' (changed)'}`);
     console.log(`  arena: xp ${arena.xp} (now ${ARENA.xp}, worth ${arena.now.toFixed(2)} times questing)`);
+    console.log(`  arena: renown ${arena.renown} (now ${ARENA.renown}, ${arena.fame.toFixed(2)} times a cleared run's renown an hour)`);
     return;
   }
   if (cmd === 'replay') {

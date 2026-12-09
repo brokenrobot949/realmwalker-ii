@@ -508,22 +508,24 @@ Worked out against played: each hero sent into the run 6,000 times through `catc
 
 An Arena run worked out exactly (`arenaOdds` in `js/arena.js`) for a hero with no bonus that touches it, at each level, with the
 unlucky tenth's, the middle and the lucky tenth's gear. Its worth is its XP as a multiple of what questing the best zone pays in the
-time its wound costs (3 hours: half the six-hour rest two wounds force). XP a win: 0.405 hours of the best zone's XP
-times the fight's number, to fight 5. The target: about 1.2 times for the middle hero.
+time its wound costs (3 hours: half the six-hour rest two wounds force). XP a win: 0.134 hours of the best zone's XP
+times the fight's number, to fight 5. The target: about 0.4 times for the middle hero (Rob, after Phase 6: the
+Arena is for renown, not XP). Renown a win: 1.56 times what a cleared run pays an hour at the hero's level (6 + level / 4);
+its fame is the run's renown over the same time as a multiple of that, the target about 2.
 
-| Level | Worth (unlucky, middle, lucky) | Wins (middle) | Gold, hours of the best zone's | Renown |
-| --- | --- | --- | --- | --- |
-| 10 | 0.87, 1.26, 1.70 | 2.91 | 0.154 | 23.5 |
-| 15 | 0.92, 1.21, 1.48 | 2.85 | 0.147 | 22.9 |
-| 20 | 0.92, 1.24, 1.63 | 2.88 | 0.149 | 23.3 |
-| 25 | 0.87, 1.27, 1.74 | 2.92 | 0.153 | 23.6 |
-| 30 | 0.83, 1.21, 1.81 | 2.84 | 0.146 | 22.9 |
-| 35 | 0.82, 1.27, 1.75 | 2.92 | 0.153 | 23.6 |
-| 40 | 0.83, 1.21, 1.56 | 2.85 | 0.146 | 22.9 |
-| 45 | 0.81, 1.18, 1.59 | 2.80 | 0.142 | 22.5 |
-| 50 | 0.84, 1.25, 1.52 | 2.90 | 0.151 | 23.4 |
-| 55 | 0.84, 1.16, 1.46 | 2.77 | 0.139 | 22.2 |
-| 60 | 0.91, 1.20, 1.46 | 2.83 | 0.145 | 22.8 |
+| Level | Worth (unlucky, middle, lucky) | Wins (middle) | Gold, hours of the best zone's | Renown (middle) | Fame (unlucky, middle, lucky) |
+| --- | --- | --- | --- | --- | --- |
+| 10 | 0.29, 0.42, 0.56 | 2.91 | 0.154 | 52.2 | 1.60, 2.05, 2.47 |
+| 15 | 0.30, 0.40, 0.49 | 2.85 | 0.147 | 58.4 | 1.65, 2.00, 2.26 |
+| 20 | 0.30, 0.41, 0.54 | 2.88 | 0.149 | 66.8 | 1.65, 2.03, 2.41 |
+| 25 | 0.29, 0.42, 0.57 | 2.92 | 0.153 | 75.6 | 1.59, 2.06, 2.51 |
+| 30 | 0.27, 0.40, 0.60 | 2.84 | 0.146 | 80.8 | 1.54, 2.00, 2.58 |
+| 35 | 0.27, 0.42, 0.58 | 2.92 | 0.153 | 91.0 | 1.53, 2.06, 2.52 |
+| 40 | 0.28, 0.40, 0.52 | 2.85 | 0.146 | 95.7 | 1.54, 1.99, 2.34 |
+| 45 | 0.27, 0.39, 0.53 | 2.80 | 0.142 | 101.4 | 1.52, 1.96, 2.37 |
+| 50 | 0.28, 0.41, 0.50 | 2.90 | 0.151 | 113.2 | 1.55, 2.04, 2.31 |
+| 55 | 0.28, 0.38, 0.48 | 2.77 | 0.139 | 114.4 | 1.56, 1.93, 2.25 |
+| 60 | 0.30, 0.40, 0.48 | 2.83 | 0.145 | 125.1 | 1.64, 1.98, 2.24 |
 
 A run's gold is capped at 0.5 hours of the best zone's gold; healing one wound at the temple costs at least four
 (the most a run pays is 6% of it), so Arena gold never pays for healing. The Orc's first fight never rolls for a wound.
@@ -760,9 +762,10 @@ World Bosses paid 3% of the XP earned and wounded 1 times a career.
 | met | forks: a level-50 Warlock's The Mirror Grotto worked out as played (XP 119,782 / 119,359, cleared 94.7% / 94.6%) |
 | met | forks: a level-66 Necromancer's The Sunken Court, Ascended III worked out as played (XP 358,729 / 358,994, cleared 94.1% / 93.6%) |
 | met | forks: a level-64 Cleric's The Forgotten Beyond worked out as played (XP 247,331 / 248,432, cleared 64.3% / 64.2%) |
-| met | the Arena: the middle hero's run worth 1.21 times questing, the rest counted (target about 1.2) |
+| met | the Arena: the middle hero's run worth 0.40 times questing's XP, the rest counted (target about 0.4) |
+| met | the Arena: the middle hero's run worth 2.00 times a cleared run's renown an hour, the rest counted (target about 2) |
 | met | hard rule: Arena gold never pays for healing (a run's gold at most 6% of healing its wound) |
 | met | World Bosses: rung 1 26% to fell for a typical level-60 hero (target 26%, within 3 points) |
 | met | World Bosses: rung 1 played 2,000 times through catchUp, 25% felled (worked out 26%) |
 
-Took 184.3 seconds.
+Took 181.0 seconds.

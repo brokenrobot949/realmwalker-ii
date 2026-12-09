@@ -99,6 +99,12 @@
   background: linear-gradient(transparent, rgba(12, 10, 8, 0.82) 45%); color: var(--text); font-size: 0.85rem;
   display: grid; gap: 5px;
 }
+/* the room's bar, and the time left in the room beside it */
+.beat-row { display: flex; align-items: center; gap: 8px; }
+.beat-row .bar { flex: 1; }
+.beat-row .bar[hidden] { display: none; }
+.beat-clock { font-size: 0.74rem; font-variant-numeric: tabular-nums; color: var(--gold-bright); white-space: nowrap; line-height: 1; }
+.beat-clock[hidden] { display: none; }
 .icon svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: -3px; }
 
 /* ----- the Hero tab: the hero on a bright stage, then their gear ----- */
@@ -251,6 +257,22 @@ textarea.save-text:focus { outline: none; border-color: var(--steel-dim); }
 .away .moment { display: grid; grid-template-columns: 58px 1fr; gap: 8px; font-size: 0.88rem; color: var(--text-dim); }
 .away .moment time { font-size: 0.72rem; color: var(--muted); padding-top: 2px; }
 .away .moment.hl p { color: var(--text); }
+/* how each run came out, before the story: a green banner for a success, a red one for a failure (Rob's ask after Phase 6) */
+.away .results { display: grid; gap: 6px; flex: 0 0 auto; max-height: 36dvh; overflow-y: auto; overscroll-behavior: contain; }
+.result { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 9px;
+  border: 1px solid; border-left-width: 5px; }
+.result.ok { border-color: #5c8a3c; background: linear-gradient(90deg, rgba(92, 138, 60, 0.28), rgba(92, 138, 60, 0.08)); }
+.result.bad { border-color: #a8442e; background: linear-gradient(90deg, rgba(168, 68, 46, 0.3), rgba(168, 68, 46, 0.08)); }
+.result-mark .icon svg { width: 24px; height: 24px; vertical-align: 0; }
+.result.ok .result-mark { color: #9fd27a; }
+.result.bad .result-mark { color: #ef8a6e; }
+.result-text { display: grid; gap: 1px; min-width: 0; }
+.result-text b { font-family: var(--display); font-weight: 400; font-size: 0.98rem; color: var(--text); }
+.result-text span { font-size: 0.78rem; color: var(--text-dim); }
+.result-verdict { font-family: var(--display); font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.06em; padding: 3px 8px; border-radius: 6px;
+  white-space: nowrap; text-align: center; }
+.result.ok .result-verdict { color: #10200a; background: #9fd27a; }
+.result.bad .result-verdict { color: #2a0c06; background: #ef8a6e; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
 .chip { background: var(--bg-0); border: 1px solid var(--steel-dim); border-radius: 10px; padding: 3px 10px; font-size: 0.82rem; color: var(--steel); }
 
@@ -553,6 +575,12 @@ select.pick:focus, input.text-input:focus { outline: none; border-color: var(--s
 
 /* the wardrobe, in the Bag: the hero as it would show them, and every look kept, slot by slot */
 .wardrobe h2 .icon svg { width: 20px; height: 20px; vertical-align: -3px; }
+/* the wardrobe folds shut: its header is one button */
+.robe-head { display: flex; align-items: center; gap: 10px; width: 100%; min-height: var(--tap); padding: 0; border: 0; background: none;
+  color: inherit; text-align: left; cursor: pointer; }
+.robe-head h2 { flex: 1; margin: 0; }
+.robe-count { font-size: 0.8rem; color: var(--muted); }
+.robe-fold { font-size: 1.1rem; color: var(--gold); width: 18px; text-align: center; }
 .robe-top { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: center; margin: 6px 0 8px; }
 .robe-hero { border-radius: 8px; overflow: hidden; background: linear-gradient(var(--sky) 0 80%, var(--floor) 80%); }
 .robe-hero canvas { display: block; image-rendering: pixelated; }

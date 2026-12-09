@@ -1305,8 +1305,29 @@ readings and the lines not in the list were Claude's, told to Rob):
 - Decided by Rob after step 5 (9 December 2026): the ladder stays as built, each rung 20% harder (rung 2 1% at 60 and 24% at 100,
   rungs 4 to 11 out of reach before 100), for now; to be looked at again once Phase 7's power is in.
 
+Asked by Rob after Phase 6 passed, before Phase 7 (9 December 2026), built and pushed (no save change):
+- The Arena is where renown is won, not another source of XP: XP a win 0.134 hours of the best zone's (was 0.405), so a run is worth
+  about 0.4 times questing's XP an hour with the wound's rest counted (was 1.2, choice 1); renown a win `ARENA.renown` (1.56) times
+  what a cleared run pays an hour at the hero's level (`renownRate` in `js/runs.js`, 6 + level / 4; was a flat 6), so the middle hero's
+  Arena pays about twice a cleared run's renown an hour (fame 1.5 to 2.6 from the unlucky tenth to the lucky). Both set by `tune` and
+  held by the report (`ARENA_TARGET` 0.4, `ARENA_RENOWN_TARGET` 2); gold and the hard rule unchanged. Renown's uses come in Phase 7.
+- "While you were away" opens with a banner for each run, Arena run and duel of the gap (`awayResults` in `js/chronicle.js`): green
+  for a success, red for a failure, its mark, the run's name, the pay and finds, or where it fell and what was kept, and a verdict
+  (Cleared or Failed; a chapter Told or Went wrong; the Beyond Back whole or Came to grief; a World Boss Felled or Driven back, veiled
+  until felled; the Arena its wins; a duel Won or Lost).
+- The Map's bar has Millbrook and Keep buttons (`map-quick`) on both views; a close-up's road signs ("↑ Threshold", "↓ Frostmarch")
+  are boards a fingertip can hit (`roadSign`) that go on to that region's close-up, or open its locked card while it is fogged.
+- The scene shows the time left in the room (a run's room, a duel, an Arena fight) beside its bar (`beat-clock`).
+- The Bag's wardrobe starts folded; tapping its heading opens or folds it.
+
 ## Status
 - Current phase: 7 (Legacy), not started: the plan is to be proposed to Rob before anything is built.
+- Asked by Rob after Phase 6 (9 December 2026), built and pushed, waiting for his phone test: the Map bar's
+  Millbrook and Keep buttons; road signs that go to the next region; the folding wardrobe; the Arena paying renown over XP; the
+  away card's result banners; the room's clock (see the end of the Phase 6 decisions). Tested at 375 x 812 in the browser: a
+  level-51 Beastmaster back from a cleared Mirror Grotto (the green banner), every kind of banner drawn (failures in red, a World
+  Boss veiled), a raid under way (the room's clock counting down), both road signs (the Frostmarch zoomed in, the fogged Threshold's
+  locked card), Millbrook and the keep from the bar, the wardrobe folding; no console errors.
 - Phase 6 (Challenges) passed Rob's phone test (9 December 2026), every step included. Rob approved the plan (8 December 2026; see the Phase 6 decisions). Step 1 (the looks in the
   sprite lab and `tools/phase6-words.md`) approved by Rob ("Go ahead", 8 December 2026). Step 5 (the World Bosses and the hard-rule
   checks, save version 15) built and pushed after Rob's "Start step 5"; with it every step of Phase 6 is built, waiting for his phone

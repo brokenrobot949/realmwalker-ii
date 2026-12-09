@@ -140,6 +140,13 @@
 .worldmap .shut .run-name { fill: #8a775a; }
 .worldmap .shut .run-name .run-odds { fill: #8a775a; }
 .worldmap .road-sign { font: italic 9px var(--display); fill: #6f5a3c; pointer-events: none; paint-order: stroke; stroke: #f3e8cf; stroke-width: 3px; }
+/* the road signs at a close-up's edges are tapped to go on to the next region (Rob's ask after Phase 6) */
+.worldmap .road-go { cursor: pointer; }
+.worldmap .road-go .hit { fill: transparent; }
+.worldmap .road-go .board { fill: #f3e8cf; stroke: #a8865a; stroke-width: 1; }
+.worldmap .road-go .road-sign { fill: #4a3216; font-style: normal; }
+.worldmap .road-go:hover .board, .worldmap .road-go:focus-visible .board { fill: #fff6dd; stroke: #6f5a3c; }
+.worldmap .road-go:focus { outline: none; }
 .worldmap .gilt { fill: none; stroke: #b8902a; stroke-width: 1.4; stroke-linecap: round; }
 .worldmap .hills { fill: none; stroke: #8a6a3a; stroke-width: 1.2; stroke-linecap: round; opacity: 0.7; }
 /* changing view: the close-up grows out of its region on the world map, and shrinks back into it */
@@ -153,9 +160,15 @@
   background: linear-gradient(180deg, #3a2a18, #2a1e12); border-bottom: 2px solid #c9a46a; color: var(--text); }
 .map-bar .map-world { min-height: var(--tap); padding: 0 14px; }
 .map-bar .map-world::before { content: '‹ '; }
-.map-bar-text { min-width: 0; font-size: 0.8rem; color: var(--text-dim); }
-.map-bar-text b { font-family: var(--display); font-weight: 400; font-size: 0.98rem; color: var(--gold-bright); }
+.map-bar-text { min-width: 0; flex: 1; display: grid; font-size: 0.74rem; line-height: 1.25; color: var(--text-dim); }
+.map-bar-text b { font-family: var(--display); font-weight: 400; font-size: 0.98rem; color: var(--gold-bright); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .map-bar:not(:has(.map-world)) { padding-left: 12px; }
+.map-bar { padding-right: 4px; gap: 8px; }
+/* Millbrook and the keep, a tap away from anywhere on the map */
+.map-quick { display: flex; gap: 4px; flex: none; }
+.map-quick .map-go { min-height: var(--tap); min-width: var(--tap); display: grid; justify-items: center; align-content: center; gap: 1px;
+  padding: 2px 7px; font-size: 0.68rem; line-height: 1.1; }
+.map-quick .map-go .icon svg { width: 18px; height: 18px; vertical-align: 0; }
 
 /* the hero on the map: a 64-pixel sprite whose feet stand at its (left, top) */
 .map-walker { position: absolute; left: 0; top: 0; width: 64px; height: 64px; margin: -63px 0 0 -32px; pointer-events: none; z-index: 2; }

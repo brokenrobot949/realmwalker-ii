@@ -315,13 +315,16 @@ export function mountMap(section, app) {
   const sceneClock = el('div', { className: 'scene-clock', attrs: { 'aria-hidden': 'true' } }); // the same clock, on the scene
   const task = el('span');
   const beatBar = bar('thin');
+  // the time left in this room (a run's room, a duel, an Arena fight), small, beside its bar (Rob's ask after Phase 6)
+  const beatClock = el('span', { className: 'beat-clock', hidden: true, attrs: { 'aria-label': 'Time left in this room' } });
+  const roomLeft = (secs) => { beatClock.hidden = secs == null; if (secs != null) setText(beatClock, countdown(secs)); };
   const rates = el('p', { className: 'sub' });
   const levelLine = el('div', { className: 'split' });
   const xpBar = bar('xp');
   const nextRoll = el('p', { className: 'sub' });
   section.append(
     el('div', { className: 'pad map-top' }, now, decreeNote, forkNote, sealNote, roadNote, frame),
-    el('div', { className: 'scene-wrap' }, scene.node, runScene.node, where, sceneClock, el('div', { className: 'scene-task' }, task, beatBar)),
+    el('div', { className: 'scene-wrap' }, scene.node, runScene.node, where, sceneClock, el('div', { className: 'scene-task' }, task, el('div', { className: 'beat-row' }, beatBar, beatClock))),
     el('div', { className: 'pad' }, el('div', { className: 'card' }, runBox, levelLine, xpBar, rates, nextRoll)));
 
   let picked = null; // the card on show: { region, zone }, { region, zone, run } or { place }
@@ -540,9 +543,10 @@ export function mountMap(section, app) {
     if (L.ends[0]) ends.push({ d: L.ends[0], done: true });
     if (L.ends[1]) ends.push({ d: L.ends[1], done: regionOpen(hero, next) });
     drawRoad(map, L, hero, ends);
-    // where the road goes: a signpost at each edge
-    if (L.exit && next) map.append(words('text', { class: 'road-sign', x: L.exit.x + (L.exit.x > MAP_W / 2 ? -8 : 8), y: L.exit.y + 16, 'text-anchor': L.exit.x > MAP_W / 2 ? 'end' : 'start' }, `↑ ${plain(next.name)}`));
-    if (L.entry && before) map.append(words('text', { class: 'road-sign', x: L.entry.x + (L.entry.x > MAP_W / 2 ? -8 : 8), y: L.entry.y - 8, 'text-anchor': L.entry.x > MAP_W / 2 ? 'end' : 'start' }, `↓ ${plain(before.name)}`));
+    // where the road goes: a signpost at each edge, a tap target that goes on to that region's close-up (Rob's ask after Phase
+    // 6), or to its locked card while it is under fog. Drawn under the markers, so a marker it overlaps still takes its taps.
+    if (L.exit && next) map.append(roadSign(next, `↑ ${plain(next.name)}`, L.exit.x, L.exit.y + 16, hero));
+    if (L.entry && before) map.append(roadSign(before, `↓ ${plain(before.name)}`, L.entry.x, L.entry.y - 8, hero));
     const runs = RUNS_IN[r.id].filter((d) => L.runs[d.id]);
     const ch = shownChapter(L, hero);
     map.append(ties(L, hero, ch ? [...runs, ch] : runs));
@@ -558,6 +562,19 @@ export function mountMap(section, app) {
       const z = L.spots[wb.zone], at = L.bosses[wb.bossId];
       map.append(svg('path', { class: 'tie worldboss', d: `M${z.x} ${z.y} L${at.x} ${at.y}`, 'aria-hidden': 'true' }), bossMark(L, wb, hero, a));
     }
+  }
+
+  // A road sign at a close-up's edge: its words on a small board, with a hit area at least 44 units tall around it.
+  function roadSign(r, text, ex, y, hero) {
+    const right = ex > MAP_W / 2, x = ex + (right ? -8 : 8);
+    const w = Math.round(text.length * 4.7 + 14), left = right ? x - w + 7 : x - 7;
+    const open = regionOpen(hero, r);
+    const node = svg('g', { class: 'road-go', role: 'button', tabindex: 0, 'aria-label': open ? `Go to ${plain(r.name)}` : `${plain(r.name)}, opens at level ${r.opens}` },
+      svg('rect', { class: 'hit', x: left - 4, y: y - 28, width: w + 8, height: 44 }),
+      svg('rect', { class: 'board', x: left, y: y - 12, width: w, height: 17, rx: 5 }),
+      words('text', { class: 'road-sign', x, y, 'text-anchor': right ? 'end' : 'start' }, text));
+    tappable(node, () => (open ? setView(r.id) : openCard({ region: r.id })));
+    return node;
   }
 
   // A World Boss's marker: a dark swirl, "Something stirs" (or, once felled, the endless rung's name) and the chance to fell it, or
@@ -610,19 +627,23 @@ export function mountMap(section, app) {
     node.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
   }
 
-  // the bar over the map: in a close-up, "World" and the region's name; on the world map, what a tap does
+  // the bar over the map: in a close-up, "World" and the region's name; on the world map, what a tap does; and on both, quick
+  // buttons for Millbrook and the keep (Rob's ask after Phase 6), which open their cards from anywhere on the map
   let barKey = '';
+  const quick = () => el('div', { className: 'map-quick' },
+    el('button', { type: 'button', className: 'btn small map-go', onclick: () => openCard({ place: 'town' }), attrs: { 'aria-label': 'Millbrook, the town' } }, icon('town', 'icon smark'), el('span', { textContent: 'Millbrook' })),
+    el('button', { type: 'button', className: 'btn small map-go', onclick: () => openCard({ place: 'keep' }), attrs: { 'aria-label': 'Your keep and the Adventurers\' Guild' } }, icon('keep', 'icon gmark'), el('span', { textContent: 'Keep' })));
   function drawBar(hero) {
     const k = `${view}|${hero.level}`;
     if (k === barKey) return;
     barKey = k;
     if (view === 'world') {
-      put(mapBar, el('span', { className: 'map-bar-text' }, el('b', { textContent: 'The world' }), el('span', { textContent: ' · tap a region to look closer' })));
+      put(mapBar, el('span', { className: 'map-bar-text' }, el('b', { textContent: 'The world' }), el('span', { textContent: 'Tap a region to look closer' })), quick());
       return;
     }
     const r = AREA_BY_ID[view];
     put(mapBar, btn('World', () => setView('world'), 'btn small map-world'),
-      el('span', { className: 'map-bar-text' }, el('b', { textContent: r.name }), el('span', { textContent: ` · ${r.levels}` })));
+      el('span', { className: 'map-bar-text' }, el('b', { textContent: r.name }), el('span', { textContent: r.levels })), quick());
     mapBar.style.setProperty('--region', r.color);
   }
 
@@ -1324,6 +1345,7 @@ export function mountMap(section, app) {
       setText(task, `Dueling ${rivalName(hero.rival)}`);
       beatBar.hidden = false;
       beatBar.set(a.elapsed / a.duelFor);
+      roomLeft(a.duelFor - a.elapsed);
     } else if (fighting) {
       // the Arena: the hero alone on the sand against the fighter of the moment (no companion: it is one on one)
       const { room: fr, trait } = arenaRoom(a);
@@ -1332,6 +1354,7 @@ export function mountMap(section, app) {
       setText(task, `Fight ${a.fight}: ${isChampion(a.fight) ? foeName(a) : `the ${foeName(a).replace(/^./, (c) => c.toLowerCase())}`}`);
       beatBar.hidden = false;
       beatBar.set(a.elapsed / ARENA.fightSeconds);
+      roomLeft(ARENA.fightSeconds - a.elapsed);
     } else if (running) {
       runScene.update({ d, room, trait: a.traits[a.room], hero, look: lookOf(hero), key: gearKey(hero), partner: partnerOf(save),
         carried: Object.values(hero.gear).filter((i) => i?.sealed === 'chest' || i?.sealed === 'coffer').length });
@@ -1340,13 +1363,16 @@ export function mountMap(section, app) {
       setText(task, endless ? `Crossing ${room.name}` : { fight: `Fighting through ${room.name}`, trap: `Getting past ${room.name}`, treasure: `Searching ${room.name}`,
         shrine: `At ${room.name}`, boss: `Facing ${boss}` }[room.kind]);
       beatBar.hidden = false;
-      beatBar.set(a.elapsed / Math.max(1, roomTime(hero, d, a.share, a.room, room)));
+      const inRoom = Math.max(1, roomTime(hero, d, a.share, a.room, room));
+      beatBar.set(a.elapsed / inRoom);
+      roomLeft(inRoom - a.elapsed);
     } else {
       scene.update({ backdrop: zone.backdrop, walking: questing, camp: !questing, sit: resting, look: lookOf(hero), key: gearKey(hero), partner: partnerOf(save) });
       setText(where, zone.name);
       setText(task, questing ? zone.tasks[a.task] ?? zone.tasks[0] : resting ? `${hero.name} is resting by the fire.` : `${hero.name} is at camp, waiting for word.`);
       beatBar.hidden = !questing && !resting;
       beatBar.set(resting ? a.elapsed / a.restFor : a.beat / BEAT);
+      roomLeft(null);
     }
     runBox.hidden = !running;
     if (running) drawRunBox(hero, a, d, rooms);

@@ -5,11 +5,12 @@
 // won with Realmwalker's chance, 0.7 x (power / theirs)^1.675, between 5% and 95%. After a win the hero is wounded with
 // chance (0.04 + 0.03 n) x their injury bonuses (the Orc's first win never rolls); a loss or a wound ends the run, and the
 // hero always leaves it wounded. What the wins banked is paid at the end, with the crowd's purse (+10% a win, up to +50%).
+// The Arena is where renown is won (Rob, after Phase 6): each win pays renown in step with the hero's level, and little XP.
 
 import { ARENA, TYPICAL_GEAR, FIGHTERS, WORDS, CHAMPIONS } from '../data/arena.js';
 import { RACE_BONUS, START_CLASSES } from '../data/heroes.js';
 import { classType, bonuses, propsOf, drinkFx } from './rules.js';
-import { gearPower, bestZone, FLOOR, MAX_INJURIES } from './runs.js';
+import { gearPower, bestZone, renownRate, FLOOR, MAX_INJURIES } from './runs.js';
 import { decreeFx } from './decree.js';
 
 export const arenaOpen = (hero) => !!hero && hero.level >= ARENA.level;
@@ -49,7 +50,7 @@ export const goldCapOf = (hero) => Math.floor(bestZone(hero).goldPerHour * ARENA
 // What a run that banked `bank` with `wins` wins pays at its end.
 export function endPay(hero, bank, wins) {
   const m = purseOf(wins);
-  return { xp: Math.round(bank.xp * m), gold: Math.min(goldCapOf(hero), Math.round(bank.gold * m)), renown: Math.round(ARENA.renown * wins * m), mult: m };
+  return { xp: Math.round(bank.xp * m), gold: Math.min(goldCapOf(hero), Math.round(bank.gold * m)), renown: Math.round(ARENA.renown * renownRate(hero.level) * wins * m), mult: m };
 }
 
 // Why the hero cannot step onto the sand now, or null.

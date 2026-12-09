@@ -22,7 +22,7 @@ import { ROAD_TEXT } from '../data/encounters.js';
 import { encounterOf, giftWords } from './encounters.js';
 import { RIVAL_TEXT } from '../data/nemesis.js';
 import { WORLD_LINES } from '../data/bosses.js';
-import { rivalWords, rivalFor, RECKONING_AT, CLASS_STEPS } from './nemesis.js';
+import { rivalWords, rivalFor, rivalFirst, RECKONING_AT, CLASS_STEPS } from './nemesis.js';
 
 const fill = (text, vals) => text.replace(/\{(\w+)\}/g, (m, k) => (vals[k] ?? m));
 const a = (noun) => (/^[aeiou]/i.test(noun) ? 'an ' : 'a ') + noun;
@@ -343,6 +343,35 @@ function trim(save) {
     over -= 1;
     return false;
   });
+}
+
+// How each run, Arena run and duel of the gap came out, for the banners at the top of "While you were away" (Rob's ask after
+// Phase 6: success and failure plain at a glance). Each: { k, ok, verdict, title, detail }. An unbeaten boss is never named.
+export function awayResults(save, events) {
+  const hero = save.hero, out = [];
+  const n = (x) => Math.round(x ?? 0).toLocaleString('en-GB');
+  const pays = (e, finds) => [e.xp ? `+${n(e.xp)} XP` : null, e.gold ? `+${n(e.gold)} gold` : null, e.renown ? `+${n(e.renown)} renown` : null,
+    finds ? `${finds} find${finds === 1 ? '' : 's'}` : null].filter(Boolean).join(' · ');
+  const cap = (s) => s.replace(/^./, (c) => c.toUpperCase());
+  let since = -Infinity; // finds are counted from the end of the run before
+  for (const e of events) {
+    if (e.type === 'runEnd') {
+      const d = runFor(e.run, e.tier), k = kindOf(d), rooms = roomsOf(d), room = rooms[e.room]?.name ?? '';
+      const finds = events.filter((x) => x.type === 'drop' && x.run === e.run && x.at <= e.at && x.at > since).length;
+      since = e.at;
+      const word = { run: ['Cleared', 'Failed'], raid: ['Cleared', 'Failed'], chapter: ['Told', 'Went wrong'], beyond: ['Back whole', 'Came to grief'], worldboss: ['Felled', 'Driven back'] }[k];
+      const title = k === 'worldboss' ? (e.cleared || e.named ? d.boss.name : cap(d.boss.veil)) : d.name;
+      const where = k === 'beyond' ? `Fell at place ${e.room + 1}, ${room}` : k === 'worldboss' ? `Fell back at ${room}` : e.kind === 'boss' ? `Fell to ${bossOf(d, e.named)}`
+        : `Fell ${k === 'chapter' ? 'at' : 'in'} ${room}`;
+      const detail = e.cleared ? pays(e, finds) + (e.mythic ? ' · a Mythic weapon' : '') : [where, pays(e, finds) ? `Kept ${pays(e, finds)}` : null].filter(Boolean).join('. ');
+      out.push({ k, ok: e.cleared, verdict: word[e.cleared ? 0 : 1], title, detail });
+    }
+    if (e.type === 'arenaEnd') out.push({ k: 'arena', ok: e.wins > 0, verdict: e.wins === 1 ? '1 win' : `${e.wins} wins`, title: 'The Arena',
+      detail: `${e.beaten ? 'Beaten down' : 'Carried off wounded'} after ${fightsText(e.fights)}. ${pays(e)}`.trim() });
+    if (e.type === 'duel') out.push({ k: 'nemesis', ok: e.won, verdict: e.won ? 'Won' : 'Lost', title: `A duel with ${rivalFirst(hero.rival)}`,
+      detail: e.won ? pays(e, events.filter((x) => x.type === 'drop' && x.duel && x.at === e.at).length) : 'It cost nothing; they wait for the next one.' });
+  }
+  return out;
 }
 
 // "While you were away", from the events of the gap and the lines they wrote: the story moments worth telling
