@@ -315,6 +315,8 @@ select.pick:focus, input.text-input:focus { outline: none; border-color: var(--s
 .moment.k-arena p { color: var(--text); }
 .line.k-decree { border-left-color: var(--decree); }
 .k-decree .kmark { color: var(--decree); }
+.line.k-encounter { border-left-color: var(--encounter); }
+.k-encounter .kmark { color: var(--encounter); }
 .overlay .card.tale { display: flex; flex-direction: column; gap: 8px; }
 .tale h2 { margin: 0; font-size: 1.3rem; text-align: center; }
 .tale-kicker { margin: 0; text-align: center; font-size: 0.76rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--gold); }
@@ -564,3 +566,31 @@ select.pick:focus, input.text-input:focus { outline: none; border-color: var(--s
 .robe-tile.shown { box-shadow: 0 0 0 2px var(--gold), 0 0 10px rgba(212, 175, 55, 0.5); }
 .robe-tile.worn::after { content: 'worn'; position: absolute; bottom: -1px; left: 0; right: 0; font-size: 0.5rem; text-transform: uppercase; color: var(--text); background: rgba(0, 0, 0, 0.6); border-radius: 0 0 6px 6px; }
 .robe-tile[aria-pressed='true'] { outline: 2px solid var(--gold-bright); outline-offset: 2px; }
+
+/* ----- encounters on the road (Phase 6, step 3): the card, the hero at a fork by a signpost ----- */
+.overlay .card.road { display: flex; flex-direction: column; gap: 8px; }
+.road h2 { margin: 0; font-size: 1.25rem; text-align: center; }
+.road-kicker { margin: 0; text-align: center; font-size: 0.74rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--encounter); }
+.road-kicker .icon svg { width: 15px; height: 15px; vertical-align: -3px; margin-right: 5px; }
+.road-stage { position: relative; overflow: hidden; flex: none; border: 1px solid var(--gold-dim); border-radius: 8px; }
+.road-stage > .scene { position: absolute; inset: 0; }
+/* the fork: the road comes up to the hero's feet and splits in two (drawn in js/ui/road.js) */
+.road-fork { position: absolute; left: 0; right: 0; bottom: 0; height: 34%; z-index: 1; }
+.road-fork svg { display: block; width: 100%; height: 100%; }
+.road-sign { position: absolute; bottom: 12px; left: calc(50% - 128px); z-index: 2; color: #4a3216; }
+.road-sign .icon svg { width: 76px; height: 76px; stroke-width: 2; fill: #c79b5e; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.4)); }
+.road-stage > .road-hero { position: absolute; bottom: 0; left: 50%; transform: translateX(-35%); image-rendering: pixelated; z-index: 3; }
+.road-text { margin: 0; font-family: var(--display); font-style: italic; font-size: 1rem; line-height: 1.45; color: var(--text); }
+.road-gift { margin: 0; text-align: center; font-size: 1.05rem; color: var(--gold-bright); }
+.road-body .sub { margin: 4px 0 0; }
+.road-acts { display: flex; flex-direction: column; gap: 6px; }
+.road-door { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; white-space: normal; line-height: 1.3; padding-top: 8px; padding-bottom: 8px; }
+.road-door small { font-size: 0.78rem; color: var(--muted); }
+.road-door.risky { border-color: #8a3b2e; }
+.road-warn { margin: 0; font-size: 0.84rem; font-style: italic; color: var(--text-dim); text-align: center; }
+.road-done { margin: 0; font-size: 0.95rem; line-height: 1.4; color: var(--text); padding-left: 8px; border-left: 3px solid var(--encounter); }
+.road-done.k-hurt { border-left-color: #c0574a; }
+.road-done.k-level { border-left-color: var(--gold); }
+.road-note .icon { color: var(--encounter); vertical-align: -3px; }
+.road-note .icon svg { width: 18px; height: 18px; }
+.road-btn { border-color: var(--encounter); color: var(--encounter); }

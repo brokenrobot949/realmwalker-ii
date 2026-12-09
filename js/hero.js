@@ -58,8 +58,8 @@ export function createHero({ name, cls, look, now }) {
     hired: [], bond: Object.fromEntries(Object.keys(COMPANIONS).map((id) => [id, 0])), companion: null, // the Guild opens at level 5
     skills: Object.fromEntries(SKILL_IDS.map((id) => [id, 0])), forks: Object.fromEntries(BRANCH_IDS.map((id) => [id, ''])), // no points yet
     gear: {}, bag: [], wardrobe: [], show: Object.fromEntries(SLOT_IDS.map((id) => [id, null])), nextItem: 0,
-    seen: [], recent: [],
-    stats: { xp: 0, gold: 0, found: 0, sold: 0, sessions: 0, questSeconds: 0, runs: 0, clears: 0, hurt: 0, runSeconds: 0, restSeconds: 0, renown: 0, temple: 0, guild: 0, respec: 0, dust: 0, salvaged: 0, enchant: 0, shop: 0, smith: 0, tavern: 0, wardrobe: 0, arenaRuns: 0, arenaWins: 0, arenaGold: 0, arenaBest: 0 },
+    seen: [], recent: [], road: [],
+    stats: { xp: 0, gold: 0, found: 0, sold: 0, sessions: 0, questSeconds: 0, runs: 0, clears: 0, hurt: 0, runSeconds: 0, restSeconds: 0, renown: 0, temple: 0, guild: 0, respec: 0, dust: 0, salvaged: 0, enchant: 0, shop: 0, smith: 0, tavern: 0, wardrobe: 0, arenaRuns: 0, arenaWins: 0, arenaGold: 0, arenaBest: 0, road: 0, tolls: 0, dares: 0 },
   };
   hero.gear = startingGear(hero);
   keepLooks(hero); // the starting kit is the wardrobe's first look

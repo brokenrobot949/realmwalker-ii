@@ -6,7 +6,7 @@
 import { loadSave, newSave, storeSave, clearSave, importSave } from './save.js';
 import { catchUp, act } from './game.js';
 import { enterArena, beginHero, startQuest, startRun, startRest, tithe, halveRest, seenEnding, wear, sell, salvage, setSalvage, enchant, evolve, hire, takeAlong, learn, respec,
-  lookInShop, buy, upgrade, reforge, drink, openFind, show } from './actions.js';
+  lookInShop, buy, upgrade, reforge, drink, openFind, show, meet } from './actions.js';
 import { RUN_BY_ID } from '../data/dungeons.js';
 import { CHAPTERS } from '../data/campaign.js';
 import { AWAY_SECONDS } from './rules.js';
@@ -23,6 +23,7 @@ import { showAway } from './ui/away.js';
 import { showTale } from './ui/tale.js';
 import { showEvolve } from './ui/evolve.js';
 import { showReveal } from './ui/reveal.js';
+import { showRoad } from './ui/road.js';
 
 const SAVE_EVERY = 10; // seconds between automatic saves
 const TABS = [['map', 'Map', 'map'], ['hero', 'Hero', 'hero'], ['bag', 'Bag', 'bag'], ['chronicle', 'Chronicle', 'book'], ['settings', 'Settings', 'cog']];
@@ -52,6 +53,9 @@ const app = {
   choose() { showEvolve(root, { save, onChoose: (cls) => perform(() => evolve(save, cls)) }); },
   rest() { perform(() => startRest(save)); showTab('map'); },
   arena() { perform(() => enterArena(save)); showTab('map'); }, // onto the Arena's sand (Phase 6, step 2)
+  // encounters on the road (Phase 6, step 3): the card, and a choice on it (the lines it wrote, for the card to show)
+  road() { showRoad(root, { save, app }); },
+  meet(id, door) { tick({ quiet: true }); const written = act(save, meet(save, id, door)); storeSave(save); render(); return written; },
   // the Adventurers' Guild in the keep: hire a companion, or choose who goes along; and the keep's card from another tab
   hire(id) { perform(() => hire(save, id)); },
   along(id) { perform(() => takeAlong(save, id)); },
@@ -161,7 +165,7 @@ function tick({ quiet = false } = {}) {
     lastAway = { seconds, ms };
     storeSave(save);
     sinceStore = 0;
-    if (!quiet && screen) showAway(root, { save, seconds, events, written, onQuest: (zoneId) => app.quest(zoneId), onOpen: () => app.reveal(), onClose: () => showEnding() });
+    if (!quiet && screen) showAway(root, { save, seconds, events, written, onQuest: (zoneId) => app.quest(zoneId), onOpen: () => app.reveal(), onRoad: () => app.road(), onClose: () => showEnding() });
   }
   if (sinceStore >= SAVE_EVERY) { sinceStore = 0; storeSave(save); }
   if (!quiet) { render(); showEnding(); }

@@ -82,7 +82,7 @@ const DUNGEON_LIST = [
     id: 'gallows_hill', name: 'Gallows Hill', zone: 'cragside', level: 12, minutes: 25, drops: 3, tier: 4,
     traits: ['Undead', 'Elusive'], difficulty: 102.06, loot: { cautious: 0.75, bold: 1.19 },
     deeper: ['the hangman\'s yard', 'the trapdoor', 'the condemned cells'],
-    paysLike: [19, 26, 32],
+    paysLike: [19, 25, 32],
     blurb: 'Executions stopped here a century ago; the gallows never got the message.',
     look: { template: 'fortress', feature: 'gallows', wall: '#57524c', wall2: '#3c3834', floor: '#4a4436', glow: '#d8c890' },
     rooms: [
@@ -142,7 +142,7 @@ const DUNGEON_LIST = [
     id: 'cinder_maw', name: 'The Cinder Maw', zone: 'emberfall', level: 28, minutes: 45, drops: 4, tier: 6,
     traits: ['Infernal', 'Swarm'], difficulty: 267.71, loot: { cautious: 0.84, bold: 1.12 },
     deeper: ['the magma shelf', 'the venting floor', 'the burning throat'],
-    paysLike: [37, 45, 57],
+    paysLike: [37, 46, 58],
     blurb: 'A fissure of permanent fire at Emberfall\'s heart, said to breathe like something alive.',
     look: { template: 'fire', feature: 'fissure', wall: '#4a2a22', wall2: '#2e1a16', floor: '#2a1a14', glow: '#ff6a2a' },
     rooms: [
@@ -184,7 +184,7 @@ const DUNGEON_LIST = [
     id: 'resin_halls', name: 'The Resin Halls', zone: 'hollowpine', level: 35, minutes: 50, drops: 3, tier: 6.5,
     traits: ['Venomous', 'Swarm'], difficulty: 372.68, loot: { cautious: 0.85, bold: 1.11 },
     deeper: ['the amber deeps', 'the sap-pits', 'the brood chambers'],
-    paysLike: [44, 55, 60],
+    paysLike: [44, 56, 60],
     blurb: 'Under Hollowpine\'s oldest trees, halls of amber where the sap has caught things that are not quite dead.',
     look: { template: 'cave', feature: 'resin', wall: '#5a4a2e', wall2: '#3a2e1c', floor: '#4a3a22', glow: '#e8a83a' },
     rooms: [
@@ -309,7 +309,7 @@ const RAID_LIST = [
     id: 'siege_of_thornwood', name: 'The Siege of Thornwood Keep', zone: 'thornwood', level: 10, minutes: 120, drops: 4, tier: 3,
     traits: ['Armoured', 'Swarm'], difficulty: 81.7, loot: { cautious: 0.93, bold: 1.05 },
     deeper: ['the sally port', 'the murder holes', 'the inner keep'],
-    paysLike: [15, 21, 28],
+    paysLike: [15, 20, 28],
     blurb: 'A ruined keep in the Thornwood, retaken by something organised enough to post sentries.',
     look: { template: 'fortress', feature: 'banners', wall: '#5a5448', wall2: '#3e3a32', floor: '#4a4a32', glow: '#c0392b' },
     rooms: [

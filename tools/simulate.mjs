@@ -21,6 +21,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { startQuest, startRun, runBlocked, evolve } from '../js/actions.js';
 import { catchUp, act } from '../js/game.js';
 import { SESSION, BEAT, goldRate, xpToNext, evolveOptions, bonuses, classBonusText } from '../js/rules.js';
+import { ENCOUNTER } from '../data/encounters.js';
 import { RACES } from '../data/races.js';
 import { START_CLASSES, CLASS_PLAY } from '../data/heroes.js';
 import { CLASSES } from '../data/classes.js';
@@ -132,6 +133,7 @@ export function career(pattern, race, cls, s, { log = false, upTo = 60, days = C
   out.finds = save.hero.stats.found;
   out.salvaged = save.hero.stats.salvaged;
   out.dust = save.hero.stats.dust;
+  out.road = { met: st.road, tolls: st.tolls, earned: st.gold }; // encounters dealt with, gold paid at the safe door (Phase 6, step 3)
   return out;
 }
 const NIGHT_MONDAY = Date.UTC(2026, 0, 5, 0, 0);
@@ -945,6 +947,24 @@ function report() {
     check(worst < 1, `hard rule: Arena gold never pays for healing (a run's gold at most ${(worst * 100).toFixed(0)}% of healing its wound)`, 6);
     say(`A run's gold is capped at ${ARENA.goldCap} hours of the best zone's gold; healing one wound at the temple costs at least four`,
       `(the most a run pays is ${(worst * 100).toFixed(0)}% of it), so Arena gold never pays for healing. The Orc's first fight never rolls for a wound.`, '');
+  }
+
+  // ----- encounters on the road (Phase 6, step 3)
+  {
+    const twice = all.filter((c) => c.pattern === 'twice');
+    const meanToll = (() => { let sum = 0; const n = 480; for (let i = 0; i < n; i++) sum += Math.min(ENCOUNTER.tollCap, ENCOUNTER.toll * ((i + 0.5) * SESSION / n) / 3600); return sum / n; })();
+    say('## Encounters on the road (Real game code, and Worked out)', '',
+      `While questing, one roll in ${Math.round(1 / ENCOUNTER.chance)} at the end of each two-minute step (about one every ${Math.round(2 / ENCOUNTER.chance)} minutes), at most ${ENCOUNTER.waiting} waiting:`,
+      'a player who looks in morning and evening finds three nearly every time. A third are lore, a third boons (half an hour of the',
+      "zone's gold or XP, 20 to 40 dust, or a find), a third dilemmas. The simulated player reads the lore, takes the boons and takes the",
+      "safe door, so difficulty and the gold rule are set against a hero who never gambles (`meetAll` in `tools/play.mjs`).", '');
+    say(`A morning-and-evening career deals with ${fmt(median(twice.map((c) => c.road.met)))} encounters on the way to 60 (every pattern: ${fmt(median(all.map((c) => c.road.met)))}); `,
+      `the tolls take ${(median(all.map((c) => c.road.tolls / c.road.earned)) * 100).toFixed(1)}% of the gold it earns.`, '');
+    say(`Worked out: the safe door's toll averages ${meanToll.toFixed(2)} hours of the zone's gold (15% of the outing's gold so far, at most an hour).`,
+      `The risky door pays ${ENCOUNTER.hours} hours of the zone's XP and gold and wounds ${Math.round(ENCOUNTER.risk * 100)}% of the time (less with the hero's injury bonuses,`,
+      'never below half). One wound changes nothing while questing; it matters in a run, where a second forces a six-hour rest, and',
+      `healing it at the temple costs eight hours of the best zone's gold. So the risky door is worth taking unhurt and between runs, and the safe`,
+      'one when hurt or about to go into a run: a choice, not a trap.', '');
   }
 
   table(['Result', 'What'], checks.map((c) => [status(c), c.what]));

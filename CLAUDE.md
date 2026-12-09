@@ -114,7 +114,9 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   a set piece is a helm, armour, gloves or boots, Epic or Legendary, in a style, else tidied on load); `UPGRADES[11]` a version-11
   save, Phase 6 step 2: no time zone (`save.tz` null until the phone gives it), no decree (`hero.decree` ''), the Arena's counts
   (`stats.arenaRuns`, `arenaWins`, `arenaGold`, `arenaBest`) and the fight under way (`activity.fight`, `foe`, `word`) empty, and the
-  Chronicle's kinds `arena` and `decree`; `tools/fixtures/save-v1.json` to `save-v11.json` are real saves of each that the checks load);
+  Chronicle's kinds `arena` and `decree`; `UPGRADES[12]` a version-12 save, step 3: nothing waiting on the road (`hero.road` empty, an
+  encounter the game does not know tidied away on load), no encounters dealt with (`stats.road`, `tolls`, `dares`), and the Chronicle's
+  kind `encounter`; `tools/fixtures/save-v1.json` to `save-v12.json` are real saves of each that the checks load);
   `migrate` cleans any loaded save;
   `exportSave`/`importSave` the save string (`RW2.` + base64 JSON). Stored in localStorage under `realmwalker2.save`.
 - `js/rng.js` the seeded dice (mulberry32), state in `save.rng`. `js/rules.js` the numbers (XP curve
@@ -244,6 +246,10 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   onto the sand"; the herald Pim Corwell at the top of the town's card reading the decree, `heraldPart`; the decree's strip under the
   Map's top line, `decreeStrip`, which opens the town's card; `ARENA_RUN`, the Arena drawn as a run on its sand for
   `run-scene.js`, a champion in the red cape; the Blacksmith's tab says "Smith" so six tabs fit),
+  `road.js` (Phase 6, step 3: the encounter card, one waiting at a time: the zone's backdrop with the hero at a fork in the road by
+  a signpost, the title and words, "Go on", "Take it" with what it is, or the two doors with the toll, the risk and the pay, and the
+  warning; after a choice the Chronicle's lines for it, then "Next" or "Done"; in a run or on the sand it says it waits; opened from
+  the notice under the Map's top line, "{n} things happened on the road." with "See", and from the away card),
   `chronicle-tab.js`, `settings.js` (save now, save string out and in, the last catch-up's time, start over),
   `away.js` (While you were away), `scene.js` (the backdrop, day and night from the device's clock, the hero walking
   or at camp, or sitting by the fire to rest; `stillScene` for the card's strip), `run-scene.js` (a run's interior
@@ -298,6 +304,15 @@ style), Foes, Credits.
   `today`; questing steps end at midnight, `toMidnight`), told by `catchUp` once when it has changed (`decreeEvent`), and what it
   multiplies (`decreeFx`: XP, gold, finds, injuries, rests in `bonuses`; a run's pay as `reward` and length as `speed`; prices in
   `townPrice`). `data/decrees.js` the twelve, the herald and the lines.
+- `js/encounters.js` encounters on the road (Phase 6, step 3), shared by the simulation, the actions, the screens, the checks and the
+  simulator: what happens (`rollEncounter`, at the end of a two-minute questing step one roll in twenty, in `endBeat` in `js/sim.js`;
+  a third each lore, boon and dilemma, one of the four of its kind anywhere or the zone's own), what it is worth, fixed as it happens
+  (the safe door's toll `tollFor`, 15% of the outing's gold so far in the zone, at most an hour, paid `tollNow`, never more than held;
+  half an hour of the zone's XP and gold for the risky door and a boon; 20 to 40 dust), the wound's chance (`riskOf`: 35% times the
+  hero's injury bonuses outside a run, as the Arena's, never below half), `roadBlocked` (in a run or on the sand) and `giftWords`.
+  Up to three wait on the hero (`hero.road`); the player deals with them through `meet` in `js/actions.js` ('on', 'take', 'safe',
+  'risky': the find of a boon rolled then, a second wound starting a rest). `earn` in `js/sim.js` pays XP and gold with the levels
+  they bring (a run's `pay` banks and calls it). `data/encounters.js` the 57 and their lines.
 - `js/nemesis.js` the Nemesis, built like a hero from its name (`nemesisOf`, `nemesisLook` by defeats; from Phase 6 a level-40
   class whose line it walks, `nemesisClass`, `nemesisRarity`, `RECKONING_AT`). `data/bosses.js` the eleven World Bosses (Phase 6).
 - `js/layer-key.js` the key that joins a layer ref to its baked files (shared with the sprite tool).
@@ -325,6 +340,7 @@ style), Foes, Credits.
   `typicalSkill`, what skills are worth as power, for lengths, pay an hour and the heroes played without skills),
   `play.mjs` (the player both use: a hero made as the creation screen makes one, visits at set times, evolving as soon as
   a fork opens, taking along the companion a run card suggests and hiring them when the fee can be paid, `readyFor`,
+  dealing with every encounter on each visit, `meetAll` (lore read, boons taken, the safe door; Phase 6, step 3),
   spending every skill point on each visit, `nextSkill` and `spend`: a move or capstone as soon as it opens, else a rank in
   a branch picked at random, either way at a fork, from the tools' own dice; from Phase 5, step 3 spending gold on each visit,
   `shopping`: heal if hurt, keep the next hire's fee (`reserveOf`), the smith or the shop by the most power a coin, then the
@@ -1131,9 +1147,41 @@ with the simulator and the lines not in the word list written by Claude, told to
   12 (`UPGRADES[11]`, `tools/fixtures/save-v11.json`: a level-24 Orc Knight in the Drowned Chapel); `check.mjs` section 20, and the
   hard rule "Arena gold never pays for healing" moved from waiting to checked.
 
+Step 3, encounters on the road, as built (8 December 2026, within the choices above and Rob's word list; the readings and the lines
+not in the list were Claude's, told to Rob):
+- The 57 of the word list (`data/encounters.js`): twelve anywhere, a lore, a boon and a dilemma for each of the fifteen zones. At
+  the end of each two-minute questing step one roll in twenty (about one every 40 minutes); a third each kind, each one of the four
+  of its kind anywhere or the zone's own (never one already waiting); at most three wait, and while three wait nothing more happens.
+  Only questing (not camp, a run, a rest or the Arena), so questing still never injures on its own: a wound comes only from the
+  risky door the player chooses.
+- What each is worth is fixed as it happens: the toll 15% of the gold the outing's time so far is worth in the zone (read for "the
+  session's gold"), at most an hour of it, at least 1, never more than the gold held when paid (0.58 hours on average); the risky
+  door, a boon of gold and a boon of XP half an hour of the zone's own XP or gold (no bonuses); a boon of dust 20 to 40; a boon's
+  find rolled at the zone's tier as it is taken, sealed in a bundle if it goes on. The risky door wounds 35% of the time times the
+  hero's injury bonuses outside a run (race, a starting class's perk, the worn properties, the brew, the decree; no class or skills,
+  as the Arena), never below half; the card says the hero's own chance. One wound changes nothing while questing; a second starts a
+  six-hour rest at once.
+- Dealt with on the encounter card (Map notice, away card), not in a run or on the sand (the card says it waits). Lore leaves no
+  Chronicle line. Lines written by Claude: a boon, "{name} took {title}: {+n gold / +n XP / +n dust / a find}."; "It waits until the
+  run is over." and "... until the Arena is done."; the away card's "See the {n} things that happened on the road.". The Chronicle's
+  mark is a signpost, in green.
+- The simulated player reads lore, takes boons and takes the safe door on every visit (`meetAll`), so difficulty and the gold rule
+  are set against a player who never gambles. A morning-and-evening career deals with 48 encounters on the way to 60; tolls are 2.5%
+  of its gold. Careers to 60: 8.7 days morning and evening (9.2 before Phase 6). Every run, chapter and fork at its target, the gold
+  rule met; four runs' Ascended pay levels moved a level as the dice shifted (Gallows Hill, the Cinder Maw, the Resin Halls, the
+  Siege).
+- The check that a month reaches about level 100 now takes the middle of six heroes, one of each race (one hero swings a level or two
+  with its finds and encounters): 104.5 (101 to 107); it was 104 with the one hero before this step.
+- Save version 13 (`UPGRADES[12]`, `tools/fixtures/save-v12.json`: a level-37 Halfling Mage questing in Hollowpine Reach); `check.mjs`
+  section 21.
+
 ## Status
 - Current phase: 6 (Challenges). Rob approved the plan (8 December 2026; see the Phase 6 decisions). Step 1 (the looks in the
-  sprite lab and `tools/phase6-words.md`) approved by Rob ("Go ahead", 8 December 2026). Step 2 (the Arena and the Daily Decree
+  sprite lab and `tools/phase6-words.md`) approved by Rob ("Go ahead", 8 December 2026). Step 3 (encounters on the road, save
+  version 13) built and pushed after Rob's "Start on step 3", waiting for his phone test. Tested at 375 x 812 in the browser: a
+  level-26 Ranger back after nine hours (the away card's line and its "See the 3 things that happened on the road."; the notice
+  under the Map's top line; a gold boon, an XP boon bringing a level, a lore; a dilemma's safe door and its risky door; the
+  Chronicle's signpost lines); Rob's own hero upgraded to version 13; no console errors. Step 2 (the Arena and the Daily Decree
   with its herald, save version 12) built and pushed, waiting for Rob's phone test. Tested at 375 x 812 in the browser: a
   level-25 Orc Ranger back after four weeks (the decree in the away card and its strip on the Map; the strip opening Millbrook's
   card with the herald; the six tabs; the Arena tab's odds; "Step onto the sand": the top line, the walker going to Millbrook, the

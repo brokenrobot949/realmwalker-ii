@@ -18,6 +18,8 @@ import { RARITIES } from '../data/items.js';
 import { DRINK_BY_ID } from '../data/town.js';
 import { ARENA_LINES } from '../data/arena.js';
 import { DECREE_BY_ID, HERALD_OPENS, DECREE_AWAY } from '../data/decrees.js';
+import { ROAD_TEXT } from '../data/encounters.js';
+import { encounterOf, giftWords } from './encounters.js';
 
 const fill = (text, vals) => text.replace(/\{(\w+)\}/g, (m, k) => (vals[k] ?? m));
 const a = (noun) => (/^[aeiou]/i.test(noun) ? 'an ' : 'a ') + noun;
@@ -95,6 +97,11 @@ function lineFor(save, e) {
       const d = DECREE_BY_ID[e.decree];
       return line('decree', `${HERALD_OPENS} ${d.name}. ${d.line} (${d.good}; ${d.bad}.)`);
     }
+    // encounters on the road (Phase 6, step 3), marked with a signpost: one happening waits for the player; lore is only read
+    case 'encounter': return line('encounter', ROAD_TEXT.happened);
+    case 'boon': return line('encounter', fill(ROAD_TEXT.boon, { title: encounterOf(e.id).title, what: giftWords(e) }));
+    case 'toll': return line('encounter', fill(ROAD_TEXT.safe, { past: encounterOf(e.id).safePast, gold: num(e.gold) }));
+    case 'dare': return line('encounter', fill(ROAD_TEXT.risky, { past: encounterOf(e.id).riskyPast, xp: num(e.xp), gold: num(e.gold) }) + (e.hurt ? ROAD_TEXT.hurt : '.'));
     case 'campaignDone': return line('chapter', CAMPAIGN.told, { hl: true });
     case 'tithe': return line('hurt', fill(RUN.tithe, { gold: e.gold }));
     case 'halve': return line('hurt', fill(RUN.halve, { gold: e.gold, hours: hours(e.saved) }));
@@ -312,6 +319,9 @@ export function awayStory(save, events, written) {
     if (e.type === 'arenaEnd') picked.push({ at: e.at, k: 'arena', hl: true, text: fill(ARENA_LINES.away, { name: hero.name, fights: fightsText(e.fights), wins: e.wins, how: e.beaten ? ARENA_LINES.beatenDown : ARENA_LINES.carried }) });
     if (e.type === 'decree') picked.push({ at: e.at, k: 'decree', text: fill(DECREE_AWAY, { decree: DECREE_BY_ID[e.decree].name, good: DECREE_BY_ID[e.decree].good, bad: DECREE_BY_ID[e.decree].bad }) });
   }
+  // encounters on the road that happened while away and still wait (Phase 6, step 3), in one line
+  const met = events.filter((e) => e.type === 'encounter');
+  if (met.length && hero.road.length) picked.push({ at: met.at(-1).at, k: 'encounter', text: ROAD_TEXT.away(hero.road.length) });
   const levels = written.filter((w) => w.event.type === 'level');
   if (levels.length) {
     const last = levels[levels.length - 1].line;

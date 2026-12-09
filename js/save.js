@@ -23,9 +23,10 @@ import { SHOP, SMITH, DRINK_IDS, DRINK_HOURS } from '../data/town.js';
 import { WRAPS, isLook, keepLooks, tidyShow } from './looks.js';
 import { SETS, SET_SLOTS, SET_RARITIES } from '../data/sets.js';
 import { DECREE_IDS } from '../data/decrees.js';
+import { ENCOUNTER, ENCOUNTER_IDS } from '../data/encounters.js';
 import { SKILL_IDS, BRANCH_IDS, SKILLS, treesOf, spentIn, pointsEarned, tierOf as treeTier, treeSize, maxRank, FORK_AT, MOVE_POINTS, CAPSTONE_POINTS } from './skills.js';
 
-export const SAVE_VERSION = 12;
+export const SAVE_VERSION = 13;
 const SAVE_KEY = 'realmwalker2.save';
 const EXPORT_PREFIX = 'RW2.';
 
@@ -142,6 +143,17 @@ export const FIELDS = record({
     nextItem: whole(0, Number.MAX_SAFE_INTEGER, 0), // the last piece's id
     seen: listOf(oneOf(Object.keys(ZONE_BY_ID), null), 50), // zones the hero has quested in
     recent: listOf(text('', 40), 20), // story moments told lately, so they are not told again too soon
+    // encounters on the road waiting for the player (Phase 6, step 3; js/encounters.js), oldest first, each with what it is
+    // worth fixed as it happened: the safe door's toll, the risky door's (or a boon's) XP and gold, a boon's dust
+    road: rows({
+      id: oneOf(ENCOUNTER_IDS, ''),
+      zone: oneOf(Object.keys(ZONE_BY_ID), START_ZONE),
+      at: time(),
+      toll: whole(0, BIG, 0),
+      xp: whole(0, BIG, 0),
+      gold: whole(0, BIG, 0),
+      dust: whole(0, 1000, 0),
+    }, (m) => m.id !== '', ENCOUNTER.waiting),
     stats: record({
       xp: whole(0, Number.MAX_SAFE_INTEGER, 0), // all-time totals
       gold: whole(0, Number.MAX_SAFE_INTEGER, 0),
@@ -169,6 +181,9 @@ export const FIELDS = record({
       arenaWins: whole(0, BIG, 0),
       arenaGold: whole(0, BIG, 0),
       arenaBest: whole(0, BIG, 0),
+      road: whole(0, BIG, 0), // encounters dealt with, gold paid at the safe door, risky doors taken (Phase 6, step 3)
+      tolls: whole(0, BIG, 0),
+      dares: whole(0, BIG, 0),
     }),
   })),
   // An outing: eight hours from the moment the player sends the hero out. A run or a rest comes first, then questing
@@ -207,7 +222,7 @@ export const FIELDS = record({
   }),
   chronicle: rows({
     at: time(),
-    k: oneOf(['story', 'road', 'level', 'find', 'trade', 'run', 'raid', 'chapter', 'beyond', 'hurt', 'guild', 'arena', 'decree']), // what kind of line: its colour and mark
+    k: oneOf(['story', 'road', 'level', 'find', 'trade', 'run', 'raid', 'chapter', 'beyond', 'hurt', 'guild', 'arena', 'decree', 'encounter']), // what kind of line: its colour and mark
     text: text('', 600),
     hl: flag(), // a highlight, kept longest
     r: maybe(whole(0, RARITIES.length - 1)), // a find's rarity
@@ -312,6 +327,13 @@ export const UPGRADES = {
       if (h.stats) Object.assign(h.stats, { arenaRuns: 0, arenaWins: 0, arenaGold: 0, arenaBest: 0 });
     }
     if (save.activity) Object.assign(save.activity, { fight: 0, foe: 0, word: 0 });
+  },
+  // Version 13 (Phase 6, step 3: encounters): nothing has happened on the road yet.
+  12(save) {
+    const h = save.hero;
+    if (!h) return;
+    h.road = [];
+    if (h.stats) Object.assign(h.stats, { road: 0, tolls: 0, dares: 0 });
   },
 };
 

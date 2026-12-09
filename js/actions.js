@@ -12,14 +12,15 @@ import { COMPANIONS } from '../data/companions.js';
 import { guildOpen, isHired, hireFee } from './guild.js';
 import { createHero } from './hero.js';
 import { fxOf, learnBlocked, SKILLS, SKILL_IDS, FORK_AT, rankOf, forkOf } from './skills.js';
-import { wearFromBag, sellFromBag, salvageFromBag, refitGear, enchantBlocked, enchantPiece, takeDrop } from './loot.js';
+import { wearFromBag, sellFromBag, salvageFromBag, refitGear, enchantBlocked, enchantPiece, takeDrop, rollDrop } from './loot.js';
 import { shopFresh, stockShop, shopPrice, upgradeBlocked, upgradePrice, upPower, reforgeBlocked, reforgePrice, reforgeBase, drinkBlocked, drinkPrice,
   DRINK_SECONDS } from './town.js';
 import { AUTO_SALVAGE } from '../data/loot.js';
 import { keepLooks, tidyShow, showBlocked, showLook } from './looks.js';
-import { newTask, arrive, beginRest, carryOn, rollFighter } from './sim.js';
+import { newTask, arrive, beginRest, carryOn, rollFighter, earn } from './sim.js';
+import { encounterOf, tollNow, riskOf, roadBlocked, zoneOfMet } from './encounters.js';
 import { arenaBlocked, arenaPower, winChance } from './arena.js';
-import { pick, randInt } from './rng.js';
+import { pick, randInt, chance } from './rng.js';
 import { bonuses, evolveOptions } from './rules.js';
 import { roomsOf, isRolled, traitsFor, runPower, shareSeconds, canRun, clearChance, healPrice, halving, chapterState, ascend, canAscend, tierOpen, isEndless,
   respecPrice, MAX_INJURIES, APPROACHES, ASCENDED } from './runs.js';
@@ -336,4 +337,46 @@ export function show(save, slot, id) {
   if (!hero || showBlocked(hero, slot, id)) return [];
   const dust = showLook(hero, slot, id);
   return [{ type: 'show', slot, look: hero.show[slot], dust, at: save.clock }];
+}
+
+// ----- encounters on the road (Phase 6, step 3; js/encounters.js), not in a run or on the Arena's sand -----
+// Deal with the waiting encounter `id`: 'on' after lore, 'take' a boon, or a dilemma's 'safe' door (its toll, never more than
+// the gold held) or 'risky' one (half an hour of the zone's XP and gold either way, and perhaps a wound: two injuries, and the
+// hero rests).
+export function meet(save, id, door) {
+  const hero = save.hero;
+  const at = hero?.road.findIndex((m) => m.id === id) ?? -1;
+  if (at < 0 || roadBlocked(save)) return [];
+  const met = hero.road[at], e = encounterOf(id);
+  const ok = e.kind === 'lore' ? door === 'on' : e.kind === 'boon' ? door === 'take' : door === 'safe' || door === 'risky';
+  if (!ok) return [];
+  hero.road = hero.road.filter((_, i) => i !== at);
+  hero.stats.road += 1;
+  const events = [], when = save.clock, base = { id, zone: met.zone, at: when };
+  if (e.kind === 'lore') return [{ type: 'lore', ...base }];
+  if (e.kind === 'boon') {
+    events.push({ type: 'boon', ...base, gift: e.gift, xp: met.xp, gold: met.gold, dust: met.dust });
+    if (e.gift === 'dust') { hero.dust += met.dust; hero.stats.dust += met.dust; }
+    else if (e.gift === 'find') {
+      const found = takeDrop(hero, rollDrop(save, zoneOfMet(met)), save.salvage, 'quest');
+      hero.stats.found += 1;
+      events.push({ type: 'drop', ...found, zone: met.zone, at: when });
+    } else earn(save, met.xp, met.gold, events, { road: true });
+    return events;
+  }
+  if (door === 'safe') {
+    const gold = tollNow(hero, met);
+    hero.gold -= gold;
+    hero.stats.tolls += gold;
+    return [{ type: 'toll', ...base, gold }];
+  }
+  const hurt = chance(save, riskOf(hero));
+  hero.stats.dares += 1;
+  events.push({ type: 'dare', ...base, xp: met.xp, gold: met.gold, hurt }); // told before the levels it brings
+  earn(save, met.xp, met.gold, events, { road: true });
+  if (hurt) {
+    if (hero.injuries < MAX_INJURIES) { hero.injuries += 1; hero.stats.hurt += 1; }
+    if (hero.injuries >= MAX_INJURIES && save.activity.kind !== 'rest') beginRest(save, events, true);
+  }
+  return events;
 }

@@ -10,9 +10,11 @@
 //   readyFor(save, d)              before a run: hire or take along the companion its card suggests
 //   nextSkill(hero, rand)          the skill a player spends their next point on (`spend` spends them all on a visit)
 //   shopping(save)                 gold spent on a visit (Phase 5, step 3); `reserveOf` the gold kept for the next hire
+//   meetAll(save)                  every encounter on the road dealt with (Phase 6, step 3): lore read, boons taken, the safe door
 
 import { newSave } from '../js/save.js';
-import { beginHero, startQuest, wear, salvage, enchant, evolve, hire, takeAlong, learn, tithe, lookInShop, buy, upgrade, reforge, drink, openFind } from '../js/actions.js';
+import { beginHero, startQuest, wear, salvage, enchant, evolve, hire, takeAlong, learn, tithe, lookInShop, buy, upgrade, reforge, drink, openFind, meet } from '../js/actions.js';
+import { encounterOf } from '../js/encounters.js';
 import { sealedSlots } from '../js/looks.js';
 import { shopPrice, upgradeBlocked, upgradePrice, upgradeGain, reforgeBlocked, reforgePrice, reforgeGain, drinkBlocked, drinkPrice } from '../js/town.js';
 import { healPrice } from '../js/runs.js';
@@ -43,6 +45,7 @@ export function fresh(race, cls, seed = 7, at = NIGHT) {
 export const FIRST = (options) => options[0];
 export function visit(save, at, next = null, step = (s, t) => catchUp(s, t), choose = FIRST) {
   const out = step(save, at);
+  meetAll(save);
   openAll(save);
   const options = evolveOptions(save.hero);
   if (options.length) act(save, evolve(save, choose(options, save)));
@@ -64,6 +67,17 @@ export function visit(save, at, next = null, step = (s, t) => catchUp(s, t), cho
 // Every sealed find opened (Phase 5, step 4): the player opens them on each visit, so the smith and enchanter can work.
 export function openAll(save) {
   for (const slot of sealedSlots(save.hero)) act(save, openFind(save, slot));
+}
+
+// Every encounter waiting on the road (Phase 6, step 3), dealt with on each visit before anything else: lore read, a boon
+// taken, a dilemma's safe door (its toll is never more than the gold held). The safe door keeps the typical hero unhurt, so
+// difficulty and the gold rule are set against a player who never gambles; the risky door's worth is reported. Never in a run
+// or on the sand (the encounters wait).
+export function meetAll(save) {
+  for (const met of [...save.hero.road]) {
+    const kind = encounterOf(met.id).kind;
+    act(save, meet(save, met.id, kind === 'lore' ? 'on' : kind === 'boon' ? 'take' : 'safe'));
+  }
 }
 
 // A visit at each time in `visits`. `step` runs each gap: one call (as on opening) or many (as while open).

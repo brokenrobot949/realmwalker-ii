@@ -67,6 +67,9 @@
 //      midnight; their effects, none on power; the Arena's rules, every run ending in a wound, the Orc's safe first fight, its
 //      odds against fights played, a run in one call against a second at a time and through the save string; the hard rule
 //      that Arena gold never pays for healing; a save from version 11 loads; the Chronicle's lines).
+//  21. Phase 6, step 3: encounters on the road (the 57 and their words; one roll in twenty a questing step, a third of each kind,
+//      at most three waiting; one call equals a second at a time; the toll, the pay and the wound's chance, never below half;
+//      each choice; nothing in a run or on the sand; questing never injures on its own; a save from version 12 loads).
 // Prints what it found and exits with an error if any check fails. The careers, gold, gear, dungeons and the class forks
 // are in tools/simulate.mjs; both use the same player (tools/play.mjs).
 
@@ -110,7 +113,10 @@ import { SETS, SET_BY_ID, SET_BY_RUN, SET_SLOTS, SET_CHANCE, SET_RARITIES, SET_H
 import { setsWorn, setAnswers, setLine, setRole } from '../js/sets.js';
 import { outclassed } from '../js/loot.js';
 import { keepLooks } from '../js/looks.js';
-import { enterArena, openFind as openFound } from '../js/actions.js';
+import { enterArena, openFind as openFound, meet } from '../js/actions.js';
+import { ENCOUNTER, ENCOUNTERS, ENCOUNTER_IDS, ANYWHERE, BY_ZONE, KINDS, ROAD_TEXT } from '../data/encounters.js';
+import { rollEncounter, tollFor, tollNow, riskOf, roadBlocked, giftWords } from '../js/encounters.js';
+import { meetAll } from './play.mjs';
 import { advance } from '../js/sim.js';
 import { ARENA, FIGHTERS, CHAMPIONS } from '../data/arena.js';
 import { arenaPower, arenaOdds, arenaBlocked, winChance, woundChance, goldCapOf, typicalArena, foePower } from '../js/arena.js';
@@ -289,9 +295,11 @@ console.log('\n6. Pacing (the agreed target, from the design doc: questing alone
   check(Array.from({ length: 60 }, (_, i) => i + 1).every((L) => xpToNext(L) === plain(L)) &&
     ramp.every(([L, m]) => Math.abs(xpToNext(L) / plain(L) - m) < 0.001),
     'levels 1 to 60 cost what they always did; past 60 each level costs more, as in Realmwalker (1.075 times at 70, 1.15 at 80, 1.44 at 90, 1.76 at 100)');
-  const month = fresh('dwarf', 'squire', 77);
-  play(month, visitsEvery(NIGHT, 12, 60));
-  check(Math.abs(month.hero.level - 100) <= 5, `a month of morning and evening play reaches level ${month.hero.level} (doc: about 100)`);
+  // the middle of six heroes, one of each race (one hero alone swings a level or two with its finds and its encounters)
+  const months = [['dwarf', 'squire', 77], ['human', 'scout', 78], ['elf', 'apprentice', 79], ['orc', 'squire', 80], ['halfling', 'scout', 81], ['tiefling', 'apprentice', 82]]
+    .map(([race, cls, sd]) => { const m = fresh(race, cls, sd); play(m, visitsEvery(NIGHT, 12, 60)); return m.hero.level; }).sort((x, y) => x - y);
+  const midMonth = (months[2] + months[3]) / 2;
+  check(Math.abs(midMonth - 100) <= 5, `a month of morning and evening play reaches level ${midMonth} in the middle of six heroes (${months.join(', ')}; doc: about 100)`);
   check(save.hero.seen.join() === ZONES.filter((z) => z.moveOn !== false).map((z) => z.id).join(),
     'the hero walked on to every zone by themselves, in order, and never to the Gilded Ossuary');
   check(save.activity.zone === 'unmade_country' && save.chronicle.some((l) => l.text.includes('the Gilded Ossuary opened')),
@@ -406,7 +414,7 @@ console.log('\n7. The road: zones and regions');
 console.log('\n8. Realmwalker\'s hard rules (design doc, The simulator and checks)');
 {
   // Questing never injures on its own: everything catching up returned over a month of play is one of these.
-  const SAFE = ['pay', 'level', 'drop', 'moment', 'arrive', 'moveOn', 'zoneOpens', 'sessionEnd'];
+  const SAFE = ['pay', 'level', 'drop', 'moment', 'arrive', 'moveOn', 'zoneOpens', 'sessionEnd', 'encounter']; // an encounter waits for the player
   const odd = [...questingEvents].filter((t) => !SAFE.includes(t));
   check(!odd.length && career.hero.injuries === 0 && career.hero.stats.hurt === 0,
     `questing never injures on its own: a month of questing returned only ${[...questingEvents].join(', ')}${odd.length ? `; unexpected: ${odd.join(', ')}` : ''}`);
@@ -2588,6 +2596,179 @@ console.log('\n20. Phase 6, step 2: the Arena and the Daily Decree');
 
   const bad = told.filter((l) => !l || /[{}]|undefined|NaN/.test(l.text));
   check(told.length >= 6 && !bad.length && told.some((l) => l.k === 'arena'), `the Chronicle's lines for the Arena and the decree are whole (${told.length} told above)${bad.length ? `; unfilled: ${bad[0]?.text}` : ''}`);
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+console.log('\n21. Phase 6, step 3: encounters on the road');
+{
+  const told = [];
+  const written = (ev, save) => told.push(...act(save, ev).map((w) => w.line ?? w));
+  const same = (a, b) => JSON.stringify(toStored(a)) === JSON.stringify(toStored(b));
+  const questing = (race, cls, level, sd, zone = null) => {
+    const save = fresh(race, cls, sd);
+    let t = save.clock;
+    while (save.hero.level < level) { t += 4 * HOUR; visit(save, t, t + 4 * HOUR); }
+    meetAll(save);
+    act(save, startQuest(save, zone ?? save.activity.zone));
+    return save;
+  };
+
+  // ----- the words: 57, twelve anywhere (four of each kind) and one of each kind for every zone
+  {
+    const all = Object.values(ENCOUNTERS);
+    const zonesOk = ZONES.every((z) => KINDS.every((k) => (BY_ZONE[z.id] ?? []).filter((e) => e.kind === k).length === 1));
+    const anyOk = KINDS.every((k) => ANYWHERE.filter((e) => e.kind === k).length === 4);
+    const whole = all.every((e) => e.title && e.text && (e.kind !== 'boon' || ['gold', 'xp', 'dust', 'find'].includes(e.gift)) &&
+      (e.kind !== 'dilemma' || (e.safe && e.safePast && e.risky && e.riskyPast && e.warn)));
+    check(all.length === 57 && ENCOUNTER_IDS.length === 57 && zonesOk && anyOk && whole,
+      `57 encounters: twelve anywhere (four lore, four boons, four dilemmas) and a lore, a boon and a dilemma for each of the ${ZONES.length} zones, every one with its words`);
+  }
+
+  // ----- how often: one roll in twenty at the end of each questing step, a third of each kind, never more than three waiting
+  {
+    // two-minute steps with the road cleared after each, so every roll has room
+    const save = questing('human', 'squire', 12, 4101);
+    let met = 0, steps = 0;
+    const kinds = { lore: 0, boon: 0, dilemma: 0 };
+    for (let i = 0; i < 12000; i++) {
+      if (save.activity.kind !== 'quest') act(save, startQuest(save, save.activity.zone));
+      for (const e of advance(save, 120)) if (e.type === 'encounter') { met += 1; kinds[ENCOUNTERS[e.id].kind] += 1; }
+      steps += 1;
+      save.hero.road = [];
+    }
+    const rate = met / steps;
+    check(Math.abs(rate - ENCOUNTER.chance) < 0.007 && Object.values(kinds).every((n) => n / met > 0.27 && n / met < 0.4),
+      `about one encounter every 40 minutes of questing (${met} in ${steps} two-minute steps, ${(rate * 100).toFixed(1)}%; lore ${kinds.lore}, boons ${kinds.boon}, dilemmas ${kinds.dilemma})`);
+    const away = questing('elf', 'scout', 8, 4102);
+    const r = catchUp(away, away.clock + 7 * 24 * HOUR);
+    const tries = Array.from({ length: 40 }, (_, i) => { const s = questing('human', 'apprentice', 3, 4200 + i); catchUp(s, s.clock + 8 * HOUR); return s.hero.road.length; });
+    check(away.hero.road.length <= ENCOUNTER.waiting && r.events.filter((e) => e.type === 'encounter').length === away.hero.road.length && Math.max(...tries) === ENCOUNTER.waiting &&
+      new Set(away.hero.road.map((m) => m.id)).size === away.hero.road.length,
+      `a week away: ${away.hero.road.length} waiting (never more than ${ENCOUNTER.waiting}, never the same one twice), each told once`);
+  }
+
+  // ----- one call equals a second at a time, with encounters happening (and through the save string)
+  {
+    let save, gap = 6 * HOUR / 1000;
+    for (let sd = 4300; ; sd++) { save = questing('dwarf', 'scout', 15, sd); const t = structuredClone(save); advance(t, gap); if (t.hero.road.length >= 2) break; }
+    const a = structuredClone(save), b = structuredClone(save), c = importSave(exportSave(structuredClone(save)));
+    advance(a, gap);
+    for (let i = 0; i < gap; i++) advance(b, 1);
+    advance(c, gap / 2); const c2 = importSave(exportSave(c)); advance(c2, gap / 2);
+    check(same(a, b) && same(a, c2) && a.hero.road.length >= 2,
+      `six hours of questing with ${a.hero.road.length} encounters: one call equals a second at a time, and through the save string`);
+  }
+
+  // ----- what each is worth: fixed as it happens, from the zone and the outing so far
+  {
+    const z = ZONE_BY_ID.marsh;
+    const tolls = [0, 3600, 4 * 3600, 7.9 * 3600].map((secs) => tollFor(z, secs));
+    check(tolls[0] === 1 && tolls[1] === Math.round(0.15 * z.goldPerHour) && tolls[2] === Math.round(0.6 * z.goldPerHour) && tolls[3] === z.goldPerHour,
+      `the safe door's toll is 15% of the outing's gold so far, at most an hour of the zone's (the Sunken Marsh: ${tolls.join(', ')} gold at 0, 1, 4 and 8 hours in)`);
+    const save = questing('human', 'scout', 20, 4400, 'marsh');
+    const m = rollEncounter(save, z, 2 * 3600, save.clock);
+    const e = ENCOUNTERS[m.id];
+    const pays = e.kind === 'dilemma' ? m.xp === z.xpPerHour / 2 && m.gold === z.goldPerHour / 2 : true;
+    save.hero.gold = 5;
+    check(pays && tollNow(save.hero, { toll: 300 }) === 5, 'the risky door (and a boon of gold or XP) pays half an hour of the zone\'s XP and gold; the toll never more than the gold held');
+  }
+
+  // ----- each choice
+  {
+    const base = questing('human', 'scout', 24, 4500, 'emberfall');
+    const z = ZONE_BY_ID.emberfall;
+    const withMet = (id, more = {}) => { const s = structuredClone(base); s.hero.road = [{ id, zone: 'emberfall', at: s.clock, toll: 300, xp: z.xpPerHour / 2, gold: z.goldPerHour / 2, dust: 31, ...more }]; return s; };
+    // lore: read, gone, nothing else changed
+    const l = withMet('any:ballad'), l0 = structuredClone(l);
+    written(meet(l, 'any:ballad', 'on'), l);
+    const lb = structuredClone(l0); lb.hero.road = []; lb.hero.stats.road += 1;
+    check(l.hero.road.length === 0 && same(l, lb) && meet(l0, 'any:ballad', 'take').length === 0, 'lore is read and gone, and changes nothing else; a wrong door does nothing');
+    // boons: gold, XP (with its levels), dust, a find
+    const g = withMet('emberfall:silver', { xp: 0 }), g0 = g.hero.gold;
+    written(meet(g, 'emberfall:silver', 'take'), g);
+    const x = withMet('any:correction', { gold: 0, xp: xpToNext(base.hero.level) * 3 }), x0 = x.hero.level;
+    const xe = meet(x, 'any:correction', 'take'); written(xe, x);
+    const d = withMet('any:grit'), d0 = d.hero.dust;
+    written(meet(d, 'any:grit', 'take'), d);
+    const f = withMet('any:pack'), f0 = f.hero.stats.found;
+    const fe = meet(f, 'any:pack', 'take'); written(fe, f);
+    check(g.hero.gold === g0 + z.goldPerHour / 2 && x.hero.level >= x0 + 2 && xe.some((e) => e.type === 'level') && d.hero.dust === d0 + 31 &&
+      f.hero.stats.found === f0 + 1 && fe.some((e) => e.type === 'drop') && [g, x, d, f].every((s) => s.hero.road.length === 0),
+      `boons taken: +${z.goldPerHour / 2} gold, XP with the levels it brings (${x0} to ${x.hero.level}), +31 dust, a find (sealed if it goes on)`);
+    // the safe door: the toll, never more than held
+    const sd = withMet('any:toll'); sd.hero.gold = 5000;
+    const s0 = sd.hero.gold;
+    written(meet(sd, 'any:toll', 'safe'), sd);
+    const poor = withMet('any:toll'); poor.hero.gold = 40;
+    meet(poor, 'any:toll', 'safe');
+    check(sd.hero.gold === s0 - 300 && sd.hero.stats.tolls === base.hero.stats.tolls + 300 && poor.hero.gold === 0 && sd.hero.injuries === base.hero.injuries,
+      'the safe door costs its toll and never wounds; a hero with less pays what they have');
+    // the risky door: its pay either way, a wound about as often as its chance says
+    let hurt = 0;
+    const N = 4000;
+    for (let i = 0; i < N; i++) {
+      const r = withMet('any:bridge'); r.rng = (r.rng + i * 7919) >>> 0; r.hero.injuries = 0;
+      const ev = meet(r, 'any:bridge', 'risky');
+      if (ev.find((e) => e.type === 'dare').hurt) hurt += 1;
+      if (i < 40) written(ev, r);
+    }
+    const p = riskOf(base.hero);
+    check(Math.abs(hurt / N - p) < 0.025 && p === ENCOUNTER.risk,
+      `the risky door wounds ${(hurt / N * 100).toFixed(1)}% of ${N} times (its chance for a Human: ${(p * 100).toFixed(0)}%)`);
+    // a second wound: the hero rests at once
+    let two;
+    for (let i = 0; ; i++) { two = withMet('any:bridge'); two.rng = (two.rng + i * 104729) >>> 0; two.hero.injuries = 1; const ev = meet(two, 'any:bridge', 'risky'); if (ev.find((e) => e.type === 'dare').hurt) { written(ev, two); break; } }
+    check(two.hero.injuries === 2 && two.activity.kind === 'rest', 'a second wound from the risky door: the hero rests at once');
+    // the wound's chance with the hero's injury bonuses, never below half
+    const dwarf = structuredClone(base); dwarf.hero.race = 'dwarf';
+    const low = structuredClone(dwarf); low.hero.drinks.brew = 3600; low.hero.gear.relic = { ...low.hero.gear.relic, prop: 'injury', rarity: 5 };
+    check(riskOf(dwarf.hero) < ENCOUNTER.risk && riskOf(low.hero) >= ENCOUNTER.risk / 2 - 1e-9,
+      `the wound's chance counts the hero's injury bonuses, never below half (a Dwarf ${(riskOf(dwarf.hero) * 100).toFixed(1)}%, with the brew and a relic ${(riskOf(low.hero) * 100).toFixed(1)}%)`);
+    // nothing in a run or on the sand
+    const r = withMet('any:toll'); r.activity.kind = 'run';
+    const ar = withMet('any:toll'); ar.activity.kind = 'arena';
+    check(meet(r, 'any:toll', 'safe').length === 0 && r.hero.road.length === 1 && meet(ar, 'any:toll', 'risky').length === 0 && roadBlocked(r) === 'run' && roadBlocked(ar) === 'arena',
+      'in a run or on the Arena\'s sand an encounter waits');
+  }
+
+  // ----- hard rule: questing never injures on its own (a wound only from the risky door, the player's own choice)
+  {
+    const save = questing('human', 'scout', 10, 4600);
+    let t = save.clock, hurt = 0, met = 0;
+    for (let day = 0; day < 30; day++) {
+      t += 12 * HOUR;
+      const r = catchUp(save, t);
+      hurt += r.events.filter((e) => e.type === 'injury').length;
+      met += r.events.filter((e) => e.type === 'encounter').length;
+      act(save, startQuest(save, save.activity.zone));
+    }
+    check(hurt === 0 && save.hero.injuries === 0 && met > 0, `a month of questing with ${save.hero.road.length} encounters left waiting: never hurt`);
+  }
+
+  // ----- the away story and the save
+  {
+    const save = questing('orc', 'squire', 14, 4700);
+    const r = catchUp(save, save.clock + 8 * HOUR);
+    const { moments } = awayStory(save, r.events, r.written);
+    const line = moments.find((m) => m.k === 'encounter');
+    const n = save.hero.road.length;
+    check(!n || line?.text === ROAD_TEXT.away(n), `"While you were away": ${line?.text ?? 'nothing happened on the road'}`);
+    told.push(...r.written.map((w) => w.line));
+    const v12 = JSON.parse(readFileSync(new URL('./fixtures/save-v12.json', import.meta.url), 'utf8'));
+    const up = migrate(v12);
+    const later = structuredClone(up);
+    const lr = catchUp(later, later.clock + 8 * HOUR);
+    check(v12.version === 12 && up.version === SAVE_VERSION && up.hero.road.length === 0 && up.hero.stats.road === 0 && up.activity.zone === v12.activity.zone &&
+      lr.events.some((e) => e.type === 'pay') && unlisted(toStored(later)).length === 0,
+      `a version-12 save (a level-${v12.hero.level} ${v12.hero.race} ${v12.hero.cls} questing in ${ZONE_BY_ID[v12.activity.zone].name}) loads as version ${SAVE_VERSION}: nothing waiting on the road yet`);
+    const bad = structuredClone(toStored(later));
+    bad.hero.road = [{ id: 'nowhere:nothing', zone: 'marsh', at: 1, toll: 1, xp: 1, gold: 1, dust: 0 }, ...bad.hero.road];
+    check(migrate(bad).hero.road.every((m) => ENCOUNTERS[m.id]), 'an encounter the game does not know is tidied away on load');
+  }
+
+  const bad = told.filter((l) => !l || /[{}]|undefined|NaN/.test(l.text));
+  const kinds = new Set(told.map((l) => l.k));
+  check(told.length >= 8 && !bad.length && kinds.has('encounter'), `the Chronicle's lines for encounters are whole (${told.length} told above)${bad.length ? `; unfilled: ${bad[0]?.text}` : ''}`);
 }
 
 console.log(failures ? `\n${failures} check(s) failed.` : '\nAll checks passed.');

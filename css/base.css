@@ -31,6 +31,7 @@
   --guild: #6fc2b0; /* the Adventurers' Guild and companions (Phase 4, step 3) */
   --arena: #e0b25a; /* the Arena's sand (Phase 6, step 2) */
   --decree: #c9a0d8; /* the Daily Decree's seal */
+  --encounter: #a8c98e; /* encounters on the road (Phase 6, step 3): a signpost's green */
   /* the stages the sprites stand on */
   --sky: #d9e4e4;
   --floor: #b9a77e;

@@ -46,6 +46,7 @@ import { winChance, woundChance, purseOf, foeName, isChampion } from '../arena.j
 import { ARENA } from '../../data/arena.js';
 import { pointsToSpend, fxOf, SKILLS } from '../skills.js';
 import { sealedSlots } from '../looks.js';
+import { ROAD_TEXT } from '../../data/encounters.js';
 import { guildCard, alongPart } from './guild.js';
 import { COMPANIONS } from '../../data/companions.js';
 import { companionIn, rankOf, hireFee } from '../guild.js';
@@ -285,6 +286,7 @@ export function mountMap(section, app) {
   const forkNote = el('div', { className: 'fork-note', hidden: true });
   const sealNote = el('div', { className: 'fork-note seal-note', hidden: true }); // sealed finds to open (Phase 5, step 4)
   const decreeNote = el('div', { className: 'decree-note', hidden: true }); // the day's decree (Phase 6, step 2)
+  const roadNote = el('div', { className: 'fork-note road-note', hidden: true }); // encounters waiting on the road (Phase 6, step 3)
 
   // the map, with a bar over it (the region shown and "World", or the world and what tapping does), and the hero's
   // sprite laid over it
@@ -310,7 +312,7 @@ export function mountMap(section, app) {
   const xpBar = bar('xp');
   const nextRoll = el('p', { className: 'sub' });
   section.append(
-    el('div', { className: 'pad map-top' }, now, decreeNote, forkNote, sealNote, frame),
+    el('div', { className: 'pad map-top' }, now, decreeNote, forkNote, sealNote, roadNote, frame),
     el('div', { className: 'scene-wrap' }, scene.node, runScene.node, where, sceneClock, el('div', { className: 'scene-task' }, task, beatBar)),
     el('div', { className: 'pad' }, el('div', { className: 'card' }, runBox, levelLine, xpBar, rates, nextRoll)));
 
@@ -324,6 +326,7 @@ export function mountMap(section, app) {
   let nowKey = '';
   let forkKey = '';
   let sealKey = -1;
+  let roadKey = -1;
   let decreeKey = null;
   let svgNow = null;
   let shown = LAYOUTS.world; // the layout drawn
@@ -1131,6 +1134,14 @@ export function mountMap(section, app) {
       sealNote.hidden = !sealed;
       if (sealed) put(sealNote, el('p', {}, icon('coffer', 'icon'), el('b', { textContent: ` Open ${sealed} find${sealed === 1 ? '' : 's'}.` })),
         btn('Open', () => app.reveal(), 'btn primary'));
+    }
+
+    // encounters waiting on the road (Phase 6, step 3): seen from here, in a run too (the card says they wait)
+    if (hero.road.length !== roadKey) {
+      roadKey = hero.road.length;
+      roadNote.hidden = !roadKey;
+      if (roadKey) put(roadNote, el('p', {}, icon('signpost', 'icon'), el('b', { textContent: ` ${ROAD_TEXT.notice(roadKey)}` })),
+        btn('See', () => app.road(), 'btn primary'));
     }
 
     // the map

@@ -28,6 +28,8 @@
 // The Arena (Phase 6, step 2; js/arena.js) is a part of an outing too: a fight every ten seconds, each with its dice at its
 // end (`endFight`), until the hero is beaten or wounded (`leaveArena`: the purse paid, and always a wound). The day's decree
 // (js/decree.js) is brought up to date after every step, and questing ends a step at midnight, where it changes.
+// Encounters (Phase 6, step 3; js/encounters.js): a roll at the end of each two-minute questing step, and what it brings waits
+// on the hero (`hero.road`) for the player.
 
 import { ZONES, ZONE_BY_ID } from '../data/zones.js';
 import { BEAT, SESSION, MOMENT_CHANCE, RECENT_MOMENTS, xpToNext, xpRate, goldRate, dropChance, bonuses } from './rules.js';
@@ -43,6 +45,8 @@ import { companionIn, rankOf, roleOf, moverIn } from './guild.js';
 import { ARENA, FIGHTERS, WORDS, CHAMPIONS } from '../data/arena.js';
 import { winChance, woundChance, safeFights, winPay, endPay, isChampion, foeName, fighterOf } from './arena.js';
 import { today, toMidnight } from './decree.js';
+import { ENCOUNTER } from '../data/encounters.js';
+import { rollEncounter } from './encounters.js';
 
 // What a run's events carry besides its id: its Ascended tier, when it has one.
 const tierOf = (a) => (a.tier ? { tier: a.tier } : {});
@@ -112,9 +116,16 @@ function pass(save, step) {
   save.clock += step * 1000;
 }
 
-// XP and gold paid all at once (a room's share, a boss's), with any levels reached, dated to now. A zone opening at
-// a new level is walked to when questing next ends a two-minute step, as when questing.
+// XP and gold paid all at once (a room's share, a boss's), banked for the run, with any levels reached (`earn`).
 function pay(save, xp, gold, events, where, more = {}) {
+  const a = save.activity;
+  a.bank.xp += xp;
+  a.bank.gold += gold;
+  earn(save, xp, gold, events, { ...(where ? { run: where } : {}), ...tierOf(a), ...more });
+}
+// XP and gold paid all at once, with any levels reached, dated to now (also an encounter's, js/actions.js). A zone opening
+// at a new level is walked to when questing next ends a two-minute step, as when questing.
+export function earn(save, xp, gold, events, more = {}) {
   const hero = save.hero, a = save.activity, at = save.clock;
   let left = xp;
   while (hero.xp + left >= xpToNext(hero.level)) {
@@ -130,9 +141,7 @@ function pay(save, xp, gold, events, where, more = {}) {
   gainXp(hero, left);
   hero.gold += gold;
   hero.stats.gold += gold;
-  a.bank.xp += xp;
-  a.bank.gold += gold;
-  if (xp || gold) events.push({ type: 'pay', xp, gold, ...(where ? { run: where } : {}), ...tierOf(a), ...more, at });
+  if (xp || gold) events.push({ type: 'pay', xp, gold, ...more, at });
 }
 
 // A found piece from a run, at the run's tier (`better`: a Delver's rarity better): a chest from its rooms, a coffer from
@@ -489,6 +498,12 @@ function endBeat(save, events) {
     const i = pool[randInt(save, 0, pool.length - 1)];
     hero.recent = [...hero.recent, key(i)].slice(-RECENT_MOMENTS);
     events.push({ type: 'moment', zone: zone.id, index: i, at });
+  }
+  // something on the road (Phase 6, step 3), waiting for the player; while three wait, nothing more happens
+  if (chance(save, ENCOUNTER.chance) && hero.road.length < ENCOUNTER.waiting) {
+    const met = rollEncounter(save, zone, a.secs, at, hero.road.map((m) => m.id));
+    hero.road = [...hero.road, met];
+    events.push({ type: 'encounter', id: met.id, zone: zone.id, at });
   }
   zone = moveOn(save, events, at);
   a.task = newTask(save, zone, a.task);

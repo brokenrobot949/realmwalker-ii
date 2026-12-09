@@ -31,6 +31,7 @@ const PATHS = {
   coffer: '<rect x="3.5" y="9" width="17" height="11" rx="1"/><path d="M3.5 9 L5.5 5 H18.5 L20.5 9"/><path d="M8 5 V20 M16 5 V20"/><circle cx="12" cy="14.5" r="2"/>',
   hanger: '<path d="M12 9 V7.8 C12 7 12.7 6.6 13.3 6.2 C14.2 5.6 14.4 4.4 13.7 3.7 C13 3 11.7 3.1 11.1 3.9"/><path d="M12 9 L3 16.5 C2.5 17 2.8 18 3.6 18 H20.4 C21.2 18 21.5 17 21 16.5 Z"/>',
   // the Daily Decree (Phase 6, step 2): a rolled proclamation with a wax seal
+  signpost: '<path d="M12 21.5 V3"/><path d="M5 5.5 H16.5 L19 7.75 L16.5 10 H5 Z"/><path d="M19 12.5 H7.5 L5 14.75 L7.5 17 H19 Z"/><path d="M9 21.5 H15"/>', // an encounter on the road
   decree: '<path d="M6 4 H18 V17 C18 19 16.5 20.5 14.5 20.5 H6 Z"/><path d="M9 8 H15 M9 11 H15 M9 14 H12"/><circle cx="16" cy="17.5" r="2.6"/>',
   // the seven slots, outlined where nothing is worn (the Hero tab's gear)
   slot_weapon: '<path d="M18.5 3.5 L20.5 5.5 L9 17 L7 15 Z"/><path d="M5 13 L11 19 M6.5 17.5 L4 20"/>',
@@ -44,7 +45,7 @@ const PATHS = {
 
 // The mark of each kind of run, at the start of its lines and wherever it shows: a dungeon's door, a raid's banner, a
 // campaign chapter's scroll, the Forgotten Beyond's rift.
-export const KMARK = { run: 'door', raid: 'banner', chapter: 'scroll', beyond: 'rift', guild: 'guild', arena: 'fight', decree: 'decree' };
+export const KMARK = { run: 'door', raid: 'banner', chapter: 'scroll', beyond: 'rift', guild: 'guild', arena: 'fight', decree: 'decree', encounter: 'signpost' };
 const MARKS = { dungeon: ['door', 'dmark'], raid: ['banner', 'rmark'], chapter: ['scroll', 'cmark'], beyond: ['rift', 'bmark'] };
 export const markOf = (d) => (MARKS[d.type] ?? MARKS.dungeon)[0];
 // the class of a run's mark where it shows as an icon: its colour
