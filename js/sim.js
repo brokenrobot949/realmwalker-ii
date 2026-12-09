@@ -434,8 +434,8 @@ function meetRival(save, events, zone, at) {
   events.push({ type: 'rivalMet', zone: zone.id, at });
 }
 
-// The end of a duel, on the terms fixed as it began. Won: its pay and finds, a defeat counted (the class they walk steps up at 5
-// and 10), and they fall back to another zone for four hours; the fifteenth, and they stop running (the Reckoning is next, at
+// The end of a duel, on the terms fixed as it began. Won: its pay and finds, a defeat counted (the class they walk steps up at 3
+// and 7), and they fall back to another zone for four hours; the tenth, and they stop running (the Reckoning is next, at
 // once); the Reckoning won, and the choice waits for the player, its XP and gold kept for finishing it. Lost: nothing changes.
 function endDuel(save, events) {
   const hero = save.hero, a = save.activity, r = hero.rival, at = save.clock;

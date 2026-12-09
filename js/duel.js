@@ -3,11 +3,11 @@
 // js/nemesis.js.
 //
 // The rival's power is typical for level 5 at first and grows the same share with each defeat, to 1.7 times a typical level-60
-// hero at the fifteenth; the Reckoning is half as strong again (Realmwalker's growth and Reckoning, matched as its were). A
+// hero at the tenth; the Reckoning is half as strong again (Realmwalker's growth and Reckoning, matched as its were). A
 // duel is one on one, so the hero fights on their Arena power (level, gear and race: no class, skills, companion or set). Its
 // terms are fixed as it starts (Realmwalker's rule: "a duel's difficulty is fixed when it starts"): the challenge, the rival's
-// power over the hero's (a quarter to three), sets its length (20 minutes x the challenge, at least 5) and its pay (an hour of
-// the best open zone's XP and gold x challenge^1.5, with the hero's XP and gold bonuses and the day's decree for runs; 1 + the
+// power over the hero's (a quarter to three), sets its length (20 minutes x the challenge, at least 5) and its pay (three hours
+// of the best open zone's XP and gold x the challenge, with the hero's XP and gold bonuses and the day's decree for runs; 2 + the
 // challenge's whole part in finds). It is won with Realmwalker's curve, as the Arena's. A lost duel costs nothing (no wound, no
 // gold, no defeat counted); a win sends the rival away for four hours, to an open zone of the hero's they fall back to.
 
@@ -42,7 +42,7 @@ export function duelTerms(hero, power = duelPower(hero)) {
     power, foe, challenge, secs, reckoning,
     xp: Math.round(zone.xpPerHour * NEMESIS.hours * m * b.xp * day),
     gold: Math.round(zone.goldPerHour * NEMESIS.hours * m * b.gold * day),
-    finds: 1 + Math.floor(challenge),
+    finds: NEMESIS.finds + Math.floor(challenge),
     chance: duelChance(power, foe),
   };
 }

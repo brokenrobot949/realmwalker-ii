@@ -546,25 +546,31 @@ one when hurt or about to go into a run: a choice, not a trap.
 
 ## The Nemesis (Real game code)
 
-The rival's power: the typical hero's Arena power at level 5 (117) at first, 20.5% more with each defeat,
-1,947 at the fifteenth (1.7 times the typical level-60 hero's 1,145), 2,920 at the Reckoning.
+The rival's power: the typical hero's Arena power at level 5 (117) at first, 32.5% more with each defeat,
+1,947 at the tenth (1.7 times the typical level-60 hero's 1,145), 2,920 at the Reckoning
+(ten defeats, not fifteen, and the faster growth to match: Rob, after step 4). A won duel pays 4 hours of the best open zone's XP and gold
+x the challenge (the rival's power over the hero's) and 2 + the challenge's whole part in finds (it was an hour x challenge^1.5 and one find).
 18 morning-and-evening careers (every race, the three starting classes) that duel whenever the rival is there and
 otherwise run the newest dungeon or raid, played 40 days (past 60). The simulated player of every other measure never duels.
 
-| Defeats | Day (middle) | Level (middle) | Day (slowest tenth) |
-| --- | --- | --- | --- |
-| 1 | 0.7 | 16.0 | 1.7 |
-| 3 | 2.0 | 27.0 | 2.7 |
-| 5 | 3.6 | 34.0 | 3.7 |
-| 8 | 5.0 | 43.0 | 6.7 |
-| 10 | 6.1 | 49.0 | 7.7 |
-| 12 | 7.7 | 57.0 | 9.0 |
-| 15 | 10.6 | 68.0 | 12.6 |
+| Defeats | Day (middle) | Level (middle) | Day (slowest tenth) | Chance at the duel (middle) |
+| --- | --- | --- | --- | --- |
+| 1 | 0.7 | 17.0 | 1.7 | 79% |
+| 2 | 1.6 | 24.0 | 2.0 | 95% |
+| 3 | 2.0 | 29.0 | 3.0 | 95% |
+| 4 | 2.6 | 34.0 | 3.6 | 95% |
+| 5 | 3.1 | 38.0 | 4.0 | 95% |
+| 6 | 3.7 | 42.0 | 5.0 | 95% |
+| 7 | 4.7 | 46.0 | 5.6 | 94% |
+| 8 | 5.6 | 52.0 | 7.1 | 75% |
+| 9 | 6.7 | 57.0 | 8.6 | 60% |
+| 10 | 7.6 | 64.0 | 9.6 | 43% |
 
-Met on day 0.1 (at the end of the first two-minute step past level 5). The middle duel's chance: 95% before ten defeats, 62% from ten to fifteen.
-The Reckoning won by 18 of 18 careers in 40 days (middle day 12.0, level 76.0).
-Duels started: 22 a career (6 lost); duels paid 1% of the XP earned.
-Level 60 on day 8.7 (the runners who never duel: 7.2).
+Met on day 0.1 (at the end of the first two-minute step past level 5). The middle chance at the Reckoning: 19%.
+A won duel paid 2.9 hours of the best zone's XP in the middle (1.5 to 6.7, the tenths), with the hero's bonuses.
+The Reckoning won by 18 of 18 careers in 40 days (middle day 11.0, level 76.0).
+Duels started: 18 a career (7 lost); duels paid 2% of the XP earned.
+Level 60 on day 7.1 (the runners who never duel: 7.2).
 Gold held to 60, hours of the best zone's: the middle career's most 1.1.
 
 | Result | What |

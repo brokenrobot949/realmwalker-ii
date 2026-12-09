@@ -28,7 +28,7 @@ export function rivalPortrait(hero, scale = 2) {
   drawStill(canvas, rivalLook(hero), { anim: 'walk', facing: 'down', scale });
   return canvas;
 }
-// Their defeats as fifteen pips, those counted filled.
+// Their defeats as ten pips, those counted filled.
 export const rivalPips = (defeats) => el('span', { className: 'rival-pips', attrs: { 'aria-label': `${defeats} of ${RECKONING_AT} defeats` } },
   Array.from({ length: RECKONING_AT }, (_, i) => el('i', { className: i < defeats ? 'on' : '' })));
 

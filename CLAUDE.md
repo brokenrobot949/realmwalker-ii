@@ -255,7 +255,7 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   the notice under the Map's top line, "{n} things happened on the road." with "See", and from the away card),
   `rival.js` (Phase 6, step 4: the meeting, a scene card of the rival facing the hero in the zone's backdrop, shown once over the game
   the next time the player looks, `showRivalMet`; the rival's card on the map, `rivalCard`: their portrait, name, class, defeats as
-  fifteen red pips, story, the duel's chance, power, length and pay, "Duel", or the time until they are back, or the choice;
+  ten red pips, story, the duel's chance, power, length and pay, "Duel", or the time until they are back, or the choice;
   the choice after the Reckoning, `showRivalChoice`: the rival on their knees, the two doors with what each brings, "Later", then the
   Chronicle's lines and "Done"; `duelRun`, the duel drawn as a run of one foe in the rival's zone for `run-scene.js`, the rival drawn as
   a hero is; `rivalPortrait`, `rivalPips`. The rival stands on the map where last seen, in that region's close-up (`CLOSE_UPS`
@@ -333,11 +333,11 @@ style), Foes, Credits.
   family) and `RIVAL_TEXT`. `data/bosses.js` the eleven World Bosses (Phase 6).
 - `js/duel.js` the duel with the Nemesis (Phase 6, step 4), shared by the simulation, the actions, the screens, the checks and the
   simulator: the rival's power (`rivalPower`: the typical hero's Arena power at level 5, `typicalArena`, growing the same share each
-  defeat to 1.7 times the typical level-60 hero's at the fifteenth, half as much again at the Reckoning), the hero's (`duelPower`, the
+  defeat to 1.7 times the typical level-60 hero's at the tenth, half as much again at the Reckoning), the hero's (`duelPower`, the
   Arena power: level, gear and race), the chance (`duelChance`, the Arena's curve), the terms fixed as a duel starts (`duelTerms`:
   challenge, length, pay, finds), `rivalAway`, `duelBlocked` and `fallBackTo` (the zones a beaten rival may go to). In `js/sim.js`
   `meetRival` at the end of a questing step at level 5 or more, the activity kind `duel` and `endDuel` (a win: pay, finds, a defeat,
-  four hours away in another zone, the class step at 5 and 10, at 15 they stop running; the Reckoning won: the choice waits; a loss:
+  four hours away in another zone, the class step at 3 and 7, at 10 they stop running; the Reckoning won: the choice waits; a loss:
   nothing); `together` gives a spared rival no bond. In `js/actions.js` `duel`, `seenRival`, `finishRival` (three times the
   Reckoning's pay, three finds and `trophyWeapon` from `js/loot.js`, a named Legendary of the hero's family at the best zone's tier,
   no dice), `spareRival`. In `js/guild.js` the id `RIVAL`: `answersOf` (two traits), `companionNames`, no role (`roleOf`), no move
@@ -1116,7 +1116,7 @@ the gold rule holds; if careers come out more than 10% faster than 9.2 days to 6
    session's gold, at most an hour of zone gold and the gold held; the risky door half an hour of zone XP and gold with a 35% wound
    chance; boons half an hour of gold or XP, a sealed find, or 20 to 40 dust. 57 written: 12 anywhere and 3 for each zone.
 4. The Nemesis: met at level 5 (a scene card); a level-40 class, walking its line (starting class to 5 defeats, level-20 to 10,
-   level-40 after); gear a rarity up every three defeats. Power: typical at level 5 at first, the fifteenth defeat 1.7 times a typical
+   level-40 after); gear a rarity up every three defeats (ten defeats, a rarity every two, after step 4). Power: typical at level 5 at first, the fifteenth defeat 1.7 times a typical
    level-60 hero, the Reckoning 1.5 times that. A duel is 20 minutes x the challenge (at least 5), pays an hour of zone XP and gold x
    challenge^1.5 and finds; four hours away after a win; a loss costs nothing, no wound. After the Reckoning: finish it (three times
    the Reckoning's pay, three finds, a named Legendary trophy weapon, never Mythic) or spare it (a companion answering two traits, no
@@ -1141,7 +1141,7 @@ Step 1, the looks (in the sprite lab), as built (8 December 2026; names, lines a
   Wolf-folk reaver, a Troll bruiser, a Goblin knife-dancer, a Wartotaur champion; `champion`, a red cape with a gold clasp, worn by
   every fifth fight's named champion), the eight LPC World Bosses (`boss`) and the herald (`npc`).
 - `js/nemesis.js`: the Nemesis's class is one of the twelve level-40 classes (`nemesisClass` the one of its line after so many
-  defeats, `CLASS_STEPS` 5 and 10), gear a rarity every three defeats (`nemesisRarity`), the Reckoning after 15 (`RECKONING_AT`) with
+  defeats, `CLASS_STEPS` 5 and 10, 3 and 7 after step 4), gear a rarity every three defeats (`nemesisRarity`, every two after step 4), the Reckoning after 15 (`RECKONING_AT`, 10 after step 4) with
   a Mythic weapon.
 - The lab's Foes page: the Nemesis by defeats (0 to 15 and the Reckoning) and the line it walks; the Arena's fighters, plain or as
   champions; the eleven World Bosses in ladder order; the herald; the runs' skeleton and lizardfolk.
@@ -1238,11 +1238,26 @@ list were Claude's, told to Rob):
   those careers reach 60 on day 8.7, the runners who never duel 7.2. The simulated player of every other measure never duels.
 - Save version 14 (`UPGRADES[13]`, `tools/fixtures/save-v13.json`: a level-41 Dwarf Beastmaster in Kingsbarrow with Durra along);
   `check.mjs` section 22.
+- Decided by Rob after step 4 (8 December 2026): ten defeats before the Reckoning, not fifteen; the rival grows faster to match and
+  pays more. Built (no save change: a save with more than ten defeats loads at the Reckoning):
+  - Their power grows 32.5% with each defeat (it was 20.6%), so the tenth leaves them at the same 1,947 (1.7 times the typical level-60
+    hero's) and the Reckoning at 2,920. Their class steps at 3 and 7 defeats (`CLASS_STEPS`), their gear a rarity every two (Legendary
+    from 8); the Chronicle's highlights at 3, 7 and 10; ten pips on their card.
+  - A win pays four hours of the best open zone's XP and gold x the challenge (`NEMESIS.hours` 4, `steepPay` 1; it was one hour x
+    challenge^1.5) and 2 + the challenge's whole part in finds (`NEMESIS.finds`; it was 1 +). Four hours chosen by Claude with the
+    simulator so that dueling whenever the rival is there pays a little more than the run it replaces: three hours left those careers
+    level with the runners (60 on day 7.3 against 7.2), four a little ahead.
+  - The simulator, the same 18 careers: the third defeat on day 2.0 (level 29), the seventh on day 4.7 (46), the tenth on day 7.6
+    (64), the Reckoning won on day 11 (level 76) by all 18. The middle chance is 95% (the cap) for defeats 2 to 7, then 75%, 60% and
+    43%, and 19% at the Reckoning: the hero outgrows them early and they overtake the hero late, as before, in fewer duels. A won duel
+    pays 2.9 hours of the best zone's XP in the middle (1.5 to 6.7); 18 duels a career, 7 lost; dueling careers reach 60 on day 7.1,
+    the runners who never duel 7.2 (8.7 before). The gold rule holds (1.1 hours held at most). Nothing else moved.
 
 ## Status
 - Current phase: 6 (Challenges). Rob approved the plan (8 December 2026; see the Phase 6 decisions). Step 1 (the looks in the
   sprite lab and `tools/phase6-words.md`) approved by Rob ("Go ahead", 8 December 2026). Step 4 (the Nemesis, save version 14) built
-  and pushed after Rob's "Start on step 4", waiting for his phone test. Tested at 375 x 812 in the browser: a level-4 Scout back
+  and pushed after Rob's "Start on step 4", waiting for his phone test; then, at Rob's ask, ten defeats before the Reckoning, faster
+  growth and bigger pay (see the step 4 decisions), pushed. Tested at 375 x 812 in the browser: a level-4 Scout back
   after a long gap (the away card's meeting line, the meeting card, the rival by Millbrook Fields on the map, their card, "Duel",
   the top line, the duel scene and the Chronicle's line); a level-62 Dwarf Archmage at the Reckoning (the choice card; sparing
   Tobias: the Hero tab's companion card, walking beside the hero, the run card's "Who goes along"; finishing: the pay, the finds

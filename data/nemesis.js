@@ -1,27 +1,28 @@
 // The Nemesis (design doc, Activities: The Nemesis), Phase 6, step 4: every hero's one rival, met at level 5. Realmwalker's
 // rules and numbers (its NEMESIS_* constants), with Rob's Phase 6 choices (CLAUDE.md): built like a hero from their name
 // (js/nemesis.js), walking a level-40 class's line as their defeats climb; their power typical for level 5 at first and 1.7
-// times a typical level-60 hero's at the fifteenth defeat, growing the same share with each; the Reckoning half as strong
+// times a typical level-60 hero's at the tenth defeat (Rob, after step 4: ten, not fifteen), growing the same share with each; the Reckoning half as strong
 // again. A duel is one on one (no companion), fought on the hero's Arena power (level, gear and race). The words are Rob's
 // list, tools/phase6-words.md. The rules are in js/nemesis.js.
 
 export const NEMESIS = {
   level: 5, // met at level 5
   // their power: the typical hero's Arena power at level 5 (js/arena.js `typicalArena`, from the gear survey `tune` sets) at
-  // first, growing the same share with each defeat, so the fifteenth leaves them `topTimes` times the typical level-60 hero's
+  // first, growing the same share with each defeat, so the tenth leaves them `topTimes` times the typical level-60 hero's
   topTimes: 1.7,
-  reckoning: 15, // defeats before the Reckoning
-  spike: 1.5, // the Reckoning's power over the fifteenth defeat's
-  away: 4 * 3600, // seconds they are away licking their wounds after a defeat (not after the fifteenth: they stop running)
+  reckoning: 10, // defeats before the Reckoning
+  spike: 1.5, // the Reckoning's power over the tenth defeat's
+  away: 4 * 3600, // seconds they are away licking their wounds after a defeat (not after the tenth: they stop running)
   // the duel: its challenge is their power over the hero's, between `low` and `high`; it lasts `minutes` x the challenge (at
-  // least `least`) and a win pays `hours` of the best open zone's XP and gold x challenge^`steepPay`, and 1 + the challenge's
-  // whole part in finds
+  // least `least`) and a win pays `hours` of the best open zone's XP and gold x challenge^`steepPay`, and `finds` + the
+  // challenge's whole part in finds (raised by Rob after step 4: it was an hour x challenge^1.5 and one find)
   low: 0.25,
   high: 3,
   minutes: 20,
   least: 5,
-  hours: 1,
-  steepPay: 1.5,
+  hours: 4,
+  steepPay: 1,
+  finds: 2,
   // Realmwalker's success curve, as the Arena's: 70% at even power, 95% at about 1.2 times (the cap), never below 5%
   even: 0.7,
   steep: 1.675,

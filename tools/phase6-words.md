@@ -326,8 +326,9 @@ Dilemmas:
 ## The Nemesis (step 4)
 
 Every hero has one rival, met at level 5. The Nemesis is built like a hero from their name (race, looks, a level-40 class), and the
-same name always gives the same rival. As their defeats climb they walk their class's line: their starting class until 5 defeats,
-the level-20 class until 10, the level-40 class after; their gear steps up a rarity every three defeats; at the Reckoning their weapon
+same name always gives the same rival. As their defeats climb they walk their class's line: their starting class until 3 defeats,
+the level-20 class until 7, the level-40 class after; their gear steps up a rarity every two defeats (ten defeats, then the Reckoning: Rob,
+after step 4); at the Reckoning their weapon
 is Mythic and they have their class's glow.
 
 ### Names

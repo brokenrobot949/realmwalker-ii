@@ -479,7 +479,7 @@ export function mountSpriteLab(root) {
       const runRow = lineup(null, 2);
       panel.append(
         el('h2', { textContent: 'The Nemesis' }),
-        help('The Nemesis is built like a hero, every choice worked out from their name, so a name always gives the same rival. Their class is one of the twelve level-40 classes, and they walk its line as you beat them: the starting class until 5 defeats, the level-20 class until 10, the level-40 class after. Their gear steps up a rarity every three defeats. After the fifteenth comes the Reckoning, with a Mythic weapon.'),
+        help('The Nemesis is built like a hero, every choice worked out from their name, so a name always gives the same rival. Their class is one of the twelve level-40 classes, and they walk its line as you beat them: the starting class until 3 defeats, the level-20 class until 7, the level-40 class after. Their gear steps up a rarity every two defeats. After the tenth comes the Reckoning, with a Mythic weapon.'),
         field('Nemesis name', input, another), stages, who,
         el('div', { className: 'lineups' }, nemRow.wrap, lineRow.wrap),
         el('h2', { textContent: 'The Arena' }),

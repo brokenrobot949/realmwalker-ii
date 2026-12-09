@@ -123,7 +123,7 @@ import { rollEncounter, tollFor, tollNow, riskOf, roadBlocked, giftWords } from 
 import { meetAll } from './play.mjs';
 import { duel, finishRival, spareRival } from '../js/actions.js';
 import { NEMESIS, GIVEN, FAMILY, EPITHETS, STORIES, RIVAL_TEXT, TROPHY } from '../data/nemesis.js';
-import { rivalFor, rivalName, rivalFirst, rivalClass, rivalFinal, rivalAnswers, metRival, atReckoning } from '../js/nemesis.js';
+import { rivalFor, rivalName, rivalFirst, rivalClass, rivalFinal, rivalAnswers, metRival, atReckoning, nemesisRarity, RECKONING_AT } from '../js/nemesis.js';
 import { duelTerms, duelBlocked, rivalAway, rivalPower } from '../js/duel.js';
 import { RIVAL, moverIn } from '../js/guild.js';
 import { kindFor } from '../js/loot.js';
@@ -2856,15 +2856,18 @@ console.log('\n22. Phase 6, step 4: the Nemesis');
 
   // ----- their power, their class and gear by defeats
   {
-    const p = [0, 5, 10, 15].map((n) => rivalPower(n));
-    check(p[0] === typicalArena(NEMESIS.level) && Math.abs(p[3] / (NEMESIS.topTimes * typicalArena(60)) - 1) < 0.01 && Math.abs(rivalPower(15, true) / p[3] - NEMESIS.spike) < 0.01,
-      `their power: ${p.join(', ')} at 0, 5, 10 and 15 defeats (typical at level 5, ${NEMESIS.topTimes} times the typical level-60 hero at 15), ${rivalPower(15, true)} at the Reckoning`);
+    const p = [0, 3, 7, 10].map((n) => rivalPower(n));
+    check(NEMESIS.reckoning === 10 && RECKONING_AT === 10 && p[0] === typicalArena(NEMESIS.level) && Math.abs(p[3] / (NEMESIS.topTimes * typicalArena(60)) - 1) < 0.01 &&
+      rivalPower(11) === p[3] && Math.abs(rivalPower(10, true) / p[3] - NEMESIS.spike) < 0.01,
+      `their power: ${p.join(', ')} at 0, 3, 7 and 10 defeats (typical at level 5, ${NEMESIS.topTimes} times the typical level-60 hero at 10), ${rivalPower(10, true)} at the Reckoning`);
+    const rar = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(nemesisRarity);
+    check(rar.join() === '0,0,1,1,2,2,3,3,4,4,4', `their gear a rarity every two defeats, Legendary from 8 (${rar.join(', ')})`);
     const h = structuredClone(met.hero);
     const at = (n) => { h.rival.defeats = n; return CLASSES[rivalClass(h)].level ?? 0; };
-    const steps = [0, 4, 5, 9, 10, 15].map(at);
+    const steps = [0, 2, 3, 6, 7, 10].map(at);
     check(START_CLASSES[(h.rival.defeats = 0, rivalClass(h))] && steps[1] === steps[0] && steps[2] === 20 && steps[3] === 20 && steps[4] === 40 && steps[5] === 40 &&
-      rivalClass({ ...h, rival: { ...h.rival, defeats: 15 } }) === rivalFinal(h) && CLASS_PLAY[rivalFinal(h)].answers.length === 2,
-      `they walk their line: the starting class to 5 defeats, the level-20 class to 10, then ${CLASSES[rivalFinal(h)].name} (answering ${rivalAnswers(h).join(' and ')})`);
+      rivalClass({ ...h, rival: { ...h.rival, defeats: 10 } }) === rivalFinal(h) && CLASS_PLAY[rivalFinal(h)].answers.length === 2,
+      `they walk their line: the starting class to 3 defeats, the level-20 class to 7, then ${CLASSES[rivalFinal(h)].name} (answering ${rivalAnswers(h).join(' and ')})`);
   }
 
   // ----- the duel's terms, fixed as it starts
@@ -2873,7 +2876,7 @@ console.log('\n22. Phase 6, step 4: the Nemesis');
     const t = duelTerms(save.hero);
     const z = bestZone(save.hero), m = Math.pow(t.challenge, NEMESIS.steepPay);
     check(t.foe === rivalPower(save.hero.rival.defeats) && t.secs === Math.max(NEMESIS.least, Math.round(NEMESIS.minutes * t.challenge)) * 60 &&
-      Math.abs(t.xp - z.xpPerHour * m * bonuses(save.hero).xp) <= 1 && t.finds === 1 + Math.floor(t.challenge) && t.power === arenaPower(save.hero),
+      Math.abs(t.xp - z.xpPerHour * NEMESIS.hours * m * bonuses(save.hero).xp) <= 1 && NEMESIS.hours === 4 && NEMESIS.steepPay === 1 && t.finds === 2 + Math.floor(t.challenge) && t.power === arenaPower(save.hero),
       `a duel's terms: power ${t.power} against ${t.foe}, challenge ${t.challenge.toFixed(2)}, ${t.secs / 60} minutes, a win ${t.xp} XP, ${t.gold} gold and ${t.finds} find${t.finds === 1 ? '' : 's'}, ${(t.chance * 100).toFixed(0)}% to win`);
     // won: one call equals a second at a time, and through the save string
     const { s: w, ev } = duelTo(save, true);
@@ -2910,13 +2913,13 @@ console.log('\n22. Phase 6, step 4: the Nemesis');
   // ----- the Reckoning, and after it: finish it, or spare them
   {
     const save = grown('orc', 'apprentice', 44, 5400);
-    save.hero.rival.defeats = 14;
+    save.hero.rival.defeats = 9;
     save.hero.gear = Object.fromEntries(Object.entries(save.hero.gear).map(([k, v]) => [k, v && { ...v, power: v.power * 4 }]));
     const { s: f, ev: fe } = duelTo(save, true);
     written(fe, f);
     const fr = catchUp(f, f.clock + f.activity.duelFor * 1000); told.push(...fr.written.map((x) => x.line));
-    check(f.hero.rival.defeats === 15 && fr.events.some((e) => e.type === 'rivalStops') && !rivalAway(f) && atReckoning(f.hero) && duelTerms(f.hero).foe === rivalPower(15, true),
-      'the fifteenth defeat: they stop running, and the Reckoning waits at once, half as strong again');
+    check(f.hero.rival.defeats === 10 && fr.events.some((e) => e.type === 'rivalStops') && !rivalAway(f) && atReckoning(f.hero) && duelTerms(f.hero).foe === rivalPower(10, true),
+      'the tenth defeat: they stop running, and the Reckoning waits at once, half as strong again');
     const { s: rk, ev: rke } = duelTo(f, true);
     written(rke, rk);
     const stake = { ...rk.activity.bank };

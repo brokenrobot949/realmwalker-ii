@@ -491,7 +491,7 @@ export function duelCareer(race, cls, s, { days = 40 } = {}) {
   const start = visits[0];
   const save = fresh(race, cls, seed, start);
   save.tz = 0;
-  const out = { race, cls, seed, met: null, defeats: [], losses: 0, duels: 0, chances: [], reckoning: null, finished: null, day60: null, duelXp: 0, xp: 0, held: [] };
+  const out = { race, cls, seed, met: null, defeats: [], losses: 0, duels: 0, chances: [], reckoning: null, finished: null, day60: null, duelXp: 0, xp: 0, held: [], payHours: [] };
   for (const t of visits.slice(1).filter((x) => x <= start + days * DAY)) {
     const r = visit(save, t, null, (sv, at) => catchUp(sv, at), chooser(s));
     for (const e of r.events) {
@@ -503,7 +503,7 @@ export function duelCareer(race, cls, s, { days = 40 } = {}) {
         if (!e.won) out.losses += 1;
         else if (e.reckoning) out.reckoning = { day, level: save.hero.level };
         else out.defeats.push({ day, level: save.hero.level });
-        if (e.won) out.duelXp += e.xp;
+        if (e.won) { out.duelXp += e.xp; out.payHours.push(e.xp / heroBestZone(save.hero).xpPerHour); } // the best zone after its levels: a little under
       }
     }
     const h = save.hero;
@@ -1014,21 +1014,26 @@ function report() {
     const careers = RACE_IDS.flatMap((race) => ['squire', 'scout', 'apprentice'].map((cls, i) => duelCareer(race, cls, i + 1)));
     const q = (xs, p) => { const v = xs.filter((x) => x != null).sort((a, b) => a - b); return v.length ? v[Math.min(v.length - 1, Math.floor(p * v.length))] : null; };
     const d1 = (x) => (x == null ? 'not reached' : x.toFixed(1));
+    const R = NEMESIS.reckoning;
     say('## The Nemesis (Real game code)', '',
       `The rival's power: the typical hero's Arena power at level ${NEMESIS.level} (${fmt(RIVAL_START)}) at first, ${((rivalPower(1) / rivalPower(0) - 1) * 100).toFixed(1)}% more with each defeat,`,
-      `${fmt(rivalPower(15))} at the fifteenth (${NEMESIS.topTimes} times the typical level-60 hero's ${fmt(RIVAL_TOP / NEMESIS.topTimes)}), ${fmt(rivalPower(15, true))} at the Reckoning.`,
+      `${fmt(rivalPower(R))} at the tenth (${NEMESIS.topTimes} times the typical level-60 hero's ${fmt(RIVAL_TOP / NEMESIS.topTimes)}), ${fmt(rivalPower(R, true))} at the Reckoning`,
+      `(ten defeats, not fifteen, and the faster growth to match: Rob, after step 4). A won duel pays ${NEMESIS.hours} hours of the best open zone's XP and gold`,
+      `x the challenge (the rival's power over the hero's) and ${NEMESIS.finds} + the challenge's whole part in finds (it was an hour x challenge^1.5 and one find).`,
       `${careers.length} morning-and-evening careers (every race, the three starting classes) that duel whenever the rival is there and`,
       'otherwise run the newest dungeon or raid, played 40 days (past 60). The simulated player of every other measure never duels.', '');
-    const marks = [1, 3, 5, 8, 10, 12, 15];
-    table(['Defeats', 'Day (middle)', 'Level (middle)', 'Day (slowest tenth)'], marks.map((n) => {
+    const marks = Array.from({ length: R }, (_, i) => i + 1);
+    const pct = (x) => (x == null ? '-' : `${(x * 100).toFixed(0)}%`);
+    table(['Defeats', 'Day (middle)', 'Level (middle)', 'Day (slowest tenth)', 'Chance at the duel (middle)'], marks.map((n) => {
       const at = careers.map((c) => c.defeats[n - 1]);
-      return [n, d1(q(at.map((x) => x?.day), 0.5)), d1(q(at.map((x) => x?.level), 0.5)), d1(q(at.map((x) => x?.day), 0.9))];
+      return [n, d1(q(at.map((x) => x?.day), 0.5)), d1(q(at.map((x) => x?.level), 0.5)), d1(q(at.map((x) => x?.day), 0.9)),
+        pct(q(careers.flatMap((c) => c.chances.filter((x) => x.defeats === n - 1).map((x) => x.chance)), 0.5))];
     }));
     const rk = careers.map((c) => c.reckoning);
-    const won = careers.map((c) => c.chances.filter((x) => x.defeats < 15));
-    const early = q(careers.flatMap((c) => c.chances.filter((x) => x.defeats < 10).map((x) => x.chance)), 0.5);
-    const late = q(careers.flatMap((c) => c.chances.filter((x) => x.defeats >= 10 && x.defeats < 15).map((x) => x.chance)), 0.5);
-    say(`Met on day ${d1(q(careers.map((c) => c.met?.day), 0.5))} (at the end of the first two-minute step past level ${NEMESIS.level}). The middle duel's chance: ${(early * 100).toFixed(0)}% before ten defeats, ${late == null ? '-' : (late * 100).toFixed(0)}% from ten to fifteen.`,
+    const rkChance = q(careers.flatMap((c) => c.chances.filter((x) => x.defeats >= R).map((x) => x.chance)), 0.5);
+    const hours = careers.flatMap((c) => c.payHours);
+    say(`Met on day ${d1(q(careers.map((c) => c.met?.day), 0.5))} (at the end of the first two-minute step past level ${NEMESIS.level}). The middle chance at the Reckoning: ${pct(rkChance)}.`,
+      `A won duel paid ${q(hours, 0.5).toFixed(1)} hours of the best zone's XP in the middle (${q(hours, 0.1).toFixed(1)} to ${q(hours, 0.9).toFixed(1)}, the tenths), with the hero's bonuses.`,
       `The Reckoning won by ${rk.filter(Boolean).length} of ${careers.length} careers in 40 days (middle day ${d1(q(rk.map((x) => x?.day), 0.5))}, level ${d1(q(rk.map((x) => x?.level), 0.5))}).`,
       `Duels started: ${fmt(q(careers.map((c) => c.duels), 0.5))} a career (${fmt(q(careers.map((c) => c.losses), 0.5))} lost); duels paid ${((q(careers.map((c) => c.duelXp / Math.max(1, c.xp)), 0.5)) * 100).toFixed(0)}% of the XP earned.`,
       `Level 60 on day ${d1(q(careers.map((c) => c.day60), 0.5))} (the runners who never duel: ${d1(median(runners.map((c) => c.day[60]).filter((x) => x != null)))}).`,

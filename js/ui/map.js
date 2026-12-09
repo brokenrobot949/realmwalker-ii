@@ -51,7 +51,7 @@ import { guildCard, alongPart } from './guild.js';
 import { COMPANIONS } from '../../data/companions.js';
 import { companionIn, rankOf, hireFee, companionNames } from '../guild.js';
 import { rivalCard, rivalKey, duelRun, duelRoom } from './rival.js';
-import { metRival, rivalFirst, rivalName, rivalLook } from '../nemesis.js';
+import { metRival, rivalFirst, rivalName, rivalLook, RECKONING_AT } from '../nemesis.js';
 import { duelChance, rivalAway } from '../duel.js';
 import { drawStill } from '../sprite.js';
 import { icon, markOf, markClass } from './icons.js';
@@ -558,7 +558,7 @@ export function mountMap(section, app) {
   const rivalSpot = (L, hero) => (rivalShown(hero) && L.rivals?.[hero.rival.zone]) || null;
   function rivalMark(at, hero) {
     const node = svg('g', { transform: `translate(${at.x} ${at.y})`, class: 'spot rival-spot', role: 'button', tabindex: 0,
-      'aria-label': `${rivalName(hero.rival)}, your rival: ${hero.rival.defeats} of 15 defeats` },
+      'aria-label': `${rivalName(hero.rival)}, your rival: ${hero.rival.defeats} of ${RECKONING_AT} defeats` },
       svg('circle', { cy: -20, r: 22, class: 'hit' }),
       picked?.rival ? svg('circle', { cy: -20, r: 22, class: 'ring' }) : null,
       words('text', { y: 12, class: 'map-name rival-name', 'text-anchor': 'middle' }, rivalFirst(hero.rival)));

@@ -21,7 +21,7 @@ import { DECREE_BY_ID, HERALD_OPENS, DECREE_AWAY } from '../data/decrees.js';
 import { ROAD_TEXT } from '../data/encounters.js';
 import { encounterOf, giftWords } from './encounters.js';
 import { RIVAL_TEXT } from '../data/nemesis.js';
-import { rivalWords, rivalFor } from './nemesis.js';
+import { rivalWords, rivalFor, RECKONING_AT, CLASS_STEPS } from './nemesis.js';
 
 const fill = (text, vals) => text.replace(/\{(\w+)\}/g, (m, k) => (vals[k] ?? m));
 const a = (noun) => (/^[aeiou]/i.test(noun) ? 'an ' : 'a ') + noun;
@@ -104,7 +104,7 @@ function lineFor(save, e) {
     case 'boon': return line('encounter', fill(ROAD_TEXT.boon, { title: encounterOf(e.id).title, what: giftWords(e) }));
     case 'toll': return line('encounter', fill(ROAD_TEXT.safe, { past: encounterOf(e.id).safePast, gold: num(e.gold) }));
     case 'dare': return line('encounter', fill(ROAD_TEXT.risky, { past: encounterOf(e.id).riskyPast, xp: num(e.xp), gold: num(e.gold) }) + (e.hurt ? ROAD_TEXT.hurt : '.'));
-    // the Nemesis (Phase 6, step 4): a highlight when met, at defeats 5, 10 and 15, at the Reckoning and when it is settled
+    // the Nemesis (Phase 6, step 4): a highlight when met, at the defeats where they take the next class (3 and 7) and the tenth, at the Reckoning and when it is settled
     // (who they are follows from the hero alone, so the line reads the same whenever it is written)
     case 'rivalMet': return line('nemesis', rivalWords(RIVAL_TEXT.met, { ...hero, rival: { ...hero.rival, ...rivalFor(hero) } }, { zone: v.zone }), { hl: true });
     case 'duelStart': return line('nemesis', rivalWords(RIVAL_TEXT.start, hero, { zone: v.zone }) + ` ${Math.round(e.chance * 100)}% to win.`);
@@ -112,7 +112,7 @@ function lineFor(save, e) {
       const more = { zone: v.zone, zone2: zone(e.to), xp: num(e.xp), gold: num(e.gold) };
       if (!e.won) return line('nemesis', rivalWords(RIVAL_TEXT.lost, hero, more));
       if (e.reckoning) return line('nemesis', rivalWords(`${RIVAL_TEXT.wonLast} ${RIVAL_TEXT.reckoningWon}`, hero, more), { hl: true });
-      return line('nemesis', rivalWords(e.to === e.zone || e.defeats >= 15 ? RIVAL_TEXT.wonLast : RIVAL_TEXT.won, hero, more), e.defeats % 5 === 0 ? { hl: true } : {});
+      return line('nemesis', rivalWords(e.to === e.zone || e.defeats >= RECKONING_AT ? RIVAL_TEXT.wonLast : RIVAL_TEXT.won, hero, more), CLASS_STEPS.includes(e.defeats) || e.defeats >= RECKONING_AT ? { hl: true } : {});
     }
     case 'rivalClass': return line('nemesis', rivalWords(RIVAL_TEXT.becomes, hero, { aclass: a(CLASSES[e.cls].name) }));
     case 'rivalStops': return line('nemesis', rivalWords(RIVAL_TEXT.reckoning, hero), { hl: true });

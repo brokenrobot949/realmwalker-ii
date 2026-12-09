@@ -1,8 +1,9 @@
 // The Nemesis is built like a hero, with every choice worked out from their name, so the same rival always
 // looks the same (design doc, Activities: The Nemesis). From Phase 6 (Rob's plan): their class is one of the twelve
-// level-40 classes, and they walk its line as their defeats climb: the starting class until 5 defeats, the level-20
-// class until 10, the level-40 class (its signature pieces and glow) after. Their gear steps up a rarity every three
-// defeats (Legendary from 12); after the fifteenth comes the Reckoning, where their weapon is Mythic.
+// level-40 classes, and they walk its line as their defeats climb: the starting class until 3 defeats, the level-20
+// class until 7, the level-40 class (its signature pieces and glow) after. Their gear steps up a rarity every two
+// defeats (Legendary from 8); after the tenth comes the Reckoning, where their weapon is Mythic (Rob, after step 4: ten
+// defeats, not fifteen).
 // From step 4 the hero's own rival (`hero.rival`): their name, worked out from the hero's id as they are met (data/nemesis.js;
 // no dice, so meeting them leaves every roll after it as it was),
 // is what they are built from; `rivalName` and the rest read them. The duel's rules are in js/duel.js.
@@ -11,7 +12,7 @@ import { RACES, HAIR_STYLES, HAIR_COLORS, BEARDS } from '../data/races.js';
 import { SLOTS } from '../data/items.js';
 import { CLASSES } from '../data/classes.js';
 import { CLASS_PLAY } from '../data/heroes.js';
-import { GIVEN, FAMILY, EPITHETS, STORIES } from '../data/nemesis.js';
+import { NEMESIS, GIVEN, FAMILY, EPITHETS, STORIES } from '../data/nemesis.js';
 import { heroLook } from './sprite.js';
 
 // FNV-1a: a small, steady hash, so a name gives the same numbers on every device.
@@ -30,8 +31,8 @@ function picker(name) {
   };
 }
 
-export const RECKONING_AT = 15; // defeats before the Reckoning
-export const CLASS_STEPS = [5, 10]; // defeats at which the Nemesis takes the next class of their line
+export const RECKONING_AT = NEMESIS.reckoning; // defeats before the Reckoning
+export const CLASS_STEPS = [3, 7]; // defeats at which the Nemesis takes the next class of their line
 const FINAL = Object.keys(CLASSES).filter((id) => CLASSES[id].level === 40);
 
 // The hero-style choices for a name (everything heroLook needs but the gear).
@@ -60,8 +61,8 @@ export function nemesisClass(name, defeats) {
   return cls;
 }
 
-// Their gear's rarity after this many defeats: a rarity every three, Legendary at most.
-export const nemesisRarity = (defeats) => Math.min(4, Math.floor(defeats / 3));
+// Their gear's rarity after this many defeats: a rarity every two, Legendary at most.
+export const nemesisRarity = (defeats) => Math.min(4, Math.floor(defeats / 2));
 
 // Their look after this many defeats; at the Reckoning (`reckoning`) the weapon is Mythic.
 export function nemesisLook(name, defeats, reckoning = false) {
