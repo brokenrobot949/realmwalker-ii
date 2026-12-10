@@ -773,6 +773,16 @@ console.log('\n10. The campaign (Phase 3, step 4): the Footprints North');
     if (d.level < ZONE_BY_ID[d.zone].level) bad.push(`${d.name}: before its zone opens`);
     if (d.boss.veil.includes(d.boss.name) || texts.some((t) => t.includes(d.boss.name))) bad.push(`${d.name}: its boss named before beaten`);
   }
+  // From Phase 8, step 3 (the story rewritten, as tools/footprints-words.mjs checked it before it went in): every line fits its card, and no
+  // chapter names its own climax or a later one before that climax is beaten (the Draughtsman is his trade; his name waits for the end).
+  const LATER = ['Tobin', 'Hindmost', 'Ansel', 'Sentinel', 'Antlered', 'Gatherer', 'Eraser', 'reflection of', 'Wrenna', 'Edric'];
+  CHAPTERS.forEach((d, i) => {
+    if (d.blurb.length > 170) bad.push(`${d.name}: its blurb is ${d.blurb.length} letters`);
+    for (const [, t] of [...d.intro, ...d.outro]) { if (t.length > 165) bad.push(`${d.name}: a line of ${t.length}`); if (t.includes('{')) bad.push(`${d.name}: a name in a spoken line`); }
+    for (const r of d.rooms) if (r.text.length > 160) bad.push(`${d.name}: a scene of ${r.text.length}`);
+    const before = [d.blurb, ...d.intro.map((l) => l[1]), ...d.rooms.map((r) => r.text)].join('\n'), after = d.outro.map((l) => l[1]).join('\n');
+    CHAPTERS.forEach((c, j) => { for (const n of [c.boss.name, LATER[j]]) if ((j >= i && before.includes(n)) || (j > i && after.includes(n))) bad.push(`${d.name}: names ${n} too soon`); });
+  });
   const levels = CHAPTERS.map((d) => d.level).join(', ');
   check(!bad.length && CHAPTERS.length === 10 && CHAPTERS.every((d, i) => d.chapter === i + 1 && d.minutes >= 20 && d.minutes <= 90 && d.drops >= 2 && d.drops <= 4) &&
     levels === '1, 8, 16, 30, 34, 38, 42, 47, 56, 60',
@@ -3726,7 +3736,7 @@ console.log('\n28. Sound (Phase 8, step 2): one sound a moment');
   const n = Object.values(heard).reduce((a, b) => a + b, 0);
   check(!odd.length && n > 0 && n < 40, `eight hours of questing make ${n} sounds (${Object.entries(heard).map(([k, v]) => `${k} ${v}`).join(', ')}): a find going on or a level, and nothing else`);
   check(BARS.length === 32 && BARS.every((b) => b.tune.reduce((sum, [, beats]) => sum + beats, 0) === 4), 'the theme is 32 bars of four beats');
-  check(!/trial|muted|volume/.test(JSON.stringify(toStored(s))) && DEFAULTS.muted === false && DEFAULTS.effects === true && DEFAULTS.music === false && DEFAULTS.volume === 0.6, 'the sound settings are the device\'s, not the save\'s: mute off, effects on, music off, volume 60%');
+  check(!/muted|volume/.test(JSON.stringify(toStored(s))) && DEFAULTS.muted === false && DEFAULTS.effects === true && DEFAULTS.music === false && DEFAULTS.volume === 0.6, 'the sound settings are the device\'s, not the save\'s: mute off, effects on, music off, volume 60%');
 }
 
 console.log(failures ? `\n${failures} check(s) failed.` : '\nAll checks passed.');

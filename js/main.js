@@ -30,7 +30,7 @@ import { showEvolve } from './ui/evolve.js';
 import { showReveal } from './ui/reveal.js';
 import { showRoad } from './ui/road.js';
 import { showRivalMet, showRivalChoice } from './ui/rival.js';
-import { startSound, playEvents, playAway, inGame } from './audio.js';
+import { startSound, playEvents, playAway } from './audio.js';
 
 const SAVE_EVERY = 10; // seconds between automatic saves
 const TABS = [['map', 'Map', 'map'], ['hero', 'Hero', 'hero'], ['bag', 'Bag', 'bag'], ['legacy', 'Legacy', 'hall'], ['settings', 'Settings', 'cog']]; // Legacy took the Chronicle's place (Phase 7, step 2)
@@ -210,7 +210,7 @@ function tick({ quiet = false } = {}) {
   return live;
 }
 
-if (inGame()) startSound();
+startSound();
 start();
 tick(); // the time away, caught up at once
 setInterval(tick, 1000);

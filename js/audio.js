@@ -13,11 +13,8 @@
 //   theme       the music, a bar at a time (`playBar`), scheduled a little ahead so it keeps time on a busy phone
 // An instrument takes the bus it plays into and works on that bus's own context, so a sound can also be drawn off the page to be measured.
 
-// The game stays silent until Rob has heard the sounds (sounds.html), unless that page's "Try them in the game" is on for this device.
-const APPROVED = false;
-
 const KEY = 'realmwalker2.sound';
-export const DEFAULTS = { muted: false, effects: true, music: false, volume: 0.6, trial: false };
+export const DEFAULTS = { muted: false, effects: true, music: false, volume: 0.6 };
 
 let settings = load();
 function load() {
@@ -31,7 +28,6 @@ export function setSound(change) {
   try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch { /* private browsing: the choice lasts this visit */ }
   apply();
 }
-export const inGame = () => APPROVED || settings.trial;
 
 // ---------- the instruments ----------
 
@@ -362,7 +358,6 @@ export function play(id, arg, patience = 700) {
 }
 // The events of a live second or an action: the one sound that matters most. One still ringing is cut across only by a more important one.
 export function playEvents(events) {
-  if (!inGame()) return;
   const pick = pickSound(events);
   if (!pick) return;
   const now = performance.now(), rank = RANK.indexOf(pick[0]);
@@ -372,7 +367,7 @@ export function playEvents(events) {
   lastRank = rank;
 }
 // The chime as "While you were away" opens: it waits for the first tap, for as long as the card may be read.
-export const playAway = () => { if (inGame()) play('away', undefined, 300000); };
+export const playAway = () => play('away', undefined, 300000);
 
 const theme = {
   timer: 0, next: 0, bar: 0,

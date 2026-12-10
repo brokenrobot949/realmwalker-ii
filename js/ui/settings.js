@@ -3,7 +3,7 @@
 import { SAVE_VERSION, exportSave } from '../save.js';
 import { el, btn, confirmBtn } from './dom.js';
 import { showCredits } from './credits.js';
-import { getSound, setSound, play, inGame } from '../audio.js';
+import { getSound, setSound, play } from '../audio.js';
 
 // Sound belongs to this device, not to the save (js/audio.js). Each switch is a button that says how it is set.
 function soundCard() {
@@ -49,7 +49,7 @@ export function mountSettings(section, app) {
   }
 
   section.append(el('div', { className: 'pad' },
-    ...(inGame() ? [soundCard()] : []),
+    soundCard(),
     el('div', { className: 'card' },
       el('h2', { textContent: 'Saving' }),
       el('p', { className: 'sub', textContent: 'The game saves on this device every ten seconds and whenever you leave it. The hero keeps questing while it is closed.' }),

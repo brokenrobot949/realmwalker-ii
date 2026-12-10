@@ -1,6 +1,7 @@
 # The Footprints North, rewritten, for Rob to read
 
-The main story, every line of it, as I'd like it to read. **None of this is in the game yet.** It goes in at step 3, once you say so.
+The main story, every line of it. Rob approved it on 10 December 2026, and step 3 of Phase 8 put it in the game (`data/campaign.js`, where
+the words now live; this file is the record of what he read).
 
 Kept: the plot, the places, the chapter titles, the people, every boss and every number. Only the words change.
 `{name}` is the hero.
