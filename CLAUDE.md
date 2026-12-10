@@ -294,18 +294,18 @@ kept in localStorage under `realmwalker2.spriteLab.v1`. Settings links to it. Pa
 by tree), Gear, Rarities, Races, Halfling, Evolution (a tree at a time: the starting class and its two level-20 classes,
 each level-20 class's two level-40 classes side by side), Companions (the
 eight at bond ranks 1, 3 and 5), Sets (Phase 5: one set in all four styles, Epic beside Legendary, or every set in one
-style), Foes, Legacy (Phase 7, step 1: the crests of the 21 classes in any race and every race in one class; the keep,
-`keepScene`, with each building's stage picked and every building at once, and the map's `keepMark` at its four sizes; the Hall
-of Legends, four example legends on plinths with their companion or spared rival and a plaque with the crest; the glass case),
+style), Foes, Legacy (Phase 7, step 1: the crests of the 21 classes in any race and every race in one class; the keep in
+pixel art, with each building's level picked and every building at once, the map's keep at its four stages, and each building
+at its four stages; the Hall of Legends, four example legends alone on plinths with a plaque with the crest; the glass case),
 Stories (Phase 7, step 1: an arc at a time, its people drawn as heroes and each chapter's climax with its place, escort, outline
 and veil), Credits.
 - Phase 7, step 1, used only by the lab until their steps: `js/ui/crest.js` (`crestSvg`: the shield, the race's colour,
-  `RACE_COLORS`, the border by the class's level, `BORDERS`, each class's mark, `MARKS`), `js/ui/keep.js` (`keepScene`: the keep on
-  its rise, seven plots, each building drawn at its stage, `DRAW`, the keep's own walls and towers by the levels built in all,
-  `keepStageOf`: a wall from 14, side towers from 35, gold pennants at 70; `keepMark`, the map's drawing, `KEEP_MARKS`),
-  `js/ui/keep-px.js` (Rob's option A after the first keep looked like a picture book: the seven buildings as pixel art at the
-  heroes' scale in the keep's courtyard at dusk, `buildingCanvas(id, stage)`, each stage a frame, walls, roofed, then lived in;
-  the keep itself and the map's mark to follow in the same style, replacing `keep.js`'s drawing),
+  `RACE_COLORS`, the border by the class's level, `BORDERS`, each class's mark, `MARKS`), `js/ui/keep-px.js` (the Stronghold in pixel
+  art, Rob's option A after the first keep looked like a picture book: `buildingCanvas(id, stage)` each building in the keep's
+  courtyard at dusk, a frame, walls, roofed, then lived in; `keepSceneCanvas(levels)` the keep's tower in its courtyard with the
+  seven round it, wider than a phone and swiped sideways, its own walls by the levels built in all, `keepStageOf`: a timber
+  palisade round a lone tower, a stone wall and turrets from 14, towers at the wall's ends from 35, gold pennants and every window
+  lit at 70; `keepMarkCanvas`, `keepMarkURL`, the map's small keep growing the same way),
   `data/stronghold.js` (`BUILDINGS`: each building's bonus `kind` and size a level `per`, its stages' words; `buildCost`, 2,500 x
   1.55 to the level; `stageOf`, `STAGES` 1, 4, 7, 10), `data/arcs.js` (`ARCS`: the five arcs, each its people, `cast`, drawn as
   CAST is, and ten chapters with title, escort, outline and climax, `boss`, its veil and its foe look; step 5 adds the words).
@@ -1399,7 +1399,7 @@ titles, achievements, the Bestiary and the look kept change no chance.
   built and every building at 1, 4, 7 and 10, the map's four keep drawings, the four legends on their plinths, the glass case) and
   the Stories page (all five arcs, their people and ten climaxes each); no console errors. Then, at Rob's word: new Acolyte (a chalice) and
   Ranger (crossed arrows) crests, legends alone in the Hall, and the keep's seven buildings redrawn as pixel art (option A; the
-  Training Yard made more soldierly), shown above the first drawing; the keep itself and the map's mark in that style come next.
+  Training Yard made more soldierly), then the keep itself and the map's keep in that style, replacing the first drawing.
 - Asked by Rob after Phase 6 (9 December 2026), built and pushed, waiting for his phone test: the Map bar's
   Millbrook and Keep buttons; road signs that go to the next region; the folding wardrobe; the Arena paying renown over XP; the
   away card's result banners; the room's clock (see the end of the Phase 6 decisions). Tested at 375 x 812 in the browser: a

@@ -22,8 +22,7 @@ import { BOSSES } from '../../data/bosses.js';
 import { foeCanvas } from './foes.js';
 import { layerKey } from '../layer-key.js';
 import { crestSvg, RACE_COLORS } from './crest.js';
-import { keepScene, keepMark, keepStageOf } from './keep.js';
-import { buildingCanvas, PX_BUILDINGS } from './keep-px.js';
+import { buildingCanvas, PX_BUILDINGS, keepSceneCanvas, keepMarkCanvas, keepStageOf } from './keep-px.js';
 import { lookArt } from './gear.js';
 import { BUILDINGS, STAGES, buildCost } from '../../data/stronghold.js';
 import { ARCS } from '../../data/arcs.js';
@@ -683,13 +682,14 @@ export function mountSpriteLab(root) {
         help('The hero\'s badge beside their name, worked out from race, class and evolutions: a shield on a dark field, the class\'s mark in the race\'s colour, the border bronze for a starting class, silver from level 20 and gold from 40.'),
         crests,
         el('h2', { textContent: 'The keep' }),
-        help('The Stronghold on the rise above Millbrook. Each of the seven buildings is drawn as it grows, at levels 1, 4, 7 and 10; a plot not built yet is pegged out with stakes and a rope. The keep\'s own walls and towers grow with the levels built in all (a wall from 14, side towers from 35, gold pennants at 70). The map shows the keep as a small drawing that grows the same way.'),
-        el('h3', { textContent: 'The seven buildings in pixel art (Rob\'s option A)' }),
-        help('Each building drawn as pixel art at the heroes\' scale, in the keep\'s courtyard at dusk: a timber frame under scaffolding at level 1, the walls up at 4, roofed at 7, lived in at 10 (lit windows, banners, smoke). Next, the keep itself and the map\'s small keep in the same style, in place of the drawing below.'),
-        pxBox,
-        el('h3', { textContent: 'As first drawn' }),
+        help('The Stronghold on the rise above Millbrook, in pixel art: the keep\'s tower in the middle of its courtyard and the seven buildings round it, each drawn as it grows at levels 1, 4, 7 and 10; a plot not built yet is pegged out with stakes and a rope. The keep\'s own walls grow with the levels built in all: a timber palisade round a lone tower, a stone curtain wall and corner turrets from 14, towers at the wall\'s ends from 35, gold pennants and every window lit at 70. The picture is wider than a phone: swipe it sideways.'),
         keepBox, keepRows,
-        el('h3', { textContent: 'On the map' }), marks,
+        el('h3', { textContent: 'On the map' }),
+        help('The keep\'s small drawing on the world map grows the same way: a lone tower, a wall, the wall\'s towers, gold pennants. Shown here at three times the map\'s size, on grass.'),
+        marks,
+        el('h3', { textContent: 'Each building at its four stages' }),
+        help('A timber frame under scaffolding at level 1, the walls up at 4, roofed at 7, lived in at 10 (lit windows, banners, smoke).'),
+        pxBox,
         el('h2', { textContent: 'The Hall of Legends' }),
         help('Every retired hero stands alone on a plinth in their final look. These four are examples; the first is made from your hero\'s looks on the Hero page. The plaque has the crest, the name and title, the class, the level and the renown.'),
         el('div', { className: 'hall' }, hallRows.map((r, i) => el('div', { className: 'hall-legend' }, r.wrap, el('div', { className: 'plinth' }), plaques[i]))),
@@ -725,12 +725,14 @@ export function mountSpriteLab(root) {
             el('div', { className: 'crest-grid' }, Object.entries(RACES).map(([id, r]) => el('figure', { className: 'crest-cell' }, crestSvg({ race: id, cls: state.cls }, 56), el('figcaption', { textContent: r.name })))));
           // the keep
           const total = BUILDINGS.reduce((s, b) => s + state.keep[b.id], 0);
-          put(keepBox, keepScene(state.keep, { width: '100%', labels: true }),
+          const scroller = el('div', { className: 'keep-scroll' }, keepSceneCanvas(state.keep, 2));
+          put(keepBox, scroller,
             field('Every building', [0, ...STAGES].map((lv) => btn(lv ? `Level ${lv}` : 'None', BUILDINGS.every((b) => state.keep[b.id] === lv), () => {
               for (const b of BUILDINGS) state.keep[b.id] = lv;
               refresh();
             }))),
-            help(`${total} of 70 levels built. ${['The keep is a lone tower.', 'A curtain wall runs round the keep.', 'Side towers stand at the wall\'s ends.', 'Gold pennants fly from every tower.'][keepStageOf(total)]}`));
+            help(`${total} of 70 levels built. ${['The keep is a lone tower behind a timber palisade.', 'A stone curtain wall runs round the courtyard, and turrets crown the keep.', 'Towers stand at the wall\'s ends.', 'Gold pennants fly from every tower, and every window is lit.'][keepStageOf(total)]}`));
+          requestAnimationFrame(() => { if (!scroller.dataset.placed) { scroller.scrollLeft = (scroller.scrollWidth - scroller.clientWidth) / 2; scroller.dataset.placed = '1'; } });
           put(keepRows, BUILDINGS.map((b) => {
             const lv = state.keep[b.id];
             const pct = Math.round(b.per * lv * 1000) / 10;
@@ -740,7 +742,7 @@ export function mountSpriteLab(root) {
               el('div', { className: 'opts' }, [0, ...STAGES].map((s) => btn(s ? String(s) : '–', lv === s, () => { state.keep[b.id] = s; refresh(); }, { aria: `${b.name}, level ${s}` }))),
               el('p', { className: 'help', textContent: (at ? `Drawn: ${b.stages[at - 1]}.` : 'Drawn: an empty plot.') + (lv < 10 ? ` Level ${lv + 1} costs ${buildCost(lv).toLocaleString('en-GB')} gold.` : ' Built to the top.') }));
           }));
-          put(marks, [0, 14, 35, 70].map((t, i) => el('figure', { className: 'crest-cell' }, keepMark(t, 64),
+          put(marks, [0, 14, 35, 70].map((t, i) => el('figure', { className: 'crest-cell' }, keepMarkCanvas(t, 3),
             el('figcaption', { textContent: ['Under 14 levels', 'From 14', 'From 35', 'All 70'][i] }))));
           // the Hall
           HALL.forEach((h, i) => hallRows[i].set([{ look: heroLook(h.look), name: '' }]));

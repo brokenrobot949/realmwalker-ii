@@ -92,6 +92,11 @@ The keep's card on the map. "Your keep stands on the rise above Millbrook. What 
 makes a hero stronger; it makes the road kinder." Under it, the Adventurers' Guild as now, then the seven buildings, each with its
 level, what it gives, the next level's price and "Build". It grows on the map as it is built.
 
+At the top of the card, the keep in pixel art: its tower in the courtyard with the seven buildings round it (swiped sideways).
+The keep's own walls grow with the levels built in all: a timber palisade round a lone tower; from 14 a stone curtain wall and
+turrets on the tower; from 35 towers at the wall's ends; at 70 gold pennants on every tower and every window lit. The map's
+small keep grows the same way.
+
 | Building | Each level | At level 10 | What is drawn at levels 1, 4, 7 and 10 |
 | --- | --- | --- | --- |
 | The Training Yard | +1.5% XP | +15% XP | the frame of a barracks and a straw dummy; stone walls and a fenced yard; a barracks with a weapon rack and an archery butt; a timbered barracks and a watchtower flying the keep's banner |

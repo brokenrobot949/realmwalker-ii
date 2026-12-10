@@ -134,10 +134,12 @@ details[open] { padding-bottom: 10px; }
 .crest-cell { margin: 0; display: grid; justify-items: center; gap: 2px; font-size: 0.78rem; color: var(--text-dim); text-align: center; }
 .crest { display: block; filter: drop-shadow(0 1px 1px #0008); }
 .keep-box { display: grid; gap: 8px; }
-.keep-scene { display: block; height: auto; border: 1px solid var(--line); border-radius: 8px; }
+.keep-scroll { overflow-x: auto; border: 2px solid var(--edge, #6b5330); border-radius: 6px; -webkit-overflow-scrolling: touch; }
+.keep-scroll canvas { display: block; image-rendering: pixelated; }
 .keep-rows { display: grid; gap: 10px; }
 .keep-rows .help { margin: 0; }
 .keep-marks { display: flex; flex-wrap: wrap; gap: 14px; padding: 8px; border-radius: 8px; background: #6e9a46; }
+.keep-marks canvas { display: block; margin: 0 auto; }
 .keep-marks figcaption { color: #1c1418; }
 .hall {
   display: grid; gap: 16px; padding: 14px 8px; border-radius: 10px;

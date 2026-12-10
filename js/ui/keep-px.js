@@ -1,9 +1,14 @@
-// The keep's buildings as pixel art (Phase 7, step 1, Rob's option A after the first drawing looked too much like a picture
+// The keep and its buildings as pixel art (Phase 7, step 1, Rob's option A after the first drawing looked too much like a picture
 // book): each building drawn on a small grid, one grid square to a sprite pixel, and shown three or four times over with
 // smoothing off, as the heroes are. Muted stone, timber and slate, at dusk, standing in the keep's courtyard. A building grows
 // as a real one would: pegs and a timber frame under scaffolding (level 1), the walls up (4), roofed and finished (7), then
 // lived in, with lit windows, banners and smoke (10). Every shape gets the sprites' dark outline. Rob passed the first two
-// (the Training Yard, made more soldierly at his word, and the Chapel); the other five are drawn the same way.
+// (the Training Yard, made more soldierly at his word, and the Chapel); the other five are drawn the same way. Then the keep
+// itself (`keepSceneCanvas`: the keep's tower in the middle of its courtyard, the seven buildings round it, the walls growing
+// with the levels built in all, `keepStageOf`) and the map's small keep (`keepMarkCanvas`, `keepMarkURL`), which replaced the
+// first drawing (js/ui/keep.js, gone).
+
+import { stageOf } from '../../data/stronghold.js';
 
 const W = 56, H = 52, GROUND = 46; // the canvas, and the bottom row a building stands on
 
@@ -30,11 +35,11 @@ const hash = (x, y) => (((x * 73856093) ^ (y * 19349663)) >>> 0) % 100;
 
 // A grid of colours (null for empty). Drawing past the edge is ignored.
 class Grid {
-  constructor() { this.c = new Array(W * H).fill(null); }
-  get(x, y) { return x < 0 || y < 0 || x >= W || y >= H ? null : this.c[y * W + x]; }
-  set(x, y, col) { if (x >= 0 && y >= 0 && x < W && y < H && col) this.c[y * W + x] = col; }
+  constructor(w = W, h = H) { this.w = w; this.h = h; this.c = new Array(w * h).fill(null); }
+  get(x, y) { return x < 0 || y < 0 || x >= this.w || y >= this.h ? null : this.c[y * this.w + x]; }
+  set(x, y, col) { if (x >= 0 && y >= 0 && x < this.w && y < this.h && col) this.c[y * this.w + x] = col; }
   rect(x, y, w, h, col) { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) this.set(i, j, col); }
-  clear(x, y, w, h) { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (i >= 0 && j >= 0 && i < W && j < H) this.c[j * W + i] = null; }
+  clear(x, y, w, h) { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (i >= 0 && j >= 0 && i < this.w && j < this.h) this.c[j * this.w + i] = null; }
 }
 
 // ----- the pieces buildings are made of -----
@@ -603,7 +608,7 @@ function courtyard(ctx) {
 
 // Paint a grid with the sprites' outline round every filled square.
 function paintGrid(ctx, g, outline = true) {
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+  for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) {
     let c = g.get(x, y);
     if (!c && outline && (g.get(x - 1, y) || g.get(x + 1, y) || g.get(x, y - 1) || g.get(x, y + 1))) c = P.ink;
     if (c) { ctx.fillStyle = c; ctx.fillRect(x, y, 1, 1); }
@@ -626,3 +631,164 @@ export function buildingCanvas(id, stage, scale = 3) {
   paintGrid(ctx, fx, false);
   return c;
 }
+
+// ----- the keep itself, with the seven buildings round its courtyard -----
+
+// How far the keep's own walls have grown, from the levels built in all: 0 a lone tower behind a timber palisade, 1 a stone
+// curtain wall from 14, 2 towers at the wall's ends from 35, 3 gold pennants on every tower and every window lit at 70.
+export const keepStageOf = (total) => (total >= 70 ? 3 : total >= 35 ? 2 : total >= 14 ? 1 : 0);
+
+const SW = 304, SH = 120;       // the scene, in sprite pixels
+const BACK = 76, FRONT = 112;   // the ground lines of the back row and the front row
+const WALL_TOP = 48, YARD = 66; // the curtain wall's top, and where the courtyard's floor begins
+// where each building stands: its row and the left edge of its 56-pixel plot; the keep's tower stands between the back four
+const SPOTS = {
+  yard: ['back', 16], counting: ['back', 72], reliquary: ['back', 176], runeworks: ['back', 232],
+  infirmary: ['front', 46], guild: ['front', 124], chapel: ['front', 206],
+};
+export const KEEP_SPOTS = SPOTS;
+
+// a plot not built yet: stakes and a rope
+function emptyPlot() {
+  const g = new Grid();
+  for (const x of [14, 24, 34, 42]) g.rect(x, GROUND - 3, 1, 4, P.woodL);
+  for (let x = 14; x <= 42; x++) g.set(x, GROUND - 2, (x % 10 === 4) ? P.woodL : P.canvas);
+  return g;
+}
+
+function sceneBack(ctx, stage) {
+  // the sky, dithered from night down to the last of the light, with stars
+  const sky = ['#22203a', '#2a2742', '#302c4a', '#3c3452', '#4c3c56', '#5e4656', '#765252', '#8e604e', '#a87048'];
+  for (let y = 0; y < 58; y++) {
+    const t = (y / 58) * (sky.length - 1), i = Math.floor(t), f = t - i;
+    for (let x = 0; x < SW; x++) {
+      ctx.fillStyle = sky[Math.min(sky.length - 1, f > 0.5 + ((hash(x, y) % 50) - 25) / 100 ? i + 1 : i)];
+      ctx.fillRect(x, y, 1, 1);
+    }
+  }
+  ctx.fillStyle = '#d8d4e8';
+  for (let k = 0; k < 26; k++) { const x = hash(k, 7) * 3 % SW, y = hash(k, 3) % 30; ctx.fillRect(x, y, 1, 1); }
+  // far hills
+  for (let x = 0; x < SW; x++) {
+    const top = 46 + Math.round(4 * Math.sin(x / 23) + 3 * Math.sin(x / 9 + 1));
+    ctx.fillStyle = '#3a3048'; ctx.fillRect(x, top, 1, 60 - top);
+  }
+  if (stage === 0) {
+    // a timber palisade, its stakes pointed
+    for (let x = 0; x < SW; x++) {
+      const k = x % 4, top = 54 + (k === 1 || k === 2 ? 0 : 1);
+      ctx.fillStyle = k === 3 ? '#3c2a1c' : k === 0 ? '#6a4a2e' : '#5a3e26';
+      ctx.fillRect(x, top, 1, YARD - top);
+    }
+    ctx.fillStyle = '#3c2a1c'; ctx.fillRect(0, 59, SW, 1); ctx.fillRect(0, 63, SW, 1);
+  } else {
+    // the curtain wall with its battlements
+    for (let y = WALL_TOP - 4; y < YARD; y++) for (let x = 0; x < SW; x++) {
+      const row = y - WALL_TOP;
+      if (row < 0 && x % 8 < 5) continue;
+      let c = '#48433e';
+      if (row >= 0 && row % 4 === 3) c = '#36322e';
+      else if (row >= 0 && (x + (Math.floor(row / 4) % 2) * 4) % 8 === 0) c = '#36322e';
+      else if (row === -4 || row === 0) c = '#5c5650';
+      ctx.fillStyle = c; ctx.fillRect(x, y, 1, 1);
+    }
+  }
+  // the courtyard's floor: packed earth and grass inside a palisade, flagstones once the wall is stone
+  for (let y = YARD; y < SH; y++) for (let x = 0; x < SW; x++) {
+    let c;
+    if (stage === 0) {
+      c = hash(x, y) < 12 ? '#5a6a3a' : hash(x >> 2, y >> 1) < 45 ? '#5a4a38' : '#4e4030';
+    } else {
+      const row = Math.floor((y - YARD) / 4), off = row % 2 ? 5 : 0;
+      c = hash(Math.floor((x + off) / 10), row) < 40 ? '#55504a' : '#5e5852';
+      if ((y - YARD) % 4 === 3 || (x + off) % 10 === 0) c = '#433f3a';
+    }
+    ctx.fillStyle = c; ctx.fillRect(x, y, 1, 1);
+  }
+}
+
+// the keep's own stone: its tower always, the towers at the wall's ends from stage 2
+function keepItself(stage) {
+  const g = new Grid(SW, SH), fx = new Grid(SW, SH);
+  const lit = stage === 3;
+  const pennant = (x, top, col) => { g.rect(x, top, 1, 6, P.woodD); g.rect(x + 1, top, 4, 1, col); g.rect(x + 1, top + 1, 3, 1, col); g.set(x + 1, top + 2, col); };
+  if (stage >= 2) for (const x of [0, SW - 15]) {
+    stoneWall(g, x, 34, 15, YARD + 4 - 34);
+    merlons(g, x, 34, 15);
+    windowAt(g, x + 7, 42, 1, 4, lit); windowAt(g, x + 7, 54, 1, 4, lit);
+    if (lit) pennant(x + 7, 25, P.gold);
+  }
+  // the tower: a square keep, its corner turrets from stage 1, a door up its steps, the banner on top
+  const x = 134, w = 36, top = 16;
+  stoneWall(g, x, top, w, BACK - top + 1);
+  merlons(g, x, top, w);
+  if (stage >= 1) for (const tx of [x - 2, x + w - 5]) { stoneWall(g, tx, top - 8, 7, 10); merlons(g, tx, top - 8, 7); }
+  for (const [wx, wy] of [[x + 6, 24], [x + 17, 24], [x + 28, 24], [x + 6, 38], [x + 17, 38], [x + 28, 38], [x + 6, 52], [x + 28, 52]]) {
+    windowAt(g, wx, wy, 2, 5, lit || (wy === 38 && wx === x + 17) || (stage >= 1 && wy === 52));
+  }
+  arch(g, x + 13, 60, 10, 15, P.ink); arch(g, x + 14, 61, 8, 14, P.woodD);
+  for (let j = 62; j <= 74; j += 4) { g.set(x + 15, j, P.ironL); g.set(x + 20, j, P.ironL); }
+  g.rect(x + 12, BACK - 1, 12, 1, P.stoneL); g.rect(x + 11, BACK, 14, 1, P.stoneD);
+  lantern(g, x + 10, 63); lantern(g, x + 25, 63);
+  g.rect(x + 17, 1, 1, 13, P.woodD); g.set(x + 17, 0, P.gold);
+  g.rect(x + 18, 2, 9, 6, P.red); g.rect(x + 18, 2, 9, 1, lit ? P.goldL : P.redL);
+  g.rect(x + 21, 4, 3, 2, P.gold); g.set(x + 26, 8, P.red); g.set(x + 24, 8, P.red);
+  if (lit) { pennant(x, top - 16, P.gold); pennant(x + w - 2, top - 16, P.gold); }
+  fx.set(x + 17, BACK + 1, P.lampD); fx.set(x + 18, BACK + 1, P.lamp);
+  return [g, fx];
+}
+
+// The keep's picture: `levels` maps each building's id to its level (0 to 10). Shown `scale` times over; it is wider than a
+// phone, so the lab (and later the keep's card) lets it scroll sideways.
+export function keepSceneCanvas(levels, scale = 2) {
+  const total = Object.values(levels).reduce((s, n) => s + (n || 0), 0), stage = keepStageOf(total);
+  const c = document.createElement('canvas');
+  c.width = SW; c.height = SH;
+  c.style.width = `${SW * scale}px`; c.style.height = `${SH * scale}px`;
+  c.style.imageRendering = 'pixelated';
+  const ctx = c.getContext('2d');
+  sceneBack(ctx, stage);
+  const [kg, kfx] = keepItself(stage);
+  paintGrid(ctx, kg); paintGrid(ctx, kfx, false);
+  for (const row of ['back', 'front']) for (const [id, [r, x]] of Object.entries(SPOTS)) {
+    if (r !== row) continue;
+    const at = stageOf(levels[id] || 0), y = (row === 'back' ? BACK : FRONT) - GROUND;
+    ctx.save(); ctx.translate(x, y);
+    ctx.fillStyle = 'rgba(20,16,12,0.35)'; ctx.fillRect(6, GROUND + 1, W - 12, 2);
+    if (at) { const [g, fx] = DRAW[id](at); paintGrid(ctx, g); paintGrid(ctx, fx, false); } else paintGrid(ctx, emptyPlot());
+    ctx.restore();
+  }
+  return c;
+}
+
+// ----- the map's small keep -----
+
+const MW = 30, MH = 24;
+function markGrid(stage) {
+  const g = new Grid(MW, MH), base = MH - 1;
+  const crenel = (x, top, w) => { for (let i = 0; i < w; i += 2) g.set(x + i, top - 1, P.stoneL); };
+  const pennant = (x, top, col) => { g.rect(x, top, 1, 4, P.woodD); g.rect(x + 1, top, 2, 1, col); g.set(x + 1, top + 1, col); };
+  if (stage >= 2) for (const x of [1, MW - 6]) { g.rect(x, 9, 5, base - 8, P.stone); g.rect(x, 9, 5, 1, P.stoneL); crenel(x, 9, 5); g.set(x + 2, 13, P.ink); if (stage === 3) pennant(x + 2, 4, P.gold); }
+  if (stage >= 1) { g.rect(4, 14, MW - 8, base - 13, P.stoneD); g.rect(4, 14, MW - 8, 1, P.stone); crenel(4, 14, MW - 8); }
+  g.rect(10, 5, 10, base - 4, P.stoneL);
+  g.rect(10, 5, 1, base - 4, P.stone); g.rect(19, 5, 1, base - 4, P.stoneD);
+  for (let j = 8; j < base; j += 3) g.rect(11, j, 8, 1, P.stone);
+  crenel(10, 5, 10);
+  g.set(12, 9, stage === 3 ? P.lamp : P.ink); g.set(17, 9, stage === 3 ? P.lamp : P.ink); g.set(14, 13, P.lamp); g.set(15, 13, stage >= 1 ? P.lamp : P.ink);
+  g.rect(13, base - 4, 4, 5, P.woodD); g.rect(14, base - 5, 2, 1, P.woodD);
+  g.rect(14, 0, 1, 4, P.woodD); g.rect(15, 0, 4, 2, P.red); g.set(15, 2, P.red);
+  if (stage === 3) { pennant(10, 0, P.gold); pennant(19, 0, P.gold); }
+  return g;
+}
+// the map's keep at the levels built in all, as a canvas shown `scale` times over
+export function keepMarkCanvas(total, scale = 2) {
+  const c = document.createElement('canvas');
+  c.width = MW; c.height = MH;
+  c.style.width = `${MW * scale}px`; c.style.height = `${MH * scale}px`;
+  c.style.imageRendering = 'pixelated';
+  paintGrid(c.getContext('2d'), markGrid(keepStageOf(total)));
+  return c;
+}
+// the same as a picture the map's SVG can show (an <image> with this href, pixelated)
+export const keepMarkURL = (total) => keepMarkCanvas(total, 1).toDataURL('image/png');
+export const KEEP_MARK_SIZE = [MW, MH];
