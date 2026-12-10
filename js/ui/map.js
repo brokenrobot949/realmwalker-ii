@@ -328,6 +328,10 @@ export function mountMap(section, app) {
   // the hero at work, and the session's numbers; in a run, the room under way and the rooms in order
   const scene = makeScene({ label: 'The hero at work' });
   const runScene = makeRunScene();
+  // run moments (Phase 8, step 5): the run scene's last picture, kept so a room lost can be shown with the hero's fall for a moment
+  // after the run has ended (`fallen`); the moves' names are said over the hero as they fire (`moments`, from js/main.js)
+  const FALL_MS = 4500;
+  let lastRun = null, fallen = null;
   const runBox = el('div', { className: 'run-box' });
   const where = el('div', { className: 'scene-label' });
   const sceneClock = el('div', { className: 'scene-clock', attrs: { 'aria-hidden': 'true' } }); // the same clock, on the scene
@@ -1388,12 +1392,17 @@ export function mountMap(section, app) {
     if (sheet.open && picked?.place === 'town' && purseGold) { setText(purseGold, num(hero.gold)); setText(purseDust, num(hero.dust)); }
 
     // the scene and the numbers
-    scene.node.hidden = running || fighting || dueling;
-    runScene.node.hidden = !running && !fighting && !dueling;
-    if (dueling) {
+    const falling = fallen && Date.now() < fallen.until && !running && !fighting && !dueling;
+    if (!falling) fallen = null;
+    scene.node.hidden = running || fighting || dueling || falling;
+    runScene.node.hidden = !running && !fighting && !dueling && !falling;
+    const showRun = (args) => { lastRun = args; runScene.update(args); };
+    if (falling) {
+      runScene.update({ ...fallen.args, fall: true }); // the words above and below stay as they were the second it was lost
+    } else if (dueling) {
       // the duel: the hero alone against the rival, out in their zone (no companion: it is one on one)
       const { room: dr, trait } = duelRoom(hero);
-      runScene.update({ d: duelRun(hero), room: dr, trait, hero, look: lookOf(hero), key: gearKey(hero), partner: null, carried: 0 });
+      showRun({ d: duelRun(hero), room: dr, trait, hero, look: lookOf(hero), key: gearKey(hero), partner: null, carried: 0 });
       setText(where, ZONE_BY_ID[hero.rival.zone].name);
       setText(task, `Dueling ${rivalName(hero.rival)}`);
       beatBar.hidden = false;
@@ -1402,14 +1411,14 @@ export function mountMap(section, app) {
     } else if (fighting) {
       // the Arena: the hero alone on the sand against the fighter of the moment (no companion: it is one on one)
       const { room: fr, trait } = arenaRoom(a);
-      runScene.update({ d: ARENA_RUN, room: fr, trait, hero, look: lookOf(hero), key: gearKey(hero), partner: null, carried: 0 });
+      showRun({ d: ARENA_RUN, room: fr, trait, hero, look: lookOf(hero), key: gearKey(hero), partner: null, carried: 0 });
       setText(where, 'The Arena');
       setText(task, `Fight ${a.fight}: ${isChampion(a.fight) ? foeName(a) : `the ${foeName(a).replace(/^./, (c) => c.toLowerCase())}`}`);
       beatBar.hidden = false;
       beatBar.set(a.elapsed / ARENA.fightSeconds);
       roomLeft(ARENA.fightSeconds - a.elapsed);
     } else if (running) {
-      runScene.update({ d, room, trait: a.traits[a.room], hero, look: lookOf(hero), key: gearKey(hero), partner: partnerOf(save),
+      showRun({ d, room, trait: a.traits[a.room], hero, look: lookOf(hero), key: gearKey(hero), partner: partnerOf(save),
         carried: Object.values(hero.gear).filter((i) => i?.sealed === 'chest' || i?.sealed === 'coffer').length });
       setText(where, `${room.name[0].toUpperCase()}${room.name.slice(1)}`); // the boss's room is named, never the boss
       const boss = bossLabel(save, d);
@@ -1420,7 +1429,8 @@ export function mountMap(section, app) {
       beatBar.set(a.elapsed / inRoom);
       roomLeft(inRoom - a.elapsed);
     } else {
-      scene.update({ backdrop: zone.backdrop, walking: questing, camp: !questing, sit: resting, look: lookOf(hero), key: gearKey(hero), partner: partnerOf(save) });
+      lastRun = null;
+      scene.update({ zone, backdrop: zone.backdrop, walking: questing, camp: !questing, sit: resting, look: lookOf(hero), key: gearKey(hero), partner: partnerOf(save) });
       setText(where, zone.name);
       setText(task, questing ? zone.tasks[a.task] ?? zone.tasks[0] : resting ? `${hero.name} is resting by the fire.` : `${hero.name} is at camp, waiting for word.`);
       beatBar.hidden = !questing && !resting;
@@ -1500,5 +1510,14 @@ export function mountMap(section, app) {
 
   // the keep's card, opened from elsewhere (the Hero tab's "To the Guild")
   const guild = () => { if (save) toGuild(); };
-  return { update, guild };
+  // The live events of a second (js/main.js): a room, a fight or a duel lost shows the hero's fall; a move fired says its name.
+  function moments(events) {
+    for (const e of events) {
+      if (((e.type === 'runEnd' && !e.cleared) || (e.type === 'fight' && !e.won) || (e.type === 'duel' && !e.won)) && lastRun) fallen = { until: Date.now() + FALL_MS, args: lastRun };
+      if (e.type === 'cast' && SKILLS[e.move]) runScene.say(SKILLS[e.move].name, 'hero');
+      if (e.type === 'move' && COMPANIONS[e.companion]) runScene.say(COMPANIONS[e.companion].move.name, 'partner');
+    }
+  }
+
+  return { update, guild, moments };
 }

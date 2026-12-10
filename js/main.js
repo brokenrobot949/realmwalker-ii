@@ -111,6 +111,7 @@ function perform(action) {
   const events = action();
   const written = act(save, events);
   storeSave(save);
+  screen?.views.map.moments?.(before);
   render();
   playEvents([...before, ...events]);
   return written;
@@ -206,7 +207,7 @@ function tick({ quiet = false } = {}) {
   }
   if (sinceStore >= SAVE_EVERY) { sinceStore = 0; storeSave(save); }
   const live = seconds < AWAY_SECONDS ? events : [];
-  if (!quiet) { render(); showEnding(); playEvents(live); }
+  if (!quiet) { screen?.views.map.moments?.(live); render(); showEnding(); playEvents(live); }
   return live;
 }
 

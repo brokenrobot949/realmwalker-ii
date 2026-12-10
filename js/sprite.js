@@ -468,8 +468,10 @@ export class SpriteView {
     this.render();
   }
 
-  async set({ look = this.look, anim = this.anim, facing = this.facing, still = false } = {}) {
-    const restart = anim !== this.anim;
+  // once: play the animation through and stay on its last frame (a fall, Phase 8, step 5)
+  async set({ look = this.look, anim = this.anim, facing = this.facing, still = false, once = false } = {}) {
+    const restart = anim !== this.anim || once !== this.once;
+    this.once = once;
     this.still = still && anim === 'walk';
     this.look = look;
     this.anim = anim;
@@ -494,6 +496,7 @@ export class SpriteView {
     if (moving && t < this.nextAt && t - this.fxAt > 40) { this.fxAt = t; this.render(t); }
     if (t < this.nextAt) return;
     if (this.still) { this.nextAt = t + 60; if (moving) this.render(t); return; }
+    if (this.once && this.step === this.prep.cycle.length - 1) { this.nextAt = t + 60; if (moving) this.render(t); return; }
     this.step = (this.step + 1) % this.prep.cycle.length;
     // hold the last frame of an attack or a fall for a moment before looping
     const hold = this.step === this.prep.cycle.length - 1 ? a.rest ?? 0 : 0;

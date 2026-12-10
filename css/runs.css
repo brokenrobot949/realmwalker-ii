@@ -464,3 +464,13 @@
 .more > :not(summary) { margin: 0 0 10px; }
 .sheet-body > .go-bar { position: sticky; bottom: -16px; z-index: 3; display: grid; gap: 8px; margin: 0 0 -16px; padding: 10px 14px 12px; background: var(--bg-1); border-top: 1px solid var(--line); }
 .card-head .back { justify-self: start; }
+
+/* Run moments (Phase 8, step 5): a move's name rising over the one who used it */
+.rs-say { position: absolute; top: 22%; z-index: 5; transform: translateX(-50%); white-space: nowrap; pointer-events: none;
+  font-family: var(--display); font-size: 1.05rem; font-weight: bold; color: var(--gold-bright); letter-spacing: 0.02em;
+  text-shadow: 0 0 3px #000, 0 1px 2px #000, 0 0 10px rgba(212, 175, 55, 0.6); animation: rs-say 2.8s ease-out forwards; }
+.rs-say.partner { top: 30%; color: #cfe6ff; text-shadow: 0 0 3px #000, 0 1px 2px #000, 0 0 10px rgba(120, 170, 230, 0.6); }
+@keyframes rs-say { 0% { opacity: 0; transform: translate(-50%, 10px); } 12% { opacity: 1; transform: translate(-50%, 0); }
+  70% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -26px); } }
+@media (prefers-reduced-motion: reduce) { .rs-say { animation: rs-say-still 2.8s forwards; } }
+@keyframes rs-say-still { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }

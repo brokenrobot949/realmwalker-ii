@@ -281,7 +281,9 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   figure, crest, class line, the story told, the dates, who went along, the boon, the rival's end, the record and up to 30 deeds;
   Bestiary and Achievements from step 4), `settings.js` (save now, save string out and in, the last catch-up's time, start over),
   `away.js` (While you were away), `scene.js` (the backdrop, day and night from the device's clock, the hero walking
-  or at camp, or sitting by the fire to rest; `stillScene` for the card's strip), `run-scene.js` (a run's interior
+  or at camp, or sitting by the fire to rest; `stillScene` for the card's strip; from Phase 8, step 5 the zone's weather over it), `weather.js` (Phase 8, step 5: the
+  weather's kinds drawn as tiles of drops in SVG, `KINDS`, `WEATHER_KINDS`; `weatherNow` picks a zone's from its list, `weather` in
+  `data/zones.js`, by the phone's clock in three-hour windows, no dice; `setWeather`), `run-scene.js` (a run's interior
   with the hero facing the room's foe, both drawn 3 times over, each figure's canvas 192 sprite pixels wide and the
   scene's height so no swing is cut off at its edge; a trap, a chest or a shrine in rooms without one; a
   chapter and the Forgotten Beyond are played outdoors, in their zone's own backdrop; `stillRun` for the run card's
@@ -566,7 +568,8 @@ Stand-ins until later phases (told to Rob):
   Tiefling's gold, the Apprentice's XP and the Scout's drops work; Elf and Orc power counts in the power shown.
   (From Phase 3, step 2, Dwarf injuries, Elf rest, Halfling luck and the Squire's fewer injuries work too; from Phase 5,
   step 3, the Tiefling's discount.)
-- The backdrops are simple CSS drawings. Day, dusk, dawn and night follow the device's clock; no weather.
+- The backdrops are simple CSS drawings. Day, dusk, dawn and night follow the device's clock; no weather. (Ended in Phase 8, step 5:
+  weather.)
 - No crest badge yet (the doc keeps Realmwalker's crest as the hero's badge in the interface).
 - The Gilded Ossuary is listed, locked until level 60, with Realmwalker's numbers.
 - Zone numbers are Realmwalker's except the Sunken Marsh and Emberfall Ruins XP (19,000 and 24,000 an hour),
@@ -1650,7 +1653,26 @@ Step 4, all the other words, as built (10 December 2026; Rob approved `tools/pha
   `realmwalker2.welcomed`.
 - The five later stories checked lightly: nothing to fix.
 
+Step 5, weather and run moments, as built (10 December 2026; no save change, no balance change, no new words; the looks are Claude's, for
+Rob to judge):
+- Weather (`js/ui/weather.js`, `weather` on each zone in `data/zones.js`, the layer in `css/backdrops.css`): in the questing scene only,
+  each zone from its own list (Millbrook mostly clear, with rain and mist; Thornwood leaves; the Marsh mist; Cragside dust; Emberfall
+  embers and ash; the Ossuary gold motes; the Frostmarch snow, flurries and at the Barrows a blizzard; the Margins ink; Stillwater mist;
+  the Peaks and the Watch wind and snow; the Unmade Country pencil strokes), picked from the day, the three-hour window and the zone with
+  no dice (`weatherNow`), so it changes a few times a day and is the same on any phone at the same hour. Drawn as two layers of drops
+  sliding (the nearer bigger and faster), dimmed at night; hidden under the phone's reduced motion. Never in the save, never in the
+  simulation (`check.mjs` section 29).
+- Run moments (`moments` in `js/ui/map.js`, called by `js/main.js` with each second's and each action's events): a class's move or
+  capstone (`cast`) shows its name rising in gold over the hero, a companion's rank-5 move (`move`) in blue over them (`say` in
+  `js/ui/run-scene.js`, `.rs-say` in `css/runs.css`; still and fading under reduced motion). A run, duel or Arena fight lost: the scene
+  stays on the room where it was lost for 4.5 seconds (`FALL_MS`) with the hero falling (LPC's hurt, played once and held,
+  `once` in `SpriteView.set`), the words above and below as they were, then goes on to questing. Only live play shows them; time away
+  is told in "While you were away" as before.
+
 ## Status
+- Phase 8, step 5 (weather and run moments) built and pushed, waiting for Rob's phone test. Tested at 375 x 812 in the browser: snow,
+  rain, embers, mist, pencil and wind over the questing scene; a Necromancer losing a trap in the Shattered Throne with Deathgrip (the
+  name rising over the hero as they fall, the fall held, then questing); no console errors but the local server's.
 - Phase 8, step 4 (all the other words) built and pushed, waiting for Rob's phone test. Tested at 375 x 812 in the browser: the creation
   screen's hair names and the Orc's line, the welcome and "Got it" staying closed after a reload, a version-18 save's away card (finds with
   their articles), a road toll's new line, the Inkwell's card ("Nobody answers Elusive or Warded"); no console errors but the local server's.

@@ -85,6 +85,7 @@
 //      version 17 loads).
 //  27. Phase 7, step 5: the five later stories.  28. Phase 8, step 2: sound (one sound a moment, the doc's order; a sealed find gives
 //      nothing away; questing is silent but for a find going on or a level; the settings stay out of the save).
+//  29. Phase 8, step 5: weather (each zone's from its own list, by the phone's clock, never in the save or the dice).
 // Prints what it found and exits with an error if any check fails. The careers, gold, gear, dungeons and the class forks
 // are in tools/simulate.mjs; both use the same player (tools/play.mjs).
 
@@ -3737,6 +3738,21 @@ console.log('\n28. Sound (Phase 8, step 2): one sound a moment');
   check(!odd.length && n > 0 && n < 40, `eight hours of questing make ${n} sounds (${Object.entries(heard).map(([k, v]) => `${k} ${v}`).join(', ')}): a find going on or a level, and nothing else`);
   check(BARS.length === 32 && BARS.every((b) => b.tune.reduce((sum, [, beats]) => sum + beats, 0) === 4), 'the theme is 32 bars of four beats');
   check(!/muted|volume/.test(JSON.stringify(toStored(s))) && DEFAULTS.muted === false && DEFAULTS.effects === true && DEFAULTS.music === false && DEFAULTS.volume === 0.6, 'the sound settings are the device\'s, not the save\'s: mute off, effects on, music off, volume 60%');
+}
+
+console.log('\n29. Weather (Phase 8, step 5): looks only');
+{
+  const { weatherNow, WEATHER_KINDS } = await import('../js/ui/weather.js');
+  check(ZONES.every((z) => z.weather?.length && z.weather.every((w) => w === 'clear' || WEATHER_KINDS.includes(w))),
+    `every zone has weathers of its own, each a kind that is drawn (${ZONES.map((z) => `${z.id} ${[...new Set(z.weather)].join('/')}`).join('; ')})`);
+  const day = (h) => new Date(2026, 11, 10, h, 30);
+  const seen = new Set(ZONES.flatMap((z) => Array.from({ length: 8 * 14 }, (_, i) => weatherNow(z.weather, z.id, new Date(2026, 11, 1 + Math.floor(i / 8), (i % 8) * 3 + 1)))));
+  check(weatherNow(ZONES[0].weather, ZONES[0].id, day(13)) === weatherNow(ZONES[0].weather, ZONES[0].id, day(14)) && WEATHER_KINDS.every((k) => seen.has(k)) && seen.has('clear'),
+    `the weather holds for three hours and every kind turns up somewhere in two weeks (${[...seen].join(', ')})`);
+  const s = fresh('human', 'scout', 81), t = fresh('human', 'scout', 81);
+  catchUp(s, s.clock + 6 * 3600 * 1000);
+  catchUp(t, t.clock + 6 * 3600 * 1000);
+  check(!/weather/.test(JSON.stringify(toStored(s))) && JSON.stringify(toStored(s)) === JSON.stringify(toStored(t)), 'the weather is never in the save, and changes nothing the game does');
 }
 
 console.log(failures ? `\n${failures} check(s) failed.` : '\nAll checks passed.');

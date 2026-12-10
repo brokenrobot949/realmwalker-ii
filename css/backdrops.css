@@ -97,6 +97,19 @@
   60%, 100% { transform: translate(calc(var(--x) + var(--dx) * 1.2), calc(var(--up) * 0.8)); opacity: 0; } }
 @keyframes glow { from { opacity: 0.6; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .campfire i, .campfire::before { animation: none; } .campfire .ember { display: none; } }
+
+/* Weather (Phase 8, step 5; js/ui/weather.js): a tile of drops slid one way, in two layers (the nearer bigger and faster), in front
+   of the backdrop and behind the figures. Each layer is bigger than the scene by the most it slides, so it never shows an edge. */
+.weather { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.weather[data-weather='clear'] { display: none; }
+.weather::before, .weather::after { content: ''; position: absolute; left: -480px; right: -480px; top: -560px; bottom: -560px;
+  background-image: var(--wx); background-size: var(--tt) var(--tt); opacity: var(--op); will-change: transform;
+  animation: weather var(--dur) linear infinite; }
+.weather::before { --tt: var(--t); }
+.weather::after { --tt: calc(var(--t) * 1.6); animation-duration: calc(var(--dur) * 0.8); }
+@keyframes weather { to { transform: translate(calc(var(--dx) * var(--tt)), calc(var(--dy) * var(--tt))); } }
+.scene[data-time='night'] .weather { filter: brightness(0.75); }
+@media (prefers-reduced-motion: reduce) { .weather { display: none; } }
 .scene.camp .campfire { display: block; }
 
 /* 1. Millbrook Fields: a market town on the skyline, a windmill, the tree line, and wheat right up to it. */

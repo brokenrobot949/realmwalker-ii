@@ -31,6 +31,7 @@ export const REGIONS = [
 export const ZONES = [
   {
     id: 'millbrook', region: 'old_realm', name: 'Millbrook Fields', level: 1, tier: 1, xpPerHour: 600, goldPerHour: 30, dropChance: 0.05,
+    weather: ['clear', 'clear', 'clear', 'rain', 'mist'], // looks only, picked from the phone's clock (js/ui/weather.js, Phase 8, step 5)
     backdrop: 'fields',
     blurb: 'Fifteen years on, Millbrook is a market town, and its fields still run right up to the tree line.',
     arrive: '{name} came to Millbrook Fields. The crossroads hamlet of fifteen years ago is a market town now, and its fields still run right up to the tree line.',
@@ -57,6 +58,7 @@ export const ZONES = [
   },
   {
     id: 'thornwood', region: 'old_realm', name: 'Thornwood Edge', level: 5, tier: 2, xpPerHour: 2000, goldPerHour: 100, dropChance: 0.06,
+    weather: ['clear', 'leaves', 'leaves', 'rain'], // looks only, picked from the phone's clock (js/ui/weather.js, Phase 8, step 5)
     backdrop: 'forest',
     blurb: 'Where the tree line closes behind you like a door, and the thorns remember every trespasser.',
     arrive: '{name} reached Thornwood Edge, where the tree line closes behind you like a door.',
@@ -86,6 +88,7 @@ export const ZONES = [
   },
   {
     id: 'wardens_ford', region: 'old_realm', name: 'The Warden\'s Ford', level: 9, tier: 2, xpPerHour: 5500, goldPerHour: 275, dropChance: 0.065,
+    weather: ['clear', 'mist', 'rain', 'clear'], // looks only, picked from the phone's clock (js/ui/weather.js, Phase 8, step 5)
     backdrop: 'ford',
     blurb: 'A river crossing the Wardens still guard, for reasons they have stopped explaining to travellers.',
     arrive: '{name} came down to the Warden\'s Ford. Mira Ashcombe\'s Wardens still hold the crossing, and still do not say why.',
@@ -115,6 +118,7 @@ export const ZONES = [
   },
   {
     id: 'cragside', region: 'old_realm', name: 'Cragside Quarry', level: 12, tier: 3, xpPerHour: 14000, goldPerHour: 700, dropChance: 0.07,
+    weather: ['clear', 'dust', 'dust', 'clear'], // looks only, picked from the phone's clock (js/ui/weather.js, Phase 8, step 5)
     backdrop: 'quarry',
     blurb: 'A quarry gouged too deep, where something old woke up angry about the noise.',
     arrive: '{name} climbed the switchback to Cragside Quarry, gouged too deep, where something old still minds the noise.',
@@ -144,6 +148,7 @@ export const ZONES = [
   },
   {
     id: 'marsh', region: 'old_realm', name: 'The Sunken Marsh', level: 18, tier: 4, xpPerHour: 19000, goldPerHour: 950, dropChance: 0.08,
+    weather: ['mist', 'mist', 'rain', 'clear'], // looks only, picked from the phone's clock (js/ui/weather.js, Phase 8, step 5)
     backdrop: 'marsh',
     blurb: 'A drowned country where the mud remembers your footsteps long after you have left them.',
     arrive: '{name} waded into the Sunken Marsh, a drowned country where the mud remembers footsteps.',
@@ -169,6 +174,7 @@ export const ZONES = [
   },
   {
     id: 'emberfall', region: 'old_realm', name: 'Emberfall Ruins', level: 24, tier: 5, xpPerHour: 24000, goldPerHour: 1200, dropChance: 0.09,
+    weather: ['embers', 'embers', 'ash', 'clear'], // looks only, picked from the phone's clock (js/ui/weather.js, Phase 8, step 5)
     backdrop: 'ruins',
     blurb: 'Ash-choked ruins where the Hollow Choir still sings to congregations that stopped answering.',
     arrive: '{name} came to Emberfall Ruins, where the Hollow Choir\'s hymn still drifts through the ash at dusk.',
@@ -199,6 +205,7 @@ export const ZONES = [
   {
     // Realmwalker's best gold and worst XP; it reopens at 60 (doc, Regions). The hero never moves here on their own.
     id: 'gilded_ossuary', region: 'old_realm', name: 'The Gilded Ossuary', level: 60, tier: 7, xpPerHour: 20000, goldPerHour: 11250, dropChance: 0.04,
+    weather: ['motes', 'motes', 'clear'], // looks only, picked from the phone's clock (js/ui/weather.js, Phase 8, step 5)
     moveOn: false, backdrop: 'ossuary',
     blurb: 'A drowned treasury where the old kings were buried with everything they could not take with them.',
     arrive: '{name} went down into the Gilded Ossuary, where the water never quite finished taking the old kings\' gold.',
@@ -223,6 +230,7 @@ export const ZONES = [
   // The Frostmarch (levels 30 to 41): stand-in scenes until the world map (Phase 3).
   {
     id: 'pale_road', region: 'frostmarch', name: 'The Pale Road', level: 30, tier: 5.5, xpPerHour: 26000, goldPerHour: 1300, dropChance: 0.095,
+    weather: ['snow', 'snow', 'clear', 'flurry'], // looks only, picked from the phone's clock (js/ui/weather.js, Phase 8, step 5)
     backdrop: 'pale_road',
     blurb: 'The old north road past the Frostbound Vault, white from verge to verge, where the snow keeps footprints longer than it should.',
     arrive: '{name} took the Pale Road north past the Frostbound Vault, where the snow keeps footprints longer than it should.',
@@ -253,6 +261,7 @@ export const ZONES = [
   },
   {
     id: 'hollowpine', region: 'frostmarch', name: 'Hollowpine Reach', level: 34, tier: 5.5, xpPerHour: 30000, goldPerHour: 1500, dropChance: 0.095,
+    weather: ['flurry', 'clear', 'snow', 'clear'], // looks only, picked from the phone's clock (js/ui/weather.js, Phase 8, step 5)
     backdrop: 'hollowpine',
     blurb: 'A pine forest so old and close that the snow never reaches the floor, and the quiet has a weight to it.',
     arrive: '{name} came into Hollowpine Reach, where the snow never reaches the forest floor and the quiet has a weight to it.',
@@ -281,6 +290,7 @@ export const ZONES = [
   },
   {
     id: 'rime_barrows', region: 'frostmarch', name: 'The Rime Barrows', level: 38, tier: 5.5, xpPerHour: 34500, goldPerHour: 1725, dropChance: 0.095,
+    weather: ['snow', 'blizzard', 'snow', 'clear'], // looks only, picked from the phone's clock (js/ui/weather.js, Phase 8, step 5)
     backdrop: 'rime_barrows',
     blurb: 'Burial mounds of a people nobody remembers, furred white with rime, where the cold comes up out of the ground.',
     arrive: '{name} reached the Rime Barrows, burial mounds furred with frost, where the cold comes up out of the ground.',
@@ -306,6 +316,7 @@ export const ZONES = [
   // The Unmapped Vale (levels 42 to 51): stand-in scenes.
   {
     id: 'margins', region: 'vale', name: 'The Margins', level: 42, tier: 6.5, xpPerHour: 40000, goldPerHour: 2000, dropChance: 0.1,
+    weather: ['ink', 'clear', 'ink'], // looks only, picked from the phone's clock (js/ui/weather.js, Phase 8, step 5)
     backdrop: 'margins',
     blurb: 'The edge of every map, where the surveyors stopped drawing and the land carried on regardless.',
     arrive: '{name} walked off the edge of the map into the Margins, where the surveyors stopped drawing and the land carried on regardless.',
@@ -331,6 +342,7 @@ export const ZONES = [
   },
   {
     id: 'stillwater', region: 'vale', name: 'Stillwater Hollow', level: 47, tier: 6.5, xpPerHour: 46500, goldPerHour: 2325, dropChance: 0.1,
+    weather: ['mist', 'clear', 'mist', 'rain'], // looks only, picked from the phone's clock (js/ui/weather.js, Phase 8, step 5)
     backdrop: 'stillwater',
     blurb: 'A valley of lakes so still they hold the sky better than the sky does, on no map anyone has signed.',
     arrive: '{name} came down into Stillwater Hollow, a valley of lakes so still they hold the sky better than the sky does.',
@@ -356,6 +368,7 @@ export const ZONES = [
   // The Threshold (levels 52 to 60 and on): stand-in scenes.
   {
     id: 'shattered_peaks', region: 'threshold', name: 'The Shattered Peaks', level: 52, tier: 7.5, xpPerHour: 53500, goldPerHour: 2675, dropChance: 0.11,
+    weather: ['wind', 'snow', 'clear', 'wind'], // looks only, picked from the phone's clock (js/ui/weather.js, Phase 8, step 5)
     backdrop: 'shattered_peaks',
     blurb: 'The broken summits above the seal, where the wind still carries voices, fewer of them than fifteen years ago.',
     arrive: '{name} climbed into the Shattered Peaks, where the wind still carries voices, fewer of them than fifteen years ago.',
@@ -379,6 +392,7 @@ export const ZONES = [
   },
   {
     id: 'threshold_watch', region: 'threshold', name: 'The Threshold Watch', level: 56, tier: 7.5, xpPerHour: 61500, goldPerHour: 3075, dropChance: 0.11,
+    weather: ['snow', 'wind', 'clear'], // looks only, picked from the phone's clock (js/ui/weather.js, Phase 8, step 5)
     backdrop: 'threshold_watch',
     blurb: 'The Wardens\' last post before the seal beneath the Peaks. The seal holds. The Wardens still listen.',
     arrive: '{name} reported to the Threshold Watch, the Wardens\' last post before the seal. The seal holds. The Wardens still listen.',
@@ -402,6 +416,7 @@ export const ZONES = [
   },
   {
     id: 'unmade_country', region: 'threshold', name: 'The Unmade Country', level: 60, tier: 7.5, xpPerHour: 71500, goldPerHour: 3575, dropChance: 0.11,
+    weather: ['pencil', 'clear', 'pencil'], // looks only, picked from the phone's clock (js/ui/weather.js, Phase 8, step 5)
     backdrop: 'unmade_country',
     blurb: 'Past the seal the land is not finished: hills half drawn, rivers waiting for a course. The Forgotten Beyond begins here.',
     arrive: '{name} crossed into the Unmade Country, where the land is not finished and the Forgotten Beyond begins.',

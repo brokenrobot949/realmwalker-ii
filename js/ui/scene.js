@@ -6,6 +6,7 @@
 import { SpriteView, SCALE } from '../sprite.js';
 import { el } from './dom.js';
 import { makeCampfire } from './campfire.js';
+import { weatherNow, setWeather } from './weather.js';
 
 const STAGE_H = 70; // sprite pixels: the scene is this tall times 4 (as in Tavernborn's hero scene)
 const GROUND = 11; // sprite pixels from the bottom to the hero's feet, above the task line
@@ -36,7 +37,8 @@ export function makeScene({ label = 'The hero' } = {}) {
   const canvas = el('canvas', { attrs: { 'aria-label': label } });
   const partnerCanvas = el('canvas', { className: 'partner', attrs: { 'aria-hidden': 'true' } });
   const fire = makeCampfire();
-  const node = el('div', { className: 'scene outdoor' }, tracks(), el('div', { className: 'sky-tint' }), el('div', { className: 'stars' }), fire, partnerCanvas, canvas);
+  const wx = el('div', { className: 'weather', attrs: { 'aria-hidden': 'true' } }); // the zone's weather (Phase 8, step 5)
+  const node = el('div', { className: 'scene outdoor' }, tracks(), el('div', { className: 'sky-tint' }), el('div', { className: 'stars' }), wx, fire, partnerCanvas, canvas);
   node.style.height = `${STAGE_H * SCALE}px`;
   const view = new SpriteView(canvas, { stageW: 80, stageH: STAGE_H, ground: GROUND, shadow: true });
   const partnerView = new SpriteView(partnerCanvas, { stageW: 48, stageH: STAGE_H, ground: GROUND, shadow: true });
@@ -46,14 +48,16 @@ export function makeScene({ label = 'The hero' } = {}) {
     node.style.setProperty('--ground-time', ((2 * node.clientWidth) / WALK_PX_PER_S).toFixed(2) + 's');
   }).observe(node);
 
-  let lookKey = '', partnerKey = '';
+  let lookKey = '', partnerKey = '', weatherKey = '';
   return {
     node,
     view,
-    // backdrop: a zone's backdrop id; walking: the hero walks and the ground scrolls; camp: the fire is lit; sit: the
+    // zone: the zone, whose weather shows (Phase 8, step 5); backdrop: a zone's backdrop id; walking: the hero walks and the ground scrolls; camp: the fire is lit; sit: the
     // hero sits by it (resting, Phase 3); partner: the companion along ({ look, key }, js/ui/dom.js partnerOf) or null
-    update({ backdrop, walking, camp, sit = false, look, key, partner = null }) {
+    update({ zone = null, backdrop, walking, camp, sit = false, look, key, partner = null }) {
       if (node.dataset.bg !== backdrop) node.dataset.bg = backdrop;
+      const weather = zone ? weatherNow(zone.weather, zone.id) : 'clear';
+      if (weather !== weatherKey) { weatherKey = weather; setWeather(wx, weather); }
       const t = timeOfDay();
       if (node.dataset.time !== t) node.dataset.time = t;
       node.classList.toggle('open-sky', !COVERED.has(backdrop));

@@ -11,6 +11,8 @@
 // foe stood and joins the pile the hero carries out unopened.
 // The Arena (Phase 6, step 2) is played here too, as a run of fights on its sand (js/ui/arena.js, ARENA_RUN), and a duel with the
 // Nemesis (step 4) as a run of one foe out in their zone (js/ui/rival.js, duelRun): the rival is drawn as a hero is (`look`).
+// Moments (Phase 8, step 5): a move's name rises over the hero (or the companion) as it fires (`say`), and a room lost ends with the
+// hero's fall, held on its last frame (`fall`).
 // `stillRun` is the interior (or the chapter's backdrop) on its own, for the run card.
 
 import { SpriteView, foeLook } from '../sprite.js';
@@ -56,14 +58,24 @@ export function makeRunScene() {
   const partnerView = new SpriteView(partnerCanvas, { stageW: REACH, stageH: TALL, ground: GROUND, shadow: true, scale: FIGURE });
   centreAt(heroCanvas, 30);
   centreAt(partnerCanvas, 11);
+  let heroAt = 30;
   let runId = '', node = null, heroKey = '', foeKey = '', partnerKey = '', petKey = null, carriedKey = -1;
 
   return {
     node: holder,
+    // a move's name over the hero ('hero') or the companion ('partner'), rising and fading
+    say(text, who = 'hero') {
+      if (!node || holder.hidden) return;
+      const word = el('div', { className: 'rs-say' + (who === 'partner' ? ' partner' : ''), textContent: text });
+      word.style.left = `${who === 'partner' ? 11 : heroAt}%`;
+      node.append(word);
+      setTimeout(() => word.remove(), 2800);
+    },
     // d: the run; room: the room under way ({ kind, name }); trait: its trait; look and key: the hero's look; partner: who
     // goes along ({ look, attack, key }, js/ui/dom.js partnerOf) or null
     // carried: the sealed finds the hero wears that came from a run (chests and coffers), drawn as the pile
-    update({ d, room, trait, hero, look, key, partner = null, carried = 0 }) {
+    // fall: the room was lost, and the hero falls (Phase 8, step 5)
+    update({ d, room, trait, hero, look, key, partner = null, carried = 0, fall = false }) {
       if (d.id !== runId) {
         runId = d.id;
         node = interior(d);
@@ -88,16 +100,16 @@ export function makeRunScene() {
       prop.dataset.prop = ['trap', 'treasure', 'shrine'].includes(room.kind) ? room.kind : '';
       // the hero, a little further in when an animal walks at their heel (it trails behind them, on the left)
       const pet = !!look.fx?.pet;
-      if (pet !== petKey) { petKey = pet; centreAt(heroCanvas, pet ? 35 : 30); }
+      if (pet !== petKey) { petKey = pet; heroAt = pet ? 35 : 30; centreAt(heroCanvas, heroAt); }
       const attack = attackOf(hero);
-      const pose = room.kind === 'fight' || room.kind === 'boss' ? { anim: attack, still: false }
+      const pose = fall ? { anim: 'hurt', still: false, once: true } : room.kind === 'fight' || room.kind === 'boss' ? { anim: attack, still: false }
         : room.kind === 'shrine' ? { anim: 'spellcast', still: false }
           : room.kind === 'trap' ? { anim: 'walk', still: false } : { anim: 'walk', still: true };
       const hk = `${key}|${pose.anim}|${pose.still}`;
-      if (hk !== heroKey) { heroKey = hk; heroView.set({ look, anim: pose.anim, facing: 'right', still: pose.still }); }
+      if (hk !== heroKey) { heroKey = hk; heroView.set({ look, anim: pose.anim, facing: 'right', still: pose.still, once: !!pose.once }); }
       // the companion: their own attack in a fight, praying at a shrine, as the hero otherwise
       partnerCanvas.hidden = !partner;
-      const pp = partner && (room.kind === 'fight' || room.kind === 'boss') ? { anim: partner.attack, still: false } : pose;
+      const pp = partner && (fall || room.kind === 'fight' || room.kind === 'boss') ? { anim: partner.attack, still: false } : pose;
       const pk = partner ? `${partner.key}|${pp.anim}|${pp.still}` : '';
       if (partner && pk !== partnerKey) partnerView.set({ look: partner.look, anim: pp.anim, facing: 'right', still: pp.still });
       partnerKey = pk;
