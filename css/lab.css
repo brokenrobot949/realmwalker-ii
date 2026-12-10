@@ -190,3 +190,13 @@ details[open] { padding-bottom: 10px; }
 .sound-list li { display: grid; gap: 6px; padding-top: 12px; border-top: 1px solid var(--line); }
 .sound-list h3, .sound-list p { margin: 0; }
 .sound-list .row .btn { flex: 1 1 88px; }
+
+/* The Hall's plinths (Phase 8, step 6) */
+.hall-legend .plinth-px { display: block; margin-top: -8px; max-width: 100%; }
+.plinth-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px 10px; }
+.plinth-cell { margin: 0; display: grid; justify-items: center; gap: 6px; padding: 12px 8px 10px; border-radius: 10px;
+  background: radial-gradient(ellipse at 50% 20%, #4e4436 0, #2a241e 70%); border: 1px solid #4a4034; }
+.plinth-cell canvas { display: block; max-width: 100%; height: auto !important; }
+.plinth-cell figcaption { display: grid; gap: 2px; text-align: center; }
+.plinth-cell b { font-family: Georgia, serif; color: #e8c86a; }
+.plinth-cell small { color: #b8ad98; }

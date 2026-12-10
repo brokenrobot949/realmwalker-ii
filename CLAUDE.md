@@ -1669,7 +1669,17 @@ Rob to judge):
   `once` in `SpriteView.set`), the words above and below as they were, then goes on to questing. Only live play shows them; time away
   is told in "While you were away" as before.
 
+Step 6, a use for late gold, part one (10 December 2026): the plinths' looks in the sprite lab only, for Rob to judge before they go in
+the game; no save change, nothing in the game changed. `js/ui/plinth-px.js` (`plinthCanvas(id, scale)`, drawn as the keep is: a 66 x 20
+grid in the sprites' outline): plain stone (coursed, chipped, a crack), marble (veined, an inset panel), bronze (dark stone, bronze cap,
+band and base edge, a riveted plaque), silver (pale marble, silver trim, a star), gold (black marble veined and trimmed in gold, a laurel
+with a red tie, a glint). `PLINTHS` in `data/legacy.js`, the prices Claude proposed: each step's gold from the one before, 100,000,
+250,000, 500,000 and 1,000,000 (1,850,000 from stone to gold, about what a month-long later life holds spare past 60). The lab's Legacy
+page stands its four example legends on gold, silver, bronze and marble and shows the five side by side.
+
 ## Status
+- Phase 8, step 6, part one (the plinths in the sprite lab) pushed, waiting for Rob's look; then part two puts them in the game (save
+  version 20). Tested at 375 x 812 in the browser: the lab's Legacy page, the five plinths and the four legends on them.
 - Phase 8, step 5 (weather and run moments) built and pushed, waiting for Rob's phone test. Tested at 375 x 812 in the browser: snow,
   rain, embers, mist, pencil and wind over the questing scene; a Necromancer losing a trap in the Shattered Throne with Deathgrip (the
   name rising over the hero as they fall, the fall held, then questing); no console errors but the local server's.

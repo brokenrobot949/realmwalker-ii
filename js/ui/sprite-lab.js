@@ -24,6 +24,8 @@ import { foeCanvas } from './foes.js';
 import { layerKey } from '../layer-key.js';
 import { crestSvg, RACE_COLORS } from './crest.js';
 import { buildingCanvas, PX_BUILDINGS, keepSceneCanvas, keepMarkCanvas, keepStageOf } from './keep-px.js';
+import { plinthCanvas } from './plinth-px.js';
+import { PLINTHS } from '../../data/legacy.js';
 import { lookArt } from './gear.js';
 import { BUILDINGS, STAGES, buildCost } from '../../data/stronghold.js';
 import { ARCS } from '../../data/arcs.js';
@@ -138,13 +140,13 @@ function hallOf(state) {
   const me = { race: state.race, build: state.build, skin: state.skin, hairStyle: state.hairStyle, hairColor: state.hairColor, beard: state.beard, tail: state.tail };
   return [
     { name: 'Brynn', title: 'the Far-Famed', line: `${RACES[state.race].name} ${CLASSES[forty].name}, level 74, 1,820 renown.`,
-      look: { ...me, cls: forty, gear: allGear(4, 5) } },
+      look: { ...me, cls: forty, gear: allGear(4, 5) }, plinth: 'gold' },
     { name: 'Aelin Vow', title: 'the Storied', line: 'Elf Beastmaster, level 61, 690 renown.',
-      look: { race: 'elf', build: 'female', skin: 'light', hairStyle: 'long', hairColor: 'platinum', cls: 'beastmaster', gear: allGear(3) } },
+      look: { race: 'elf', build: 'female', skin: 'light', hairStyle: 'long', hairColor: 'platinum', cls: 'beastmaster', gear: allGear(3) }, plinth: 'silver' },
     { name: 'Pip Marrowby', title: 'the Open Hand', line: 'Halfling Warlock, level 68, 1,240 renown.',
-      look: { race: 'halfling', build: 'male', skin: 'olive', hairStyle: 'curly_short', hairColor: 'chestnut', cls: 'warlock', gear: allGear(4, 5) } },
+      look: { race: 'halfling', build: 'male', skin: 'olive', hairStyle: 'curly_short', hairColor: 'chestnut', cls: 'warlock', gear: allGear(4, 5) }, plinth: 'bronze' },
     { name: 'Hilde Stonebrow', title: 'the Tested', line: 'Dwarf Raider, level 60, 260 renown.',
-      look: { race: 'dwarf', build: 'female', skin: 'amber', hairStyle: 'braid', hairColor: 'ginger', cls: 'raider', gear: allGear(3) } },
+      look: { race: 'dwarf', build: 'female', skin: 'amber', hairStyle: 'braid', hairColor: 'ginger', cls: 'raider', gear: allGear(3) }, plinth: 'marble' },
   ];
 }
 // The glass case's examples: Mythic weapons from the Forgotten Beyond and a rival's trophy.
@@ -693,7 +695,12 @@ export function mountSpriteLab(root) {
         pxBox,
         el('h2', { textContent: 'The Hall of Legends' }),
         help('Every retired hero stands alone on a plinth in their final look. These four are examples; the first is made from your hero\'s looks on the Hero page. The plaque has the crest, the name and title, the class, the level and the renown.'),
-        el('div', { className: 'hall' }, hallRows.map((r, i) => el('div', { className: 'hall-legend' }, r.wrap, el('div', { className: 'plinth' }), plaques[i]))),
+        el('div', { className: 'hall' }, hallRows.map((r, i) => el('div', { className: 'hall-legend' }, r.wrap, plinthCanvas(HALL[i].plinth, 3), plaques[i]))),
+        el('h3', { textContent: 'The plinths' }),
+        help('A use for late gold (Phase 8, step 6): every legend starts on plain stone, and any later hero\'s gold raises a legend\'s plinth one step at a time, to marble, bronze, silver and gold. Looks only: no power, no chance, no pay. The price is the gold for that step from the one before (1,850,000 from plain stone to gold); these prices are a first proposal. The four legends above stand on gold, silver, bronze and marble.'),
+        el('div', { className: 'plinth-row' }, PLINTHS.map((p) => el('figure', { className: 'plinth-cell' }, plinthCanvas(p.id, 3),
+          el('figcaption', {}, el('b', { textContent: p.name }), el('small', { textContent: p.price ? `${p.price.toLocaleString('en-GB')} gold` : 'Free: every legend starts here' }),
+            el('small', { textContent: p.words }))))),
         el('h3', { textContent: 'The glass case' }),
         help('Every Mythic weapon and every rival\'s trophy a legend carried at the end. Mythic weapons shimmer in the game; here each is drawn on its own, as the Hero tab draws gear.'),
         caseBox);
