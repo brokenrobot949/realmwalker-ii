@@ -31,6 +31,8 @@ import { rivalName, rivalAnswers } from '../nemesis.js';
 import { skillsCard } from './skills.js';
 import { riteNote, riteLater } from './rite.js';
 import { boonList } from '../boons.js';
+import { titleOf } from '../legacy.js';
+import { crestSvg } from './crest.js';
 import { campaignDone } from '../runs.js';
 
 const TURN = ['down', 'left', 'up', 'right'];
@@ -127,13 +129,15 @@ export function mountHero(section, app) {
       tabs.skills.classList.toggle('dot', !!pointsToSpend(hero) && !evolveOptions(hero).length);
       // the rest changes slowly: redraw it only when something shown has changed
       const a = save.activity;
-      const shown = `${key}|${hero.name}|${hero.level}|${hero.xp}|${hero.gold}|${Math.floor(hero.stats.questSeconds / 60)}|${hero.stats.found}|${hero.injuries}|${hero.renown}|${a.kind}|${hero.stats.runs}|${hero.chapters}|${hero.cls}|${JSON.stringify(hero.skills)}|${JSON.stringify(hero.forks)}|${hero.gear.weapon?.prop}|${hero.gear.relic?.prop}|${Object.values(hero.drinks).map((n) => n > 0).join()}|${Object.values(hero.gear).map((i) => i?.set ?? '').join()}`;
+      const shown = `${key}|${hero.name}|${hero.title}|${save.earned.length}|${hero.level}|${hero.xp}|${hero.gold}|${Math.floor(hero.stats.questSeconds / 60)}|${hero.stats.found}|${hero.injuries}|${hero.renown}|${a.kind}|${hero.stats.runs}|${hero.chapters}|${hero.cls}|${JSON.stringify(hero.skills)}|${JSON.stringify(hero.forks)}|${hero.gear.weapon?.prop}|${hero.gear.relic?.prop}|${Object.values(hero.drinks).map((n) => n > 0).join()}|${Object.values(hero.gear).map((i) => i?.set ?? '').join()}`;
       if (shown === shownKey) return;
       shownKey = shown;
       const chip = (value, label) => el('span', { className: 'chip' }, el('b', { textContent: value }), el('small', { textContent: label }));
-      put(head, el('div', { className: 'hero-name' }, el('h2', { textContent: hero.name }),
+      put(head, crestSvg(hero, 44), el('div', { className: 'hero-name' }, el('h2', { textContent: hero.name }),
         el('p', { className: 'sub', textContent: `${RACES[hero.race].name} ${CLASSES[hero.cls].name}, level ${hero.level}` })),
-      el('div', { className: 'chips' }, chip(num(runPower(hero)), 'power'), chip(num(hero.renown), 'renown')));
+      el('div', { className: 'chips' }, chip(num(runPower(hero)), 'power'), chip(num(hero.renown), 'renown')),
+      // the title shown beside the name, and the card that changes it (Phase 7, step 4)
+      el('div', { className: 'title-line' }, el('span', {}, 'Title: ', el('b', { textContent: titleOf(hero) })), btn('Change', () => app.titles(), 'btn small')));
       // the story told: retire to the Hall of Legends (Phase 7, step 2)
       const rite = riteNote(save, app);
       riteBox.hidden = !rite;

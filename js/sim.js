@@ -37,6 +37,7 @@
 // The World Bosses (Phase 6, step 5): each rung is a run (js/runs.js, type 'worldboss') of phases rolled like a boss room; felling
 // it pays XP and renown alone, may still wound (`clearWoundChance`, after the companion's healing), names it from then on and stirs
 // the next rung (the endless one grows instead). The first stirs as the campaign is told.
+// The Bestiary, achievements and titles (Phase 7, step 4; js/honours.js) read each fixed moment's events as it ends and add their own.
 
 import { ZONES, ZONE_BY_ID } from '../data/zones.js';
 import { BEAT, SESSION, MOMENT_CHANCE, RECENT_MOMENTS, xpToNext, xpRate, goldRate, dropChance, bonuses } from './rules.js';
@@ -58,6 +59,7 @@ import { NEMESIS } from '../data/nemesis.js';
 import { CLASS_STEPS, rivalClass, rivalFor } from './nemesis.js';
 import { duelChance, fallBackTo } from './duel.js';
 import { keepFx } from './stronghold.js';
+import { honour } from './honours.js';
 
 // What a run's events carry besides its id: its Ascended tier, when it has one.
 const tierOf = (a) => (a.tier ? { tier: a.tier } : {});
@@ -66,7 +68,7 @@ export function advance(save, seconds) {
   const events = [];
   let left = Math.max(0, Math.floor(seconds));
   while (left > 0) {
-    const a = save.activity;
+    const a = save.activity, from = events.length;
     today(save);
     if (!save.hero || a.kind === 'camp') { save.clock += left * 1000; today(save); break; } // at camp, nothing happens
     if (a.kind === 'run') {
@@ -77,7 +79,7 @@ export function advance(save, seconds) {
       save.hero.stats.runSeconds += step;
       left -= step;
       today(save);
-      if (a.elapsed >= len) endRoom(save, events);
+      if (a.elapsed >= len) { endRoom(save, events); honour(save, events, from); }
       continue;
     }
     if (a.kind === 'arena') {
@@ -87,7 +89,7 @@ export function advance(save, seconds) {
       save.hero.stats.runSeconds += step;
       left -= step;
       today(save);
-      if (a.elapsed >= ARENA.fightSeconds) endFight(save, events);
+      if (a.elapsed >= ARENA.fightSeconds) { endFight(save, events); honour(save, events, from); }
       continue;
     }
     if (a.kind === 'duel') {
@@ -97,7 +99,7 @@ export function advance(save, seconds) {
       save.hero.stats.runSeconds += step;
       left -= step;
       today(save);
-      if (a.elapsed >= a.duelFor) endDuel(save, events);
+      if (a.elapsed >= a.duelFor) { endDuel(save, events); honour(save, events, from); }
       continue;
     }
     if (a.kind === 'rest') {
@@ -107,7 +109,7 @@ export function advance(save, seconds) {
       save.hero.stats.restSeconds += step;
       left -= step;
       today(save);
-      if (a.elapsed >= a.restFor) endRest(save, events);
+      if (a.elapsed >= a.restFor) { endRest(save, events); honour(save, events, from); }
       continue;
     }
     // a drink running out changes questing's pay, and so does the decree changing at midnight, so a step ends there (as it
@@ -117,7 +119,7 @@ export function advance(save, seconds) {
     sip(save.hero, step);
     left -= step;
     today(save);
-    if (a.beat >= BEAT) endBeat(save, events);
+    if (a.beat >= BEAT) { endBeat(save, events); honour(save, events, from); }
     if (a.secs >= SESSION) endSession(save, events);
   }
   return events;
@@ -351,7 +353,7 @@ function failRun(save, events, room, pact = false) {
   const paid = (move, xp, gold) => { pay(save, xp, gold, events, d.id); cast(events, move, { ...base, xp, gold }); };
   if (fx.grab) paid('grab_and_run', s.room.xp, s.room.gold);
   if (fx.contract && !isEndless(d)) paid('infernal_contract', Math.round(s.boss.xp * fx.contract), Math.round(s.boss.gold * fx.contract));
-  events.push({ type: 'runEnd', run: d.id, ...tierOf(a), cleared: false, named: save.beaten.includes(d.id), room: a.room, kind: room.kind, renown: 0, ...a.bank, at });
+  events.push({ type: 'runEnd', run: d.id, ...tierOf(a), cleared: false, named: save.beaten.includes(d.id), room: a.room, kind: room.kind, trait: a.traits[a.room], renown: 0, ...a.bank, at });
   // the Thief's Vanish: a failed Trap never wounds
   if (hurt && room.kind === 'trap' && fx.trapSafe) { hurt = false; cast(events, 'vanish', base); }
   // a Guard's move turns the wound aside: Garrick the one that would be the hero's second, Rusk one from a lost boss fight
@@ -516,6 +518,7 @@ function endRest(save, events) {
   const hero = save.hero, a = save.activity;
   const healed = hero.injuries;
   hero.injuries -= healed;
+  hero.stats.rests += 1;
   a.elapsed = 0;
   a.restFor = 0;
   events.push({ type: 'healed', healed, injuries: hero.injuries, at: save.clock });

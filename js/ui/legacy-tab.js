@@ -2,7 +2,7 @@
 // they scroll. Hall: every hero who retired, alone on a stone plinth in their final look with a plaque (the crest, name and title,
 // race and class, level and renown); tapping one opens their page (who they were, their record, up to 30 deeds, how their rivalry
 // ended); under them the glass case, every Mythic weapon and rival's trophy a legend carried at the end. Bestiary and
-// Achievements open in step 4. Chronicle: the hero's story, as the Chronicle tab was.
+// Achievements (step 4): js/ui/bestiary.js and js/ui/achievements.js. Chronicle: the hero's story, as the Chronicle tab was.
 
 import { RACES } from '../../data/races.js';
 import { CLASSES } from '../../data/classes.js';
@@ -16,6 +16,8 @@ import { drawStill, SpriteView } from '../sprite.js';
 import { crestSvg } from './crest.js';
 import { lookArt } from './gear.js';
 import { mountChronicle } from './chronicle-tab.js';
+import { mountBestiary } from './bestiary.js';
+import { mountAchievements } from './achievements.js';
 import { el, put, btn, num, lookOf, PET_REACH } from './dom.js';
 import { icon, KMARK } from './icons.js';
 
@@ -29,11 +31,11 @@ const lc = (name) => name.replace(/^The /, 'the ');
 export function mountLegacy(section, app) {
   const panes = {
     hall: el('div', { className: 'pane' }),
-    bestiary: el('div', { className: 'pane' }, el('p', { className: 'hint', textContent: HALL.later.Bestiary })),
-    achievements: el('div', { className: 'pane' }, el('p', { className: 'hint', textContent: HALL.later.Achievements })),
+    bestiary: el('div', { className: 'pane' }),
+    achievements: el('div', { className: 'pane' }),
     chronicle: el('div', { className: 'pane' }),
   };
-  const chronicle = mountChronicle(panes.chronicle);
+  const chronicle = mountChronicle(panes.chronicle), bestiary = mountBestiary(panes.bestiary), achievements = mountAchievements(panes.achievements);
   const tabs = Object.fromEntries(PANES.map(([id, label]) => [id, el('button', { type: 'button', attrs: { role: 'tab', 'aria-selected': 'false' }, onclick: () => show(id) }, el('span', { textContent: label }))]));
   const tabBar = el('div', { className: 'subtabs', attrs: { role: 'tablist', 'aria-label': 'Legacy' } }, Object.values(tabs));
   section.append(el('div', { className: 'pad' }, tabBar, Object.values(panes)));
@@ -55,6 +57,8 @@ export function mountLegacy(section, app) {
   function update(s) {
     save = s;
     if (pane === 'chronicle') chronicle.update(s);
+    if (pane === 'bestiary') bestiary.update(s);
+    if (pane === 'achievements') achievements.update(s);
     if (pane === 'hall') {
       const k = `${s.hall.length}|${s.hall.at(-1)?.retired ?? ''}`;
       if (k !== hallKey) { hallKey = k; drawHall(); }

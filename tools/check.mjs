@@ -79,6 +79,10 @@
 //      XP and renown, no gold, no finds, the next rung stirring, the endless rung growing; the wounds after a win and a lost phase
 //      against their chances; the hard rules for World Bosses: never named until felled, reductions stop at half; a save from
 //      version 14 loads; the Chronicle's lines) and Realmwalker's hard rules together, Phase 6's done-when.
+//  24. Phase 7, step 2: rebirth and the Hall.  25. Phase 7, step 3: the Stronghold.
+//  26. Phase 7, step 4: the Bestiary, achievements and titles (the lists and their words; one call against a second at a time; only an
+//      earned title shown; honours change no power, pay, chance or dice; unbeaten bosses unnamed; kept through the rite; a save from
+//      version 17 loads).
 // Prints what it found and exits with an error if any check fails. The careers, gold, gear, dungeons and the class forks
 // are in tools/simulate.mjs; both use the same player (tools/play.mjs).
 
@@ -154,6 +158,15 @@ import { buildBlocked, nextCost, keepTotal } from '../js/stronghold.js';
 import { templePrice, respecPrice as respecCost } from '../js/runs.js';
 import { arenaInjury } from '../js/arena.js';
 import { building } from './play.mjs';
+import { ACHIEVEMENTS, ACHIEVEMENT_BY_ID } from '../data/achievements.js';
+import { BOOK_ZONES, BOOK_RUNS, BOOK_FOES, BOOK_BOSSES, BOOK_ENCOUNTERS, BOOK_PIECES, BOOK_TEXT } from '../data/bestiary.js';
+import { COUNTS, bookCounts, bookPercent, isEarned, rivalsMet } from '../js/honours.js';
+import { titleOf } from '../js/legacy.js';
+import { setTitle } from '../js/actions.js';
+import { rivalKey } from '../js/nemesis.js';
+import { RENOWN_TITLES } from '../data/legacy.js';
+import { ARCS } from '../data/arcs.js';
+import { FOES } from '../data/foes.js';
 
 let failures = 0;
 function check(ok, what) {
@@ -467,7 +480,7 @@ console.log('\n7. The road: zones and regions');
 console.log('\n8. Realmwalker\'s hard rules (design doc, The simulator and checks)');
 {
   // Questing never injures on its own: everything catching up returned over a month of play is one of these.
-  const SAFE = ['pay', 'level', 'drop', 'moment', 'arrive', 'moveOn', 'zoneOpens', 'sessionEnd', 'encounter', 'rivalMet']; // an encounter waits for the player; the Nemesis is met (Phase 6, step 4)
+  const SAFE = ['pay', 'level', 'drop', 'moment', 'arrive', 'moveOn', 'zoneOpens', 'sessionEnd', 'encounter', 'rivalMet', 'achievement']; // achievements are honours only (Phase 7, step 4); an encounter waits for the player; the Nemesis is met (Phase 6, step 4)
   const odd = [...questingEvents].filter((t) => !SAFE.includes(t));
   check(!odd.length && career.hero.injuries === 0 && career.hero.stats.hurt === 0,
     `questing never injures on its own: a month of questing returned only ${[...questingEvents].join(', ')}${odd.length ? `; unexpected: ${odd.join(', ')}` : ''}`);
@@ -3228,7 +3241,7 @@ console.log('\n24. Phase 7, step 2: rebirth and the Hall of Legends, and the fif
     check(h.kept === keptLook && h.wardrobe.includes(keptLook) && h.show.armour === keptLook && drawnGear(h).armour.rarity === 4 && showCost(keptLook, h) === 0 && showCost(keptLook) > 0,
       `the look kept (${keptLook}) is in the new hero's wardrobe and shown from the first day, free`);
     const lines = told.filter((l) => l.k === 'legacy');
-    check(lines.length === 2 && lines.every((l) => l.hl) && lines[0].text === `${old.name} retired to the Hall of Legends at level 64, the Storied, and left ${BOON_BY_ID[boon].name.replace(/^The /, 'the ')} to every hero after them.` &&
+    check(lines.length >= 2 && lines.every((l) => l.hl) && lines[0].text === `${old.name} retired to the Hall of Legends at level 64, the Storied, and left ${BOON_BY_ID[boon].name.replace(/^The /, 'the ')} to every hero after them.` &&
       lines[1].text === `Wenna Holt set out from Millbrook with ${h.gold} gold and ${old.name}'s boon.`,
       `the Chronicle, under a laurel: "${lines[0]?.text}" and "${lines[1]?.text}"`);
   }
@@ -3420,12 +3433,132 @@ console.log('\n25. Phase 7, step 3: the Stronghold');
     const up = migrate(v16);
     const later = structuredClone(up);
     catchUp(later, later.clock + 10 * HOUR);
-    check(v16.version === 16 && up.version === SAVE_VERSION && SAVE_VERSION === 17 && keepTotal(up.hero) === 0 && up.hero.stats.keep === 0 && up.hall.length === v16.hall.length &&
+    check(v16.version === 16 && up.version === SAVE_VERSION && SAVE_VERSION >= 17 && keepTotal(up.hero) === 0 && up.hero.stats.keep === 0 && up.hall.length === v16.hall.length &&
       JSON.stringify(up.hero.boons) === JSON.stringify(v16.hero.boons) && up.activity.kind === v16.activity.kind && unlisted(toStored(later)).length === 0,
       `a version-16 save (${v16.hero.name}, a reborn level-${v16.hero.level} ${v16.hero.cls} in ${RUN_BY_ID[v16.activity.run]?.name ?? 'a run'}, one legend in the Hall) loads as version ${SAVE_VERSION}: nothing built, the Hall and the boons kept, the run carried on`);
   }
   const bad = told.filter((l) => !l || /[{}]|undefined|NaN/.test(l.text));
   check(told.length >= 1 && !bad.length, `the keep's Chronicle lines are whole (${told.length} told above)`);
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+console.log('\n26. Phase 7, step 4: the Bestiary, achievements and titles');
+{
+  const told = [];
+  const v17 = JSON.parse(readFileSync(new URL('./fixtures/save-v17.json', import.meta.url), 'utf8'));
+  // ----- the lists and their words
+  {
+    const foes = BOOK_FOES.map((id) => { const [run, trait] = id.split(':'); return RUN_BY_ID[run].foes[trait]; });
+    check(BOOK_ZONES.length === 15 && BOOK_RUNS.length === 20 && BOOK_FOES.length === 46 && BOOK_BOSSES.length === 40 && BOOK_ENCOUNTERS.length === 57 && BOOK_PIECES === 76 &&
+      foes.every((f) => f && (f.lpc ? FOES[f.lpc] : f.shape && f.pal)) && RUNS.filter((d) => d.type === 'dungeon' || d.type === 'raid').every((d) => [...d.traits, ...(d.ascendTrait ? [d.ascendTrait] : [])].every((t) => BOOK_FOES.includes(`${d.id}:${t}`))),
+      `the Bestiary lists 15 zones, 20 runs, ${BOOK_FOES.length} foes (every trait a run can hold, each with its drawing), ${BOOK_BOSSES.length} bosses, 57 encounters and the 76 pieces of the 19 sets`);
+    const needs = Object.fromEntries(ACHIEVEMENTS.map((a) => [a.of, a.need]));
+    check(new Set(ACHIEVEMENTS.map((a) => a.id)).size === ACHIEVEMENTS.length && new Set(ACHIEVEMENTS.map((a) => a.title)).size === ACHIEVEMENTS.length &&
+      ACHIEVEMENTS.every((a) => a.name && a.takes && a.unit && a.need > 0 && COUNTS[a.of]) && !ACHIEVEMENTS.some((a) => RENOWN_TITLES.some(([, t]) => t === a.title)) &&
+      needs.rungs === BOSSES.length && needs.encounters === ENCOUNTER_IDS.length && needs.classes === Object.values(CLASSES).filter((c) => c.level > 1).length && needs.arcs === ARCS.length + 1 &&
+      needs.hired === COMPANION_IDS.length && needs.buildings === KEEP_BUILDINGS.length && needs.longest === BEYOND.rooms.length,
+      `${ACHIEVEMENTS.length} achievements, each counted, worded and with a title of its own; "every" means every one there is (11 rungs, 57 encounters, 18 classes, 6 stories, 8 companions, 7 buildings, 24 places)`);
+  }
+  // ----- a new hero's book, and a life played: one call equals a second at a time
+  {
+    const s = fresh('human', 'squire', 2601);
+    check(s.book.zones.millbrook === s.hero.name && bookCounts(s.book).places[0] === 1 && !s.earned.length && s.hero.title === '' && titleOf(s.hero) === 'the Untried',
+      `a new hero's book has one page entry, Millbrook Fields, first walked by ${s.hero.name}, the Untried`);
+    Object.assign(s.hero, { level: 12, renown: 9 });
+    s.hero.stats.dungeons = 9;
+    for (const slot of Object.keys(s.hero.gear)) if (s.hero.gear[slot]) s.hero.gear[slot] = { ...s.hero.gear[slot], power: 400, base: 400 };
+    act(s, startRun(s, 'ashen_crypt'));
+    const jump = structuredClone(s), ticks = structuredClone(s), half = importSave(exportSave(s));
+    const r = catchUp(jump, s.clock + 9 * HOUR);
+    for (let t = 1; t <= 9 * 3600; t++) catchUp(ticks, s.clock + t * 1000);
+    catchUp(half, s.clock + 5 * 60 * 1000);
+    const half2 = importSave(exportSave(half));
+    catchUp(half2, s.clock + 9 * HOUR);
+    const lines = jump.chronicle.filter((l) => l.k === 'legacy').map((l) => l.text);
+    const strict = (a, b) => JSON.stringify(toStored(a).book) === JSON.stringify(toStored(b).book) && JSON.stringify(a.earned) === JSON.stringify(b.earned);
+    check(r.events.some((e) => e.type === 'runEnd' && e.cleared) && strict(jump, ticks) && strict(jump, half2) && JSON.stringify(toStored(jump).hero) === JSON.stringify(toStored(ticks).hero) && unlisted(toStored(jump)).length === 0,
+      'a dungeon cleared and the questing after it: the book, what was earned and when, and the hero come out the same in one call, a second at a time, and through the save string');
+    check(jump.book.runs.ashen_crypt.n === 1 && jump.book.bosses.ashen_crypt === s.hero.name && jump.book.foes['ashen_crypt:Undead'].n >= 1 && jump.book.foes['ashen_crypt:Swarm'].by === '' &&
+      isEarned(jump, 'first_door') && jump.earned[0].by === s.hero.name && lines.length === 2 && lines.every((t) => awayStory(jump, r.events, r.written).moments.some((m) => m.text === t)),
+      `the Ashen Crypt, its boss and its Undead are in the book (its Swarm, of the Ascended tiers, is not); the tenth dungeon and the tenth renown are told, also in "While you were away": "${lines.join('" and "')}"`);
+    told.push(...jump.chronicle);
+    const again = structuredClone(jump);
+    catchUp(again, again.clock + 12 * HOUR);
+    check(again.earned.filter((x) => x.id === 'first_door').length === 1, 'an achievement is earned once');
+  }
+  // ----- titles: only an earned one can be picked; the choice lasts through the save string; a tampered one is put right
+  {
+    const s = migrate(v17);
+    const was = titleOf(s.hero);
+    setTitle(s, 'deep_roads');
+    const refused = s.hero.title === '';
+    setTitle(s, 'magpie');
+    const back = importSave(exportSave(s)), picked = titleOf(back.hero);
+    const odd = toStored(s);
+    odd.hero.title = 'deep_roads';
+    odd.earned = [...odd.earned, odd.earned[0]];
+    const tidy = migrate(JSON.parse(JSON.stringify(odd)));
+    setTitle(s, '');
+    check(was === renownTitle(s.hero.renown) && refused && picked === ACHIEVEMENT_BY_ID.magpie.title && tidy.hero.title === '' && tidy.earned.length === s.earned.length && titleOf(s.hero) === was,
+      `${s.hero.name}, ${was}, until a title earned is picked (${picked}); one not earned is refused, also in a save string; back to renown's at a tap`);
+  }
+  // ----- honours only: they change no power, no pay, no chance, and roll no dice
+  {
+    const plain = migrate(v17), crowned = migrate(v17);
+    crowned.hero.title = 'magpie';
+    crowned.earned = ACHIEVEMENTS.map((a) => ({ id: a.id, at: 1, by: 'X' }));
+    for (const id of BOOK_ZONES) crowned.book.zones[id] = 'X';
+    for (const page of ['runs', 'foes']) for (const k of Object.keys(crowned.book[page])) crowned.book[page][k] = { by: 'X', n: 99 };
+    for (const id of BOOK_BOSSES) crowned.book.bosses[id] = 'X';
+    crowned.book.met = [...BOOK_ENCOUNTERS];
+    for (const k of Object.keys(crowned.book.sets)) crowned.book.sets[k] = [...SET_SLOTS];
+    const all = [...RUNS, ...WORLD_RUNS];
+    const odds = all.every((d) => clearChance(plain.hero, d) === clearChance(crowned.hero, d) && runPower(plain.hero, d) === runPower(crowned.hero, d));
+    const flat = JSON.stringify(bonuses(plain.hero)) === JSON.stringify(bonuses(crowned.hero)) && arenaPower(plain.hero) === arenaPower(crowned.hero);
+    catchUp(plain, plain.clock + 30 * HOUR); catchUp(crowned, crowned.clock + 30 * HOUR);
+    const bare = (s) => { const { title, ...h } = toStored(s).hero; return JSON.stringify([h, s.rng]); };
+    check(odds && flat && bookPercent(crowned.book) === 100 && bare(plain) === bare(crowned),
+      `honours only: with every achievement, the whole Bestiary and a title, the same hero has the same power and chance in all ${all.length} runs, the same bonuses, and the same day after it, dice and all`);
+  }
+  // ----- unbeaten bosses stay unnamed in the Bestiary's own words
+  {
+    const names = [...BOOK_BOSSES].map((id) => RUN_BY_ID[id].boss.name.replace(/^the /i, '').split(',')[0]);
+    const words = BOOK_BOSSES.map((id) => { const d = RUN_BY_ID[id]; return d.type === 'chapter' ? `chapter ${d.chapter}` : d.type === 'worldboss' ? ZONE_BY_ID[d.zone].name : d.name; });
+    const open = JSON.stringify([words, BOOK_TEXT, ACHIEVEMENTS]);
+    check(names.every((n) => !open.includes(n)), 'a boss not beaten is listed by its run, its chapter\'s number or its zone alone: none of the forty is named');
+  }
+  // ----- encounters and the rite
+  {
+    const s = fresh('elf', 'scout', 2604);
+    Object.assign(s.hero, { level: 30, gold: 5000 });
+    for (let i = 0; i < 40 && s.book.met.length < 3; i++) { catchUp(s, s.clock + 8 * HOUR); meetAll(s); act(s, startQuest(s, 'millbrook')); }
+    check(s.book.met.length >= 3 && s.book.met.every((id) => ENCOUNTERS[id]), `encounters dealt with are written in the book (${s.book.met.length} so far)`);
+  }
+  {
+    const s = migrate(v17), old = s.hero;
+    Object.assign(old, { chapters: 10, title: 'magpie' });
+    act(s, startQuest(s, 'millbrook'));
+    openRite(s);
+    const book = JSON.stringify(s.book), earned = s.earned.length;
+    const ev = rebirth(s, { boon: old.offer[0], name: 'Wenna Holt', cls: 'apprentice', look: defaultLook('elf') });
+    const ok = ev.length > 0 && s.hero.name === 'Wenna Holt';
+    act(s, ev);
+    check(ok && JSON.stringify(s.book.bosses) === JSON.stringify(JSON.parse(book).bosses) && s.earned.length >= earned && s.hall.at(-1).title === ACHIEVEMENT_BY_ID.magpie.title && s.hall.at(-1).rival.defeats === old.rival.defeats &&
+      s.hero.title === '' && rivalsMet(s, rivalName, rivalKey).length === 2 && unlisted(toStored(s)).length === 0,
+      `through the rite the Bestiary and the achievements stay; the legend keeps the title they wore (${old.name}, ${s.hall.at(-1)?.title}); the new hero starts as ${titleOf(s.hero)}; both rivals are still in the book`);
+    told.push(...s.chronicle);
+  }
+  // ----- the version-17 save
+  {
+    const up = migrate(v17), c = bookCounts(up.book), later = structuredClone(up);
+    catchUp(later, later.clock + 10 * HOUR);
+    const twice = migrate(JSON.parse(JSON.stringify(toStored(up))));
+    check(v17.version === 17 && up.version === SAVE_VERSION && SAVE_VERSION === 18 && v17.beaten.every((id) => id === BEYOND.id || up.book.bosses[id]) && Object.values(up.book.bosses).filter(Boolean).length === v17.beaten.length &&
+      c.sets[0] === 2 && up.earned.length > 0 && up.chronicle.length === v17.chronicle.length && JSON.stringify(toStored(twice)) === JSON.stringify(toStored(up)) && unlisted(toStored(later)).length === 0,
+      `a version-17 save (${v17.hero.name}, level ${v17.hero.level}, one legend in the Hall) loads as version ${SAVE_VERSION}: ${bookPercent(up.book)}% of the realm recorded from what it remembers, ${up.earned.length} achievements already reached, no burst of lines in the Chronicle`);
+  }
+  const bad = told.filter((l) => !l || /[{}]|undefined|NaN/.test(l.text));
+  check(told.some((l) => l.k === 'legacy') && !bad.length, `the Chronicle's lines are whole (${told.length} read)`);
 }
 
 console.log(failures ? `\n${failures} check(s) failed.` : '\nAll checks passed.');

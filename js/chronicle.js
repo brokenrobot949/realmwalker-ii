@@ -3,6 +3,7 @@
 // Epic and better finds, the hero's first lines) are kept longest. "While you were away" is told from the lines
 // written while the player was gone. Nothing here touches the page or the random numbers.
 
+import { ACHIEVEMENT_BY_ID, TITLE_TEXT } from '../data/achievements.js';
 import { SET_BY_ID } from '../data/sets.js';
 import { ZONE_BY_ID } from '../data/zones.js';
 import { CAST, CAMPAIGN } from '../data/campaign.js';
@@ -129,6 +130,9 @@ function lineFor(save, e) {
     case 'restStart': return line('hurt', fill(e.forced ? RUN.restForced : RUN.rest, { hours: hours(e.secs) }));
     case 'healed': return line('hurt', e.injuries ? RUN.healedOne : RUN.healedAll);
     case 'questOn': return line('road', RUN.questOn);
+    // achievements and renown titles (Phase 7, step 4), highlights under a laurel
+    case 'achievement': { const x = ACHIEVEMENT_BY_ID[e.id]; return line('legacy', fill(TITLE_TEXT.earned, { achievement: x.name, name: hero.name, title: x.title }), { hl: true }); }
+    case 'titled': return line('legacy', fill(TITLE_TEXT.renown, { name: hero.name, title: e.title }), { hl: true });
     // rebirth (Phase 7, step 2): the old hero's last line, under a laurel, then the new hero's first lines
     case 'retire': return line('legacy', fill(RITE.retired, { name: e.name, level: e.level, title: e.title, boon: BOON_BY_ID[e.boon].name.replace(/^The /, 'the ') }), { hl: true });
     case 'reborn': return line('legacy', fill(RITE.setOut, { new: hero.name, gold: num(e.gold), name: e.from }), { hl: true });
@@ -413,7 +417,7 @@ export function awayStory(save, events, written) {
     const text = levels.length === 1 ? fill(AWAY.levelsOne, { level: tally.to }) : fill(AWAY.levelsMany, { from: tally.from, level: tally.to });
     picked.push({ ...last, text });
   }
-  for (const w of written) if ((['arrive', 'moveOn', 'zoneOpens', 'sessionEnd', 'injury', 'healed', 'campaignDone', 'bossStirs', 'rivalMet', 'rivalStops', 'rivalClass'].includes(w.event.type) || (w.event.type === 'bond' && w.line.hl))) picked.push(w.line);
+  for (const w of written) if ((['arrive', 'moveOn', 'zoneOpens', 'sessionEnd', 'injury', 'healed', 'campaignDone', 'bossStirs', 'rivalMet', 'rivalStops', 'rivalClass', 'achievement', 'titled'].includes(w.event.type) || (w.event.type === 'bond' && w.line.hl))) picked.push(w.line);
   // a fork reached while away: the choice waits for the player
   const fork = events.findLast((e) => e.type === 'level' && forkAt(hero.cls, e.level));
   if (fork) picked.push({ at: fork.at, k: 'level', hl: true, text: fill(AWAY.choice, { name: hero.name, level: fork.level, options: either(forkAt(hero.cls, fork.level)) }) });

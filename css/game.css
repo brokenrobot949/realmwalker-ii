@@ -722,3 +722,77 @@ select.pick:focus, input.text-input:focus { outline: none; border-color: var(--s
 .keep-top-line { color: var(--gold); }
 .keep-row .town-btn { justify-self: start; min-height: 44px; }
 .keep-mark { image-rendering: pixelated; }
+
+/* ----- the Bestiary, achievements and titles (Phase 7, step 4) ----- */
+.hud .crest { flex: none; }
+.hud .who { flex: 1; }
+.hud .who .title { font-family: var(--body); font-size: 0.88rem; color: var(--text-dim); }
+.hero-id { grid-template-columns: auto 1fr auto; }
+.title-line { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 10px; border-top: 1px solid var(--line); padding-top: 8px; }
+.title-line .btn { min-height: 44px; }
+.titles { max-height: 88vh; display: flex; flex-direction: column; gap: 10px; }
+.title-list { display: grid; gap: 6px; overflow-y: auto; }
+.title-pick {
+  display: grid; gap: 1px; text-align: left; min-height: 48px; padding: 7px 12px; border-radius: 8px; cursor: pointer; font: inherit;
+  color: var(--text); background: var(--bg-2); border: 1px solid var(--line);
+}
+.title-pick b { font-family: var(--display); font-weight: 400; color: var(--gold-bright); }
+.title-pick small { color: var(--text-dim); }
+.title-pick[aria-pressed='true'] { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); }
+.book-head { display: grid; gap: 6px; }
+.book-head p { margin: 0; }
+.book-head b { font-family: var(--display); font-weight: 400; font-size: 1.1rem; color: var(--gold-bright); }
+.book-bar { height: 6px; border-radius: 3px; background: var(--bg-0); border: 1px solid var(--line); overflow: hidden; }
+.book-bar i { display: block; height: 100%; background: var(--gold); }
+.book-pages { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.book-page {
+  display: grid; justify-items: center; align-content: center; min-height: 48px; padding: 4px; border-radius: 8px; cursor: pointer; font: inherit;
+  color: var(--text-dim); background: var(--panel); border: 1px solid var(--line);
+}
+.book-page span { font-family: var(--display); font-size: 0.95rem; }
+.book-page small { font-size: 0.74rem; color: var(--muted); }
+.book-page[aria-pressed='true'] { color: var(--gold-bright); border-color: var(--gold); background: var(--bg-2); }
+.book-list { display: grid; gap: 8px; }
+.book-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.book-entry { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 8px; background: var(--bg-1); border: 1px solid var(--line); min-width: 0; }
+.book-text { min-width: 0; }
+.book-text b { display: block; font-family: var(--display); font-weight: 400; color: var(--gold-bright); line-height: 1.25; }
+.book-text b .icon svg { width: 15px; height: 15px; vertical-align: -2px; }
+.book-text p { margin: 3px 0 0; font-size: 0.85rem; line-height: 1.35; color: var(--text); }
+.book-text p:last-child { color: var(--text-dim); }
+.book-entry.not .book-text p { margin: 0; color: var(--muted); }
+.book-strip { position: relative; width: 104px; height: 58px; overflow: hidden; border-radius: 6px; border: 1px solid var(--gold-dim); }
+/* the whole scene, a phone wide, drawn a third of its size */
+.book-strip > .scene, .book-strip > .run-scene { position: absolute; left: 0; top: -28px; width: 312px; height: 280px; transform: scale(0.3334); transform-origin: 0 0; }
+.book-strip .run-scene .scene { position: absolute; left: 0; top: 0; width: 100%; height: 280px; }
+.book-strip.fog { display: grid; place-items: center; background: linear-gradient(160deg, #4a453c, #2c2822); border-color: var(--line); color: var(--muted); }
+.book-strip.fog svg { width: 20px; height: 20px; }
+.book-art {
+  width: 96px; height: 96px; display: flex; align-items: flex-end; justify-content: center; overflow: hidden; border-radius: 6px;
+  background: radial-gradient(ellipse at 50% 35%, #8a7a5e 0, #4e4436 62%, #2c261e 100%);
+}
+.book-art canvas { display: block; flex: none; image-rendering: pixelated; margin-bottom: 3px; }
+.book-art.dark { background: #39332a; }
+.book-art.lpc { height: 124px; }
+.book-entry.tile .book-art.lpc { height: 124px; }
+.book-art.dark canvas { filter: brightness(0); opacity: 0.75; }
+.book-art.veiled { align-items: center; background: repeating-linear-gradient(100deg, #2a2430 0 9px, #342c3c 9px 18px); color: #5e5268; }
+.book-art.veiled svg { width: 46px; height: 46px; filter: blur(2px); }
+.book-entry.tile { grid-template-columns: 1fr; align-content: start; text-align: center; padding: 8px; }
+.book-entry.tile .book-art { width: 100%; height: 108px; }
+.book-entry.boss { align-items: start; }
+.book-sign { width: 40px; height: 40px; display: grid; place-items: center; color: var(--encounter); }
+.not .book-sign { color: var(--muted); opacity: 0.6; }
+.book-sign svg { width: 28px; height: 28px; }
+.book-entry.set { grid-template-columns: 1fr; gap: 6px; }
+.book-pieces { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.book-pieces canvas { width: 100%; max-width: 72px; justify-self: center; image-rendering: pixelated; background: #39332a; border-radius: 6px; }
+.ach { display: grid; grid-template-columns: 28px 1fr; gap: 10px; padding: 9px 12px; border-radius: 8px; background: var(--bg-1); border: 1px solid var(--line); color: var(--muted); }
+.ach > .icon svg { width: 26px; height: 26px; }
+.ach-text { display: grid; gap: 3px; min-width: 0; }
+.ach-text b { font-family: var(--display); font-weight: 400; color: var(--text); }
+.ach-text p { margin: 0; font-size: 0.87rem; color: var(--text-dim); }
+.ach-text .ach-title { font-style: italic; }
+.ach-text small { font-size: 0.78rem; }
+.ach.got { border-color: var(--gold-dim); color: var(--gold); }
+.ach.got b, .ach.got .ach-title { color: var(--gold-bright); }

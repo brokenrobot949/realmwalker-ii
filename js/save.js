@@ -28,11 +28,14 @@ import { DECREE_IDS } from '../data/decrees.js';
 import { ENCOUNTER, ENCOUNTER_IDS } from '../data/encounters.js';
 import { NEMESIS, GIVEN, FAMILY, EPITHETS, STORIES, TROPHY } from '../data/nemesis.js';
 import { BOON_IDS, BOON_OFFER, DEEDS, HALL_MAX } from '../data/legacy.js';
+import { ACHIEVEMENT_IDS } from '../data/achievements.js';
+import { BOOK_ZONES, BOOK_RUNS, BOOK_FOES, BOOK_BOSSES, BOOK_ENCOUNTERS, BOOK_SETS } from '../data/bestiary.js';
+import { recall, isEarned } from './honours.js';
 import { ARCS } from '../data/arcs.js';
 import { CAMPAIGN } from '../data/campaign.js';
 import { SKILL_IDS, BRANCH_IDS, SKILLS, treesOf, spentIn, pointsEarned, tierOf as treeTier, treeSize, maxRank, FORK_AT, MOVE_POINTS, CAPSTONE_POINTS } from './skills.js';
 
-export const SAVE_VERSION = 17;
+export const SAVE_VERSION = 18;
 const SAVE_KEY = 'realmwalker2.save';
 const EXPORT_PREFIX = 'RW2.';
 
@@ -137,6 +140,7 @@ const STATS = record({
   beyond: whole(0, BIG, 0),
   longest: whole(0, BIG, 0),
   keep: whole(0, Number.MAX_SAFE_INTEGER, 0), // gold paid to raise the keep's buildings (Phase 7, step 3)
+  rests: whole(0, BIG, 0), // rests slept to their end (Phase 7, step 4)
 });
 // A legend in the Hall (Phase 7, step 2; js/legacy.js legendOf): who they were, their final look (what they wore, opened, and the
 // looks shown), how far they went, who went with them, the boon they left, how their rivalry ended, their record, up to 30 of
@@ -164,7 +168,7 @@ const LEGEND = {
   companion: maybe(oneOf(COMPANION_IDS)),
   rank: whole(0, 5, 0),
   boon: oneOf(BOON_IDS),
-  rival: record({ name: text('', 80), fate: oneOf(['', 'finished', 'spared', 'never'], '') }),
+  rival: record({ name: text('', 80), fate: oneOf(['', 'finished', 'spared', 'never'], ''), defeats: whole(0, NEMESIS.reckoning, 0) }),
   stats: STATS,
   deeds: rows({ at: time(), k: text('story', 20), text: text('', 600) }, (d) => d.text.length > 0, DEEDS),
   case: rows(ITEM, (i) => i.name.length > 0 && i.slot === 'weapon', 20),
@@ -261,9 +265,21 @@ export const FIELDS = record({
     kept: maybe(look),
     offer: listOf(oneOf(BOON_IDS, null), BOON_OFFER),
     keep: record(Object.fromEntries(BUILDINGS.map((b) => [b.id, whole(0, MAX_LEVEL, 0)]))), // the Stronghold's levels (Phase 7, step 3), carried hero to hero
+    title: oneOf(['', ...ACHIEVEMENT_IDS], ''), // the title shown (Phase 7, step 4): an achievement's, or '' the one renown brings
   })),
   // the Hall of Legends (Phase 7, step 2): every hero who retired, oldest first, as they were at the end
   hall: rows(LEGEND, (l) => l.name.length > 0, HALL_MAX),
+  // the Bestiary (Phase 7, step 4; js/honours.js): what any hero of this save has met, each with who met it first ('' not yet)
+  book: record({
+    zones: record(Object.fromEntries(BOOK_ZONES.map((id) => [id, text('', 20)]))),
+    runs: record(Object.fromEntries(BOOK_RUNS.map((id) => [id, record({ by: text('', 20), n: whole(0, BIG, 0) })]))), // and the times cleared
+    foes: record(Object.fromEntries(BOOK_FOES.map((id) => [id, record({ by: text('', 20), n: whole(0, BIG, 0) })]))), // "run:trait", and the times beaten
+    bosses: record(Object.fromEntries(BOOK_BOSSES.map((id) => [id, text('', 20)]))),
+    met: listOf(oneOf(BOOK_ENCOUNTERS, null), BOOK_ENCOUNTERS.length), // encounters dealt with, in the book's order
+    sets: record(Object.fromEntries(BOOK_SETS.map((id) => [id, listOf(oneOf(SET_SLOTS, null), SET_SLOTS.length)]))), // the pieces found of each
+  }),
+  // achievements earned, in order: when, and by which hero
+  earned: rows({ id: oneOf(ACHIEVEMENT_IDS, ''), at: time(), by: text('', 20) }, (x) => x.id !== '', ACHIEVEMENT_IDS.length),
   // An outing: eight hours from the moment the player sends the hero out. A run or a rest comes first, then questing
   // for whatever is left of the eight hours (a rest after a run may carry it past eight hours), then camp.
   activity: record({
@@ -458,6 +474,20 @@ export const UPGRADES = {
     h.keep = {};
     if (h.stats) h.stats.keep = 0;
   },
+  // Version 18 (Phase 7, step 4: the Bestiary, achievements and titles): the book empty and nothing earned (`recall` in js/honours.js
+  // then writes in what the save remembers), the title renown brings, the rests slept worked out from the hours at about five each,
+  // and a settled rival's ten defeats on their legend's page.
+  17(save) {
+    Object.assign(save, { book: {}, earned: [] });
+    const rests = (s) => { if (s) s.rests = Math.floor((s.restSeconds ?? 0) / (5 * 3600)); };
+    for (const l of save.hall ?? []) {
+      rests(l?.stats);
+      if (l?.rival) l.rival.defeats = ['finished', 'spared'].includes(l.rival.fate) ? NEMESIS.reckoning : 0;
+    }
+    if (!save.hero) return;
+    save.hero.title = '';
+    rests(save.hero.stats);
+  },
 };
 
 export function newSave(now = Date.now(), seed = newSeed()) {
@@ -478,8 +508,18 @@ export function migrate(raw) {
   const out = FIELDS.read(save);
   if (out.hero) tidyHero(out);
   else out.activity = FIELDS.fields.activity.make();
+  tidyHonours(out);
+  if (raw.version < 18) recall(out);
   out.chronicle = out.chronicle.map((l) => trimLine(l));
   return out;
+}
+
+// Each achievement earned once, and only an earned one's title shown; the Bestiary's lists in the book's order, each entry once.
+function tidyHonours(save) {
+  save.earned = save.earned.filter((x, i, all) => all.findIndex((y) => y.id === x.id) === i);
+  if (save.hero?.title && !isEarned(save, save.hero.title)) save.hero.title = '';
+  save.book.met = BOOK_ENCOUNTERS.filter((id) => save.book.met.includes(id));
+  for (const id of BOOK_SETS) save.book.sets[id] = SET_SLOTS.filter((slot) => save.book.sets[id].includes(slot));
 }
 
 // Skills only in the trees of the hero's line; a fork picked only from rank 3 (a rank 3 or more with none picked goes back

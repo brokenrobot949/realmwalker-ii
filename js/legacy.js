@@ -9,6 +9,7 @@
 // hard rule; js/rules.js `bonuses`, js/arena.js `arenaPower`).
 
 import { BOON_IDS, BOON_OFFER, INHERIT, DEEDS, RENOWN_TITLES } from '../data/legacy.js';
+import { ACHIEVEMENT_BY_ID } from '../data/achievements.js';
 import { CAMPAIGN } from '../data/campaign.js';
 import { RARITIES } from '../data/items.js';
 import { campaignDone } from './runs.js';
@@ -22,6 +23,8 @@ export { boonSize, boonsOf, boonFx, boonEffect, boonOfferText, boonList } from '
 
 // ----- retiring -----
 export const renownTitle = (renown) => RENOWN_TITLES.filter(([at]) => renown >= at).at(-1)[1];
+// The title shown beside a hero's name (step 4): one earned and picked on the Hero tab, else the one their renown has brought them.
+export const titleOf = (hero) => ACHIEVEMENT_BY_ID[hero.title]?.title ?? renownTitle(hero.renown);
 // Why the hero cannot retire now: 'story' (not told yet), 'run', 'arena' or 'duel'; null when they can.
 export function retireBlocked(save) {
   const hero = save.hero;
@@ -63,12 +66,12 @@ export function legendOf(save, boon, now = save.clock) {
   const companion = along && along !== 'rival' && isHired(h, along) ? along : null;
   return {
     id: h.id, name: h.name, race: h.race, build: h.build, skin: h.skin, hairStyle: h.hairStyle, hairColor: h.hairColor, beard: h.beard, tail: h.tail,
-    cls: h.cls, level: h.level, renown: h.renown, title: renownTitle(h.renown), born: h.born, retired: now,
+    cls: h.cls, level: h.level, renown: h.renown, title: titleOf(h), born: h.born, retired: now,
     chapters: h.chapters, arc: CAMPAIGN.id,
     gear: structuredClone(h.gear), show: { ...h.show },
     companion, rank: companion ? rankOf(h, companion) : 0,
     boon,
-    rival: { name: h.rival.given >= 0 ? rivalName(h.rival) : '', fate: rivalEnd(h) },
+    rival: { name: h.rival.given >= 0 ? rivalName(h.rival) : '', fate: rivalEnd(h), defeats: h.rival.defeats },
     stats: { ...h.stats },
     deeds: deedsOf(save, h),
     case: structuredClone(caseOf(h)),

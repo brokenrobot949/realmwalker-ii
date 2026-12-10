@@ -61,7 +61,6 @@ export const RITE = {
 export const HALL = {
   tabs: ['Hall', 'Bestiary', 'Achievements', 'Chronicle'],
   empty: 'The Hall is empty. When a hero\'s story is told they may retire here, and every hero after them walks past them on the way out.',
-  later: { Bestiary: 'The Bestiary opens in a later update: everything your heroes have met, across every life.', Achievements: 'Achievements and titles open in a later update.' },
   told: 'Told {arc}.',
   retired: 'Retired {date}, after {days} on the road.',
   along: 'Went along with {companion}, bond rank {rank}.',

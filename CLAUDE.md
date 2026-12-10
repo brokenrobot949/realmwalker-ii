@@ -125,8 +125,10 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   (`hero.offer`), no dungeons, raids or expeditions counted (`stats.dungeons`, `raids`, `beyond`, `longest`), a finished rival's weapon
   marked as the trophy it is (`trophy` on a piece), and the Chronicle's kind `legacy`; `UPGRADES[16]` a version-16 save, step 3: nothing
   built in the keep (`hero.keep`, each building's level, carried to each new hero as the boons are), no gold paid to it (`stats.keep`),
-  and the Chronicle's kind `keep`;
-  `tools/fixtures/save-v1.json` to `save-v16.json` are real saves of each that the checks load);
+  and the Chronicle's kind `keep`; `UPGRADES[17]` a version-17 save, step 4: the Bestiary (`save.book`) and what was earned
+  (`save.earned`) empty, then filled by `recall` from what the save remembers, the title renown brings (`hero.title` ''), the rests slept
+  (`stats.rests`, about one for every five hours rested) and a legend's rival's defeats;
+  `tools/fixtures/save-v1.json` to `save-v17.json` are real saves of each that the checks load);
   `migrate` cleans any loaded save;
   `exportSave`/`importSave` the save string (`RW2.` + base64 JSON). Stored in localStorage under `realmwalker2.save`.
 - `js/rng.js` the seeded dice (mulberry32), state in `save.rng`. `js/rules.js` the numbers (XP curve
@@ -275,7 +277,7 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   step 2: the Legacy tab in the Chronicle tab's place, sub-tabs Hall, Bestiary, Achievements and Chronicle; the Hall, each legend alone on
   a plinth with the plaque (crest, name and title, race and class, level and renown); the glass case; a legend's page, `showLegend`: the
   figure, crest, class line, the story told, the dates, who went along, the boon, the rival's end, the record and up to 30 deeds;
-  Bestiary and Achievements say they come in step 4), `settings.js` (save now, save string out and in, the last catch-up's time, start over),
+  Bestiary and Achievements from step 4), `settings.js` (save now, save string out and in, the last catch-up's time, start over),
   `away.js` (While you were away), `scene.js` (the backdrop, day and night from the device's clock, the hero walking
   or at camp, or sitting by the fire to rest; `stillScene` for the card's strip), `run-scene.js` (a run's interior
   with the hero facing the room's foe, both drawn 3 times over, each figure's canvas 192 sprite pixels wide and the
@@ -332,6 +334,15 @@ and veil), Credits.
   the stage the levels built in all reach (`keepMark` in js/ui/map.js). `tools/play.mjs` `building`: the simulated player builds only
   once nothing is left to buy for power (`powerLeft`), after the drinks, the cheapest next level first; `noKeep(save)` a player who
   never builds.
+- The Bestiary, achievements and titles (Phase 7, step 4): `js/honours.js` (no page, clock or dice; read by no rule of power, pay or
+  chance): `honour(save, events, from, all)` reads the events the game already returns, at the end of each fixed moment in `js/sim.js`
+  and after each action in `act` (`js/game.js`), writes what they met into `save.book` and adds its own events (`achievement`,
+  `titled`); `COUNTS`, what each achievement counts, across the legends in the Hall and the living hero; `progressOf`, `isEarned`,
+  `bookCounts`, `bookPercent`, `rivalsMet`, `seePieces`, `recall` (a save from before version 18). `data/bestiary.js` the pages, their
+  entries and words; `data/achievements.js` the 37 achievements and `TITLE_TEXT`. `titleOf(hero)` in `js/legacy.js` is the title shown
+  (an achievement's, picked with `setTitle` in `js/actions.js`, else renown's). `js/ui/bestiary.js` (`mountBestiary`: six pages with
+  their counts), `js/ui/achievements.js` (`mountAchievements`; `showTitles`, the picker the Hero tab's "Change" opens). The crest
+  (`js/ui/crest.js`) and the title stand by the name in the header, on the Hero tab and on the Hall's plaques.
 - Phase 7, step 1, used only by the lab until their steps: `js/ui/crest.js` (`crestSvg`: the shield, the race's colour,
   `RACE_COLORS`, the border by the class's level, `BORDERS`, each class's mark, `MARKS`), `js/ui/keep-px.js` (the Stronghold in pixel
   art, Rob's option A after the first keep looked like a picture book: `buildingCanvas(id, stage)` each building in the keep's
@@ -1484,9 +1495,35 @@ list were Claude's, told to Rob):
   (`guildPart` in `js/ui/map.js`), shut at first, its heading saying who goes along; it stays as left while the game runs, and every "To
   the Guild" opens it. A building's "Build" is gold when the hero can pay for it, grey when not. Tested at 375 x 812 in the browser.
 
+Step 4, the Bestiary, achievements, titles and the crest, as built (10 December 2026, within the choices above and Rob's word list; the
+readings and the lines not in the list were Claude's, told to Rob):
+- The Legacy tab's Bestiary: the share of the realm recorded, then six pages. Places (15 zones, 19 dungeons and raids, the Forgotten
+  Beyond: who was first, times cleared; fog before). Foes (46: each run's foe of each trait, the Ashen Crypt's Swarm only at its
+  Ascended tiers, the Beyond's eight; a dark shape that says where to search until met; a foe that beat the hero counts as met).
+  Bosses (40: dungeons, raids, the ten chapters, the eleven World Bosses; behind a veil, neither drawn nor named, until beaten; a
+  chapter by its number, a World Boss by its zone). Encounters (57, once dealt with; those left are one row a place with their
+  number). Rivals (met, with how it ended; not counted in the share). Sets (19, counted by the piece, 76; a sealed piece once opened).
+  The chapters' and World Bosses' own lesser foes are not on the Foes page; the later arcs' climaxes wait for step 5.
+- Achievements: 37, earned across every hero and kept for ever, each with a title; those not earned say how far they have come. The
+  Chronicle tells each as a highlight under the laurel, as it does each new renown title; "While you were away" tells both.
+- The title: renown's, changing by itself, until another earned is picked on the Hero tab; a new hero starts with renown's. A legend
+  keeps the title they wore when they retired.
+- Honours only (choice 20), checked: with every achievement, the whole Bestiary and a title the same hero has the same power and chance
+  in all 41 runs, and the same day after it, dice and all. No dice are rolled, so nothing in the simulator moved.
+- An older save fills what it remembers: zones walked, bosses beaten with their runs and foes (once each, put down to the save's first
+  hero), set pieces carried or in the wardrobe, encounters its Chronicle still tells of; achievements already reached are earned
+  without a line each in the Chronicle.
+- 100% (Every Page) and the Top of the Ladder are out of reach while the World Bosses' upper rungs are (decided after step 5's report);
+  Every Tale needs step 5's arcs.
+- Save version 18 (`UPGRADES[17]`, `tools/fixtures/save-v17.json`: a level-35 Dwarf Berserker, reborn once, one legend in the Hall);
+  `check.mjs` section 26.
+
 ## Status
-- Current phase: 7 (Legacy). Step 3 (the Stronghold, save version 17) built and pushed after Rob's "Start step 3", waiting for his phone
-  test. Tested at 375 x 812 in the browser: a level-63 Necromancer with buildings at 0 to 10 (the map's keep with its stone wall, the keep's
+- Current phase: 7 (Legacy). Step 4 (the Bestiary, achievements, titles and the crest, save version 18) built and pushed after Rob's "Start
+  step 4", waiting for his phone test. Tested at 375 x 812 in the browser with the version-17 save: the crest and title in the header and
+  on the Hero tab, picking a title, all six pages of the Bestiary, Achievements, the Hall; a long name and title; no console errors. Next:
+  step 5 (the five story arcs and the final balance report, save 19); part two of `tools/phase7-words.md` must be written and read by Rob
+  first. Step 3 (the Stronghold, save version 17) built and pushed after Rob's "Start step 3"; Rob then asked for step 4 ("Start step 4"). Tested at 375 x 812 in the browser: a level-63 Necromancer with buildings at 0 to 10 (the map's keep with its stone wall, the keep's
   card with the picture, the Guild's hall line, the seven rows, "Build" raising the Training Yard to 8, the Chronicle's line, the Record's
   keep line); no console errors. Step 2 (rebirth and the Hall of Legends, save version 16) built and pushed after Rob's "Start step 2",
   passed by Rob ("Start step 3"); it is the phase's done-when (a reborn hero starts with their boon, and the Hall shows them). Tested at 375

@@ -2,11 +2,13 @@
 // Chronicle from what it returned. Nothing here touches the page.
 //   catchUp(save, now)  run the save up to `now` (ms): every second while playing, and the whole gap on opening, and tell
 //                       the day's decree when it has changed
-//   act(save, events)   write the Chronicle for a player's action (js/actions.js), after catching up to now
+//   act(save, events)   write the Chronicle for a player's action (js/actions.js), after catching up to now: first what it met or
+//                       earned (js/honours.js, Phase 7, step 4; the simulation does its own)
 
 import { advance } from './sim.js';
 import { record } from './chronicle.js';
 import { decreeEvent } from './decree.js';
+import { honour } from './honours.js';
 
 export function catchUp(save, now) {
   let seconds = Math.floor((now - save.clock) / 1000);
@@ -21,5 +23,6 @@ export function catchUp(save, now) {
 }
 
 export function act(save, events) {
+  if (events.length) honour(save, events, 0, true);
   return record(save, events);
 }

@@ -18,6 +18,7 @@ import { shopFresh, stockShop, shopPrice, upgradeBlocked, upgradePrice, upPower,
   DRINK_SECONDS } from './town.js';
 import { AUTO_SALVAGE } from '../data/loot.js';
 import { keepLooks, tidyShow, showBlocked, showLook, sealedSlots, lookFrom, canShow } from './looks.js';
+import { seePieces, isEarned } from './honours.js';
 import { retireBlocked, offerBoons, legendOf, inheritance } from './legacy.js';
 import { HALL_MAX } from '../data/legacy.js';
 import { START_CLASSES } from '../data/heroes.js';
@@ -454,6 +455,12 @@ export function spareRival(save) {
   return [{ type: 'rivalFate', fate: 'spared', at: save.clock }];
 }
 
+// ----- titles (Phase 7, step 4): show one earned beside the name, or ('') the one the hero's renown brings -----
+export function setTitle(save, id) {
+  if (save.hero && (id === '' || isEarned(save, id))) save.hero.title = id;
+  return [];
+}
+
 // ----- rebirth (Phase 7, step 2; js/legacy.js) -----
 // The rite is opened: the three boons it offers are rolled with the save's dice, the first time only.
 export function openRite(save) {
@@ -474,6 +481,7 @@ export function rebirth(save, { boon, kept = null, name, cls, look }) {
   const opened = sealedSlots(old);
   for (const slot of opened) old.gear[slot] = { ...old.gear[slot], sealed: null, veil: null };
   if (opened.length) keepLooks(old);
+  seePieces(save, old); // a set piece opened only now is in the Bestiary too (Phase 7, step 4)
   const legend = legendOf(save, boon, at);
   save.hall = [...save.hall, legend].slice(-HALL_MAX);
   const gold = inheritance(old);

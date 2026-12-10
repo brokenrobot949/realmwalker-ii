@@ -6,7 +6,7 @@
 import { loadSave, newSave, storeSave, clearSave, importSave } from './save.js';
 import { catchUp, act } from './game.js';
 import { enterArena, beginHero, startQuest, startRun, startRest, tithe, halveRest, seenEnding, wear, sell, salvage, setSalvage, enchant, evolve, hire, takeAlong, learn, respec,
-  lookInShop, buy, upgrade, reforge, drink, openFind, show, meet, duel, seenRival, finishRival, spareRival, openRite, rebirth, build } from './actions.js';
+  lookInShop, buy, upgrade, reforge, drink, openFind, show, meet, duel, seenRival, finishRival, spareRival, openRite, rebirth, build, setTitle } from './actions.js';
 import { RUN_BY_ID } from '../data/dungeons.js';
 import { CHAPTERS } from '../data/campaign.js';
 import { AWAY_SECONDS } from './rules.js';
@@ -18,6 +18,9 @@ import { mountMap } from './ui/map.js';
 import { mountHero } from './ui/hero-tab.js';
 import { mountBag } from './ui/bag.js';
 import { mountLegacy } from './ui/legacy-tab.js';
+import { crestSvg } from './ui/crest.js';
+import { titleOf } from './legacy.js';
+import { showTitles } from './ui/achievements.js';
 import { showRite, fromLine } from './ui/rite.js';
 import { RITE } from '../data/legacy.js';
 import { mountSettings } from './ui/settings.js';
@@ -38,6 +41,7 @@ let creating = null;
 let reborn = null; // { boon, kept }: the rite of retiring is done and the new hero is being made (Phase 7, step 2)
 let tab = 'map';
 let sinceStore = 0;
+let hudKey = ''; // what the header last showed
 let lastAway = null; // { seconds, ms }: the last long catch-up, for Settings
 
 const app = {
@@ -94,7 +98,10 @@ const app = {
   show(slot, id) { perform(() => show(save, slot, id)); },
   // rebirth (Phase 7, step 2): the rite's card (its boons rolled the first time it opens), then the new hero's creation screen
   retire() { perform(() => openRite(save)); showRite(root, { save, onDone: (choice) => { reborn = choice; start(); } }); },
-    load(text) { const next = importSave(text); save = next; storeSave(save); start(); },
+  // titles (Phase 7, step 4): the card that picks the one shown beside the name
+  titles() { showTitles(root, { save, app }); },
+  title(id) { perform(() => setTitle(save, id)); },
+  load(text) { const next = importSave(text); save = next; storeSave(save); start(); },
   startOver() { clearSave(); save = newSave(); start(); },
 };
 
@@ -110,6 +117,7 @@ function start() {
   creating?.destroy();
   creating = null;
   screen = null;
+  hudKey = ''; // the header is made afresh below
   root.replaceChildren();
   if (save.hero && reborn) {
     creating = mountCreate(root, save, (choice) => {
@@ -156,14 +164,13 @@ function showTab(id) {
   if (changed) window.scrollTo(0, 0);
 }
 
-let hudKey = '';
 function render() {
   if (!screen || !save.hero) return;
   const hero = save.hero;
-  const k = `${hero.name}|${hero.level}|${hero.gold}|${hero.cls}`;
+  const title = titleOf(hero), k = `${hero.name}|${title}|${hero.level}|${hero.gold}|${hero.cls}|${hero.race}`;
   if (k !== hudKey) {
     hudKey = k;
-    put(screen.hud, el('span', { className: 'who' }, el('span', { textContent: hero.name }), el('small', { textContent: `Level ${hero.level} ${CLASSES[hero.cls].name}` })), el('span', { className: 'purse', textContent: `${num(hero.gold)} gold` }));
+    put(screen.hud, crestSvg(hero, 32), el('span', { className: 'who' }, el('span', {}, hero.name, el('span', { className: 'title', textContent: `, ${title}` })), el('small', { textContent: `Level ${hero.level} ${CLASSES[hero.cls].name}` })), el('span', { className: 'purse', textContent: `${num(hero.gold)} gold` }));
   }
   screen.views[tab].update(save);
 }
