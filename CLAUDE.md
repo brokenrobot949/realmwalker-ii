@@ -1546,18 +1546,32 @@ with your choices."; the readings not in the plan were Claude's, told to Rob):
   Rob's 3% (the report lists both as not met); the others are within it. For a reborn hero with every boon twice and the keep at 7 the
   Dragoon leads by 7.5% from 40 and 9.9% from 60, and the Raider (4.8%) and the Assassin (4.7%) are out from 60 too. More power is worth
   little to a hero who already clears nearly always, so classes whose bonus is power fall behind those that are fast or better paid. The
-  Paladin's and Dragoon's gaps at 40 to 59 and from 60 differ by 7.8 points, so no one number on either class can mend both spans. Not
-  changed: `check.mjs` still holds the forks in level-60 gear.
-- The ladder (choice 27, waiting for Rob): rungs felled by the middle career after 30 and 90 days, at 20% a rung 3 and 4; 12%, 4 and 5; 10%, 5
+  Paladin's and Dragoon's gaps at 40 to 59 and from 60 differ by 7.8 points, so no one number on either class can mend both spans. Mended
+  after step 5 (below).
+- The ladder (choice 27; Rob then chose 5%, below): rungs felled by the middle career after 30 and 90 days, at 20% a rung 3 and 4; 12%, 4 and 5; 10%, 5
   and 5; 5%, 7 and 11 (9 of 18 careers fell the top rung by day 90). Claude suggests 5%. At 20%, 12% and 10% no career fells the top rung, so
   the achievements Top of the Ladder and Every Page stay out of reach. The power boon twice (+4.5%) moves the odds by 3 to 9 points. The Shattered
   Throne and Vigil at Ascended I are 59% and 52% at level 100, at II 1%.
 - Save version 19 (`UPGRADES[18]`, `tools/fixtures/save-v18.json`: a level-44 Dwarf Berserker, reborn once, in chapter 7); `check.mjs`
   section 27.
 
+Decided by Rob after step 5 (10 December 2026: "Set world boss to 5% and rebalance as you see fit."), built and pushed, no save change:
+- Each World Boss rung is 5% harder than the last (`WORLD_BOSS.step` 1.05; it was 20%); rung 1, the endless rung's 5% a kill, XP and renown
+  unchanged. The middle career fells 4 rungs by day 14, 7 by day 30, 9 by day 60 and all 11 by day 90 (9 of 18 careers); World Bosses pay 16%
+  of the XP of a career that fights them. At level 100 the typical hero has 78% at rung 2, 52% at rung 5, 1% at rung 11.
+- The level-40 classes set again for the gear really worn past 60 and for reborn heroes (numbers by Claude): Paladin power 1.22 to 1.15,
+  reward 1.09 added; Dragoon power 1.02 to 1.09, runs 0.8 to 0.88 as long; Warlord reward 1.13 to 1.14; Raider 1.22 to 1.2; Assassin 1.16 to
+  1.15; Shadowdancer 1.04 to 1.05; Archmage power 1.22 to 1.2, reward 1.1 to 1.12; Warlock power 1.11 to 1.13. Skills: the Dragoon's Charge
+  and Dragonflight 2% to 1% shorter a rank, the Warlock's Pact and Greater Pact +2% to +1% a rank (both fill after 60 and never lose
+  worth, as power does). The twelve classes' average power is still 1.15 and neither skill touches odds, so no run was retuned. Keep that
+  average when setting class power again, or every run from level 40 needs `tune`.
+- Every fork is within 3% in every span, play and gold worth, for a first hero (widest 2.9%, the Warlord and Raider at 40 to 59) and for a
+  reborn one with every boon twice and the keep at 7 (widest 2.8%). `check.mjs` section 15 and the report judge both in the gear really worn.
+
 ## Status
 - Phase 7, step 5 (the five later stories and the final balance report, save version 19) built and pushed; with it every step of Phase 7 is
-  built, waiting for Rob's phone test and his decisions on the World Boss ladder and on the forks past 60 (see the step 5 decisions).
+  built, waiting for Rob's phone test. Then, at Rob's word, the World Boss ladder at 5% a rung and the level-40 classes rebalanced (see the end
+  of the Phase 7 decisions), pushed; the class choice and a rung-4 card looked at in the browser at 375 x 812.
   Tested at 375 x 812 in the browser: a level-63 hero through the rite into What the Wolves Are Owed (the creation screen's line, the Hero
   tab, the map's scroll, chapter 1's card, its opening with Old Mags Tennant, the chapter played with her, the away card, its ending, the
   Chronicle, the Bestiary's heading, the Hall); a version-18 save upgraded in the middle of chapter 7; chapter 10 of the Three Shrines;

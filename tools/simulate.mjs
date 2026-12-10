@@ -328,7 +328,7 @@ export function tune(gear) {
 
 // ----- the World Bosses (Phase 6, step 5) -----
 // Rung 1's difficulty: the typical level-60 hero (their skills, the companion answering its first trait) fells it WORLD_BOSS.target
-// of the time; every other rung follows from it, 20% harder each.
+// of the time; every other rung follows from it, WORLD_BOSS.step times harder each.
 export function tuneWorld(gear) {
   const d = WORLD_RUNS[0], L = WORLD_BOSS.level, p = rawPower(gear, L, 0.5, 1, d), ans = typicalAnswers(d, L);
   let lo = p / 10, hi = p * 2;
@@ -639,7 +639,7 @@ function forkSection(gear, say, table, check) {
       ...GOLD_WEIGHTS.map((g) => pct(cell(g, 'runs').gap)), ...GOLD_WEIGHTS.map((g) => pct(cell(g, 'mixed').gap)), ok ? 'within 3%' : 'OFF'];
   }));
   say('The class bonuses that do it (data/heroes.js; they work only in runs). The level-20 forks came out within 2% with the bonuses of step 2;',
-    'the level-40 classes were set again here, with four skills (see CLAUDE.md, Phase 4 step 5):', '');
+    'the level-40 classes were set again here, with four skills (see CLAUDE.md, Phase 4 step 5), and once more after Phase 7, for the gear really worn past 60 and for reborn heroes:', '');
   const evolved = Object.keys(CLASS_PLAY);
   table(['Class', 'Level', 'Answers', 'In runs'], evolved.map((id) => [CLASSES[id].name, CLASSES[id].level, CLASS_PLAY[id].answers.join(', '), classBonusText(id)]));
   const played = forkPlayed(gear);
@@ -1063,7 +1063,7 @@ function report() {
   setSection(gear, say, table, check, runners);
 
   // ----- class forks
-  forkSection(gear, say, table, check);
+  forkSection(wide, say, table, check);
 
   // ----- the Arena (Phase 6, step 2)
   {
@@ -1158,8 +1158,8 @@ function report() {
     check(Math.abs(worked - WORLD_BOSS.target) <= 0.03, `World Bosses: rung 1 ${pct(worked)} to fell for a typical level-60 hero (target ${pct(WORLD_BOSS.target)}, within 3 points)`, 6);
     check(Math.abs(played.cleared - worked) <= 0.03, `World Bosses: rung 1 played 2,000 times through catchUp, ${pct(played.cleared)} felled (worked out ${pct(worked)})`, 6);
     say(`Rung 1 played 2,000 times through catchUp by a typical level-60 hero: felled ${pct(played.cleared)} (worked out ${pct(worked)}); hurt after ${pct(played.hurt)} of fights;`,
-      `${played.hours.toFixed(1)} hours a fight on average. The rungs from the fourth on are out of a typical hero's reach before level 100: each`,
-      'is 20% harder and has more phases, all rolled like a boss room. Other steps are worked out under "The ladder, for Rob to decide".', '');
+      `${played.hours.toFixed(1)} hours a fight on average. Rob chose 5% a rung after Phase 7's report (it was 20%,`,
+      'which no career climbed past the fourth rung). Other steps are worked out under "The ladder at other steps".', '');
     const careers = RACE_IDS.flatMap((race) => ['squire', 'scout', 'apprentice'].map((cls, i) => bossCareer(race, cls, i + 1)));
     const q = (xs, p) => { const v = xs.filter((x) => x != null).sort((a, b) => a - b); return v.length ? v[Math.min(v.length - 1, Math.floor(p * v.length))] : null; };
     const d1 = (x) => (x == null ? 'none' : x.toFixed(1));
@@ -1183,8 +1183,8 @@ function report() {
 
 // ---------------------------------------------------------------------------------------------------------------
 // The final balance report's own sections (Phase 7, step 5): lives after the first, the forks past 60 and for a reborn hero, and the
-// World Boss ladder at other steps with the late runs' Ascended tiers (Rob's choices 26 and 27). Reported, for Rob to decide.
-export const LADDER_STEPS = [1.2, 1.12, 1.1, 1.05];
+// World Boss ladder at other steps with the late runs' Ascended tiers (Rob's choices 26 and 27).
+export const LADDER_STEPS = [1.05, 1.1, 1.12, 1.2];
 export const REBORN = { boons: Object.fromEntries(BOON_IDS.map((id) => [id, 2])), keep: Object.fromEntries(BUILDING_IDS.map((id) => [id, 7])) };
 function legacySections({ gear, wide, say, table, check }) {
   const pct = (x) => `${Math.round(x * 100)}%`, signed = (x) => `${x >= 0 ? '+' : ''}${(x * 100).toFixed(1)}%`;
@@ -1208,18 +1208,18 @@ function legacySections({ gear, wide, say, table, check }) {
   say('A hero who retires as soon as the story is told has built nothing in the keep (gold goes to power first), so only the boons carry over.',
     'Once all seven buildings stand at 10 there is nothing left to buy past 60, and gold piles up again.', '');
 
-  say('## The forks past 60, and for a reborn hero (Worked out)', '',
-    'The fork table above judges levels 60 to 72 in level-60 gear, as it has since Phase 4. Heroes\' gear goes on getting better to about level 90',
-    `(${fmt(middleGear(wide, 60))} power worn at 60, ${fmt(middleGear(wide, 72))} at 72, ${fmt(middleGear(wide, 100))} at 100). Here are the forks in the gear really worn, for a first hero and for a`,
-    'reborn one with every boon twice and every building at 7. Runs only; the widest gap over the four gold worths.', '');
+  say('## The forks for a reborn hero (Worked out)', '',
+    'The forks again, for a first hero (as above) and for a reborn one with every boon twice and every building at 7. Runs only; the widest gap over',
+    'the four gold worths. Until after Phase 7 the forks from 60 were judged in level-60 gear; heroes\' gear goes on getting better to about level 90',
+    `(${fmt(middleGear(wide, 60))} power worn at 60, ${fmt(middleGear(wide, 72))} at 72, ${fmt(middleGear(wide, 100))} at 100), and the level-40 classes were set again for it.`, '');
   const at = (L) => middleGear(wide, L), wideGap = (f) => f.cells.filter((c) => c.play === 'runs').reduce((w, c) => (Math.abs(c.gap) > Math.abs(w) ? c.gap : w), 0);
   const first = forkTable(at), again = forkTable(at, FORK_BUILDS, REBORN);
   table(['Fork', 'Levels', 'First hero', 'Reborn hero'], first.map((f, i) => [`${CLASSES[f.a].name} / ${CLASSES[f.b].name}`, f.span.join(' to '),
     ...[f, again[i]].map((x) => signed(wideGap(x)) + (Math.abs(wideGap(x)) > FORK_SLACK ? ' OFF' : ''))]));
-  for (const f of first.filter((x) => x.span[0] >= 60)) check(Math.abs(f.worst.gap) <= FORK_SLACK, `the ${CLASSES[f.a].name}–${CLASSES[f.b].name} fork from 60 in the gear really worn: within ${FORK_SLACK * 100}% (widest ${signed(f.worst.gap)})`, 8);
+  for (const f of again) check(Math.abs(f.worst.gap) <= FORK_SLACK, `the ${CLASSES[f.a].name}–${CLASSES[f.b].name} fork for a reborn hero, levels ${f.span.join(' to ')}: within ${FORK_SLACK * 100}% (widest ${signed(f.worst.gap)})`, 7);
 
-  say('## The ladder, for Rob to decide (Real game code)', '',
-    `Choice 27: the ladder as built (${pct(WORLD_BOSS.step - 1)} a rung) and at gentler steps; rung 1 is the same in all. First the typical hero's chance at each rung at level 100,`,
+  say('## The ladder at other steps (Real game code)', '',
+    `Choice 27: the ladder as built (${pct(WORLD_BOSS.step - 1)} a rung) and at steeper steps; rung 1 is the same in all. First the typical hero's chance at each rung at level 100,`,
     `and in brackets a reborn hero's with the power boon twice (+${(boonSize('power', 2) * 100).toFixed(1)}% power); then 18 careers of 90 days (one life, as under The World Bosses), the`,
     'rungs felled by each day: the middle career, and in brackets the slowest and quickest tenth.', '');
   const mult = 1 + boonSize('power', 2);

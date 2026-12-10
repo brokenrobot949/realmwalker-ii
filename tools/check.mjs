@@ -141,7 +141,7 @@ import { kindFor } from '../js/loot.js';
 import { advance } from '../js/sim.js';
 import { BOSSES, WORLD_BOSS, WORLD_RUNS, WORLD_LINES } from '../data/bosses.js';
 import { isWorldBoss, stirring, bossNow, clearWoundChance, ladderOf, injuryChance as injuryChanceOf } from '../js/runs.js';
-import { bossCareer } from './simulate.mjs';
+import { bossCareer, REBORN } from './simulate.mjs';
 import { ARENA, FIGHTERS, CHAMPIONS } from '../data/arena.js';
 import { arenaPower, arenaOdds, arenaBlocked, winChance, woundChance, goldCapOf, typicalArena, foePower } from '../js/arena.js';
 import { DECREES, DECREE_BY_ID } from '../data/decrees.js';
@@ -1060,7 +1060,7 @@ console.log('\n12. Phase 4, step 2: evolutions at levels 20 and 40');
   check(!early && at20 === 'mage,acolyte' && !stray && blocked && ev[0]?.from === 'apprentice' && ev[0]?.to === 'mage' && !between && at40 === 'archmage,warlock' &&
     h.cls === 'archmage' && !evolveOptions(h).length && lines[0]?.line.k === 'level' && lines[0].line.hl && lines[0].line.text.includes('became a Mage') && lines[0].line.text.includes('Warded'),
     'the fork opens at 20 (a Mage or an Acolyte) and at 40 (an Archmage or a Warlock), never early, never in a run, only to its own two classes, and never again; choosing writes a highlight in the Chronicle');
-  check(Math.abs(xpBefore - 1.1 * 1.05) < 1e-9 && bonuses(h).xp === 1.1 && bonuses(h).power === 1.22 && bonuses(fresh('elf', 'scout', 1).hero).drop === 1.05 &&
+  check(Math.abs(xpBefore - 1.1 * 1.05) < 1e-9 && bonuses(h).xp === 1.1 && bonuses(h).power === CLASS_PLAY.archmage.bonus.power && bonuses(fresh('elf', 'scout', 1).hero).drop === 1.05 &&
     bonuses({ race: 'elf', cls: 'ranger' }).drop === 1 && bonuses({ race: 'elf', cls: 'mage' }).power === 1.1 * 1.06,
     'a starting class keeps its perk until the hero evolves (an Apprentice\'s XP, a Scout\'s drops), then only the new class\'s bonuses count; questing pays the same for every evolved class; race and class power multiply');
 
@@ -1073,15 +1073,15 @@ console.log('\n12. Phase 4, step 2: evolutions at levels 20 and 40');
     who('dragoon', catacombs, 40, 'liesl') === '{"Armoured":"class","Warded":"companion"}',
     `only the current class's answers count: in Emberfall Catacombs (Armoured, Warded) a Squire has Durra's answer, a Knight answers Armoured and Liesl Warded; a Paladin answers Undead in Kingsbarrow but no longer Armoured`);
 
-  // The run bonuses: a Dragoon's runs are 20% shorter, a Raider's pay more (22% since step 5), a Cleric rests a quarter
+  // The run bonuses: a Dragoon's runs are 12% shorter, a Raider's pay more (20%; both set again after Phase 7), a Cleric rests a quarter
   // less, a Raider is hurt 30% more often (all never past half, section 8).
   const low = { race: 'human', level: 40, gear: {} };
   const share = (cls) => shareSeconds(barrow, 100, 'steady', bonuses({ ...low, cls }).speed);
-  const plainPay = runPay(barrow, { race: 'dwarf', cls: 'paladin' }), raiderPay = runPay(barrow, { race: 'dwarf', cls: 'raider' });
+  const plainPay = runPay(barrow, { race: 'dwarf', cls: 'necromancer' }), raiderPay = runPay(barrow, { race: 'dwarf', cls: 'raider' });
   const ratio = injuryMult({ ...low, cls: 'raider' }, barrow, 100) / injuryMult({ ...low, cls: 'archmage' }, barrow, 100);
-  check(Math.abs(share('dragoon') / share('paladin') - 0.8) < 0.01 && Math.abs(raiderPay.xp / plainPay.xp - CLASS_PLAY.raider.bonus.reward) < 0.001 && Math.abs(raiderPay.gold / plainPay.gold - CLASS_PLAY.raider.bonus.reward) < 0.01 &&
+  check(Math.abs(share('dragoon') / share('paladin') - CLASS_PLAY.dragoon.bonus.speed) < 0.01 && Math.abs(raiderPay.xp / plainPay.xp - CLASS_PLAY.raider.bonus.reward) < 0.001 && Math.abs(raiderPay.gold / plainPay.gold - CLASS_PLAY.raider.bonus.reward) < 0.01 &&
     restSeconds({ race: 'dwarf', cls: 'cleric' }, 1) === REST_ONE * 0.75 && restSeconds({ race: 'elf', cls: 'cleric' }, 1) === Math.round(REST_ONE * 0.9 * 0.75) && Math.abs(ratio - 1.3) < 1e-9,
-    `the classes' run bonuses work: a Dragoon's run is 20% shorter, a Raider's pays ${Math.round((CLASS_PLAY.raider.bonus.reward - 1) * 100)}% more XP and gold (${fmt(raiderPay.xp)} XP from Kingsbarrow) and is hurt 30% more often, a Cleric rests a quarter less (an Elf Cleric ${(REST_ONE * 0.675 / 3600).toFixed(1)} hours for one injury)`);
+    `the classes' run bonuses work: a Dragoon's run is ${Math.round((1 - CLASS_PLAY.dragoon.bonus.speed) * 100)}% shorter, a Raider's pays ${Math.round((CLASS_PLAY.raider.bonus.reward - 1) * 100)}% more XP and gold (${fmt(raiderPay.xp)} XP from Kingsbarrow) and is hurt 30% more often, a Cleric rests a quarter less (an Elf Cleric ${(REST_ONE * 0.675 / 3600).toFixed(1)} hours for one injury)`);
 
   // Evolving refits what the hero wears to the new class's family and style at once (Rob, after step 2): a new Berserker's
   // sword becomes an axe, a new Knight's mail plate, each the same piece (rarity, power) with its name in the same place
@@ -1150,8 +1150,8 @@ console.log('\n12. Phase 4, step 2: evolutions at levels 20 and 40');
     const back = importSave(exportSave(s3));
     catchUp(back, s3.clock + 3 * HOUR);
     const end = r.events.find((e) => e.type === 'runEnd');
-    check(end && same(jump, ticks) && same(jump, back) && Math.abs(s3.activity.share - shareSeconds(barrow, s3.activity.power, 'bold', 0.8)) < 1,
-      `a Dragoon going into Kingsbarrow Bold (${end?.cleared ? 'cleared' : 'failed'}, the run a fifth shorter as well): one call equals a second at a time and the save string`);
+    check(end && same(jump, ticks) && same(jump, back) && Math.abs(s3.activity.share - shareSeconds(barrow, s3.activity.power, 'bold', CLASS_PLAY.dragoon.bonus.speed)) < 1,
+      `a Dragoon going into Kingsbarrow Bold (${end?.cleared ? 'cleared' : 'failed'}, the run shorter by the Dragoon's speed as well): one call equals a second at a time and the save string`);
   }
 
   // Careers evolve at both forks (tools/play.mjs: the player chooses as soon as the fork opens).
@@ -1639,7 +1639,7 @@ console.log('\n14. Phase 4, step 4: the skill trees');
 
 console.log('\n15. Phase 4, step 5: balance, every class fork within 3%');
 {
-  const gear = gearSurvey();
+  const gear = gearSurvey(72); // the gear really worn at every level judged (level-60 gear past 60 until after Phase 7)
   const middle = (L) => middleGear(gear, L);
   // Every fork, in every span, play and gold worth (Rob's choice 6), worked out exactly from the run rules.
   const rows = forkTable(middle);
@@ -1648,6 +1648,10 @@ console.log('\n15. Phase 4, step 5: balance, every class fork within 3%');
     `the nine forks are judged in fifteen spans (the three level-20 forks over 20 to 39; the six level-40 forks over 40 to 59 and 60 to 72), mixed and runs only, at gold worth ${GOLD_WEIGHTS.join(', ')}`);
   for (const f of rows) check(f.cells.every((c) => Math.abs(c.gap) <= FORK_SLACK),
     `the ${CLASSES[f.a].name}–${CLASSES[f.b].name} fork, levels ${f.span.join(' to ')}: within ${FORK_SLACK * 100}% (runs ${pc(f.cells.find((c) => c.g === 1 && c.play === 'runs').gap)}; widest ${pc(f.worst.gap)})`);
+
+  const again = forkTable(middle, undefined, REBORN), widest = again.reduce((w, f) => (Math.abs(f.worst.gap) > Math.abs(w.worst.gap) ? f : w));
+  check(again.every((f) => Math.abs(f.worst.gap) <= FORK_SLACK),
+    `every fork for a reborn hero too (every boon twice, the keep at 7): within ${FORK_SLACK * 100}% (widest ${pc(widest.worst.gap)}, the ${CLASSES[widest.a].name}–${CLASSES[widest.b].name}, levels ${widest.span.join(' to ')})`);
 
   // The working out against the game: heroes sent into runs through catchUp, thousands of times each.
   for (const r of forkPlayed(gear)) check(playedAgrees(r),
@@ -3017,7 +3021,7 @@ console.log('\n23. Phase 6, step 5: the World Bosses, and Realmwalker\'s hard ru
 {
   const told = []; // every line written below, checked at the end for words left unfilled
   const written = (ev, save) => told.push(...act(save, ev).map((w) => w.line ?? w));
-  // ----- the rungs: Realmwalker's lengths, XP (x 0.953) and renown; rung 1's difficulty set by the simulator, each 20% harder
+  // ----- the rungs: Realmwalker's lengths, XP (x 0.953) and renown; rung 1's difficulty set by the simulator, each 5% harder (Rob, after Phase 7)
   const RW = [[150, 400000, 40], [167, 520000, 52], [185, 676000, 68], [205, 879000, 88], [228, 1143000, 114], [253, 1486000, 149],
     [281, 1931000, 193], [312, 2511000, 251], [346, 3264000, 327], [384, 4243000, 425], [420, 5091600, 510]];
   check(BOSSES.length === 11 && WORLD_RUNS.every((d, i) => d.rung === i + 1 && d.type === 'worldboss' && d.minutes === RW[i][0] && d.xp === Math.round(RW[i][1] * WORLD_BOSS.xp) &&

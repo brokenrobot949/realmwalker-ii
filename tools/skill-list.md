@@ -135,8 +135,8 @@ Each has a capstone as well, which opens at 10 points in the tree (as early as l
 - Capstone, **Aura of Devotion**: the Paladin answers Armoured too, as the Knight did.
 
 ### Dragoon · answers Armoured and Beasts · through a run faster than anyone
-- **Charge**: ranks 1 and 2, runs 2% shorter each (never below half, with everything else). Then pick:
-  **Dragonflight**, another 2% shorter each rank; or **Lance**, +3% power against the boss each rank.
+- **Charge**: ranks 1 and 2, runs 1% shorter each (never below half, with everything else; 2% until after Phase 7). Then pick:
+  **Dragonflight**, another 1% shorter each rank; or **Lance**, +3% power against the boss each rank.
 - **Dragon Spear**: ranks 1 and 2, +1.5% power each. Then pick: **Pierce**, +4% power against Armoured each rank;
   or **Wyrmhunter**, +4% power against Beasts each rank.
 - **Winged Helm**: ranks 1 and 2, 3% fewer injuries each. Then pick: **Leap Clear**, a failed Trap wounds 15% less
@@ -219,7 +219,7 @@ Each has a capstone as well, which opens at 10 points in the tree (as early as l
   past the usual limits).
 
 ### Warlock · answers Infernal and Venomous · a pact for power and riches, paid for in wounds
-- **Pact**: ranks 1 and 2, +2% XP and gold from runs each. Then pick: **Greater Pact**, another +2% each rank; or
+- **Pact**: ranks 1 and 2, +1% XP and gold from runs each (2% until after Phase 7). Then pick: **Greater Pact**, another +1% each rank; or
   **Blood Price**, +2% power each rank but 3% more injuries.
 - **Hellfire**: ranks 1 and 2, +4% power against Infernal each. Then pick: **Brimstone**, another +4% against
   Infernal each rank; or **Blight**, +4% power against Venomous each rank.

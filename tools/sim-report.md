@@ -242,7 +242,7 @@ player questing only. 90 careers, middle values.
 | Play | Days to 12 | Days to 25 | Days to 40 | Days to 60 | Runs to 60 | Cleared | Injuries a run | Hours resting | Renown at 60 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Questing only | 0.8 | 1.9 | 4.7 | 8.7 | - | - | - | - | - |
-| Runs, then questing | 0.8 | 1.8 | 4.1 | 7.2 | 14 | 77% | 0.07 | 0.0 | 221 |
+| Runs, then questing | 0.8 | 1.8 | 4.1 | 7.2 | 14 | 79% | 0.07 | 0.0 | 223 |
 
 The runner goes into the newest dungeon or raid of any region, so from level 30 the far regions' runs (step 5). These careers leave
 the campaign and the Forgotten Beyond alone (see below).
@@ -259,11 +259,11 @@ takes (`BOND_HOURS` in `data/companions.js`, set by `node tools/simulate.mjs tun
 | --- | --- | --- | --- | --- | --- | --- |
 | 10th percentile | 0.3 | 0.4 | 2.5 | 2.5 | 3.3 | 3.7 |
 | Middle | 0.3 | 0.4 | 2.9 | 3.1 | 5.6 | 7.5 |
-| 90th percentile | 0.3 | 0.4 | 3.3 | 3.8 | 7.0 | 10.2 |
+| 90th percentile | 0.3 | 0.4 | 3.3 | 3.8 | 7.2 | 10.2 |
 | Rank of the middle | 1 | 1 | 3 | 3 | 4 | 4 |
 
 By level 60 the runner has hired 6 of the eight (middle) and spent 25,000 gold at the Guild.
-The companion used most: Osric in 67, Tamsin in 16, Garrick in 4, Rusk in 2, Sable in 1 careers.
+The companion used most: Osric in 67, Tamsin in 15, Garrick in 5, Rusk in 2, Sable in 1 careers.
 
 ### The Forgotten Beyond (Real game code)
 
@@ -404,12 +404,12 @@ the chapter at the first attempt.
 | 5. Names in the Pines | 34 | 82% | 89% | 1, 3 | 36 | 4.0 |
 | 6. The Gathering at the Barrows | 38 | 82% | 89% | 1, 3 | 40 | 4.6 |
 | 7. The Land That Moves | 42 | 82% | 93% | 1, 3 | 44 | 5.0 |
-| 8. What the Water Shows | 47 | 82% | 88% | 1, 3 | 49 | 5.7 |
-| 9. Past the Seal | 56 | 82% | 73% | 1, 3 | 57 | 7.1 |
-| 10. The Unmade Country | 60 | 82% | 83% | 1, 4 | 62 | 7.9 |
+| 8. What the Water Shows | 47 | 82% | 89% | 1, 3 | 49 | 5.7 |
+| 9. Past the Seal | 56 | 82% | 74% | 1, 3 | 57 | 7.1 |
+| 10. The Unmade Country | 60 | 82% | 86% | 1, 3 | 62 | 7.7 |
 
-The whole campaign: told in 11 tries (middle; 10 to 15), 90% of chapters finished at the first
-try, the tenth chapter told on day 7.9 (middle; 6.7 to 9.1 for the 10th to 90th percentile). Renown at the end:
+The whole campaign: told in 11 tries (middle; 10 to 14), 90% of chapters finished at the first
+try, the tenth chapter told on day 7.7 (middle; 6.7 to 9.1 for the 10th to 90th percentile). Renown at the end:
 200 (middle).
 
 ## The sets (Worked out, and Real game code)
@@ -450,7 +450,7 @@ traits alone was worth about 2 points (the skills' moves, since Phase 4, roll a 
 carried), so Rob chose option C: four pieces add +2% power in their own run, set for about 4 points there, the plan's 3 to 5.
 The set's answer also works in every other run with its trait. Ashwarden drops from a run with one trait, which the companion answers already: its pieces lift it at an Ascended tier, where a second trait comes in, and in every other run with its trait.
 
-Careers that run the newest dungeon or raid on every look (90, morning and evening, to level 60, wearing what has the most power): 3 set pieces found by level 60 in the middle (1 to 5), and 1 of them (1%) wear two or more of one set at 60 without choosing to. A player who goes back for a set clears its run more often than the tables above.
+Careers that run the newest dungeon or raid on every look (90, morning and evening, to level 60, wearing what has the most power): 3 set pieces found by level 60 in the middle (1 to 5), and 0 of them (0%) wear two or more of one set at 60 without choosing to. A player who goes back for a set clears its run more often than the tables above.
 
 ## Class forks (Worked out)
 
@@ -466,23 +466,23 @@ chain over the injury carried into a run), not rolled, so a 3% gap is not lost i
 | Fork | Levels | First an hour (runs, gold 1) | Second | Runs, gold 0 | Runs, gold 0.5 | Runs, gold 1 | Runs, gold 2 | Mixed, gold 0 | Mixed, gold 0.5 | Mixed, gold 1 | Mixed, gold 2 |  |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Knight / Berserker | 20 to 39 | 97,520 | 98,862 | -1.5% | -1.4% | -1.4% | -1.3% | -1.0% | -0.9% | -0.9% | -0.9% | within 3% |
-| Paladin / Dragoon | 40 to 59 | 180,282 | 177,246 | +1.7% | +1.7% | +1.7% | +1.7% | +1.1% | +1.1% | +1.1% | +1.1% | within 3% |
-| Paladin / Dragoon | 60 to 72 | 251,366 | 256,381 | -1.9% | -2.0% | -2.0% | -2.0% | -1.2% | -1.2% | -1.2% | -1.2% | within 3% |
-| Warlord / Raider | 40 to 59 | 209,173 | 208,761 | +0.3% | +0.2% | +0.2% | +0.2% | +0.2% | +0.2% | +0.1% | +0.1% | within 3% |
-| Warlord / Raider | 60 to 72 | 302,638 | 304,642 | -0.7% | -0.7% | -0.7% | -0.7% | -0.4% | -0.4% | -0.4% | -0.4% | within 3% |
+| Paladin / Dragoon | 40 to 59 | 187,622 | 182,827 | +2.7% | +2.7% | +2.6% | +2.6% | +1.8% | +1.7% | +1.7% | +1.7% | within 3% |
+| Paladin / Dragoon | 60 to 72 | 272,633 | 265,311 | +2.8% | +2.8% | +2.8% | +2.8% | +1.8% | +1.8% | +1.8% | +1.8% | within 3% |
+| Warlord / Raider | 40 to 59 | 211,018 | 205,354 | +2.9% | +2.8% | +2.8% | +2.7% | +1.9% | +1.9% | +1.8% | +1.8% | within 3% |
+| Warlord / Raider | 60 to 72 | 313,174 | 313,419 | -0.1% | -0.1% | -0.1% | -0.1% | -0.1% | -0.1% | -0.1% | -0.0% | within 3% |
 | Ranger / Thief | 20 to 39 | 103,173 | 104,845 | -1.6% | -1.6% | -1.6% | -1.6% | -1.1% | -1.1% | -1.1% | -1.0% | within 3% |
 | Beastmaster / Sharpshooter | 40 to 59 | 206,919 | 209,861 | -1.5% | -1.4% | -1.4% | -1.4% | -1.0% | -1.0% | -0.9% | -0.9% | within 3% |
-| Beastmaster / Sharpshooter | 60 to 72 | 270,766 | 265,866 | +1.7% | +1.8% | +1.8% | +1.9% | +1.1% | +1.1% | +1.2% | +1.2% | within 3% |
-| Assassin / Shadowdancer | 40 to 59 | 200,255 | 200,342 | +0.0% | -0.0% | -0.0% | -0.1% | +0.0% | -0.0% | -0.0% | -0.0% | within 3% |
-| Assassin / Shadowdancer | 60 to 72 | 277,863 | 277,803 | +0.0% | +0.0% | +0.0% | +0.0% | +0.0% | +0.0% | +0.0% | +0.0% | within 3% |
+| Beastmaster / Sharpshooter | 60 to 72 | 279,751 | 277,011 | +0.8% | +0.9% | +1.0% | +1.0% | +0.5% | +0.6% | +0.6% | +0.7% | within 3% |
+| Assassin / Shadowdancer | 40 to 59 | 198,533 | 202,263 | -1.8% | -1.8% | -1.8% | -1.9% | -1.2% | -1.2% | -1.2% | -1.2% | within 3% |
+| Assassin / Shadowdancer | 60 to 72 | 288,606 | 288,040 | +0.2% | +0.2% | +0.2% | +0.2% | +0.1% | +0.1% | +0.1% | +0.1% | within 3% |
 | Mage / Acolyte | 20 to 39 | 99,495 | 98,827 | +0.7% | +0.7% | +0.7% | +0.7% | +0.4% | +0.4% | +0.4% | +0.4% | within 3% |
-| Archmage / Warlock | 40 to 59 | 200,447 | 196,643 | +1.9% | +1.9% | +1.9% | +1.9% | +1.3% | +1.3% | +1.3% | +1.3% | within 3% |
-| Archmage / Warlock | 60 to 72 | 270,291 | 278,499 | -3.0% | -3.0% | -2.9% | -2.9% | -1.9% | -1.9% | -1.9% | -1.9% | within 3% |
+| Archmage / Warlock | 40 to 59 | 201,339 | 197,073 | +2.2% | +2.2% | +2.2% | +2.2% | +1.4% | +1.4% | +1.4% | +1.4% | within 3% |
+| Archmage / Warlock | 60 to 72 | 282,837 | 289,238 | -2.2% | -2.2% | -2.2% | -2.2% | -1.5% | -1.5% | -1.5% | -1.5% | within 3% |
 | Cleric / Necromancer | 40 to 59 | 180,855 | 182,545 | -0.9% | -0.9% | -0.9% | -0.9% | -0.6% | -0.6% | -0.6% | -0.6% | within 3% |
-| Cleric / Necromancer | 60 to 72 | 260,266 | 253,451 | +2.7% | +2.7% | +2.7% | +2.7% | +1.7% | +1.7% | +1.7% | +1.7% | within 3% |
+| Cleric / Necromancer | 60 to 72 | 266,902 | 265,499 | +0.5% | +0.5% | +0.5% | +0.5% | +0.3% | +0.3% | +0.3% | +0.3% | within 3% |
 
 The class bonuses that do it (data/heroes.js; they work only in runs). The level-20 forks came out within 2% with the bonuses of step 2;
-the level-40 classes were set again here, with four skills (see CLAUDE.md, Phase 4 step 5):
+the level-40 classes were set again here, with four skills (see CLAUDE.md, Phase 4 step 5), and once more after Phase 7, for the gear really worn past 60 and for reborn heroes:
 
 | Class | Level | Answers | In runs |
 | --- | --- | --- | --- |
@@ -492,16 +492,16 @@ the level-40 classes were set again here, with four skills (see CLAUDE.md, Phase
 | Thief | 20 | Elusive | +12% XP and gold from runs |
 | Mage | 20 | Warded | +6% power in runs |
 | Acolyte | 20 | Undead | +2% power in runs, rests 10% shorter |
-| Paladin | 40 | Undead, Infernal | +22% power in runs, 15% fewer injuries, rests 5% shorter |
-| Dragoon | 40 | Armoured, Beasts | +2% power in runs, runs 20% shorter |
-| Warlord | 40 | Armoured, Swarm | +15% power in runs, +13% XP and gold from runs |
-| Raider | 40 | Swarm, Beasts | +10% power in runs, +22% XP and gold from runs, 30% more injuries |
+| Paladin | 40 | Undead, Infernal | +15% power in runs, +9% XP and gold from runs, 15% fewer injuries, rests 5% shorter |
+| Dragoon | 40 | Armoured, Beasts | +9% power in runs, runs 12% shorter |
+| Warlord | 40 | Armoured, Swarm | +15% power in runs, +14% XP and gold from runs |
+| Raider | 40 | Swarm, Beasts | +10% power in runs, +20% XP and gold from runs, 30% more injuries |
 | Beastmaster | 40 | Beasts, Elusive | +20% power in runs |
 | Sharpshooter | 40 | Elusive, Armoured | +22% power in runs, 5% fewer injuries |
-| Assassin | 40 | Elusive, Warded | +10% power in runs, +16% XP and gold from runs |
-| Shadowdancer | 40 | Venomous, Warded | +19% power in runs, +4% XP and gold from runs, 22% fewer injuries |
-| Archmage | 40 | Swarm, Warded | +22% power in runs, +10% XP and gold from runs |
-| Warlock | 40 | Infernal, Venomous | +11% power in runs, +5% XP and gold from runs, 10% more injuries |
+| Assassin | 40 | Elusive, Warded | +10% power in runs, +15% XP and gold from runs |
+| Shadowdancer | 40 | Venomous, Warded | +19% power in runs, +5% XP and gold from runs, 22% fewer injuries |
+| Archmage | 40 | Swarm, Warded | +20% power in runs, +12% XP and gold from runs |
+| Warlock | 40 | Infernal, Venomous | +13% power in runs, +5% XP and gold from runs, 10% more injuries |
 | Cleric | 40 | Undead, Venomous | +12% power in runs, 20% fewer injuries, rests 25% shorter |
 | Necromancer | 40 | Undead, Infernal | +15% power in runs |
 
@@ -510,10 +510,10 @@ Worked out against played: each hero sent into the run 6,000 times through `catc
 | Hero | Run | XP (worked / played) | Gold | Finds sell for | Minutes | Wounded | Cleared |  |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Knight, level 25 | Emberfall Catacombs | 31,667 / 31,629 | 1,439 / 1,438 | 24 / 25 | 36.3 / 36.3 | 9.2% / 9.5% | 83.7% / 83.5% | agree |
-| Raider, level 45 | The Frozen Host | 386,853 / 388,644 | 17,584 / 17,667 | 47 / 47 | 199.2 / 200.2 | 8.9% / 8.9% | 87.9% / 88.2% | agree |
-| Warlock, level 50 | The Mirror Grotto | 119,782 / 119,359 | 5,444 / 5,425 | 46 / 47 | 59.6 / 59.5 | 3.7% / 3.8% | 94.7% / 94.6% | agree |
-| Necromancer, level 66 | The Sunken Court, Ascended III | 358,729 / 358,994 | 16,306 / 16,317 | 189 / 189 | 200.2 / 200.1 | 3.0% / 3.1% | 94.1% / 93.6% | agree |
-| Cleric, level 64 | The Forgotten Beyond | 247,331 / 248,432 | 11,239 / 11,289 | 67 / 68 | 150.9 / 151.6 | 12.9% / 13.1% | 64.3% / 64.2% | agree |
+| Raider, level 45 | The Frozen Host | 380,511 / 382,273 | 17,296 / 17,377 | 47 / 47 | 199.2 / 200.2 | 8.9% / 8.9% | 87.9% / 88.2% | agree |
+| Warlock, level 50 | The Mirror Grotto | 119,344 / 118,766 | 5,425 / 5,399 | 46 / 47 | 59.7 / 59.6 | 3.2% / 3.6% | 95.5% / 95.0% | agree |
+| Necromancer, level 66 | The Sunken Court, Ascended III | 358,729 / 358,994 | 16,306 / 16,317 | 189 / 189 | 199.7 / 199.6 | 3.0% / 3.1% | 94.1% / 93.6% | agree |
+| Cleric, level 64 | The Forgotten Beyond | 262,657 / 261,739 | 11,936 / 11,894 | 76 / 76 | 159.0 / 158.4 | 10.7% / 10.6% | 70.4% / 71.0% | agree |
 
 ## The Arena (Worked out)
 
@@ -589,7 +589,7 @@ Gold held to 60, hours of the best zone's: the middle career's most 1.0.
 ## The World Bosses (Real game code)
 
 Rob's plan, Phase 6 choice 5: the ladder opens once the campaign is told, one rung at a time; each phase is rolled like a boss room, with the
-companion along; rung 1 about 26% for a typical level-60 hero (difficulty 1108.99, set by `tune`), each rung 20% harder, the endless
+companion along; rung 1 about 26% for a typical level-60 hero (difficulty 1108.99, set by `tune`), each rung 5% harder, the endless
 rung 5% harder (and paying 5% more) each time it falls. Realmwalker's lengths, renown and XP (x 0.953); no gold, no finds;
 a wound 35% of the time after felling it, 85% after a lost phase, with every reduction and the half floor.
 Cautious brings 75% of the XP and Bold 109%, so the three pay alike an hour (a World Boss wounds so often that
@@ -601,29 +601,29 @@ skills spent as the simulated player spends them):
 | Rung | Boss | Phases | Length | XP | Renown | Level 60 | Level 70 | Level 80 | Level 90 | Level 100 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Old Hob, the Harvest King | 3 | 2h 30 | 381,200 | 40 | 26% | 62% | 74% | 80% | 82% |
-| 2 | Nauris, Whom the Marsh Kept | 3 | 2h 47 | 495,560 | 52 | 1% | 23% | 47% | 55% | 61% |
-| 3 | Grathmaw, the Stone That Eats | 3 | 3h 05 | 644,228 | 68 | 0% | 3% | 11% | 21% | 28% |
-| 4 | Cindrach, the Ash-Crowned | 4 | 3h 25 | 837,687 | 88 | 0% | 0% | 0% | 0% | 1% |
-| 5 | Hesketh, Who Was Frozen Standing | 4 | 3h 48 | 1,089,279 | 114 | 0% | 0% | 0% | 0% | 0% |
-| 6 | Velka, Who Spins the Pines | 4 | 4h 13 | 1,416,158 | 149 | 0% | 0% | 0% | 0% | 0% |
-| 7 | Threnn, First Voice of the Hollow Choir | 4 | 4h 41 | 1,840,243 | 193 | 0% | 0% | 0% | 0% | 0% |
-| 8 | Quill, the Unfinished | 5 | 5h 12 | 2,392,983 | 251 | 0% | 0% | 0% | 0% | 0% |
-| 9 | Vespera, Queen of the Eternal Night | 5 | 5h 46 | 3,110,592 | 327 | 0% | 0% | 0% | 0% | 0% |
-| 10 | Ballaster, the Watchman Who Answered | 5 | 6h 24 | 4,043,579 | 425 | 0% | 0% | 0% | 0% | 0% |
-| 11 (endless) | Aeverin, Who Is Never Finished | 5 | 7h 00 | 4,852,295 | 510 | 0% | 0% | 0% | 0% | 0% |
+| 2 | Nauris, Whom the Marsh Kept | 3 | 2h 47 | 495,560 | 52 | 13% | 52% | 70% | 75% | 78% |
+| 3 | Grathmaw, the Stone That Eats | 3 | 3h 05 | 644,228 | 68 | 9% | 45% | 64% | 71% | 75% |
+| 4 | Cindrach, the Ash-Crowned | 4 | 3h 25 | 837,687 | 88 | 1% | 23% | 42% | 53% | 58% |
+| 5 | Hesketh, Who Was Frozen Standing | 4 | 3h 48 | 1,089,279 | 114 | 0% | 13% | 35% | 46% | 52% |
+| 6 | Velka, Who Spins the Pines | 4 | 4h 13 | 1,416,158 | 149 | 0% | 8% | 23% | 33% | 39% |
+| 7 | Threnn, First Voice of the Hollow Choir | 4 | 4h 41 | 1,840,243 | 193 | 0% | 3% | 14% | 24% | 31% |
+| 8 | Quill, the Unfinished | 5 | 5h 12 | 2,392,983 | 251 | 0% | 0% | 4% | 8% | 14% |
+| 9 | Vespera, Queen of the Eternal Night | 5 | 5h 46 | 3,110,592 | 327 | 0% | 1% | 3% | 5% | 9% |
+| 10 | Ballaster, the Watchman Who Answered | 5 | 6h 24 | 4,043,579 | 425 | 0% | 0% | 0% | 1% | 3% |
+| 11 (endless) | Aeverin, Who Is Never Finished | 5 | 7h 00 | 4,852,295 | 510 | 0% | 0% | 0% | 0% | 1% |
 
 Rung 1 played 2,000 times through catchUp by a typical level-60 hero: felled 25% (worked out 26%); hurt after 59% of fights;
-1.5 hours a fight on average. The rungs from the fourth on are out of a typical hero's reach before level 100: each
-is 20% harder and has more phases, all rolled like a boss room. Other steps are worked out under "The ladder, for Rob to decide".
+1.5 hours a fight on average. Rob chose 5% a rung after Phase 7's report (it was 20%,
+which no career climbed past the fourth rung). Other steps are worked out under "The ladder at other steps".
 
 18 morning-and-evening careers (every race, the three starting classes) that follow the story and, once it is told, fight the rung that
 stirs whenever their chance is at least 40%, else run the newest dungeon or raid, played 40 days. The simulated player of every other measure
 never fights one.
 
-The campaign told on day 8.0 (level 66.0). Rung 1 felled by 18 of 18, in the middle on day 8.7
-(level 71.0); rungs felled by day 40: 3 in the middle (3 to 4, the tenths);
-level 134 at day 40. Fights: 5 a career, the middle chance going in 50%;
-World Bosses paid 3% of the XP earned and wounded 2 times a career.
+The campaign told on day 7.7 (level 65.0). Rung 1 felled by 18 of 18, in the middle on day 8.7
+(level 70.0); rungs felled by day 40: 8 in the middle (6 to 11, the tenths);
+level 135 at day 40. Fights: 15 a career, the middle chance going in 52%;
+World Bosses paid 16% of the XP earned and wounded 5 times a career.
 
 ## Lives after the first (Real game code)
 
@@ -635,73 +635,73 @@ Retiring as soon as the story is told:
 
 | Life | Day level 60 is reached | Against the first | Story told on day | Chapters at the first try | Retired at level | Training Yard at the start | Most gold held to 60 (hours) | Most held past 60 (hours) | Rungs felled |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 7.1 | - | 7.7 | 90% | 65.5 | 0.0 | 1.0 | 0.7 | 0.0 |
-| 2 | 6.8 | -4.4% | 7.6 | 87% | 65.0 | 0.0 | 0.9 | 0.7 | 0.0 |
-| 3 | 7.1 | +0.3% | 8.0 | 87% | 66.0 | 0.0 | 0.9 | 0.6 | 0.0 |
-| 4 | 6.8 | -4.4% | 7.5 | 86% | 65.5 | 0.0 | 0.9 | 0.7 | 0.0 |
+| 1 | 7.1 | - | 7.7 | 90% | 65.5 | 0.0 | 1.0 | 0.6 | 0.0 |
+| 2 | 7.1 | -0.0% | 7.9 | 86% | 66.0 | 0.0 | 0.9 | 0.7 | 0.0 |
+| 3 | 7.0 | -1.0% | 7.7 | 87% | 66.0 | 0.0 | 0.9 | 0.6 | 0.0 |
+| 4 | 7.0 | -2.2% | 7.7 | 88% | 65.5 | 0.0 | 0.9 | 0.6 | 0.0 |
 
 Staying a month in each life:
 
 | Life | Day level 60 is reached | Against the first | Story told on day | Chapters at the first try | Retired at level | Training Yard at the start | Most gold held to 60 (hours) | Most held past 60 (hours) | Rungs felled |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 7.1 | - | 7.7 | 90% | 123.5 | 0.0 | 1.0 | 26.1 | 3.0 |
-| 2 | 6.2 | -12.8% | 7.0 | 88% | 125.0 | 10.0 | 0.8 | 395.1 | 3.0 |
-| 3 | 6.0 | -15.2% | 6.5 | 89% | 126.0 | 10.0 | 1.0 | 583.1 | 3.0 |
-| 4 | 6.4 | -10.0% | 7.0 | 87% | 125.5 | 10.0 | 0.9 | 621.2 | 3.0 |
+| 1 | 7.1 | - | 7.7 | 90% | 123.0 | 0.0 | 1.0 | 21.5 | 7.0 |
+| 2 | 6.5 | -7.9% | 7.1 | 86% | 126.0 | 9.0 | 0.8 | 155.1 | 7.0 |
+| 3 | 6.1 | -14.6% | 6.6 | 89% | 128.0 | 10.0 | 0.9 | 491.4 | 7.0 |
+| 4 | 6.4 | -10.0% | 7.0 | 87% | 127.0 | 10.0 | 0.9 | 481.2 | 7.0 |
 
 A hero who retires as soon as the story is told has built nothing in the keep (gold goes to power first), so only the boons carry over.
 Once all seven buildings stand at 10 there is nothing left to buy past 60, and gold piles up again.
 
-## The forks past 60, and for a reborn hero (Worked out)
+## The forks for a reborn hero (Worked out)
 
-The fork table above judges levels 60 to 72 in level-60 gear, as it has since Phase 4. Heroes' gear goes on getting better to about level 90
-(836 power worn at 60, 1,002 at 72, 1,101 at 100). Here are the forks in the gear really worn, for a first hero and for a
-reborn one with every boon twice and every building at 7. Runs only; the widest gap over the four gold worths.
+The forks again, for a first hero (as above) and for a reborn one with every boon twice and every building at 7. Runs only; the widest gap over
+the four gold worths. Until after Phase 7 the forks from 60 were judged in level-60 gear; heroes' gear goes on getting better to about level 90
+(836 power worn at 60, 1,002 at 72, 1,101 at 100), and the level-40 classes were set again for it.
 
 | Fork | Levels | First hero | Reborn hero |
 | --- | --- | --- | --- |
 | Knight / Berserker | 20 to 39 | -1.5% | -1.1% |
-| Paladin / Dragoon | 40 to 59 | +1.7% | -7.5% OFF |
-| Paladin / Dragoon | 60 to 72 | -6.1% OFF | -9.9% OFF |
-| Warlord / Raider | 40 to 59 | +0.3% | -2.2% |
-| Warlord / Raider | 60 to 72 | -2.6% | -4.8% OFF |
+| Paladin / Dragoon | 40 to 59 | +2.7% | -2.2% |
+| Paladin / Dragoon | 60 to 72 | +2.8% | +0.3% |
+| Warlord / Raider | 40 to 59 | +2.9% | +0.5% |
+| Warlord / Raider | 60 to 72 | -0.1% | -2.4% |
 | Ranger / Thief | 20 to 39 | -1.6% | -1.4% |
 | Beastmaster / Sharpshooter | 40 to 59 | -1.5% | -1.0% |
 | Beastmaster / Sharpshooter | 60 to 72 | +1.0% | +1.0% |
-| Assassin / Shadowdancer | 40 to 59 | -0.1% | +3.0% |
-| Assassin / Shadowdancer | 60 to 72 | +2.0% | +4.7% OFF |
+| Assassin / Shadowdancer | 40 to 59 | -1.9% | +1.1% |
+| Assassin / Shadowdancer | 60 to 72 | +0.2% | +2.8% |
 | Mage / Acolyte | 20 to 39 | +0.7% | +0.6% |
-| Archmage / Warlock | 40 to 59 | +1.9% | +1.2% |
-| Archmage / Warlock | 60 to 72 | -4.4% OFF | -4.5% OFF |
+| Archmage / Warlock | 40 to 59 | +2.2% | +2.4% |
+| Archmage / Warlock | 60 to 72 | -2.2% | -1.9% |
 | Cleric / Necromancer | 40 to 59 | -0.9% | -2.6% |
 | Cleric / Necromancer | 60 to 72 | +0.5% | -1.7% |
 
-## The ladder, for Rob to decide (Real game code)
+## The ladder at other steps (Real game code)
 
-Choice 27: the ladder as built (20% a rung) and at gentler steps; rung 1 is the same in all. First the typical hero's chance at each rung at level 100,
+Choice 27: the ladder as built (5% a rung) and at steeper steps; rung 1 is the same in all. First the typical hero's chance at each rung at level 100,
 and in brackets a reborn hero's with the power boon twice (+4.5% power); then 18 careers of 90 days (one life, as under The World Bosses), the
 rungs felled by each day: the middle career, and in brackets the slowest and quickest tenth.
 
-| Rung | 20% a rung | 12% a rung | 10% a rung | 5% a rung |
+| Rung | 5% a rung | 10% a rung | 12% a rung | 20% a rung |
 | --- | --- | --- | --- | --- |
 | 1 | 82% (86%) | 82% (86%) | 82% (86%) | 82% (86%) |
-| 2 | 61% (68%) | 71% (76%) | 73% (78%) | 78% (82%) |
-| 3 | 28% (37%) | 56% (64%) | 63% (69%) | 75% (79%) |
-| 4 | 1% (2%) | 20% (29%) | 32% (41%) | 58% (65%) |
-| 5 | 0% (0%) | 5% (9%) | 14% (22%) | 52% (59%) |
-| 6 | 0% (0%) | 1% (2%) | 4% (7%) | 39% (48%) |
-| 7 | 0% (0%) | 0% (0%) | 0% (1%) | 31% (40%) |
-| 8 | 0% (0%) | 0% (0%) | 0% (0%) | 14% (22%) |
-| 9 | 0% (0%) | 0% (0%) | 0% (0%) | 9% (14%) |
-| 10 | 0% (0%) | 0% (0%) | 0% (0%) | 3% (6%) |
-| 11 | 0% (0%) | 0% (0%) | 0% (0%) | 1% (2%) |
+| 2 | 78% (82%) | 73% (78%) | 71% (76%) | 61% (68%) |
+| 3 | 75% (79%) | 63% (69%) | 56% (64%) | 28% (37%) |
+| 4 | 58% (65%) | 32% (41%) | 20% (29%) | 1% (2%) |
+| 5 | 52% (59%) | 14% (22%) | 5% (9%) | 0% (0%) |
+| 6 | 39% (48%) | 4% (7%) | 1% (2%) | 0% (0%) |
+| 7 | 31% (40%) | 0% (1%) | 0% (0%) | 0% (0%) |
+| 8 | 14% (22%) | 0% (0%) | 0% (0%) | 0% (0%) |
+| 9 | 9% (14%) | 0% (0%) | 0% (0%) | 0% (0%) |
+| 10 | 3% (6%) | 0% (0%) | 0% (0%) | 0% (0%) |
+| 11 | 1% (2%) | 0% (0%) | 0% (0%) | 0% (0%) |
 
 | Step | Day 14 | Day 30 | Day 60 | Day 90 | Felled the top rung | Level at day 90 | XP from World Bosses |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| 5% a rung | 4 (3 to 7) | 7 (5 to 11) | 9 (7 to 11) | 11 (8 to 11) | 9 of 18 | 166 | 16% |
+| 10% a rung | 3 (2 to 5) | 5 (4 to 6) | 5 (4 to 7) | 5 (5 to 7) | 0 of 18 | 164 | 3% |
+| 12% a rung | 3 (2 to 4) | 4 (3 to 6) | 5 (4 to 6) | 5 (4 to 6) | 0 of 18 | 164 | 3% |
 | 20% a rung | 2 (1 to 3) | 3 (2 to 3) | 3 (3 to 4) | 4 (3 to 4) | 0 of 18 | 164 | 1% |
-| 12% a rung | 3 (2 to 4) | 4 (3 to 5) | 5 (4 to 6) | 5 (4 to 6) | 0 of 18 | 164 | 3% |
-| 10% a rung | 3 (2 to 4) | 5 (4 to 6) | 5 (4 to 6) | 5 (5 to 7) | 0 of 18 | 164 | 3% |
-| 5% a rung | 4 (3 to 7) | 7 (5 to 10) | 9 (7 to 11) | 11 (8 to 11) | 9 of 18 | 166 | 15% |
 
 The late runs at their Ascended tiers: the typical hero's chance at levels 60, 80 and 100, and in brackets the reborn hero's.
 
@@ -829,7 +829,7 @@ The late runs at their Ascended tiers: the typical hero's chance at levels 60, 8
 | met | Chapter 10, The Unmade Country: Cautious pays 100% of Steady an hour, rest included (within 3%) |
 | met | Chapter 10, The Unmade Country: Bold pays 100% of Steady an hour, rest included (within 3%) |
 | not yet (Phase 4) | the companion used most is at bond rank 3 or more by level 30 in 94% of 90 runner careers (about half) |
-| met | the companion used most is at bond rank 5 or more by level 60 in 43% of 90 runner careers (about half) |
+| met | the companion used most is at bond rank 5 or more by level 60 in 44% of 90 runner careers (about half) |
 | met | The Forgotten Beyond: 75% of expeditions come back whole for a typical hero at level 60, every length alike (target 75%, within 3 points) |
 | met | The Forgotten Beyond: 2,000 real expeditions came back whole 75% (worked out 75%) |
 | met | Chapter 1, The Cart on the North Road: 95% to finish for a typical hero at level 1 (target 95%, within 3 points) |
@@ -854,25 +854,25 @@ The late runs at their Ascended tiers: the typical hero's chance at levels 60, 8
 | met | Chapter 10, The Unmade Country: 2,000 real chapters finished 83% (worked out 82%) |
 | met | every one of 90 careers that follow the story tells all ten chapters within 120 days (90 did) |
 | met | the Knight–Berserker fork, levels 20 to 39: within 3% in every play and gold worth (widest -1.5%, runs, gold 0) |
-| met | the Paladin–Dragoon fork, levels 40 to 59: within 3% in every play and gold worth (widest +1.7%, runs, gold 0) |
-| met | the Paladin–Dragoon fork, levels 60 to 72: within 3% in every play and gold worth (widest -2.0%, runs, gold 2) |
-| met | the Warlord–Raider fork, levels 40 to 59: within 3% in every play and gold worth (widest +0.3%, runs, gold 0) |
-| met | the Warlord–Raider fork, levels 60 to 72: within 3% in every play and gold worth (widest -0.7%, runs, gold 0) |
+| met | the Paladin–Dragoon fork, levels 40 to 59: within 3% in every play and gold worth (widest +2.7%, runs, gold 0) |
+| met | the Paladin–Dragoon fork, levels 60 to 72: within 3% in every play and gold worth (widest +2.8%, runs, gold 0) |
+| met | the Warlord–Raider fork, levels 40 to 59: within 3% in every play and gold worth (widest +2.9%, runs, gold 0) |
+| met | the Warlord–Raider fork, levels 60 to 72: within 3% in every play and gold worth (widest -0.1%, runs, gold 0) |
 | met | the Ranger–Thief fork, levels 20 to 39: within 3% in every play and gold worth (widest -1.6%, runs, gold 0) |
 | met | the Beastmaster–Sharpshooter fork, levels 40 to 59: within 3% in every play and gold worth (widest -1.5%, runs, gold 0) |
-| met | the Beastmaster–Sharpshooter fork, levels 60 to 72: within 3% in every play and gold worth (widest +1.9%, runs, gold 2) |
-| met | the Assassin–Shadowdancer fork, levels 40 to 59: within 3% in every play and gold worth (widest -0.1%, runs, gold 2) |
-| met | the Assassin–Shadowdancer fork, levels 60 to 72: within 3% in every play and gold worth (widest +0.0%, runs, gold 0) |
+| met | the Beastmaster–Sharpshooter fork, levels 60 to 72: within 3% in every play and gold worth (widest +1.0%, runs, gold 2) |
+| met | the Assassin–Shadowdancer fork, levels 40 to 59: within 3% in every play and gold worth (widest -1.9%, runs, gold 2) |
+| met | the Assassin–Shadowdancer fork, levels 60 to 72: within 3% in every play and gold worth (widest +0.2%, runs, gold 2) |
 | met | the Mage–Acolyte fork, levels 20 to 39: within 3% in every play and gold worth (widest +0.7%, runs, gold 0) |
-| met | the Archmage–Warlock fork, levels 40 to 59: within 3% in every play and gold worth (widest +1.9%, runs, gold 2) |
-| met | the Archmage–Warlock fork, levels 60 to 72: within 3% in every play and gold worth (widest -3.0%, runs, gold 0) |
+| met | the Archmage–Warlock fork, levels 40 to 59: within 3% in every play and gold worth (widest +2.2%, runs, gold 0) |
+| met | the Archmage–Warlock fork, levels 60 to 72: within 3% in every play and gold worth (widest -2.2%, runs, gold 2) |
 | met | the Cleric–Necromancer fork, levels 40 to 59: within 3% in every play and gold worth (widest -0.9%, runs, gold 0) |
-| met | the Cleric–Necromancer fork, levels 60 to 72: within 3% in every play and gold worth (widest +2.7%, runs, gold 0) |
+| met | the Cleric–Necromancer fork, levels 60 to 72: within 3% in every play and gold worth (widest +0.5%, runs, gold 0) |
 | met | forks: a level-25 Knight's Emberfall Catacombs worked out as played (XP 31,667 / 31,629, cleared 83.7% / 83.5%) |
-| met | forks: a level-45 Raider's The Frozen Host worked out as played (XP 386,853 / 388,644, cleared 87.9% / 88.2%) |
-| met | forks: a level-50 Warlock's The Mirror Grotto worked out as played (XP 119,782 / 119,359, cleared 94.7% / 94.6%) |
+| met | forks: a level-45 Raider's The Frozen Host worked out as played (XP 380,511 / 382,273, cleared 87.9% / 88.2%) |
+| met | forks: a level-50 Warlock's The Mirror Grotto worked out as played (XP 119,344 / 118,766, cleared 95.5% / 95.0%) |
 | met | forks: a level-66 Necromancer's The Sunken Court, Ascended III worked out as played (XP 358,729 / 358,994, cleared 94.1% / 93.6%) |
-| met | forks: a level-64 Cleric's The Forgotten Beyond worked out as played (XP 247,331 / 248,432, cleared 64.3% / 64.2%) |
+| met | forks: a level-64 Cleric's The Forgotten Beyond worked out as played (XP 262,657 / 261,739, cleared 70.4% / 71.0%) |
 | met | the Arena: the middle hero's run worth 0.40 times questing's XP, the rest counted (target about 0.4) |
 | met | the Arena: the middle hero's run worth 2.00 times a cleared run's renown an hour, the rest counted (target about 2) |
 | met | hard rule: Arena gold never pays for healing (a run's gold at most 6% of healing its wound) |
@@ -880,11 +880,20 @@ The late runs at their Ascended tiers: the typical hero's chance at levels 60, 8
 | met | World Bosses: rung 1 played 2,000 times through catchUp, 25% felled (worked out 26%) |
 | met | gold in every life: at most 3 hours of income held to level 60 (the middle line's most is 1.0) |
 | met | gold in every life, staying a month: at most 3 hours of income held to level 60 (the middle line's most is 1.0) |
-| not yet (Phase 8) | the Paladin–Dragoon fork from 60 in the gear really worn: within 3% (widest -6.1%) |
-| met | the Warlord–Raider fork from 60 in the gear really worn: within 3% (widest -2.6%) |
-| met | the Beastmaster–Sharpshooter fork from 60 in the gear really worn: within 3% (widest +1.0%) |
-| met | the Assassin–Shadowdancer fork from 60 in the gear really worn: within 3% (widest +2.0%) |
-| not yet (Phase 8) | the Archmage–Warlock fork from 60 in the gear really worn: within 3% (widest -4.4%) |
-| met | the Cleric–Necromancer fork from 60 in the gear really worn: within 3% (widest +0.5%) |
+| met | the Knight–Berserker fork for a reborn hero, levels 20 to 39: within 3% (widest -1.1%) |
+| met | the Paladin–Dragoon fork for a reborn hero, levels 40 to 59: within 3% (widest -2.2%) |
+| met | the Paladin–Dragoon fork for a reborn hero, levels 60 to 72: within 3% (widest +0.3%) |
+| met | the Warlord–Raider fork for a reborn hero, levels 40 to 59: within 3% (widest +0.5%) |
+| met | the Warlord–Raider fork for a reborn hero, levels 60 to 72: within 3% (widest -2.4%) |
+| met | the Ranger–Thief fork for a reborn hero, levels 20 to 39: within 3% (widest -1.4%) |
+| met | the Beastmaster–Sharpshooter fork for a reborn hero, levels 40 to 59: within 3% (widest -1.0%) |
+| met | the Beastmaster–Sharpshooter fork for a reborn hero, levels 60 to 72: within 3% (widest +1.0%) |
+| met | the Assassin–Shadowdancer fork for a reborn hero, levels 40 to 59: within 3% (widest +1.1%) |
+| met | the Assassin–Shadowdancer fork for a reborn hero, levels 60 to 72: within 3% (widest +2.8%) |
+| met | the Mage–Acolyte fork for a reborn hero, levels 20 to 39: within 3% (widest +0.6%) |
+| met | the Archmage–Warlock fork for a reborn hero, levels 40 to 59: within 3% (widest +2.4%) |
+| met | the Archmage–Warlock fork for a reborn hero, levels 60 to 72: within 3% (widest -1.9%) |
+| met | the Cleric–Necromancer fork for a reborn hero, levels 40 to 59: within 3% (widest -2.6%) |
+| met | the Cleric–Necromancer fork for a reborn hero, levels 60 to 72: within 3% (widest -1.7%) |
 
-Took 415.4 seconds.
+Took 404.5 seconds.

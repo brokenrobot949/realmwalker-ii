@@ -127,7 +127,7 @@ export const TREES = {
   },
   dragoon: {
     branches: [
-      B('charge', 'Charge', { speed: -0.02 }, V('dragonflight', 'Dragonflight', { speed: -0.02 }), V('lance', 'Lance', { boss: 0.03 })),
+      B('charge', 'Charge', { speed: -0.01 }, V('dragonflight', 'Dragonflight', { speed: -0.01 }), V('lance', 'Lance', { boss: 0.03 })),
       B('dragon_spear', 'Dragon Spear', { power: 0.015 }, V('pierce', 'Pierce', { vs: { Armoured: 0.04 } }), V('wyrmhunter', 'Wyrmhunter', { vs: { Beasts: 0.04 } })),
       B('winged_helm', 'Winged Helm', { injury: -0.03 }, V('leap_clear', 'Leap Clear', { trapWound: -0.15 }), V('quick_recovery', 'Quick Recovery', { rest: -0.04 })),
     ],
@@ -199,7 +199,7 @@ export const TREES = {
   },
   warlock: {
     branches: [
-      B('pact', 'Pact', { reward: 0.02 }, V('greater_pact', 'Greater Pact', { reward: 0.02 }), V('blood_price', 'Blood Price', { power: 0.02, injury: 0.03 })),
+      B('pact', 'Pact', { reward: 0.01 }, V('greater_pact', 'Greater Pact', { reward: 0.01 }), V('blood_price', 'Blood Price', { power: 0.02, injury: 0.03 })),
       B('hellfire', 'Hellfire', { vs: { Infernal: 0.04 } }, V('brimstone', 'Brimstone', { vs: { Infernal: 0.04 } }), V('blight', 'Blight', { vs: { Venomous: 0.04 } })),
       B('dark_recovery', 'Dark Recovery', { rest: -0.04 }, V('soul_leech', 'Soul Leech', { rest: -0.04 }), V('hex_ward', 'Hex Ward', { injury: -0.03 })),
     ],

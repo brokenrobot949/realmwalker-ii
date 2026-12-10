@@ -6,8 +6,8 @@
 // Step 5 (Rob's plan, choice 5): each rung is fought as a run of its phases (js/runs.js, type 'worldboss'), every phase rolled like
 // a boss room, with the companion along; Realmwalker's lengths, renown and XP (times 0.953, as II's zones pay), no gold, no finds;
 // wounds 35% of the time after felling it and 85% after a lost phase, with the half floor. Rung 1 is set by the simulator so a
-// typical level-60 hero fells it about 26% of the time (`WORLD_BOSS.first`), each rung 20% harder, the endless rung 5% harder (and
-// paying 5% more) for every time it has been felled.
+// typical level-60 hero fells it about 26% of the time (`WORLD_BOSS.first`), each rung 5% harder (Rob, after
+// Phase 7; 20% before), the endless rung 5% harder (and paying 5% more) for every time it has been felled.
 //
 //   zone      where it stirs (data/zones.js)
 //   traits    the two traits its phases carry
@@ -119,7 +119,7 @@ export const WORLD_BOSS = {
   level: 60, // the ladder opens once the campaign is told, which ends at level 60
   first: 1108.99, // rung 1's difficulty: a typical level-60 hero fells it `target` of the time (set by `node tools/simulate.mjs tune`)
   target: 0.26,
-  step: 1.2, // each rung this much harder
+  step: 1.05, // each rung this much harder (Rob, after Phase 7's report; 1.2 before, which no hero could climb past the fourth rung)
   endless: 1.05, // the endless rung's difficulty, XP and renown grow this much each time it is felled
   xp: 0.953, // Realmwalker's XP times this (II's zones pay 0.953 of Realmwalker's at the same height)
   onClear: 0.35, // the chance of a wound after felling it (Realmwalker's), and after a lost phase
