@@ -1606,8 +1606,7 @@ Step 1, tidying up, as built (10 December 2026; no save change, no balance chang
   gone, Start over last and saying that it deletes everything.
 - The home screen icon: `manifest.webmanifest`, `assets/icons/`, drawn by `tools/make-icons.html`. `index.html` shows a title while the files
   load, and "Try again" if one does not arrive (a black page before).
-- `tools/footprints-words.mjs` holds the Footprints North rewritten, checks that it fits and writes `tools/phase8-words.md` for Rob to read. Not
-  in the game until step 3, which moves it into `data/campaign.js` and adds Nat Purslow to `CAST`.
+- `tools/footprints-words.mjs` held the Footprints North rewritten for Rob to read (`tools/phase8-words.md`); step 3 moved it into the game.
 
 Step 2, sound and music, as built (10 December 2026; no save change, no balance change; the sounds and the theme are Claude's, for Rob to judge):
 - `js/audio.js`: thirteen sounds and the theme, made in code with Web Audio (nothing downloaded, nothing to credit). `SOUNDS` in the doc's order,
@@ -1620,18 +1619,26 @@ Step 2, sound and music, as built (10 December 2026; no save change, no balance 
 - The theme (`BARS`, `playBar`): E minor, 32 bars at 70 beats a minute, 110 seconds, then round again, on every tab; every sound is in its key.
 - Settings' Sound card (`soundCard` in `js/ui/settings.js`): mute, effects, music, volume, a test sound; kept in localStorage under
   `realmwalker2.sound`.
-- The listening page (`sounds.html`, `js/ui/sounds.js`): the theme and every sound, numbered, for Rob to judge. Until he approves them the game is
-  silent and has no Sound card (`APPROVED` in `js/audio.js` is false) unless "Hear them in the game" is on for the device (`trial`). Once approved:
-  remove `APPROVED`, `trial`, `inGame` and that card of the page.
+- The listening page (`sounds.html`, `js/ui/sounds.js`): the theme and every sound, numbered, for judging any sound changed later. Rob approved the
+  sounds and the theme (10 December 2026); until then the game was silent unless the page's trial switch was on, and that gate is gone.
 - Levels were measured, not heard, by rendering each sound off the page: peaks under 1, and loudness compared above 350 Hz, about what a phone's
   speaker carries. `check.mjs` section 28.
 
+Step 3, the Footprints North rewritten, as built (10 December 2026; Rob approved the words, the sounds and the theme together): every line of
+`tools/phase8-words.md` moved into `data/campaign.js` word for word (each blurb, opening, scene and ending, and the Chronicle's last line,
+`CAMPAIGN.told`), compared line by line after the move; Nat Purslow, the carter, joined `CAST` (a Human in plain leather with his boots back,
+drawn when he speaks at the end of chapter 10). Plot, people, places, titles, climaxes and every number unchanged; no save change. Lines already in
+a save's Chronicle stay as they were written. `tools/footprints-words.mjs` was retired; its fit rules (line lengths, no climax named before it is
+beaten) moved into `check.mjs` section 10. `phase8-words.md` stays as the record of what Rob read.
+
 ## Status
-- Phase 8, step 2 (sound and music) built and pushed with the listening page, the game still silent by default, waiting for Rob to listen. Tested at
-  375 x 812 in the browser: the listening page; in the game with the trial on, the chime at the first tap, opening finds, a drink's coins, the
-  test sound, mute; with it off, silence and no Sound card.
+- Phase 8, step 3 (the Footprints North rewritten into the game, Nat in the cast) built and pushed, waiting for Rob's phone test; the sounds and
+  theme of step 2 approved by Rob and on in every game. Tested at 375 x 812 in the browser: chapters 1 and 10 read again from the Hero tab (Nat
+  drawn and speaking), the Sound card in Settings, the listening page.
+- Phase 8, step 2 (sound and music): tested at 375 x 812 in the browser: the listening page; in the game, the chime at the first tap, opening
+  finds, a drink's coins, the test sound, mute.
 - Current phase: 8 (Polish). Rob approved the plan (10 December 2026; see the Phase 8 decisions). Step 1 (tidying up) passed Rob's phone test (10
-  December 2026); `tools/phase8-words.md` still waits for him to read it, before step 3. Tested at 375 x 812 in the browser: the four kinds of run card, the tiles, every
+  December 2026); he approved `tools/phase8-words.md` with the sounds. Tested at 375 x 812 in the browser: the four kinds of run card, the tiles, every
   tab and the town's six places (no button under 44 px, nothing cut off), map names clear of each other in all four close-ups, the campfire at
   camp and resting, the credits in the game and in the lab, the message when a file does not arrive.
 - Phase 7 (Legacy) passed Rob's phone test (10 December 2026), every step, the World Boss ladder and the class rebalance included.
