@@ -94,13 +94,13 @@ level, what it gives, the next level's price and "Build". It grows on the map as
 
 | Building | Each level | At level 10 | What is drawn at levels 1, 4, 7 and 10 |
 | --- | --- | --- | --- |
-| The Training Yard | +1.5% XP | +15% XP | a straw dummy and a post; a fenced yard with weapon racks; a covered drill hall; a stone barracks with a banner |
-| The Counting House | +2% gold | +20% gold | a strongbox in a shed; a clerk's office with a sign; a stone house with a scale on its gable; a hall with a gilded roof |
-| The Infirmary | rests 2% shorter | 20% shorter | a cot under a canvas; a cottage with herb beds; a long ward with chimneys; a white hall with a physic garden |
-| The Reliquary | +2% finds | +20% finds | a locked chest under a lean-to; a shrine niche; a vaulted room with a round window; a domed treasury |
+| The Training Yard | +1.5% XP | +15% XP | the frame of a barracks and a straw dummy; stone walls and a fenced yard; a barracks with a weapon rack and an archery butt; a timbered barracks and a watchtower flying the keep's banner |
+| The Counting House | +2% gold | +20% gold | a frame, and a strongbox waiting; stone walls and a hanging sign; a stone house with a scale on its gable; a gilded roof over lit, barred windows |
+| The Infirmary | rests 2% shorter | 20% shorter | a cot under a canvas awning; whitewashed walls and herb beds; a long ward with two chimneys; a lit white hall in its physic garden |
+| The Reliquary | +2% finds | +20% finds | a locked chest under a lean-to; dark stone round a shrine niche; a vaulted room with a round window; a domed treasury in green copper |
 | The Runeworks | 3% less dust at the enchanter | 30% less | a scribe's bench; a workshop with a glowing rune; a tower with a lens; a spire with stones turning round it |
-| The Chapel | 3% off the temple | 30% off | a wayside altar; a small chapel; a chapel with a bell; a chapel with a spire and coloured windows |
-| The Guild | bond 3% faster | 30% faster | a notice board; a common room; a hall with a banner; a great hall with eight banners |
+| The Chapel | 3% off the temple | 30% off | a wayside altar and a timber frame; pale walls with arched windows; a chapel with a bell; a chapel with a spire and coloured windows |
+| The Guild | bond 3% faster | 30% faster | a notice board and a timber frame; a common room; a hall with a banner; a great hall with the eight companions' banners |
 
 - Prices, the same for every building: 2,500 gold for level 1, then each level 1.55 times the last: 2,500, 3,875, 6,006, 9,310,
   14,430, 22,367, 34,668, 53,736, 83,290 and 129,100 for level 10 (359,282 for one building, about 2.5 million for all seven).

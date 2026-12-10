@@ -303,6 +303,9 @@ and veil), Credits.
   `RACE_COLORS`, the border by the class's level, `BORDERS`, each class's mark, `MARKS`), `js/ui/keep.js` (`keepScene`: the keep on
   its rise, seven plots, each building drawn at its stage, `DRAW`, the keep's own walls and towers by the levels built in all,
   `keepStageOf`: a wall from 14, side towers from 35, gold pennants at 70; `keepMark`, the map's drawing, `KEEP_MARKS`),
+  `js/ui/keep-px.js` (Rob's option A after the first keep looked like a picture book: the seven buildings as pixel art at the
+  heroes' scale in the keep's courtyard at dusk, `buildingCanvas(id, stage)`, each stage a frame, walls, roofed, then lived in;
+  the keep itself and the map's mark to follow in the same style, replacing `keep.js`'s drawing),
   `data/stronghold.js` (`BUILDINGS`: each building's bonus `kind` and size a level `per`, its stages' words; `buildCost`, 2,500 x
   1.55 to the level; `stageOf`, `STAGES` 1, 4, 7, 10), `data/arcs.js` (`ARCS`: the five arcs, each its people, `cast`, drawn as
   CAST is, and ten chapters with title, escort, outline and climax, `boss`, its veil and its foe look; step 5 adds the words).
@@ -1394,7 +1397,9 @@ titles, achievements, the Bestiary and the look kept change no chance.
   and `tools/phase7-words.md` part one) built and pushed, waiting for Rob to judge the looks and read the words; no save change and
   nothing in the game changed. Tested at 375 x 812 in the browser: the Legacy page (the crests in every race, the keep with nothing
   built and every building at 1, 4, 7 and 10, the map's four keep drawings, the four legends on their plinths, the glass case) and
-  the Stories page (all five arcs, their people and ten climaxes each); no console errors.
+  the Stories page (all five arcs, their people and ten climaxes each); no console errors. Then, at Rob's word: new Acolyte (a chalice) and
+  Ranger (crossed arrows) crests, legends alone in the Hall, and the keep's seven buildings redrawn as pixel art (option A; the
+  Training Yard made more soldierly), shown above the first drawing; the keep itself and the map's mark in that style come next.
 - Asked by Rob after Phase 6 (9 December 2026), built and pushed, waiting for his phone test: the Map bar's
   Millbrook and Keep buttons; road signs that go to the next region; the folding wardrobe; the Arena paying renown over XP; the
   away card's result banners; the room's clock (see the end of the Phase 6 decisions). Tested at 375 x 812 in the browser: a
