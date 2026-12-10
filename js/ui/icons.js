@@ -52,7 +52,7 @@ const PATHS = {
 
 // The mark of each kind of run, at the start of its lines and wherever it shows: a dungeon's door, a raid's banner, a
 // campaign chapter's scroll, the Forgotten Beyond's rift.
-export const KMARK = { run: 'door', raid: 'banner', chapter: 'scroll', beyond: 'rift', guild: 'guild', arena: 'fight', decree: 'decree', encounter: 'signpost', nemesis: 'mask', worldboss: 'swirl', legacy: 'laurel' };
+export const KMARK = { run: 'door', raid: 'banner', chapter: 'scroll', beyond: 'rift', guild: 'guild', arena: 'fight', decree: 'decree', encounter: 'signpost', nemesis: 'mask', worldboss: 'swirl', legacy: 'laurel', keep: 'keep' };
 const MARKS = { dungeon: ['door', 'dmark'], raid: ['banner', 'rmark'], chapter: ['scroll', 'cmark'], beyond: ['rift', 'bmark'], worldboss: ['swirl', 'wmark'] };
 export const markOf = (d) => (MARKS[d.type] ?? MARKS.dungeon)[0];
 // the class of a run's mark where it shows as an icon: its colour

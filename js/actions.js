@@ -5,6 +5,7 @@
 // the save and returns events, as `advance` does, so the Chronicle tells them the same way. Nothing here touches
 // the page. The game runs the simulation up to the present before any action.
 
+import { buildBlocked, nextCost } from './stronghold.js';
 import { setCount } from './sets.js';
 import { ZONE_BY_ID, START_ZONE } from '../data/zones.js';
 import { RUN_BY_ID } from '../data/dungeons.js';
@@ -336,6 +337,16 @@ export function drink(save, id) {
   return [{ type: 'drink', drink: id, gold: price, at: save.clock }];
 }
 
+// ----- the Stronghold (Phase 7, step 3): a building raised a level, paid in gold, at any time (it changes no chance) -----
+export function build(save, id) {
+  const hero = save.hero;
+  if (!hero || buildBlocked(hero, id)) return [];
+  const gold = nextCost(hero, id);
+  spend(hero, 'keep', gold);
+  hero.keep[id] += 1;
+  return [{ type: 'build', building: id, level: hero.keep[id], gold, at: save.clock }];
+}
+
 // ----- sealed finds and the wardrobe (Phase 5, step 4), allowed in a run: they change nothing but the look -----
 // Open the sealed find worn in `slot`: the sprite takes its look, and the wardrobe keeps it.
 export function openFind(save, slot) {
@@ -470,6 +481,7 @@ export function rebirth(save, { boon, kept = null, name, cls, look }) {
   const hero = createHero({ name, cls, look, now: at });
   if (hero.id === old.id || save.hall.some((l) => l.id === hero.id)) hero.id = `${hero.id}.${save.hall.length}`;
   hero.boons = { ...hero.boons, ...old.boons, [boon]: (old.boons[boon] ?? 0) + 1 };
+  hero.keep = { ...hero.keep, ...old.keep }; // the Stronghold stays (Phase 7, step 3)
   hero.hired = [...old.hired];
   hero.gold = gold;
   if (kept) {

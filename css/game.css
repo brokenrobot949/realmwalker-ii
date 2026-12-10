@@ -347,6 +347,8 @@ select.pick:focus, input.text-input:focus { outline: none; border-color: var(--s
 .moment.k-worldboss p { color: var(--text); }
 .line.k-legacy { border-left-color: var(--gold); }
 .k-legacy .kmark { color: var(--gold); }
+.line.k-keep { border-left-color: var(--bronze, #b08d57); }
+.k-keep .kmark { color: var(--bronze, #b08d57); }
 .overlay .card.tale { display: flex; flex-direction: column; gap: 8px; }
 .tale h2 { margin: 0; font-size: 1.3rem; text-align: center; }
 .tale-kicker { margin: 0; text-align: center; font-size: 0.76rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--gold); }
@@ -702,3 +704,21 @@ select.pick:focus, input.text-input:focus { outline: none; border-color: var(--s
 .case-art { width: 72px; height: 72px; image-rendering: pixelated; border-bottom: 2px solid var(--r); }
 .legend-page { max-height: 88vh; overflow-y: auto; }
 .legend-top { display: flex; align-items: flex-end; gap: 12px; }
+
+/* ----- the Stronghold (Phase 7, step 3): the keep's picture and its seven buildings in the keep's card ----- */
+.keep-top { display: grid; gap: 8px; margin: 4px 0 10px; }
+.keep-top .sub { margin: 0; }
+.keep-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; -webkit-overflow-scrolling: touch; }
+.keep-scroll canvas { display: block; image-rendering: pixelated; }
+.keep-rows { display: grid; gap: 8px; }
+.keep-row { display: grid; grid-template-columns: 84px 1fr; gap: 10px; align-items: start; padding: 8px 10px; border-radius: 8px; background: var(--bg-1); border: 1px solid var(--line); }
+.keep-row canvas { display: block; image-rendering: pixelated; border-radius: 4px; }
+.keep-row canvas.unbuilt { opacity: 0.4; filter: grayscale(0.7); }
+.keep-text { display: grid; gap: 4px; min-width: 0; }
+.keep-text .hint { margin: 0; }
+.keep-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.keep-head .n { color: var(--parchment, #e8dcc4); font-family: Georgia, serif; }
+.keep-level { color: var(--gold); font-size: 13px; white-space: nowrap; }
+.keep-top-line { color: var(--gold); }
+.keep-row .town-btn { justify-self: start; min-height: 44px; }
+.keep-mark { image-rendering: pixelated; }

@@ -10,6 +10,7 @@ import { random, randInt, pick, pickWeighted } from './rng.js';
 import { wrapFor, wornLook } from './looks.js';
 import { SET_SLOTS, SET_RARITIES } from '../data/sets.js';
 import { setName } from './sets.js';
+import { keepFx } from './stronghold.js';
 
 export const SLOT_IDS = SLOTS.map((s) => s.id);
 export const ARMOUR_SLOTS = ['helm', 'armour', 'gloves', 'boots'];
@@ -202,7 +203,8 @@ export function salvageFromBag(hero, ids) {
 // The worn weapon and relic only. Inscribe binds a first property, at random, into a piece with none; Reroll trades it for
 // one at random (it may come up the same); Choose binds the one picked (`key`, not the one it holds). Priced in dust by the
 // piece's rarity.
-export const enchantCost = (item, way) => Math.round(ENCHANT_COST[item.rarity] * ENCHANT_WAYS[way]);
+// less with the keep's Runeworks (Phase 7, step 3)
+export const enchantCost = (item, way, hero = null) => Math.round(ENCHANT_COST[item.rarity] * ENCHANT_WAYS[way] * keepFx(hero).dust);
 export function enchantBlocked(hero, slot, way, key = null) {
   const item = hero.gear[slot];
   if (!PROP_SLOTS.includes(slot) || !item) return 'Nothing to enchant.';
@@ -211,12 +213,12 @@ export function enchantBlocked(hero, slot, way, key = null) {
   if (way === 'inscribe' && item.prop) return 'It already holds a property.';
   if (way === 'reroll' && !item.prop) return 'It holds no property yet.';
   if (way === 'choose' && (!PROP_IDS.includes(key) || key === item.prop)) return 'Pick another property.';
-  if (hero.dust < enchantCost(item, way)) return 'Not enough dust.';
+  if (hero.dust < enchantCost(item, way, hero)) return 'Not enough dust.';
   return null;
 }
 export function enchantPiece(save, slot, way, key = null) {
   const hero = save.hero, item = hero.gear[slot];
-  const cost = enchantCost(item, way);
+  const cost = enchantCost(item, way, hero);
   const was = item.prop ?? null;
   const prop = way === 'choose' ? key : pick(save, PROP_IDS);
   hero.dust -= cost;

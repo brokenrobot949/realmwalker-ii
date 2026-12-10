@@ -57,6 +57,7 @@ import { rollEncounter } from './encounters.js';
 import { NEMESIS } from '../data/nemesis.js';
 import { CLASS_STEPS, rivalClass, rivalFor } from './nemesis.js';
 import { duelChance, fallBackTo } from './duel.js';
+import { keepFx } from './stronghold.js';
 
 // What a run's events carry besides its id: its Ascended tier, when it has one.
 const tierOf = (a) => (a.tier ? { tier: a.tier } : {});
@@ -194,7 +195,7 @@ function together(save, events, secs) {
   const hero = save.hero, id = companionIn(hero, playing(save.activity));
   if (!id || id === 'rival') return; // a spared rival has no bond
   const was = rankOf(hero, id);
-  hero.bond[id] += secs;
+  hero.bond[id] += Math.round(secs * keepFx(hero).bond); // faster with the keep's Guild hall (Phase 7, step 3)
   const now = rankOf(hero, id);
   if (now > was) events.push({ type: 'bond', companion: id, rank: now, at: save.clock });
 }

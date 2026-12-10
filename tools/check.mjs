@@ -114,7 +114,7 @@ import { CLASSES } from '../data/classes.js';
 import { BLESSINGS, FLOOR, REST_ONE, REST_BOTH, APPROACH_IDS, APPROACHES, TITHE, injuryMult, restSeconds, bossLabel, runPower, clearChance, healPrice, halving,
   bestZone, runSeconds, answers, chapterState, campaignDone, nextChapter, ascend, canAscend, isEndless, tierOpen, ASCENDED, TIERS, runPay, mythicChance, MYTHIC_LOW,
   MYTHIC_HIGH, shareSeconds, renownFor, PAY_RATE, gearPower, roomsOf, injuryChance, respecPrice, INJURY_ON_FAIL, INJURY_ON_TRAP, shares, wisdomOf, WISDOM, bossDrops } from '../js/runs.js';
-import { HOUR, NIGHT, fresh, play, visitsEvery, spend, visit } from './play.mjs';
+import { HOUR, NIGHT, fresh, play, visitsEvery, spend, visit, noKeep } from './play.mjs';
 import { heroRunSeconds } from '../js/runs.js';
 import { career as playCareer, IDLE_GOLD_HOURS, PACING_MARKS, pacing, gearSurvey, typicalOdds, runTarget, RUN_SLACK, runnerCareer, typicalHourly, tunePays, forkPlayed, playedAgrees, FORK_PLAYS, middleGear } from './simulate.mjs';
 import { forkTable, FORKS, FORK_SLACK, GOLD_WEIGHTS } from './forks.mjs';
@@ -148,6 +148,12 @@ import { defaultLook } from '../js/hero.js';
 import { mythicWeapon, trophyWeapon } from '../js/loot.js';
 import { duelPower } from '../js/duel.js';
 import { rankOf as bondRank } from '../js/guild.js';
+import { BUILDINGS as KEEP_BUILDINGS, buildCost } from '../data/stronghold.js';
+import { build } from '../js/actions.js';
+import { buildBlocked, nextCost, keepTotal } from '../js/stronghold.js';
+import { templePrice, respecPrice as respecCost } from '../js/runs.js';
+import { arenaInjury } from '../js/arena.js';
+import { building } from './play.mjs';
 
 let failures = 0;
 function check(ok, what) {
@@ -321,9 +327,10 @@ console.log('\n6. Pacing (the agreed target, from the design doc: questing alone
   check(Array.from({ length: 60 }, (_, i) => i + 1).every((L) => xpToNext(L) === plain(L)) &&
     ramp.every(([L, m]) => Math.abs(xpToNext(L) / plain(L) - m) < 0.001),
     'levels 1 to 60 cost what they always did; past 60 each level costs more, as in Realmwalker (1.075 times at 70, 1.15 at 80, 1.44 at 90, 1.76 at 100)');
-  // the middle of six heroes, one of each race (one hero alone swings a level or two with its finds and its encounters)
+  // the middle of six heroes, one of each race (one hero alone swings a level or two with its finds and its encounters), who never
+  // build the keep (Phase 7, step 3): this measures the curve; the keep's speed past 60 is reported by the simulator
   const months = [['dwarf', 'squire', 77], ['human', 'scout', 78], ['elf', 'apprentice', 79], ['orc', 'squire', 80], ['halfling', 'scout', 81], ['tiefling', 'apprentice', 82]]
-    .map(([race, cls, sd]) => { const m = fresh(race, cls, sd); play(m, visitsEvery(NIGHT, 12, 60)); return m.hero.level; }).sort((x, y) => x - y);
+    .map(([race, cls, sd]) => { const m = noKeep(fresh(race, cls, sd)); play(m, visitsEvery(NIGHT, 12, 60)); return m.hero.level; }).sort((x, y) => x - y);
   const midMonth = (months[2] + months[3]) / 2;
   check(Math.abs(midMonth - 100) <= 5, `a month of morning and evening play reaches level ${midMonth} in the middle of six heroes (${months.join(', ')}; doc: about 100)`);
   check(save.hero.seen.join() === ZONES.filter((z) => z.moveOn !== false).map((z) => z.id).join(),
@@ -3258,7 +3265,7 @@ console.log('\n24. Phase 7, step 2: rebirth and the Hall of Legends, and the fif
     const trophy = [...Object.values(up.hero.gear).filter(Boolean), ...up.hero.bag].filter((i) => i.trophy);
     const later = structuredClone(up);
     catchUp(later, later.clock + 10 * HOUR);
-    check(v15.version === 15 && up.version === SAVE_VERSION && SAVE_VERSION === 16 && up.hall.length === 0 && BOON_IDS.every((id) => up.hero.boons[id] === 0) &&
+    check(v15.version === 15 && up.version === SAVE_VERSION && SAVE_VERSION >= 16 && up.hall.length === 0 && BOON_IDS.every((id) => up.hero.boons[id] === 0) &&
       up.hero.kept === null && up.hero.offer.length === 0 && up.hero.stats.dungeons === 0 && trophy.length === 1 && trophy[0].name.startsWith(rivalFirst(up.hero.rival)) &&
       up.hero.level === v15.hero.level && retireBlocked(up) === null && unlisted(toStored(later)).length === 0,
       `a version-15 save (a level-${v15.hero.level} ${v15.hero.race} ${v15.hero.cls}, the campaign told, the rival finished) loads as version ${SAVE_VERSION}: the Hall empty, no boons, the rival's weapon marked as the trophy it is, and the hero may retire`);
@@ -3306,6 +3313,119 @@ console.log('\n24. Phase 7, step 2: rebirth and the Hall of Legends, and the fif
   console.log('  note  Every Realmwalker hard rule is now checked: questing never injures on its own (sections 8 and 21), unbeaten bosses are never');
   console.log('        named (8 and 23), Arena gold never pays for healing (20), reductions stop at half (8 and 23), and only rebirth boons carry');
   console.log('        power across rebirths (here). The Stronghold, titles, achievements and the Bestiary join this check as they are built.');
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+console.log('\n25. Phase 7, step 3: the Stronghold');
+{
+  const told = [];
+  const ALL = (n) => Object.fromEntries(KEEP_BUILDINGS.map((b) => [b.id, n]));
+  // ----- the plan's numbers
+  check(KEEP_BUILDINGS.length === 7 && Array.from({ length: 10 }, (_, L) => buildCost(L)).join() === '2500,3875,6006,9310,14430,22367,34668,53736,83290,129100' &&
+    KEEP_BUILDINGS.map((b) => `${b.id}:${b.kind}:${b.per}`).join() === 'yard:xp:0.015,counting:gold:0.02,infirmary:rest:0.02,reliquary:drop:0.02,runeworks:dust:0.03,chapel:temple:0.03,guild:bond:0.03',
+    'seven buildings of ten levels: the Training Yard +1.5% XP a level, the Counting House +2% gold, the Infirmary rests 2% shorter, the Reliquary +2% finds, the Runeworks 3% less dust, the Chapel 3% off the temple, the Guild bond 3% faster; 2,500 gold for level 1, each level 1.55 times the last, 129,100 for level 10');
+  // ----- building: the price, refused when short or at the top, the line, no discount and no decree
+  {
+    const s = fresh('tiefling', 'scout', 2501), h = s.hero;
+    Object.assign(h, { level: 30, gold: 2499, decree: 'clearance' });
+    const short = build(s, 'yard');
+    h.gold = 10_000;
+    const ev = build(s, 'yard');
+    told.push(...act(s, ev).map((w) => w.line));
+    h.keep.chapel = 10;
+    check(!short.length && ev[0]?.gold === 2500 && h.gold === 7500 && h.keep.yard === 1 && h.stats.keep === 2500 && !build(s, 'chapel').length &&
+      buildBlocked(h, 'chapel') === 'Built to the top.' && nextCost(h, 'yard') === 3875 && told[0]?.text === 'Check Hero paid 2,500 gold to raise the Training Yard to level 1.' && told[0]?.k === 'keep',
+      `a Tiefling on a day of the decree pays the full 2,500 gold (no discount, no decree); too little gold or a building at the top is refused; "${told[0]?.text}"`);
+  }
+  // ----- what each building gives, exactly, at level 10
+  {
+    const s = fresh('human', 'apprentice', 2502), plain = structuredClone(s);
+    for (const sv of [s, plain]) Object.assign(sv.hero, { level: 40, injuries: 1 });
+    s.hero.keep = ALL(10);
+    const b1 = bonuses(s.hero), b0 = bonuses(plain.hero);
+    const near = (x, y) => Math.abs(x - y) < 1e-9;
+    const temple = templePrice(s.hero, 4 * HOUR / 1000) / templePrice(plain.hero, 4 * HOUR / 1000);
+    const respec = respecCost(s.hero) / respecCost(plain.hero);
+    const weapon = { ...s.hero.gear.weapon, rarity: 5 };
+    check(near(b1.xp / b0.xp, 1.15) && near(b1.gold / b0.gold, 1.2) && near(b1.drop / b0.drop, 1.2) && near(b1.rest / b0.rest, 0.8) &&
+      b1.power === b0.power && b1.injury === b0.injury && b1.speed === b0.speed && b1.reward === b0.reward &&
+      Math.abs(temple - 0.7) < 0.001 && Math.abs(respec - 0.7) < 0.001 && enchantCost(weapon, 'inscribe', s.hero) === Math.round(900 * 0.7) && enchantCost(weapon, 'inscribe') === 900,
+      'every building at level 10: +15% XP, +20% gold, +20% finds, rests 20% shorter, the temple 30% cheaper (healing, halving and unbinding), the enchanter 30% less dust; power, injuries, speed and pay untouched');
+  }
+  // ----- the Guild hall: bond 30% faster at level 10, and a run with it in one call equals a second at a time
+  {
+    const make = (n) => {
+      const s = fresh('dwarf', 'squire', 2503), h = s.hero;
+      Object.assign(h, { level: 20, hired: ['durra'], companion: 'durra', keep: ALL(0) });
+      h.keep.guild = n;
+      act(s, startRun(s, 'wolfsbane_hollow', 'steady'));
+      return s;
+    };
+    const a = make(10), b = make(10), c = make(0);
+    advance(a, 2 * 3600);
+    for (let i = 0; i < 2 * 3600; i++) advance(b, 1);
+    advance(c, 2 * 3600);
+    const ratio = a.hero.bond.durra / c.hero.bond.durra;
+    check(same(a, b) && Math.abs(ratio - 1.3) < 0.01 && rankFor(30 * 3600 * 1.3) >= rankFor(30 * 3600),
+      `the keep's Guild hall at level 10: Durra's bond grows ${ratio.toFixed(2)} times as fast through Wolfsbane Hollow, and the run in one call equals it a second at a time`);
+  }
+  // ----- none of it adds power or changes a chance; the floors hold; Arena gold still never pays for healing
+  {
+    const s = fresh('elf', 'apprentice', 2504), h0 = s.hero;
+    Object.assign(h0, { level: 62, cls: 'archmage', chapters: CHAPTERS.length, injuries: 1 });
+    const h1 = { ...structuredClone(h0), keep: ALL(10) };
+    const sameOdds = [...RUNS, ...WORLD_RUNS].every((d) => runPower(h1, d) === runPower(h0, d) && clearChance(h1, d) === clearChance(h0, d)) &&
+      arenaPower(h1) === arenaPower(h0) && duelPower(h1) === duelPower(h0) && arenaInjury(h1) === arenaInjury(h0);
+    let floor = Infinity;
+    for (const race of Object.keys(RACES)) for (const cls of ['cleric', 'knight', 'beastmaster']) {
+      const hh = { ...fresh(race, 'squire', 2505).hero, level: 60, cls, keep: ALL(10), boons: { ...h0.boons, rest: 5 }, decree: 'healers_round', drinks: { ale: 0, tonic: 0, brew: 0, posset: 3600 } };
+      hh.gear.relic = { ...hh.gear.relic, rarity: 4, prop: 'rest' };
+      floor = Math.min(floor, restSeconds(hh, 1) / REST_ONE, restSeconds(hh, 2) / REST_BOTH);
+    }
+    let worst = 0;
+    for (const race of Object.keys(RACES)) for (let L = ARENA.level; L <= 100; L += 5) {
+      const hh = { ...fresh(race, 'scout', 20200).hero, level: L, injuries: 1, keep: ALL(10), boons: { ...h0.boons, rest: 5 }, decree: 'healers_round', drinks: { ale: 0, tonic: 0, brew: 0, posset: 3600 } };
+      worst = Math.max(worst, goldCapOf(hh) / healPrice(hh, { kind: 'quest' }));
+    }
+    check(sameOdds && floor >= FLOOR - 1e-9 && worst < 1,
+      `a level-62 Archmage with every building at level 10 has the same power and chance in every run and World Boss, the same Arena and duel power and Arena wounds as with none; rests never below half (the shortest ${(floor * 100).toFixed(0)}%, every reduction stacked); hard rule: Arena gold never pays for healing with the Chapel at 10 (${(worst * 100).toFixed(0)}% at the cheapest)`);
+  }
+  // ----- the keep stays through rebirth
+  {
+    const s = fresh('human', 'scout', 2506), h = s.hero;
+    Object.assign(h, { level: 61, chapters: CHAPTERS.length, gold: 5000 });
+    h.keep = { ...ALL(3), yard: 7 };
+    act(s, openRite(s));
+    act(s, rebirth(s, { boon: s.hero.offer[0], name: 'Odo Brask', cls: 'squire', look: defaultLook('human') }));
+    check(JSON.stringify(s.hero.keep) === JSON.stringify({ ...ALL(3), yard: 7 }) && s.hero.stats.keep === 0 && s.hero.level === 1,
+      'the keep stays hero after hero: a new hero starts with every building at the level it was left');
+  }
+  // ----- the simulated player builds only once there is no power left to buy (choice 15), the cheapest level first
+  {
+    const s = fresh('orc', 'squire', 2507), h = s.hero;
+    Object.assign(h, { level: 60, gold: 1_000_000 });
+    const before = h.gold;
+    building(s);
+    const waited = h.gold === before && keepTotal(h) === 0;
+    for (const slot of Object.keys(h.gear)) if (h.gear[slot]) h.gear[slot] = { ...h.gear[slot], rarity: 4, up: 5, reforged: true, sealed: null };
+    s.shop = null;
+    building(s);
+    const spent = before - h.gold, levels = KEEP_BUILDINGS.map((b) => h.keep[b.id]);
+    check(waited && spent > 0 && Math.max(...levels) - Math.min(...levels) <= 1 && h.gold < Math.min(...KEEP_BUILDINGS.map((b) => nextCost(h, b.id) ?? Infinity)),
+      `the simulated player keeps its gold while a piece can still be upgraded or reforged, then builds the cheapest next level again and again (1,000,000 gold: levels ${levels.join(', ')})`);
+  }
+  // ----- the version-16 save
+  {
+    const v16 = JSON.parse(readFileSync(new URL('./fixtures/save-v16.json', import.meta.url), 'utf8'));
+    const up = migrate(v16);
+    const later = structuredClone(up);
+    catchUp(later, later.clock + 10 * HOUR);
+    check(v16.version === 16 && up.version === SAVE_VERSION && SAVE_VERSION === 17 && keepTotal(up.hero) === 0 && up.hero.stats.keep === 0 && up.hall.length === v16.hall.length &&
+      JSON.stringify(up.hero.boons) === JSON.stringify(v16.hero.boons) && up.activity.kind === v16.activity.kind && unlisted(toStored(later)).length === 0,
+      `a version-16 save (${v16.hero.name}, a reborn level-${v16.hero.level} ${v16.hero.cls} in ${RUN_BY_ID[v16.activity.run]?.name ?? 'a run'}, one legend in the Hall) loads as version ${SAVE_VERSION}: nothing built, the Hall and the boons kept, the run carried on`);
+  }
+  const bad = told.filter((l) => !l || /[{}]|undefined|NaN/.test(l.text));
+  check(told.length >= 1 && !bad.length, `the keep's Chronicle lines are whole (${told.length} told above)`);
 }
 
 console.log(failures ? `\n${failures} check(s) failed.` : '\nAll checks passed.');

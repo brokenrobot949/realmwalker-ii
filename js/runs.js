@@ -35,6 +35,7 @@ import { setAnswers, setHome } from './sets.js';
 import { fxOf, fits } from './skills.js';
 import { COMPANIONS } from '../data/companions.js';
 import { WORLD_BOSS, WORLD_RUNS } from '../data/bosses.js';
+import { keepFx } from './stronghold.js';
 
 export const STEEP = 4.5;
 export const ROLL_MIN = 0.05;
@@ -380,8 +381,9 @@ export const TITHE = 2;
 export const bestZone = (hero) => ZONES.filter((z) => z.moveOn !== false && z.level <= hero.level).at(-1);
 // Unlearning every skill (Phase 4, Rob's choice 21): two hours of the best open zone's gold.
 export const RESPEC_HOURS = 2;
-export const respecPrice = (hero) => Math.max(1, Math.ceil(bestZone(hero).goldPerHour * RESPEC_HOURS));
-export const templePrice = (hero, secs) => Math.max(1, Math.ceil((TITHE * bestZone(hero).goldPerHour * secs) / 3600));
+// The keep's Chapel takes its share off both (Phase 7, step 3).
+export const respecPrice = (hero) => Math.max(1, Math.ceil(bestZone(hero).goldPerHour * RESPEC_HOURS * keepFx(hero).temple));
+export const templePrice = (hero, secs) => Math.max(1, Math.ceil((TITHE * bestZone(hero).goldPerHour * secs * keepFx(hero).temple) / 3600));
 // The rest still ahead: what is left of the one under way, or the whole rest the hero's injuries need.
 export const restAhead = (hero, a) => (a.kind === 'rest' ? Math.max(0, a.restFor - a.elapsed) : restSeconds(hero, hero.injuries));
 export const healPrice = (hero, a) => templePrice(hero, restAhead(hero, a));

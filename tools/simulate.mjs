@@ -33,7 +33,9 @@ import { RUNS, RUN_BY_ID, CHAPTERS, BEYOND } from '../data/dungeons.js';
 import { roomChances, clearFrom, runSeconds, runPay, renownFor, surplus, speedOf, roomsOf, roomSeconds, shareSeconds, injuryChance, payZone,
   ESCORT_LEVEL, ROOM_SHARE, REST_BOTH, APPROACHES, APPROACH_IDS, nextChapter, campaignDone, oddsOf, isEndless, canAscend, ascend, ASCENDED, mythicChance,
   PAY_RATE, answers } from '../js/runs.js';
-import { HOUR, DAY, fresh, visit, schedule, PATTERNS, MISSED, readyFor, nextSkill, dice, shopping, reserveOf } from './play.mjs';
+import { HOUR, DAY, fresh, visit, schedule, PATTERNS, MISSED, readyFor, nextSkill, dice, shopping, reserveOf, noKeep } from './play.mjs';
+import { keepTotal, BUILDING_IDS } from '../js/stronghold.js';
+import { BUILDING_BY_ID, buildCost } from '../data/stronghold.js';
 import { fxOf } from '../js/skills.js';
 import { COMPANIONS, ROLES, GUILD_LEVEL, STRONGER_AT, BOND_HOURS } from '../data/companions.js';
 import { COMPANION_IDS, roleOf, rankFor } from '../js/guild.js';
@@ -98,12 +100,13 @@ export function pacing(race = 'dwarf', cls = 'squire', seed = 77, upTo = 60) {
 const careerSeed = (pattern, race, cls, s) => 1000 * (Object.keys(PATTERNS).indexOf(pattern) + 1) + 100 * RACE_IDS.indexOf(race) + 10 * CLASS_IDS.indexOf(cls) + s;
 
 // `upTo` and `days` play on past 60 (the gold past 60, reported to a month).
-export function career(pattern, race, cls, s, { log = false, upTo = 60, days = CAREER_DAYS } = {}) {
+export function career(pattern, race, cls, s, { log = false, upTo = 60, days = CAREER_DAYS, keep = true } = {}) {
   const seed = careerSeed(pattern, race, cls, s);
   const visits = schedule(pattern, NIGHT_MONDAY, days + 7, seed);
   const start = visits[0];
   const save = fresh(race, cls, seed, start);
   save.tz = 0; // the Daily Decree read (Phase 6, step 2), changing at midnight
+  if (!keep) noKeep(save); // a player who never builds the keep (Phase 7, step 3), for the comparison past 60
   const out = { pattern, race, cls, seed, day: {}, hours: {}, gold: {}, levelAt: {}, idlePeak: 0, idlePeakAt: null, idleLate: 0, lines: [] };
   const rest = visits.slice(1).filter((t) => t <= start + days * DAY);
   for (let i = 0; i < rest.length && save.hero.level < upTo; i++) {
@@ -125,9 +128,12 @@ export function career(pattern, race, cls, s, { log = false, upTo = 60, days = C
     for (const L of MILESTONES) if (h.level >= L && !out.gold[L]) out.gold[L] = { held: h.gold, earned: h.stats.gold, idle };
     if (h.level <= 60 && idle > out.idlePeak) { out.idlePeak = idle; out.idlePeakAt = h.level; }
     if (h.level > 60) out.idleLate = Math.max(out.idleLate, idle);
+    if (h.stats.keep && out.keepDay == null) out.keepDay = (save.clock - start) / DAY; // the keep (Phase 7, step 3)
+    if (h.level <= 60) { out.keepBy60 = h.stats.keep; out.goldBy60 = h.stats.gold; }
   }
   const st = save.hero.stats;
-  out.spent = { earned: st.gold, smith: st.smith, shop: st.shop, tavern: st.tavern, temple: st.temple, guild: st.guild };
+  out.spent = { earned: st.gold, smith: st.smith, shop: st.shop, tavern: st.tavern, temple: st.temple, guild: st.guild, keep: st.keep };
+  out.keep = { ...save.hero.keep }; // the Stronghold's levels (Phase 7, step 3)
   out.held = save.hero.gold;
   // the level reached by day 1, 7, 14 and 30 (a career ends at 60)
   for (const d of [1, 7, 14, 30]) out.levelAt[d] = Math.max(1, ...Object.keys(out.day).filter((L) => out.day[L] <= d).map(Number));
@@ -142,9 +148,10 @@ export function career(pattern, race, cls, s, { log = false, upTo = 60, days = C
 const NIGHT_MONDAY = Date.UTC(2026, 0, 5, 0, 0);
 
 // The gold past 60 (Phase 5, step 3, reported): a morning-and-evening career of each race and starting class played for a month.
-export function goldPast60() {
+// From Phase 7, step 3 the player builds the keep with the gold left once there is no power to buy; `keep: false` never builds.
+export function goldPast60(keep = true) {
   const out = [];
-  for (const race of RACE_IDS) for (const cls of CLASS_IDS) out.push(career('twice', race, cls, 1, { upTo: Infinity, days: 30 }));
+  for (const race of RACE_IDS) for (const cls of CLASS_IDS) out.push(career('twice', race, cls, 1, { upTo: Infinity, days: 30, keep }));
   return out;
 }
 
@@ -789,10 +796,26 @@ function report() {
   const share = (k) => `${Math.round(median(all.map((c) => c.spent[k] / c.spent.earned)) * 100)}%`;
   say(`Where the gold earned to 60 goes (middle career): the smith ${share('smith')}, the shop ${share('shop')}, the tavern ${share('tavern')}, ` +
     `the temple ${share('temple')}, the Guild ${share('guild')}.`, '');
-  const late = goldPast60();
+  const late = goldPast60(), hoard = goldPast60(false);
   say(`Past 60 (reported, not held): ${late.length} morning-and-evening careers played for a month reach level ${one(median(late.map((c) => c.finalLevel)))}; ` +
     `past 60 they hold at most ${one(median(late.map((c) => c.idleLate)))} hours of income (the unlucky tenth ${one(quantile(late.map((c) => c.idleLate), 0.9))}), ` +
-    `and ${one(median(late.map((c) => c.idleEnd)))} hours at the month's end. ${median(late.map((c) => c.idleLate)) > IDLE_GOLD_HOURS ? 'Gold piles up past 60 once every piece is at +5 and reforged: the Stronghold (Phase 7) is the answer the plan gave.' : ''}`, '');
+    `and ${one(median(late.map((c) => c.idleEnd)))} hours at the month's end.`, '');
+  // ----- the Stronghold (Phase 7, step 3)
+  say('## The Stronghold (Real game code)', '',
+    'The simulated player builds the keep with the gold left once there is no power to buy (every piece worn at +5 and reforged as far as it goes, ' +
+    'nothing better in the shop) and after the drinks: the cheapest next level of the seven, again and again (choice 15). So the typical hero\'s power is ' +
+    'unchanged, and every run is tuned as before.', '');
+  say(`The same ${late.length} careers played for a month: before level 60 the keep takes ${one(median(late.map((c) => (c.keepBy60 ?? 0) / Math.max(1, c.goldBy60 ?? 1) * 100)))}% of the gold earned ` +
+    `in the middle career; by the month's end ${fmt(median(late.map((c) => c.spent.keep)))} gold (${Math.round(median(late.map((c) => c.spent.keep / c.spent.earned)) * 100)}% of all earned), ` +
+    `${median(late.map((c) => BUILDING_IDS.reduce((n, id) => n + c.keep[id], 0)))} levels in all (${one(quantile(late.map((c) => BUILDING_IDS.reduce((n, id) => n + c.keep[id], 0)), 0.1))} to ` +
+    `${one(quantile(late.map((c) => BUILDING_IDS.reduce((n, id) => n + c.keep[id], 0)), 0.9))}), the first level built on day ${one(median(late.map((c) => c.keepDay ?? 99)))}.`, '');
+  table(['Building', 'Level after a month (middle)', 'Lowest', 'Highest'], BUILDING_IDS.map((id) =>
+    [BUILDING_BY_ID[id].name, median(late.map((c) => c.keep[id])), Math.min(...late.map((c) => c.keep[id])), Math.max(...late.map((c) => c.keep[id]))]));
+  say(`Gold past 60 with the keep: at most ${one(median(late.map((c) => c.idleLate)))} hours of income held (the unlucky tenth ${one(quantile(late.map((c) => c.idleLate), 0.9))}), ` +
+    `${one(median(late.map((c) => c.idleEnd)))} at the month's end; a player who never builds holds at most ${one(median(hoard.map((c) => c.idleLate)))} hours ` +
+    `(${one(median(hoard.map((c) => c.idleEnd)))} at the month's end). What the builder holds is gold saved toward the keep's next level (level 10 costs ` +
+    `${one(buildCost(9) / heroBestZone({ level: 60 }).goldPerHour)} hours of the best zone's gold). The keep's XP and gold carry a first life to level ${one(median(late.map((c) => c.finalLevel)))} in the month ` +
+    `against ${one(median(hoard.map((c) => c.finalLevel)))} without it; to 60 the two are the same (${one(median(late.map((c) => c.day[60])))} and ${one(median(hoard.map((c) => c.day[60])))} days).`, '');
   say(`Dust (Phase 5, step 2): a typical career finds ${fmt(median(all.map((c) => c.finds)))} pieces by level 60 and salvages ${fmt(median(all.map((c) => c.salvaged)))} of them, for ${fmt(median(all.map((c) => c.dust)))} dust in all.`, '');
 
   // ----- gear

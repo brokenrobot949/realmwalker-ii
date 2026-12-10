@@ -4,6 +4,7 @@
 // along" for one already hired. Shown in the keep's card on the map. Also the run card's "Who goes along" part, and the
 // companion's lines for the Hero tab. Nothing here changes the save: the buttons call the app.
 
+import { guildHallLine } from './stronghold.js';
 import { COMPANIONS, ROLES, GUILD_LEVEL, STRONGER_AT, MOVE_AT, BOND_RANKS } from '../../data/companions.js';
 import { COMPANION_IDS, guildOpen, isHired, hireFee, rankOf, toNextRank, bondOf, roleText, suggestFor, companionIn, companionNames, answersOf, RIVAL } from '../guild.js';
 import { isSpared, rivalName, rivalWords, rivalAnswers } from '../nemesis.js';
@@ -64,7 +65,7 @@ export function guildCard(save, app) {
   const intro = `${along ? `${companionNames(hero, along).short} goes with ${hero.name}.` : `Nobody goes with ${hero.name} yet.`} ` +
     (fee == null ? 'All eight are hired. ' : fee === 0 ? 'The first hire is free. ' : `The next hire costs ${num(fee)} gold. `) +
     `Changing who goes along is free${inRun ? ', once the run is over' : ''}. A companion answers their trait in dungeons, raids and the Forgotten Beyond, and their role works there; bond grows with every hour in runs together.`;
-  return el('div', { className: 'guild' }, el('p', { className: 'sub', textContent: intro }),
+  return el('div', { className: 'guild' }, el('p', { className: 'sub', textContent: intro }), guildHallLine(hero),
     el('div', { className: 'comp-list' }, isSpared(hero) ? rivalRow(save, app) : null, COMPANION_IDS.map((id) => companionRow(save, app, id, true))));
 }
 

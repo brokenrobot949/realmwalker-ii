@@ -4,6 +4,8 @@
 // trees, Phase 4, step 4), Companion (who goes along: bond, role and move, and the way to the Guild) and Record (how far
 // the campaign has come with its finished chapters to read again, the hero's numbers and their bonuses).
 
+import { keepWords } from '../stronghold.js';
+import { KEEP_TEXT } from '../../data/stronghold.js';
 import { setsWorn } from '../sets.js';
 import { RACES } from '../../data/races.js';
 import { CLASSES } from '../../data/classes.js';
@@ -225,6 +227,7 @@ export function mountHero(section, app) {
         gearProps.length ? el('p', { className: 'bonus' }, el('b', { textContent: 'Gear: ' }), gearProps.join(', ')) : null,
         // the boons left by the heroes before (Phase 7, step 2)
         boonList(hero).length ? el('p', { className: 'bonus' }, el('b', { textContent: 'Boons: ' }), boonList(hero).join(', ')) : null,
+        keepWords(hero).length ? el('p', { className: 'bonus' }, el('b', { textContent: KEEP_TEXT.record }), keepWords(hero).join(', ')) : null,
         // the sets worn (Phase 5, step 5): two pieces answer the set's trait, four add its role
         ...Object.keys(setsWorn(hero)).map((id) => el('p', { className: 'bonus' }, el('b', { textContent: 'Set: ' }), setWords(hero, id))),
         // the tavern's drinks still working (Phase 5, step 3)

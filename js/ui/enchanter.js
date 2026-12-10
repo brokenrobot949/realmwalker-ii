@@ -19,7 +19,7 @@ export function enchanterCard(save, app) {
       el('p', { className: 'sub', textContent: `Dust binds a property into ${hero.name}'s weapon or relic: more XP, gold or finds, fewer injuries or shorter rests, everywhere. Salvage pieces in the Bag for more dust.` }),
       ...SLOTS.map(([slot, label]) => pieceRow(slot, label)));
   };
-  const cost = (item, way) => enchantCost(item, way);
+  const cost = (item, way) => enchantCost(item, way, hero);
   const afford = (n) => hero.dust >= n;
   const priced = (text, n) => `${text}: ${num(n)} dust${afford(n) ? '' : ` (${num(n - hero.dust)} short)`}`;
   function pieceRow(slot, label) {

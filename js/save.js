@@ -9,6 +9,7 @@
 // To change the save's shape: add or change the field here, raise SAVE_VERSION, and add an upgrade to UPGRADES
 // that turns a save of the version before into the new shape. Upgrades run in order, oldest first.
 
+import { BUILDINGS, MAX_LEVEL } from '../data/stronghold.js';
 import { RACES, HAIR_STYLES, HAIR_COLORS, BEARDS } from '../data/races.js';
 import { CLASSES } from '../data/classes.js';
 import { SLOTS, RARITIES } from '../data/items.js';
@@ -31,7 +32,7 @@ import { ARCS } from '../data/arcs.js';
 import { CAMPAIGN } from '../data/campaign.js';
 import { SKILL_IDS, BRANCH_IDS, SKILLS, treesOf, spentIn, pointsEarned, tierOf as treeTier, treeSize, maxRank, FORK_AT, MOVE_POINTS, CAPSTONE_POINTS } from './skills.js';
 
-export const SAVE_VERSION = 16;
+export const SAVE_VERSION = 17;
 const SAVE_KEY = 'realmwalker2.save';
 const EXPORT_PREFIX = 'RW2.';
 
@@ -135,6 +136,7 @@ const STATS = record({
   raids: whole(0, BIG, 0), // for the Hall's record (Phase 7, step 2)
   beyond: whole(0, BIG, 0),
   longest: whole(0, BIG, 0),
+  keep: whole(0, Number.MAX_SAFE_INTEGER, 0), // gold paid to raise the keep's buildings (Phase 7, step 3)
 });
 // A legend in the Hall (Phase 7, step 2; js/legacy.js legendOf): who they were, their final look (what they wore, opened, and the
 // looks shown), how far they went, who went with them, the boon they left, how their rivalry ended, their record, up to 30 of
@@ -258,6 +260,7 @@ export const FIELDS = record({
     boons: record(Object.fromEntries(BOON_IDS.map((id) => [id, whole(0, 99, 0)]))),
     kept: maybe(look),
     offer: listOf(oneOf(BOON_IDS, null), BOON_OFFER),
+    keep: record(Object.fromEntries(BUILDINGS.map((b) => [b.id, whole(0, MAX_LEVEL, 0)]))), // the Stronghold's levels (Phase 7, step 3), carried hero to hero
   })),
   // the Hall of Legends (Phase 7, step 2): every hero who retired, oldest first, as they were at the end
   hall: rows(LEGEND, (l) => l.name.length > 0, HALL_MAX),
@@ -301,7 +304,7 @@ export const FIELDS = record({
   }),
   chronicle: rows({
     at: time(),
-    k: oneOf(['story', 'road', 'level', 'find', 'trade', 'run', 'raid', 'chapter', 'beyond', 'hurt', 'guild', 'arena', 'decree', 'encounter', 'nemesis', 'worldboss', 'legacy']), // what kind of line: its colour and mark
+    k: oneOf(['story', 'road', 'level', 'find', 'trade', 'run', 'raid', 'chapter', 'beyond', 'hurt', 'guild', 'arena', 'decree', 'encounter', 'nemesis', 'worldboss', 'legacy', 'keep']), // what kind of line: its colour and mark
     text: text('', 600),
     hl: flag(), // a highlight, kept longest
     r: maybe(whole(0, RARITIES.length - 1)), // a find's rarity
@@ -447,6 +450,13 @@ export const UPGRADES = {
       if (!i) continue;
       i.trophy = !!given && i.slot === 'weapon' && Object.values(TROPHY).some((t) => t.replace('{F}', given) === i.name);
     }
+  },
+  // Version 17 (Phase 7, step 3: the Stronghold): nothing built, no gold paid to the keep; the Chronicle's kind `keep`.
+  16(save) {
+    const h = save.hero;
+    if (!h) return;
+    h.keep = {};
+    if (h.stats) h.stats.keep = 0;
   },
 };
 

@@ -8,6 +8,7 @@ import { PROP_SLOTS, propSize } from '../data/loot.js';
 import { DRINKS } from '../data/town.js';
 import { decreeFx } from './decree.js';
 import { boonFx } from './boons.js';
+import { keepFx } from './stronghold.js';
 
 // XP to go from `level` to the next: Realmwalker's curve, 100 x level^1.9 (doc, Pacing: pacing matches Realmwalker).
 // Past level 60 each level costs more, ramping up as Realmwalker's did (its xpNeeded): 15% more over the twenty levels
@@ -55,13 +56,14 @@ export function bonuses(hero) {
   const k = drinkFx(hero);
   const day = decreeFx(hero);
   const boon = boonFx(hero);
+  const keep = keepFx(hero);
   return {
-    xp: (race.xp ?? 1) * (perk.xp ?? 1) * (1 + p.xp) * (1 + k.xp) * day.xp * boon.xp,
-    gold: (race.gold ?? 1) * (1 + p.gold) * day.gold * boon.gold,
-    drop: (perk.drop ?? 1) * (1 + p.drop) * (1 + k.drop) * day.drop * boon.drop,
+    xp: (race.xp ?? 1) * (perk.xp ?? 1) * (1 + p.xp) * (1 + k.xp) * day.xp * boon.xp * keep.xp,
+    gold: (race.gold ?? 1) * (1 + p.gold) * day.gold * boon.gold * keep.gold,
+    drop: (perk.drop ?? 1) * (1 + p.drop) * (1 + k.drop) * day.drop * boon.drop * keep.drop,
     power: (race.power?.[classType(hero.cls)] ?? 1) * (cls.power ?? 1) * (1 + fx.power) * boon.power,
     injury: (perk.injury ?? 1) * (cls.injury ?? 1) * (1 + fx.injury) * (1 - p.injury) * (1 - k.injury) * day.injury * boon.injury,
-    rest: (cls.rest ?? 1) * (1 + fx.rest) * (1 - p.rest) * (1 - k.rest) * day.rest * boon.rest,
+    rest: (cls.rest ?? 1) * (1 + fx.rest) * (1 - p.rest) * (1 - k.rest) * day.rest * boon.rest * keep.rest,
     speed: (cls.speed ?? 1) * (1 + fx.speed) * day.length,
     reward: (cls.reward ?? 1) * (1 + fx.reward) * day.pay,
     renown: 1 + fx.renown,

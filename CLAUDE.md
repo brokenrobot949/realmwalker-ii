@@ -123,8 +123,10 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   `felled`), and the Chronicle's kind `worldboss`; `UPGRADES[15]` a version-15 save, Phase 7 step 2: the Hall empty (`save.hall`, the
   legends, at most 200), no boons (`hero.boons`, each the times it was left), no look kept (`hero.kept`), no boons offered yet
   (`hero.offer`), no dungeons, raids or expeditions counted (`stats.dungeons`, `raids`, `beyond`, `longest`), a finished rival's weapon
-  marked as the trophy it is (`trophy` on a piece), and the Chronicle's kind `legacy`;
-  `tools/fixtures/save-v1.json` to `save-v15.json` are real saves of each that the checks load);
+  marked as the trophy it is (`trophy` on a piece), and the Chronicle's kind `legacy`; `UPGRADES[16]` a version-16 save, step 3: nothing
+  built in the keep (`hero.keep`, each building's level, carried to each new hero as the boons are), no gold paid to it (`stats.keep`),
+  and the Chronicle's kind `keep`;
+  `tools/fixtures/save-v1.json` to `save-v16.json` are real saves of each that the checks load);
   `migrate` cleans any loaded save;
   `exportSave`/`importSave` the save string (`RW2.` + base64 JSON). Stored in localStorage under `realmwalker2.save`.
 - `js/rng.js` the seeded dice (mulberry32), state in `save.rng`. `js/rules.js` the numbers (XP curve
@@ -320,6 +322,16 @@ and veil), Credits.
   bond nothing, a tenth of the gold up to 500, the look kept in the wardrobe and shown free (`hero.kept`, `showCost` in `js/looks.js`; a
   weapon look waits for a class of its family, shown on evolving), the shop restocked, questing in Millbrook Fields; `save.beaten`,
   `save.hall` and settings stay). `js/sim.js` counts dungeons and raids cleared and expeditions back (for the legend's record; no dice).
+- The Stronghold (Phase 7, step 3): `js/stronghold.js` (`levelOf`, `keepTotal`, `keepFx`: the keep's multipliers, more XP, gold and finds,
+  shorter rests, less dust at the enchanter, less at the temple, faster bond; `nextCost`, `buildBlocked`, the words `buildingWords`,
+  `keepWords`), read by `bonuses` (js/rules.js), `templePrice` and `respecPrice` (js/runs.js), `enchantCost` (js/loot.js, given the hero)
+  and the bond in `together` (js/sim.js); `build` in js/actions.js (at any time, a run included: it changes no chance); `data/stronghold.js`
+  `KEEP_TEXT`, the words. `js/ui/stronghold.js`: the keep's picture at the top of the keep's card (`keepScene`, swiped sideways, opened on
+  the tower), the seven buildings under the Guild (`buildingsPart`: each drawn at its stage, greyed before level 1, its level, what it
+  gives, the next level and its price, "Build"), the Guild card's line `guildHallLine`, `keepKey`. On the map the keep is `keepMarkURL` at
+  the stage the levels built in all reach (`keepMark` in js/ui/map.js). `tools/play.mjs` `building`: the simulated player builds only
+  once nothing is left to buy for power (`powerLeft`), after the drinks, the cheapest next level first; `noKeep(save)` a player who
+  never builds.
 - Phase 7, step 1, used only by the lab until their steps: `js/ui/crest.js` (`crestSvg`: the shield, the race's colour,
   `RACE_COLORS`, the border by the class's level, `BORDERS`, each class's mark, `MARKS`), `js/ui/keep-px.js` (the Stronghold in pixel
   art, Rob's option A after the first keep looked like a picture book: `buildingCanvas(id, stage)` each building in the keep's
@@ -1443,9 +1455,38 @@ lines not in the list were Claude's, told to Rob):
   lives). Save version 16 (`UPGRADES[15]`, `tools/fixtures/save-v15.json`: a level-63 Tiefling Necromancer with the campaign told and
   the rival finished, the trophy in hand); `check.mjs` section 24.
 
+Step 3, the Stronghold, as built (10 December 2026, within the choices above and Rob's word list; the readings and the lines not in the
+list were Claude's, told to Rob):
+- The keep's card on the map: the words list's line, the keep in pixel art (swiped sideways, opened on the tower, its walls by the levels
+  built in all), the Adventurers' Guild as before (with "Bond grows {n}% faster, thanks to the keep's Guild hall." once the Guild hall
+  is built), then the seven buildings: each drawn at its stage (greyed before level 1), "{building}, level {n}: {gives}.", "Raise it to
+  level {n}: {gives}, for {price} gold." and "Build: {price} gold" (with how much is short), or "Built to the top.". The map's keep is the
+  pixel-art keep, growing at 14, 35 and 70 levels in all. The Chronicle (a tower, in bronze): "{name} paid {n} gold to raise the
+  {building} to level {n}." The Hero tab's Record: "The keep: +12% XP, +8% gold, ...".
+- Building is allowed at any time, in a run or on the sand too (Claude's reading: it changes no chance, and an outing is eight hours).
+  The keep is the hero's (`hero.keep`) and goes to each new hero at the rite, as the boons do.
+- What each building does, exactly: XP, gold and finds everywhere they count; rests (the half floor holds with every reduction
+  stacked); the Chapel takes its share off healing, halving a rest and unbinding skills; the Runeworks off every enchantment; the
+  Guild hall adds to every second of bond in runs. None touches power, injuries, speed, pay or any chance (`check.mjs` section 25, the
+  fifth hard rule's companion: the Stronghold changes no chance). Arena gold still never pays for healing with the Chapel at 10 (18% at
+  the cheapest).
+- The simulated player (choice 15) builds only once there is no power left to buy at any price (every piece at +5 and reforged as far
+  as it goes, nothing better in the shop), after the drinks: the cheapest next level, again and again. So nothing before level 60 moved:
+  every run, chapter and fork is at its target as before, and the gold rule to 60 is unchanged. Past 60 (18 morning-and-evening careers
+  for a month): the first level is built about day 16, the keep takes 42% of the month's gold (about 635,000), each building reaches
+  level 6 to 8 (48 levels in all), and the gold held past 60 falls from 159 hours of income to at most 13 (the unlucky tenth 21), all of
+  it saved toward the next level. The keep's XP and gold carry a first life one level further in the month (104.5 against 103.5).
+- The check that a month reaches about level 100 measures the level curve with heroes who never build (`noKeep`): six heroes who build
+  reach 102 to 108 (106 in the middle), past its five-level slack.
+- Save version 17 (`UPGRADES[16]`, `tools/fixtures/save-v16.json`: a reborn level-7 Dwarf Squire in the Ashen Crypt, one legend in the
+  Hall); `check.mjs` section 25.
+
 ## Status
-- Current phase: 7 (Legacy). Step 2 (rebirth and the Hall of Legends, save version 16) built and pushed after Rob's "Start step 2",
-  waiting for his phone test; it is the phase's done-when (a reborn hero starts with their boon, and the Hall shows them). Tested at 375
+- Current phase: 7 (Legacy). Step 3 (the Stronghold, save version 17) built and pushed after Rob's "Start step 3", waiting for his phone
+  test. Tested at 375 x 812 in the browser: a level-63 Necromancer with buildings at 0 to 10 (the map's keep with its stone wall, the keep's
+  card with the picture, the Guild's hall line, the seven rows, "Build" raising the Training Yard to 8, the Chronicle's line, the Record's
+  keep line); no console errors. Step 2 (rebirth and the Hall of Legends, save version 16) built and pushed after Rob's "Start step 2",
+  passed by Rob ("Start step 3"); it is the phase's done-when (a reborn hero starts with their boon, and the Hall shows them). Tested at 375
   x 812 in the browser: a level-63 Necromancer with the story told (the Map's notice, the rite's card, the three boons, keeping the staff
   look, the creation screen as "A new hero", Begin), the new Apprentice with 500 gold, the boon on the Record and the staff look shown;
   the Legacy tab's Hall with the legend on the plinth, the glass case with the rival's trophy, the legend's page with the record and

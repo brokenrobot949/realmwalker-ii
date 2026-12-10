@@ -23,6 +23,7 @@ import { encounterOf, giftWords } from './encounters.js';
 import { RIVAL_TEXT } from '../data/nemesis.js';
 import { WORLD_LINES } from '../data/bosses.js';
 import { RITE, BOON_BY_ID } from '../data/legacy.js';
+import { KEEP_TEXT, BUILDING_BY_ID } from '../data/stronghold.js';
 import { rivalWords, rivalFor, rivalFirst, RECKONING_AT, CLASS_STEPS } from './nemesis.js';
 
 const fill = (text, vals) => text.replace(/\{(\w+)\}/g, (m, k) => (vals[k] ?? m));
@@ -192,6 +193,7 @@ function lineFor(save, e) {
     case 'buy': return line('trade', fill(LINES.buy, { item: itemName(e.item), gold: num(e.gold) }), { r: e.item.rarity });
     case 'upgrade': return line('trade', fill(LINES.upgrade, { item: itemName(e.item), up: e.item.up, gold: num(e.gold) }), { r: e.item.rarity });
     case 'reforge': return line('trade', fill(LINES.reforge, { piece: e.item.name, rarity: RARITIES[e.item.rarity].name, gold: num(e.gold) }), { r: e.item.rarity, hl: true });
+    case 'build': return line('keep', fill(KEEP_TEXT.chronicle, { gold: num(e.gold), building: BUILDING_BY_ID[e.building].name.replace(/^The /, ''), n: e.level }));
     case 'drink': {
       const k = DRINK_BY_ID[e.drink];
       return line('trade', fill(LINES.drink, { drink: k.name, a: /^[AEIOU]/.test(k.name) ? 'an' : 'a', does: k.does, gold: num(e.gold) }));

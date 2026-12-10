@@ -78,7 +78,25 @@ The doc's rule, read as at most 3 hours of best-zone income held after spending 
 
 Where the gold earned to 60 goes (middle career): the smith 83%, the shop 4%, the tavern 8%, the temple 0%, the Guild 0%.
 
-Past 60 (reported, not held): 18 morning-and-evening careers played for a month reach level 103.5; past 60 they hold at most 158.7 hours of income (the unlucky tenth 205.1), and 158.7 hours at the month's end. Gold piles up past 60 once every piece is at +5 and reforged: the Stronghold (Phase 7) is the answer the plan gave.
+Past 60 (reported, not held): 18 morning-and-evening careers played for a month reach level 104.5; past 60 they hold at most 12.6 hours of income (the unlucky tenth 21.2), and 6.3 hours at the month's end.
+
+## The Stronghold (Real game code)
+
+The simulated player builds the keep with the gold left once there is no power to buy (every piece worn at +5 and reforged as far as it goes, nothing better in the shop) and after the drinks: the cheapest next level of the seven, again and again (choice 15). So the typical hero's power is unchanged, and every run is tuned as before.
+
+The same 18 careers played for a month: before level 60 the keep takes 0.0% of the gold earned in the middle career; by the month's end 634,758 gold (42% of all earned), 48.5 levels in all (43.4 to 52.0), the first level built on day 15.6.
+
+| Building | Level after a month (middle) | Lowest | Highest |
+| --- | --- | --- | --- |
+| The Training Yard | 7 | 6 | 8 |
+| The Counting House | 7 | 6 | 8 |
+| The Infirmary | 7 | 6 | 8 |
+| The Reliquary | 7 | 6 | 8 |
+| The Runeworks | 7 | 6 | 7 |
+| The Chapel | 7 | 6 | 7 |
+| The Guild | 6.5 | 6 | 7 |
+
+Gold past 60 with the keep: at most 12.6 hours of income held (the unlucky tenth 21.2), 6.3 at the month's end; a player who never builds holds at most 158.7 hours (158.7 at the month's end). What the builder holds is gold saved toward the keep's next level (level 10 costs 36.1 hours of the best zone's gold). The keep's XP and gold carry a first life to level 104.5 in the month against 103.5 without it; to 60 the two are the same (9.0 and 9.0 days).
 
 Dust (Phase 5, step 2): a typical career finds 386 pieces by level 60 and salvages 381 of them, for 3,249 dust in all.
 
@@ -611,8 +629,8 @@ never fights one.
 
 The campaign told on day 8.0 (level 66.0). Rung 1 felled by 18 of 18, in the middle on day 8.7
 (level 71.0); rungs felled by day 40: 3 in the middle (3 to 4, the tenths);
-level 132 at day 40. Fights: 5 a career, the middle chance going in 49%;
-World Bosses paid 3% of the XP earned and wounded 1 times a career.
+level 134 at day 40. Fights: 5 a career, the middle chance going in 50%;
+World Bosses paid 3% of the XP earned and wounded 2 times a career.
 
 | Result | What |
 | --- | --- |
@@ -768,4 +786,4 @@ World Bosses paid 3% of the XP earned and wounded 1 times a career.
 | met | World Bosses: rung 1 26% to fell for a typical level-60 hero (target 26%, within 3 points) |
 | met | World Bosses: rung 1 played 2,000 times through catchUp, 25% felled (worked out 26%) |
 
-Took 181.0 seconds.
+Took 262.2 seconds.

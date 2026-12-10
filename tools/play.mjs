@@ -23,7 +23,10 @@ import { treesOf, learnBlocked, pointsToSpend, rankOf, forkOf, FORK_AT } from '.
 import { suggestFor, guildOpen, isHired, hireFee } from '../js/guild.js';
 import { catchUp, act } from '../js/game.js';
 import { defaultLook } from '../js/hero.js';
-import { enchantBlocked } from '../js/loot.js';
+import { enchantBlocked, MYTHIC } from '../js/loot.js';
+import { build } from '../js/actions.js';
+import { BUILDING_IDS, nextCost } from '../js/stronghold.js';
+import { SMITH } from '../data/town.js';
 import { SESSION, evolveOptions } from '../js/rules.js';
 
 export const HOUR = 3600e3;
@@ -104,6 +107,32 @@ export function shopping(save) {
   for (let deal = bestDeal(save); deal; deal = bestDeal(save)) act(save, deal());
   const want = ['ale', 'tonic', ...(h.stats.runs ? ['brew'] : []), ...(h.injuries ? ['posset'] : [])];
   for (const id of want) if (!drinkBlocked(save, id) && h.gold - drinkPrice(h, id) >= reserveOf(h)) act(save, drink(save, id));
+  building(save);
+}
+// The Stronghold (Phase 7, step 3, choice 15): power first, then drinks, then the keep. The player builds only when nothing is
+// left to buy for power at any price (every piece worn at +5 and reforged as far as it goes, and nothing better in the shop),
+// so the gold saved for the next upgrade is never spent on the keep: the cheapest next level of the seven (the first in the
+// list on a tie), again and again, with the gold over the reserve.
+export function powerLeft(save) {
+  const h = save.hero;
+  for (const item of Object.values(h.gear)) {
+    if (!item || item.sealed) continue;
+    if (item.up < SMITH.max) return true;
+    if (!item.reforged && item.rarity < MYTHIC - 1) return true; // reforging goes as high as Legendary
+  }
+  return (save.shop?.items ?? []).some((item) => item.power > (h.gear[item.slot]?.power ?? 0));
+}
+// `noKeep(save)` marks a save whose player never builds (the check that a month reaches about level 100 measures the curve).
+const NO_KEEP = new WeakSet();
+export const noKeep = (save) => { NO_KEEP.add(save); return save; };
+export function building(save) {
+  const h = save.hero;
+  if (NO_KEEP.has(save) || powerLeft(save)) return;
+  for (;;) {
+    const id = BUILDING_IDS.filter((b) => nextCost(h, b) != null).sort((a, b) => nextCost(h, a) - nextCost(h, b))[0];
+    if (!id || h.gold - nextCost(h, id) < reserveOf(h)) return;
+    act(save, build(save, id));
+  }
 }
 // The most power a coin among the smith's upgrades and reforging of what is worn and the shop's pieces better than what is
 // worn, within the gold over the reserve: the action, or null.

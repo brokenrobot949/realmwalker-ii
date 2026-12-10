@@ -50,6 +50,10 @@ import { sealedSlots } from '../looks.js';
 import { ROAD_TEXT } from '../../data/encounters.js';
 import { guildCard, alongPart } from './guild.js';
 import { riteNote } from './rite.js';
+import { keepScene, buildingsPart, keepKey } from './stronghold.js';
+import { keepMarkURL, keepStageOf, KEEP_MARK_SIZE } from './keep-px.js';
+import { keepTotal } from '../stronghold.js';
+import { KEEP_TEXT } from '../../data/stronghold.js';
 import { COMPANIONS } from '../../data/companions.js';
 import { companionIn, rankOf, hireFee, companionNames } from '../guild.js';
 import { rivalCard, rivalKey, duelRun, duelRoom } from './rival.js';
@@ -250,6 +254,13 @@ const compass = () => svg('g', { class: 'compass', transform: 'translate(24 34)'
 const mapLock = (transform) => svg('g', { class: 'map-lock', transform },
   svg('rect', { x: 5, y: 11, width: 14, height: 10, rx: 2 }), svg('path', { d: 'M8 11V8C8 5.5 9.8 4 12 4C14.2 4 16 5.5 16 8V11' }));
 
+// The keep on the map (Phase 7, step 3): the pixel-art keep, growing with the levels built in all (one picture a stage).
+const KEEP_MARKS = {};
+function keepMark(hero) {
+  const stage = keepStageOf(keepTotal(hero)), [w, h] = KEEP_MARK_SIZE;
+  KEEP_MARKS[stage] ??= keepMarkURL([0, 14, 35, 70][stage]);
+  return svg('image', { href: KEEP_MARKS[stage], x: -w / 2, y: 8 - h, width: w, height: h, class: 'keep-mark' });
+}
 // The little drawings of the places that are not zones: a cluster of roofs, and the keep's tower.
 const PLACE_ART = {
   town: 'M-14 6v-9l6 -6l6 6v9z M-2 6v-12l7 -7l7 7v12z M-11 6v-4h3v4 M3 6v-5h4v5',
@@ -489,7 +500,7 @@ export function mountMap(section, app) {
   function placeMark(pl, live) {
     const node = svg('g', { transform: `translate(${pl.x} ${pl.y})`, class: 'spot place', ...(live ? { role: 'button', tabindex: 0, 'aria-label': pl.id === 'town' ? 'Millbrook, the town: the shop, the blacksmith, the tavern, the enchanter and the temple' : pl.name } : {}) },
       live ? svg('circle', { r: 22, class: 'hit' }) : null,
-      svg('path', { d: PLACE_ART[pl.id], class: 'place-art' }),
+      pl.id === 'keep' ? keepMark(save.hero) : svg('path', { d: PLACE_ART[pl.id], class: 'place-art' }),
       live && picked?.place === pl.id ? svg('circle', { r: 17, class: 'ring' }) : null,
       spotLabel(pl.name, pl.label, 10));
     if (live) tappable(node, () => openCard({ place: pl.id }));
@@ -661,7 +672,8 @@ export function mountMap(section, app) {
       if (town) {
         const tab = TOWN_TABS.find((t) => t.id === townTab);
         put(body, strip('fields', 'Millbrook'), head, heraldPart(hero), townBar(hero), el('section', { className: 'card-part town-pane', attrs: { role: 'tabpanel', 'aria-label': tab.name } }, tab.card()));
-      } else put(body, head, part('The Adventurers\' Guild', icon('guild', 'icon gmark'), guildCard(save, app)), later('The keep\'s other rooms are built in a later update.'));
+      } else put(body, head, keepScene(hero), part('The Adventurers\' Guild', icon('guild', 'icon gmark'), guildCard(save, app)),
+        part(KEEP_TEXT.buildings, icon('keep', 'icon gmark'), buildingsPart(save, app)));
       return;
     }
     if (picked?.run) return runCard(body, RUN_BY_ID[picked.run]);
@@ -1328,7 +1340,7 @@ export function mountMap(section, app) {
 
     // the map
     const along = companionIn(hero);
-    const key = `${view}|${hero.level}|${hero.chapters}|${a.zone}|${a.kind}|${a.run ?? ''}|${hero.injuries}|${along ?? ''}|${along ? rankOf(hero, along) : ''}|${hero.hired.length}|${hero.rival.given}|${hero.rival.zone}|${hero.rival.fate}|${hero.rival.defeats}|${picked?.rival ? 'r' : ''}|${picked?.region ?? ''}|${picked?.zone ?? ''}|${picked?.place ?? ''}|${picked?.run ?? ''}`;
+    const key = `${view}|${hero.level}|${hero.chapters}|${a.zone}|${a.kind}|${a.run ?? ''}|${hero.injuries}|${along ?? ''}|${along ? rankOf(hero, along) : ''}|${hero.hired.length}|${hero.rival.given}|${hero.rival.zone}|${hero.rival.fate}|${hero.rival.defeats}|${picked?.rival ? 'r' : ''}|${picked?.region ?? ''}|${picked?.zone ?? ''}|${picked?.place ?? ''}|${picked?.run ?? ''}|${keepStageOf(keepTotal(hero))}`;
     if (key !== mapKey) {
       mapKey = key;
       svgNow?.remove();
@@ -1342,7 +1354,7 @@ export function mountMap(section, app) {
     // (the town's card also once a minute: the temple's price falls as a rest goes on)
     // (and the keep's when the hero comes to afford the next hire)
     // (and when the enchanter, the smith, the shop or the tavern has worked, or what can be afforded has changed)
-    const ck = picked?.rival ? `${key}|${rivalKey(save)}` : picked?.place === 'town' ? `${key}|${Math.floor(save.clock / 60000)}|${townKey(save)}|${arenaKey(save)}` : picked?.place === 'keep' ? `${key}|${hero.gold >= (hireFee(hero) ?? Infinity)}` : key;
+    const ck = picked?.rival ? `${key}|${rivalKey(save)}` : picked?.place === 'town' ? `${key}|${Math.floor(save.clock / 60000)}|${townKey(save)}|${arenaKey(save)}` : picked?.place === 'keep' ? `${key}|${hero.gold >= (hireFee(hero) ?? Infinity)}|${keepKey(hero)}` : key;
     if (sheet.open && ck !== sheetKey) { sheetKey = ck; sheet.refresh(fillCard); }
     if (sheet.open && picked?.place === 'town' && purseGold) { setText(purseGold, num(hero.gold)); setText(purseDust, num(hero.dust)); }
 
