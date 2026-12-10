@@ -54,7 +54,7 @@ is double its first size. On the Hero tab's Record: "Boons: The Teacher's Patien
 ### What the rite says
 
 - To a hired companion: "{companions} stay at the Guild, ready to go along again. Bond starts over."
-- A spared rival: "{F} goes with {name} into the Hall."
+- A spared rival: "{F} leaves the road with {name}."
 - A rival never settled: "{F} was never settled with. They drift off north, and the road forgets them."
 - Sealed finds: "{name} opens what they were still carrying, so the Hall shows them as they were."
 - The gold: "{name} leaves {n} gold to the next hero." (a tenth of what they hold, at most 500)
@@ -69,8 +69,7 @@ The Legacy tab takes the Chronicle tab's place, with four sub-tabs: **Hall**, **
 
 - Empty: "The Hall is empty. When a hero's story is told they may retire here, and every hero after them walks past them on the
   way out."
-- The gallery: each legend on a stone plinth, drawn in their final look, their companion (or spared rival) beside them at the bond
-  they had. On the plaque: the crest, "{name}, {title}", "{race} {class}", "Level {n} · {n} renown".
+- The gallery: each legend alone on a stone plinth, drawn in their final look. On the plaque: the crest, "{name}, {title}", "{race} {class}", "Level {n} · {n} renown".
 - A legend's page, opened by tapping them:
   - "{name}, {title}" and "{race}: {starting class}, {level-20 class}, {level-40 class}."
   - "Told {arc}." "Retired {date}, after {n} days on the road."
@@ -204,9 +203,9 @@ mark in the race's colour, the border bronze from level 1, silver from 20 and go
 
 - Race colours: Human crimson, Dwarf copper, Elf green, Orc steel blue, Halfling wheat, Tiefling violet.
 - Class marks: the Squire a plain shield; the Knight an upright sword; the Paladin a sword on a sun; the Berserker an axe; the
-  Warlord a horned helm; the Raider a ship's prow; the Dragoon a winged spear; the Scout a bow; the Ranger an arrow through a leaf;
+  Warlord a horned helm; the Raider a ship's prow; the Dragoon a winged spear; the Scout a bow; the Ranger two crossed arrows;
   the Thief a dagger; the Beastmaster a wolf's head; the Sharpshooter a target; the Assassin a falling blade over a drop; the
-  Shadowdancer a crescent moon; the Apprentice a candle; the Mage a star; the Acolyte a raised hand; the Archmage an eye in a star;
+  Shadowdancer a crescent moon; the Apprentice a candle; the Mage a star; the Acolyte a chalice marked with a cross; the Archmage an eye in a star;
   the Warlock a horned moon; the Cleric a mace marked with a cross; the Necromancer a skull.
 
 ## The five story arcs, in outline (step 5)

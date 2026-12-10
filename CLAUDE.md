@@ -1349,10 +1349,10 @@ words read by Rob first) and the final balance report, save 19. Until step 5 a r
    stories told, bosses beaten, companions hired, settings.
 5. The look kept: one look from any slot of the old hero's wardrobe, picked on the rite's card after the boon, shown free from level
    1; a weapon look shows only while the class uses its family, else it waits in the wardrobe. Cosmetic only.
-6. Companions stay hired (no fee again), bond back to rank 1. A spared rival retires with their hero and stands beside them in the
-   Hall; a rival never settled leaves ("never settled").
+6. Companions stay hired (no fee again), bond back to rank 1. A spared rival retires with their hero (named on the legend's page,
+   not drawn); a rival never settled leaves ("never settled").
 7. Sealed finds are opened at the rite, so the Hall shows the real gear.
-8. The Hall: each legend drawn in their final look with their companion (or spared rival) at their final bond; crest, name and
+8. The Hall: each legend drawn alone in their final look (Rob, after step 1: no companion or rival beside them); crest, name and
    title, race, class line, level, renown, story told and record; a legend's page with up to 30 Chronicle highlights.
 9. The glass case: every Mythic weapon and rival trophy weapon a legend carried at the end.
 10. The Legacy tab takes the Chronicle tab's place: Hall, Bestiary, Achievements, Chronicle. The Stronghold is the map's keep.

@@ -31,6 +31,18 @@ function star(cx, cy, R, r, n) {
   return `M${pts.join('L')}z`;
 }
 
+// An arrow from the lower left to the upper right (or mirrored): its shaft, head and fletching. `arrowShaft` alone, widened,
+// cuts a dark edge where the second of two crossed arrows lies over the first.
+const mx = (m) => (x) => (m ? 24 - x : x);
+function arrowShaft(m, w = 0.7) {
+  const X = mx(m);
+  return `M${X(3.5 - w + 0.7)} ${19.5 - w + 0.7}L${X(18.5 - w + 0.7)} ${4.5 - w + 0.7}L${X(19.5 + w - 0.7)} ${5.5 + w - 0.7}L${X(4.5 + w - 0.7)} ${20.5 + w - 0.7}z`;
+}
+function arrow(m) {
+  const X = mx(m);
+  return `${arrowShaft(m, 1)}M${X(22)} 2L${X(20.6)} 8L${X(16)} 3.4zM${X(4)} 20L${X(0.8)} 20.4L${X(3)} 16.8zM${X(4)} 20L${X(3.6)} 23.2L${X(7.2)} 21z`;
+}
+
 // Each class's mark: paths in the race's colour, and ['dark', path] cut out in the field's colour.
 const D = (d) => ['dark', d];
 export const MARKS = {
@@ -42,7 +54,7 @@ export const MARKS = {
   raider: ['M2 15h15c2.5 0 4-2 4-5c0-2-1-4-3-5c1 2 1 4 0 5.5c-.7 1-1.5 1.5-3 1.5H5z', 'M8 2v11h7z', 'M7 2h1v11H7z', 'M3 17h16l-2 3H5z'],
   dragoon: ['M11.2 6h1.6v16h-1.6z', 'M12 1l2.5 5h-5z', 'M11 11c-4 0-7-2-9-6c3 1.5 6 1.5 9 2.5z', 'M13 11c4 0 7-2 9-6c-3 1.5-6 1.5-9 2.5z'],
   scout: ['M8 2c8 4 8 16 0 20l-1.2-1.4c6.3-3.8 6.3-13.4 0-17.2z', 'M7.4 3.2h.9v17.6h-.9z', 'M4 11.4h14v1.2H4z', 'M18 9.8l3.5 2.2l-3.5 2.2z', 'M3 10l2 2l-2 2h-1.5l2-2l-2-2z'],
-  ranger: ['M12 3c5.5 3 6.5 9.5 0 18c-6.5-8.5-5.5-15 0-18z', D('M3.5 21l16.5-16.5l1 1l-16.5 16.5z'), 'M21.5 2.5l-1 4.5l-3.5-3.5z', D('M11.6 6h.8v13h-.8z')],
+  ranger: [arrow(false), D(arrowShaft(true, 1.6)), arrow(true)],
   thief: ['M12 2l2.2 4v9h-4.4V6z', 'M7.5 15h9v1.8h-9z', 'M11 16.8h2v4h-2z', 'M10 20.8h4v2h-4z'],
   beastmaster: ['M4.5 3l4.5 5.5h6l4.5-5.5l1 8.5l-3 5.5l-5.5 4.5l-5.5-4.5l-3-5.5z', D('M8.2 11h2.6l-.6 1.6h-2zM13.2 11h2.6l-.6 1.6h-2z'), D('M10.8 16h2.4l-1.2 1.6z')],
   sharpshooter: [`${ring(12, 12, 10)}${ring(12, 12, 7.5)}${ring(12, 12, 5)}${ring(12, 12, 2.5)}`],
@@ -50,7 +62,7 @@ export const MARKS = {
   shadowdancer: [`${ring(12, 12, 9)}${ring(15.5, 9.5, 7.5)}`, 'M18 15l.8 1.6l1.6.8l-1.6.8l-.8 1.6l-.8-1.6l-1.6-.8l1.6-.8z'],
   apprentice: ['M9 11h6v10H9z', 'M12 2.5c2.4 3 2.4 5.6 0 7.8c-2.4-2.2-2.4-4.8 0-7.8z', 'M6.5 21h11v2h-11z', D('M11.5 11v2h1v-2z')],
   mage: [star(12, 12.5, 10.5, 4.3, 5)],
-  acolyte: ['M7 22v-8.5l-2.2-4l1.3-1l2.9 3.2V4.5h1.8V11h.8V3h1.8v8h.8V4h1.8v8h.8V6h1.8v9.5L16 22z'],
+  acolyte: ['M5.5 3h13c0 5.5-2.3 9-5.3 10V17.5h3.3v2H7.5v-2h3.3V13c-3-1-5.3-4.5-5.3-10z', 'M6.5 19.5h11v2.5h-11z', D('M11.3 4.6h1.4v6h-1.4z'), D('M9.3 6.6h5.4v1.4H9.3z')],
   archmage: [star(12, 12, 11, 6.5, 8), D('M5.5 12c3.5-4.5 9.5-4.5 13 0c-3.5 4.5-9.5 4.5-13 0z'), ring(12, 12, 2.2)],
   warlock: [`${ring(12, 13, 8.5)}${ring(12, 8.5, 7.5)}`, 'M4.5 6.5l1-4l1.5 4.5zM19.5 6.5l-1-4l-1.5 4.5z'],
   cleric: [star(12, 8, 6.5, 3.6, 8), 'M10.8 12h2.4v9h-2.4z', 'M9.5 20.5h5v2h-5z', D('M11.3 4.6h1.4v6.8h-1.3z'), D('M9.2 6.9h5.6v1.3H9.2z')],

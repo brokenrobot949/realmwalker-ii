@@ -128,21 +128,22 @@ const STYLE_ATTACK = { plate: 'slash', mail: 'slash', leather: 'shoot', cloth: '
 const SET_RARITY_NAMES = { 3: 'Epic', 4: 'Legendary' };
 const RANKS = [1, 3, 5];
 
-// The Legacy page's Hall: four example legends, the first in the lab hero's looks as the level-40 class of their tree.
+// The Legacy page's Hall: four example legends, each alone on a plinth (Rob, after step 1), the first in the lab hero's looks
+// as the level-40 class of their tree.
 const allGear = (r, weapon = r) => ({ helm: r, armour: r, gloves: r, boots: r, cloak: r, relic: r, weapon });
 function hallOf(state) {
   const start = startClassOf(state.cls);
   const forty = TREE.find(([s]) => s === start)[1][0][1][0];
   const me = { race: state.race, build: state.build, skin: state.skin, hairStyle: state.hairStyle, hairColor: state.hairColor, beard: state.beard, tail: state.tail };
   return [
-    { name: 'Brynn', title: 'the Far-Famed', line: `${RACES[state.race].name} ${CLASSES[forty].name}, level 74, 1,820 renown. With Garrick, bond 5.`,
-      look: { ...me, cls: forty, gear: allGear(4, 5) }, beside: () => companionLook(COMPANIONS.garrick, 5) },
-    { name: 'Aelin Vow', title: 'the Storied', line: 'Elf Beastmaster, level 61, 690 renown. With Tamsin, bond 3.',
-      look: { race: 'elf', build: 'female', skin: 'light', hairStyle: 'long', hairColor: 'platinum', cls: 'beastmaster', gear: allGear(3) }, beside: () => companionLook(COMPANIONS.tamsin, 3) },
-    { name: 'Pip Marrowby', title: 'the Open Hand', line: 'Halfling Warlock, level 68, 1,240 renown. Spared Tobias Kell, who went with them.',
-      look: { race: 'halfling', build: 'male', skin: 'olive', hairStyle: 'curly_short', hairColor: 'chestnut', cls: 'warlock', gear: allGear(4, 5) }, beside: () => nemesisLook('Tobias Kell', RECKONING_AT) },
-    { name: 'Hilde Stonebrow', title: 'the Tested', line: 'Dwarf Raider, level 60, 260 renown. Went alone.',
-      look: { race: 'dwarf', build: 'female', skin: 'amber', hairStyle: 'braid', hairColor: 'ginger', cls: 'raider', gear: allGear(3) }, beside: () => null },
+    { name: 'Brynn', title: 'the Far-Famed', line: `${RACES[state.race].name} ${CLASSES[forty].name}, level 74, 1,820 renown.`,
+      look: { ...me, cls: forty, gear: allGear(4, 5) } },
+    { name: 'Aelin Vow', title: 'the Storied', line: 'Elf Beastmaster, level 61, 690 renown.',
+      look: { race: 'elf', build: 'female', skin: 'light', hairStyle: 'long', hairColor: 'platinum', cls: 'beastmaster', gear: allGear(3) } },
+    { name: 'Pip Marrowby', title: 'the Open Hand', line: 'Halfling Warlock, level 68, 1,240 renown.',
+      look: { race: 'halfling', build: 'male', skin: 'olive', hairStyle: 'curly_short', hairColor: 'chestnut', cls: 'warlock', gear: allGear(4, 5) } },
+    { name: 'Hilde Stonebrow', title: 'the Tested', line: 'Dwarf Raider, level 60, 260 renown.',
+      look: { race: 'dwarf', build: 'female', skin: 'amber', hairStyle: 'braid', hairColor: 'ginger', cls: 'raider', gear: allGear(3) } },
   ];
 }
 // The glass case's examples: Mythic weapons from the Forgotten Beyond and a rival's trophy.
@@ -679,7 +680,7 @@ export function mountSpriteLab(root) {
         keepBox, keepRows,
         el('h3', { textContent: 'On the map' }), marks,
         el('h2', { textContent: 'The Hall of Legends' }),
-        help('Every retired hero stands on a plinth in their final look, with the companion who went with them (or the rival they spared) at the bond they had. These four are examples made from your hero\'s looks above. The plaque has the crest, the name and title, the class and the level.'),
+        help('Every retired hero stands alone on a plinth in their final look. These four are examples; the first is made from your hero\'s looks on the Hero page. The plaque has the crest, the name and title, the class, the level and the renown.'),
         el('div', { className: 'hall' }, hallRows.map((r, i) => el('div', { className: 'hall-legend' }, r.wrap, el('div', { className: 'plinth' }), plaques[i]))),
         el('h3', { textContent: 'The glass case' }),
         help('Every Mythic weapon and every rival\'s trophy a legend carried at the end. Mythic weapons shimmer in the game; here each is drawn on its own, as the Hero tab draws gear.'),
@@ -731,10 +732,7 @@ export function mountSpriteLab(root) {
           put(marks, [0, 14, 35, 70].map((t, i) => el('figure', { className: 'crest-cell' }, keepMark(t, 64),
             el('figcaption', { textContent: ['Under 14 levels', 'From 14', 'From 35', 'All 70'][i] }))));
           // the Hall
-          HALL.forEach((h, i) => {
-            const beside = h.beside();
-            hallRows[i].set([{ look: heroLook(h.look), name: '' }, ...(beside ? [{ look: beside, name: '' }] : [])]);
-          });
+          HALL.forEach((h, i) => hallRows[i].set([{ look: heroLook(h.look), name: '' }]));
         },
       };
     },
