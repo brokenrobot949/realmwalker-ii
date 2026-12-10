@@ -27,6 +27,9 @@ import { portrait, bondPips, bondLine, roleLine, moveLine, rivalText } from './g
 import { rivalPortrait } from './rival.js';
 import { rivalName, rivalAnswers } from '../nemesis.js';
 import { skillsCard } from './skills.js';
+import { riteNote, riteLater } from './rite.js';
+import { boonList } from '../boons.js';
+import { campaignDone } from '../runs.js';
 
 const TURN = ['down', 'left', 'up', 'right'];
 // The slots beside the hero: head to foot on the left, what is held and carried on the right.
@@ -48,6 +51,7 @@ export function mountHero(section, app) {
     btn('Turn', turnHero, 'btn small turn')));
   const head = el('div', { className: 'card hero-id' });
   const forkNote = el('div', { className: 'fork-note', hidden: true });
+  const riteBox = el('div', { className: 'fork-note rite-note', hidden: true }); // the story told: retire (Phase 7, step 2)
   const sealNote = el('div', { className: 'fork-note seal-note', hidden: true }); // sealed finds to open (Phase 5, step 4)
   const hurtCard = el('div', { className: 'card hurt-card' });
   const storyCard = el('div', { className: 'card story-card' });
@@ -66,7 +70,7 @@ export function mountHero(section, app) {
   };
   const tabs = Object.fromEntries(PANES.map(([id, label]) => [id, el('button', { type: 'button', attrs: { role: 'tab', 'aria-selected': 'false' }, onclick: () => show(id) }, el('span', { textContent: label }))]));
   const tabBar = el('div', { className: 'subtabs', attrs: { role: 'tablist', 'aria-label': 'About the hero' } }, Object.values(tabs));
-  section.append(el('div', { className: 'pad' }, head, forkNote, sealNote, hurtCard, tabBar, Object.values(panes)));
+  section.append(el('div', { className: 'pad' }, head, riteBox, forkNote, sealNote, hurtCard, tabBar, Object.values(panes)));
 
   let pane = 'gear';
   function show(id, { scroll = true } = {}) {
@@ -128,6 +132,10 @@ export function mountHero(section, app) {
       put(head, el('div', { className: 'hero-name' }, el('h2', { textContent: hero.name }),
         el('p', { className: 'sub', textContent: `${RACES[hero.race].name} ${CLASSES[hero.cls].name}, level ${hero.level}` })),
       el('div', { className: 'chips' }, chip(num(runPower(hero)), 'power'), chip(num(hero.renown), 'renown')));
+      // the story told: retire to the Hall of Legends (Phase 7, step 2)
+      const rite = riteNote(save, app);
+      riteBox.hidden = !rite;
+      put(riteBox, rite);
       // the fork ahead, once reached: the choice waits for the player (not in a run)
       const options = evolveOptions(hero);
       forkNote.hidden = !options.length;
@@ -195,6 +203,7 @@ export function mountHero(section, app) {
       const next = nextChapter(hero);
       put(storyCard, el('p', { className: 'story-head' }, icon('scroll', 'icon cmark'), el('b', { textContent: ` ${CAMPAIGN.name}` }), el('span', { textContent: `: ${hero.chapters} of ${CHAPTERS.length} chapters told` })),
         el('p', { className: 'sub', textContent: !next ? CAMPAIGN.told : hero.level >= next.level ? `Next: chapter ${next.chapter}, ${next.title}. Its scroll is on the Map.` : `Chapter ${next.chapter} opens at level ${next.level}.` }),
+        campaignDone(hero) ? null : el('p', { className: 'hint', textContent: riteLater(hero) }),
         hero.chapters ? el('div', { className: 'reread' }, CHAPTERS.slice(0, hero.chapters).map((d) => btn(`${d.chapter}`, () => app.read(d.id), 'btn small', { attrs: { 'aria-label': `Read chapter ${d.chapter}, ${d.title}, again` } }))) : null);
       put(facts,
         fact(num(runPower(hero)), 'Power in runs (10 + 5 a level + gear worn, with bonuses)'),
@@ -214,6 +223,8 @@ export function mountHero(section, app) {
           race.later ? el('span', { className: 'later', textContent: ' (once runs are built)' }) : race.laterText ? el('span', { className: 'later', textContent: ` (${race.laterText} once it is built)` }) : null),
         el('p', { className: 'bonus' }, el('b', { textContent: `${c.name}: ` }), classBonusText(hero.cls)),
         gearProps.length ? el('p', { className: 'bonus' }, el('b', { textContent: 'Gear: ' }), gearProps.join(', ')) : null,
+        // the boons left by the heroes before (Phase 7, step 2)
+        boonList(hero).length ? el('p', { className: 'bonus' }, el('b', { textContent: 'Boons: ' }), boonList(hero).join(', ')) : null,
         // the sets worn (Phase 5, step 5): two pieces answer the set's trait, four add its role
         ...Object.keys(setsWorn(hero)).map((id) => el('p', { className: 'bonus' }, el('b', { textContent: 'Set: ' }), setWords(hero, id))),
         // the tavern's drinks still working (Phase 5, step 3)

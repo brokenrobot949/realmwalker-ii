@@ -92,8 +92,9 @@ export function keepLooks(hero) {
   }
   return added;
 }
-// What showing a look costs in dust: twice its rarity's salvage (a signature piece as a Legendary one).
-export const showCost = (id) => { const l = lookFrom(id); return l ? 2 * SALVAGE_DUST[l.sig ? LEGENDARY : l.rarity] : 0; };
+// What showing a look costs in dust: twice its rarity's salvage (a signature piece as a Legendary one); nothing for the look a
+// hero before left this one (Phase 7, step 2: `hero.kept`).
+export const showCost = (id, hero = null) => { const l = lookFrom(id); return !l || (hero && hero.kept === id) ? 0 : 2 * SALVAGE_DUST[l.sig ? LEGENDARY : l.rarity]; };
 // May this hero show the look at all: a weapon only of the class's own family (or the class's own signature weapon).
 export function canShow(hero, id) {
   const l = lookFrom(id);
@@ -108,13 +109,13 @@ export function showBlocked(hero, slot, id) {
   if (!l || l.slot !== slot || !hero.wardrobe.includes(id)) return 'Not in the wardrobe.';
   if (!canShow(hero, id)) return 'A weapon can only show its own kind.';
   if (hero.show[slot] === id) return 'Already shown.';
-  if (hero.dust < showCost(id)) return 'Not enough dust.';
+  if (hero.dust < showCost(id, hero)) return 'Not enough dust.';
   return null;
 }
 // Show a look (or what is worn, with null or its own id), paying its dust. Returns the dust paid.
 export function showLook(hero, slot, id) {
   if (id == null || id === wornId(hero, slot)) { hero.show[slot] = null; return 0; }
-  const cost = showCost(id);
+  const cost = showCost(id, hero);
   hero.dust -= cost;
   hero.stats.wardrobe += cost;
   hero.show[slot] = id;

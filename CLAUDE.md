@@ -120,8 +120,11 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   theirs at the end of their next questing step), no duels (`stats.duels`, `duelWins`, `duelGold`), no duel under way
   (`activity.rival`, `duelFor`), the companion slot may hold `'rival'` (only when spared), and the Chronicle's kind `nemesis`;
   `UPGRADES[14]` a version-14 save, step 5: no rung felled (`hero.ladder` 0, `endless` 0), no World Boss fights (`stats.bossFights`,
-  `felled`), and the Chronicle's kind `worldboss`;
-  `tools/fixtures/save-v1.json` to `save-v14.json` are real saves of each that the checks load);
+  `felled`), and the Chronicle's kind `worldboss`; `UPGRADES[15]` a version-15 save, Phase 7 step 2: the Hall empty (`save.hall`, the
+  legends, at most 200), no boons (`hero.boons`, each the times it was left), no look kept (`hero.kept`), no boons offered yet
+  (`hero.offer`), no dungeons, raids or expeditions counted (`stats.dungeons`, `raids`, `beyond`, `longest`), a finished rival's weapon
+  marked as the trophy it is (`trophy` on a piece), and the Chronicle's kind `legacy`;
+  `tools/fixtures/save-v1.json` to `save-v15.json` are real saves of each that the checks load);
   `migrate` cleans any loaded save;
   `exportSave`/`importSave` the save string (`RW2.` + base64 JSON). Stored in localStorage under `realmwalker2.save`.
 - `js/rng.js` the seeded dice (mulberry32), state in `save.rng`. `js/rules.js` the numbers (XP curve
@@ -263,7 +266,14 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   a hero is; `rivalPortrait`, `rivalPips`. The rival stands on the map where last seen, in that region's close-up (`CLOSE_UPS`
   `rivals`, a spot by each zone), their given name under them in red, dimmed while away, gone once the rivalry is settled; a spared
   rival is a companion in the Guild's card, the run cards' "Who goes along" and the Hero tab, walking beside the hero),
-  `chronicle-tab.js`, `settings.js` (save now, save string out and in, the last catch-up's time, start over),
+  `chronicle-tab.js` (from Phase 7, step 2, the Legacy tab's fourth sub-tab), `rite.js` (Phase 7, step 2: the notice that the hero may
+  retire, `riteNote`, under the Map's top line and on the Hero tab, or why it waits; the rite's card, `showRite`: what stays and what
+  starts over, "This cannot be undone.", the three boons offered, one look from the wardrobe or none, the gold left; then the creation
+  screen as "A new hero" with the line of what was left, `fromLine`, whose "Not yet" goes back to the old hero), `legacy-tab.js` (Phase 7,
+  step 2: the Legacy tab in the Chronicle tab's place, sub-tabs Hall, Bestiary, Achievements and Chronicle; the Hall, each legend alone on
+  a plinth with the plaque (crest, name and title, race and class, level and renown); the glass case; a legend's page, `showLegend`: the
+  figure, crest, class line, the story told, the dates, who went along, the boon, the rival's end, the record and up to 30 deeds;
+  Bestiary and Achievements say they come in step 4), `settings.js` (save now, save string out and in, the last catch-up's time, start over),
   `away.js` (While you were away), `scene.js` (the backdrop, day and night from the device's clock, the hero walking
   or at camp, or sitting by the fire to rest; `stillScene` for the card's strip), `run-scene.js` (a run's interior
   with the hero facing the room's foe, both drawn 3 times over, each figure's canvas 192 sprite pixels wide and the
@@ -299,6 +309,17 @@ pixel art, with each building's level picked and every building at once, the map
 at its four stages; the Hall of Legends, four example legends alone on plinths with a plaque with the crest; the glass case),
 Stories (Phase 7, step 1: an arc at a time, its people drawn as heroes and each chapter's climax with its place, escort, outline
 and veil), Credits.
+- Rebirth and the Hall (Phase 7, step 2): `data/legacy.js` (the six `BOONS`, `BOON_OFFER`, `INHERIT`, `DEEDS`, `HALL_MAX`, the renown
+  titles `RENOWN_TITLES`, the rite's words `RITE` and the Hall's `HALL`); `js/boons.js` (what the boons left add up to, a repeat worth half
+  the last, `boonSize`, `boonFx`, folded into `bonuses` in `js/rules.js` and into `arenaPower` and `arenaInjury` in `js/arena.js`; its own
+  file so the rules can read it without a loop of imports; `boonEffect`, `boonOfferText`, `boonList`); `js/legacy.js` (`renownTitle`,
+  `retireBlocked`: the story not told, a run, the sand or a duel; `offerBoons`, three with the save's dice the first time the rite opens,
+  kept in `hero.offer`; `inheritance`; `deedsOf`, the Chronicle's highlights of this hero's life, a level only every tenth, spread to 30;
+  `rivalEnd`; `caseOf`, the Mythic and trophy weapons carried; `legendOf`, the record kept in the Hall). In `js/actions.js` `openRite` and
+  `rebirth` (sealed finds opened, the legend written, the new hero made with the boons left before and the new one, the Guild's hires at
+  bond nothing, a tenth of the gold up to 500, the look kept in the wardrobe and shown free (`hero.kept`, `showCost` in `js/looks.js`; a
+  weapon look waits for a class of its family, shown on evolving), the shop restocked, questing in Millbrook Fields; `save.beaten`,
+  `save.hall` and settings stay). `js/sim.js` counts dungeons and raids cleared and expeditions back (for the legend's record; no dice).
 - Phase 7, step 1, used only by the lab until their steps: `js/ui/crest.js` (`crestSvg`: the shield, the race's colour,
   `RACE_COLORS`, the border by the class's level, `BORDERS`, each class's mark, `MARKS`), `js/ui/keep-px.js` (the Stronghold in pixel
   art, Rob's option A after the first keep looked like a picture book: `buildingCanvas(id, stage)` each building in the keep's
@@ -1392,8 +1413,43 @@ reported for reborn lives too. Later lives are expected to come out more than 10
 built the same have equal odds in every run, Arena fight, duel and World Boss but for the power boon's exact share; the Stronghold,
 titles, achievements, the Bestiary and the look kept change no chance.
 
+Step 2, rebirth and the Hall of Legends, as built (9 December 2026, within the choices above and Rob's word list; the readings and the
+lines not in the list were Claude's, told to Rob):
+- Once the hero's story is told, a notice under the Map's top line and on the Hero tab says they may retire, with "Retire" (or why it
+  waits: in a run, on the sand, in a duel); before that the Hero tab's story card says it opens when the story is told. The rite's card
+  goes in steps: what happens, what stays and what starts over, "This cannot be undone."; the three boons offered (rolled with the
+  save's dice the first time it opens and the same three after, each saying what it gives this line of heroes, "taken before" on a
+  repeat); one look from the wardrobe or none, and the gold left; then the creation screen as "A new hero", headed with what was left
+  ("From Brynn Ashford: 500 gold, the Blood Remembers, the Common staff weapon."). "Not yet" or "Back" at any step goes back; the hero is unchanged
+  until "Begin".
+- At "Begin": sealed finds are opened (so the Hall shows the real gear), the legend goes into the Hall, the Chronicle tells it under a
+  laurel in gold ("{name} retired to the Hall of Legends at level {n}, {title}, and left {the boon} to every hero after them." and "{new}
+  set out from Millbrook with {gold} gold and {name}'s boon."), and the new hero begins at level 1 in Millbrook Fields. Kept: the Hall,
+  every boon left, the companions hired (bond from nothing, none along), the bosses beaten (named still), the Chronicle, settings.
+  Started over: everything else of the hero, the story's progress, the Ascended tiers, the World Boss ladder and the rival. A rival never
+  settled is "never settled" on the legend's page; a spared one retired with the hero.
+- The legend's title is their renown's (Realmwalker's thresholds; the Untried below 10). The legend's page: their figure in their last
+  look, crest, race and the classes they walked, level and renown, the story told, when they retired and how long they were on the road,
+  who went along and the bond, the boon, the rival's end, their record (dungeons, raids, chapters, the Beyond, the Arena, duels, World
+  Bosses, runs, gold, finds, injuries, renown) and up to 30 deeds from their Chronicle (a level only every tenth).
+- The glass case holds every Mythic weapon and every rival's trophy a legend carried at the end, with whose it was ("taken from
+  {rival}" for a trophy).
+- The Legacy tab replaces the Chronicle tab (the Chronicle is its fourth sub-tab); Bestiary and Achievements say they come later.
+- The fifth hard rule checked (`check.mjs` section 24): a reborn level-62 Archmage with every boon (the power boon twice) against the
+  same hero with none has its power raised by exactly the boon's share in every run and World Boss, and the chance to clear equal to the
+  first hero's at that power, the same as with the power boon alone; the Arena's and the duel's power the same way; and a reborn hero with
+  the boons taken away has a fresh hero's power and odds. With it, every Realmwalker hard rule is checked.
+- No simulated hero is reborn yet, so every run, chapter, fork, the gold rule and the careers are as before (step 5 reports reborn
+  lives). Save version 16 (`UPGRADES[15]`, `tools/fixtures/save-v15.json`: a level-63 Tiefling Necromancer with the campaign told and
+  the rival finished, the trophy in hand); `check.mjs` section 24.
+
 ## Status
-- Current phase: 7 (Legacy). Rob approved the plan (9 December 2026; see the Phase 7 decisions). Step 1 (the looks in the sprite lab
+- Current phase: 7 (Legacy). Step 2 (rebirth and the Hall of Legends, save version 16) built and pushed after Rob's "Start step 2",
+  waiting for his phone test; it is the phase's done-when (a reborn hero starts with their boon, and the Hall shows them). Tested at 375
+  x 812 in the browser: a level-63 Necromancer with the story told (the Map's notice, the rite's card, the three boons, keeping the staff
+  look, the creation screen as "A new hero", Begin), the new Apprentice with 500 gold, the boon on the Record and the staff look shown;
+  the Legacy tab's Hall with the legend on the plinth, the glass case with the rival's trophy, the legend's page with the record and
+  deeds; no console errors. Rob approved the plan (9 December 2026; see the Phase 7 decisions). Step 1 (the looks in the sprite lab
   and `tools/phase7-words.md` part one) built and pushed, waiting for Rob to judge the looks and read the words; no save change and
   nothing in the game changed. Tested at 375 x 812 in the browser: the Legacy page (the crests in every race, the keep with nothing
   built and every building at 1, 4, 7 and 10, the map's four keep drawings, the four legends on their plinths, the glass case) and

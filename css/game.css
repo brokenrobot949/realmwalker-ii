@@ -345,6 +345,8 @@ select.pick:focus, input.text-input:focus { outline: none; border-color: var(--s
 .line.k-worldboss { border-left-color: var(--worldboss); }
 .k-worldboss .kmark { color: var(--worldboss); }
 .moment.k-worldboss p { color: var(--text); }
+.line.k-legacy { border-left-color: var(--gold); }
+.k-legacy .kmark { color: var(--gold); }
 .overlay .card.tale { display: flex; flex-direction: column; gap: 8px; }
 .tale h2 { margin: 0; font-size: 1.3rem; text-align: center; }
 .tale-kicker { margin: 0; text-align: center; font-size: 0.76rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--gold); }
@@ -649,3 +651,54 @@ select.pick:focus, input.text-input:focus { outline: none; border-color: var(--s
 .rival-gap { flex: 1; }
 .rival-row { border-left-color: var(--nemesis) !important; }
 .rival-row .comp-answers strong { color: var(--nemesis); }
+
+/* Rebirth and the Hall of Legends (Phase 7, step 2): the rite's card, the Legacy tab's Hall, a legend's page and the glass case. */
+.lmark { color: var(--gold); }
+.rite h2 { display: flex; align-items: center; gap: 6px; }
+.rite-steps { margin: 0; font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-dim); }
+.rite-final { color: var(--gold-bright); font-weight: bold; }
+.rite .btn.wide { margin-top: 8px; }
+.rite-boons { display: grid; gap: 8px; margin: 8px 0; }
+.rite-boon {
+  display: grid; gap: 3px; text-align: left; padding: 10px 12px; min-height: 44px; border-radius: 8px; cursor: pointer; font: inherit;
+  color: var(--text); background: var(--bg-2); border: 1px solid var(--line);
+}
+.rite-boon b { font-family: var(--display); color: var(--gold-bright); }
+.rite-boon .rite-size { color: var(--text); font-weight: bold; }
+.rite-boon[aria-pressed='true'] { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold), 0 0 10px rgba(212, 175, 55, 0.25); }
+.rite-kept { margin: 8px 0 4px; }
+.rite .robe-slots { max-height: 46vh; overflow-y: auto; }
+.from-line { color: var(--gold-bright); }
+.hall {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px 10px; padding: 14px 8px; border-radius: 10px;
+  background: linear-gradient(180deg, #2a241e, #1a1612 70%), #1a1612; border: 1px solid var(--line);
+}
+.hall-legend {
+  display: grid; justify-items: center; align-content: start; padding: 0; min-height: 44px; cursor: pointer; font: inherit; color: var(--text);
+  background: none; border: 0;
+}
+.legend-stage {
+  width: 100%; height: 150px; display: flex; align-items: flex-end; justify-content: center; overflow: hidden; border-radius: 8px 8px 0 0;
+  background: radial-gradient(ellipse at 50% 30%, #7a6a52 0, #3e352a 60%, #241e18 100%);
+}
+.legend-stage canvas { display: block; image-rendering: pixelated; max-width: 100%; max-height: 100%; }
+.legend-stage.big { width: 180px; height: 190px; border-radius: 8px; }
+.plinth {
+  width: 86%; height: 14px; margin-top: -4px; border-radius: 3px;
+  background: linear-gradient(180deg, #8a8070, #5e574c); border: 1px solid #3a342c; box-shadow: 0 4px 0 #2a241e;
+}
+.plaque { display: flex; gap: 6px; align-items: center; margin-top: 10px; text-align: left; }
+.plaque b { display: block; font-family: var(--display); color: var(--gold-bright); font-size: 0.9rem; line-height: 1.2; }
+.plaque small { display: block; color: var(--text-dim); font-size: 0.75rem; }
+.plaque svg { flex: none; }
+.case-head { margin-top: 18px; }
+.glass-case {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; padding: 12px; border-radius: 10px;
+  background: linear-gradient(160deg, #2a3440cc, #141a20ee); border: 2px solid #9ab8d0; box-shadow: inset 0 0 18px #9ab8d044;
+}
+.case-tile { display: grid; justify-items: center; gap: 2px; text-align: center; font-size: 0.8rem; }
+.case-tile b { font-family: var(--display); color: var(--r); }
+.case-tile small { color: var(--text-dim); }
+.case-art { width: 72px; height: 72px; image-rendering: pixelated; border-bottom: 2px solid var(--r); }
+.legend-page { max-height: 88vh; overflow-y: auto; }
+.legend-top { display: flex; align-items: flex-end; gap: 12px; }

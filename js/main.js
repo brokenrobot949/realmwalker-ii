@@ -6,7 +6,7 @@
 import { loadSave, newSave, storeSave, clearSave, importSave } from './save.js';
 import { catchUp, act } from './game.js';
 import { enterArena, beginHero, startQuest, startRun, startRest, tithe, halveRest, seenEnding, wear, sell, salvage, setSalvage, enchant, evolve, hire, takeAlong, learn, respec,
-  lookInShop, buy, upgrade, reforge, drink, openFind, show, meet, duel, seenRival, finishRival, spareRival } from './actions.js';
+  lookInShop, buy, upgrade, reforge, drink, openFind, show, meet, duel, seenRival, finishRival, spareRival, openRite, rebirth } from './actions.js';
 import { RUN_BY_ID } from '../data/dungeons.js';
 import { CHAPTERS } from '../data/campaign.js';
 import { AWAY_SECONDS } from './rules.js';
@@ -17,7 +17,9 @@ import { mountCreate } from './ui/create.js';
 import { mountMap } from './ui/map.js';
 import { mountHero } from './ui/hero-tab.js';
 import { mountBag } from './ui/bag.js';
-import { mountChronicle } from './ui/chronicle-tab.js';
+import { mountLegacy } from './ui/legacy-tab.js';
+import { showRite, fromLine } from './ui/rite.js';
+import { RITE } from '../data/legacy.js';
 import { mountSettings } from './ui/settings.js';
 import { showAway } from './ui/away.js';
 import { showTale } from './ui/tale.js';
@@ -27,12 +29,13 @@ import { showRoad } from './ui/road.js';
 import { showRivalMet, showRivalChoice } from './ui/rival.js';
 
 const SAVE_EVERY = 10; // seconds between automatic saves
-const TABS = [['map', 'Map', 'map'], ['hero', 'Hero', 'hero'], ['bag', 'Bag', 'bag'], ['chronicle', 'Chronicle', 'book'], ['settings', 'Settings', 'cog']];
+const TABS = [['map', 'Map', 'map'], ['hero', 'Hero', 'hero'], ['bag', 'Bag', 'bag'], ['legacy', 'Legacy', 'hall'], ['settings', 'Settings', 'cog']]; // Legacy took the Chronicle's place (Phase 7, step 2)
 
 const root = document.getElementById('game');
 let save = loadSave() ?? newSave();
 let screen = null; // { views, sections, buttons, hud } while the game is showing
 let creating = null;
+let reborn = null; // { boon, kept }: the rite of retiring is done and the new hero is being made (Phase 7, step 2)
 let tab = 'map';
 let sinceStore = 0;
 let lastAway = null; // { seconds, ms }: the last long catch-up, for Settings
@@ -88,7 +91,9 @@ const app = {
   reveal(slot = null) { showReveal(root, { save, app, first: slot }); },
   open(slot) { perform(() => openFind(save, slot)); },
   show(slot, id) { perform(() => show(save, slot, id)); },
-  load(text) { const next = importSave(text); save = next; storeSave(save); start(); },
+  // rebirth (Phase 7, step 2): the rite's card (its boons rolled the first time it opens), then the new hero's creation screen
+  retire() { perform(() => openRite(save)); showRite(root, { save, onDone: (choice) => { reborn = choice; start(); } }); },
+    load(text) { const next = importSave(text); save = next; storeSave(save); start(); },
   startOver() { clearSave(); save = newSave(); start(); },
 };
 
@@ -105,6 +110,17 @@ function start() {
   creating = null;
   screen = null;
   root.replaceChildren();
+  if (save.hero && reborn) {
+    creating = mountCreate(root, save, (choice) => {
+      tick({ quiet: true }); // the old hero's time runs up to now; the new one begins now, however long creation took
+      act(save, rebirth(save, { ...reborn, ...choice }));
+      reborn = null;
+      storeSave(save);
+      start();
+    }, null, { title: RITE.newTitle, from: fromLine(save.hero, reborn), onBack: () => { reborn = null; start(); } });
+    window.scrollTo(0, 0);
+    return;
+  }
   if (!save.hero) {
     creating = mountCreate(root, save, (choice) => {
       save.clock = Date.now(); // the hero begins now, however long creation took
@@ -123,7 +139,7 @@ function start() {
     sections, buttons, hud,
     views: {
       map: mountMap(sections.map, app), hero: mountHero(sections.hero, app), bag: mountBag(sections.bag, app),
-      chronicle: mountChronicle(sections.chronicle), settings: mountSettings(sections.settings, app),
+      legacy: mountLegacy(sections.legacy, app), settings: mountSettings(sections.settings, app),
     },
   };
   showTab('map');

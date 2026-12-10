@@ -10,13 +10,16 @@ import { ZONE_BY_ID, START_ZONE } from '../data/zones.js';
 import { RUN_BY_ID } from '../data/dungeons.js';
 import { COMPANIONS } from '../data/companions.js';
 import { guildOpen, isHired, hireFee } from './guild.js';
-import { createHero } from './hero.js';
+import { createHero, cleanName } from './hero.js';
 import { fxOf, learnBlocked, SKILLS, SKILL_IDS, FORK_AT, rankOf, forkOf } from './skills.js';
 import { wearFromBag, sellFromBag, salvageFromBag, refitGear, enchantBlocked, enchantPiece, takeDrop, rollDrop } from './loot.js';
 import { shopFresh, stockShop, shopPrice, upgradeBlocked, upgradePrice, upPower, reforgeBlocked, reforgePrice, reforgeBase, drinkBlocked, drinkPrice,
   DRINK_SECONDS } from './town.js';
 import { AUTO_SALVAGE } from '../data/loot.js';
-import { keepLooks, tidyShow, showBlocked, showLook } from './looks.js';
+import { keepLooks, tidyShow, showBlocked, showLook, sealedSlots, lookFrom, canShow } from './looks.js';
+import { retireBlocked, offerBoons, legendOf, inheritance } from './legacy.js';
+import { HALL_MAX } from '../data/legacy.js';
+import { START_CLASSES } from '../data/heroes.js';
 import { newTask, arrive, beginRest, carryOn, rollFighter, earn } from './sim.js';
 import { encounterOf, tollNow, riskOf, roadBlocked, zoneOfMet } from './encounters.js';
 import { arenaBlocked, arenaPower, winChance } from './arena.js';
@@ -136,6 +139,8 @@ export function evolve(save, cls) {
   // signature pieces cover (they are the evolution's look); what is now shown is kept
   tidyShow(hero, true);
   keepLooks(hero);
+  // a weapon look left by a hero before (Phase 7, step 2), waiting for a class that carries its family, shows once it does
+  if (hero.kept && lookFrom(hero.kept).slot === 'weapon' && !hero.show.weapon && canShow(hero, hero.kept)) hero.show.weapon = hero.kept;
   return [{ type: 'evolve', from, to: cls, refit, at: save.clock }];
 }
 
@@ -436,4 +441,45 @@ export function spareRival(save) {
   hero.rival.fate = 'spared';
   hero.companion = 'rival';
   return [{ type: 'rivalFate', fate: 'spared', at: save.clock }];
+}
+
+// ----- rebirth (Phase 7, step 2; js/legacy.js) -----
+// The rite is opened: the three boons it offers are rolled with the save's dice, the first time only.
+export function openRite(save) {
+  if (save.hero && !retireBlocked(save)) offerBoons(save);
+  return [];
+}
+// The hero retires to the Hall of Legends and a new one sets out from Millbrook at level 1 (Rob's choices 1 to 7): never in a
+// run, on the sand or in a duel; whatever questing or rest was under way is left. The legend is kept as they were, with what
+// they still carried sealed opened first. The new hero carries every boon the old one did and the one picked now (one of the
+// three offered), a tenth of the old hero's gold (at most 500), and the look kept (one of the old wardrobe's, or none), shown
+// from the first day when the class may show it. The companions hired stay hired, their bond from nothing; a spared rival
+// leaves with the old hero. The bosses beaten stay named (`save.beaten`); everything else of the old hero's starts over.
+export function rebirth(save, { boon, kept = null, name, cls, look }) {
+  const old = save.hero;
+  if (!old || retireBlocked(save) || !old.offer.includes(boon) || !START_CLASSES[cls] || !cleanName(name)) return [];
+  if (kept != null && (!old.wardrobe.includes(kept) || !lookFrom(kept))) return [];
+  const at = save.clock;
+  const opened = sealedSlots(old);
+  for (const slot of opened) old.gear[slot] = { ...old.gear[slot], sealed: null, veil: null };
+  if (opened.length) keepLooks(old);
+  const legend = legendOf(save, boon, at);
+  save.hall = [...save.hall, legend].slice(-HALL_MAX);
+  const gold = inheritance(old);
+  const events = [{ type: 'retire', name: old.name, level: old.level, title: legend.title, boon, gold, opened: opened.length, at }];
+  const hero = createHero({ name, cls, look, now: at });
+  if (hero.id === old.id || save.hall.some((l) => l.id === hero.id)) hero.id = `${hero.id}.${save.hall.length}`;
+  hero.boons = { ...hero.boons, ...old.boons, [boon]: (old.boons[boon] ?? 0) + 1 };
+  hero.hired = [...old.hired];
+  hero.gold = gold;
+  if (kept) {
+    hero.kept = kept;
+    if (!hero.wardrobe.includes(kept)) hero.wardrobe.push(kept);
+    if (canShow(hero, kept)) hero.show[lookFrom(kept).slot] = kept;
+  }
+  save.hero = hero;
+  save.shop = null;
+  save.activity = { ...idle(), zone: START_ZONE };
+  events.push({ type: 'begin', at }, { type: 'reborn', from: old.name, gold, at }, ...startQuest(save, START_ZONE));
+  return events;
 }

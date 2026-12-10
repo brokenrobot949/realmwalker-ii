@@ -12,11 +12,13 @@ import { RACE_BONUS, START_CLASSES } from '../data/heroes.js';
 import { classType, bonuses, propsOf, drinkFx } from './rules.js';
 import { gearPower, bestZone, renownRate, FLOOR, MAX_INJURIES } from './runs.js';
 import { decreeFx } from './decree.js';
+import { boonFx } from './boons.js';
 
 export const arenaOpen = (hero) => !!hero && hero.level >= ARENA.level;
 
-// The hero's power in the Arena: level, gear and race (no class, skills, companion or set: it is a test of the hero alone).
-export const arenaPower = (hero) => Math.round((10 + 5 * hero.level + gearPower(hero)) * (RACE_BONUS[hero.race]?.power?.[classType(hero.cls)] ?? 1));
+// The hero's power in the Arena: level, gear and race (no class, skills, companion or set: it is a test of the hero alone), and
+// the boon of power a retired hero may have left (Phase 7, step 2).
+export const arenaPower = (hero) => Math.round((10 + 5 * hero.level + gearPower(hero)) * (RACE_BONUS[hero.race]?.power?.[classType(hero.cls)] ?? 1) * boonFx(hero).power);
 // The typical hero's Arena power at a level, which the fighters are matched to.
 export const typicalGear = (level) => TYPICAL_GEAR[Math.min(TYPICAL_GEAR.length - 1, Math.max(0, level - ARENA.level))];
 export const typicalArena = (level) => 10 + 5 * level + typicalGear(level);
@@ -25,10 +27,10 @@ export const foePower = (level, n) => Math.max(1, Math.round(typicalArena(level)
 export const winChance = (level, power, n) => Math.min(ARENA.max, Math.max(ARENA.min, ARENA.even * Math.pow(power / foePower(level, n), ARENA.steep)));
 
 // The hero's injury bonuses that count in the Arena: the race's, a starting class's perk, the relic's and weapon's, the brew
-// and the day's decree (a class's and the skills' work only in runs), never below half.
+// the day's decree and the boons (a class's and the skills' work only in runs), never below half.
 export function arenaInjury(hero) {
   const perk = START_CLASSES[hero.cls]?.perk?.injury ?? 1;
-  return Math.max(FLOOR, (RACE_BONUS[hero.race]?.injury ?? 1) * perk * (1 - propsOf(hero).injury) * (1 - drinkFx(hero).injury) * decreeFx(hero).injury);
+  return Math.max(FLOOR, (RACE_BONUS[hero.race]?.injury ?? 1) * perk * (1 - propsOf(hero).injury) * (1 - drinkFx(hero).injury) * decreeFx(hero).injury * boonFx(hero).injury);
 }
 export const safeFights = (hero) => ARENA.safe[hero.race] ?? 0;
 // The chance a win in fight n ends in a wound.

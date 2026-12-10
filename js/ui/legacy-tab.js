@@ -1,0 +1,142 @@
+// The Legacy tab (Phase 7, step 2; Rob's choice 10): it took the Chronicle tab's place, with four sub-tabs held at the top while
+// they scroll. Hall: every hero who retired, alone on a stone plinth in their final look with a plaque (the crest, name and title,
+// race and class, level and renown); tapping one opens their page (who they were, their record, up to 30 deeds, how their rivalry
+// ended); under them the glass case, every Mythic weapon and rival's trophy a legend carried at the end. Bestiary and
+// Achievements open in step 4. Chronicle: the hero's story, as the Chronicle tab was.
+
+import { RACES } from '../../data/races.js';
+import { CLASSES } from '../../data/classes.js';
+import { RARITIES } from '../../data/items.js';
+import { COMPANIONS } from '../../data/companions.js';
+import { CAMPAIGN } from '../../data/campaign.js';
+import { ARCS } from '../../data/arcs.js';
+import { HALL, BOON_BY_ID } from '../../data/legacy.js';
+import { lineOf } from '../rules.js';
+import { drawStill, SpriteView } from '../sprite.js';
+import { crestSvg } from './crest.js';
+import { lookArt } from './gear.js';
+import { mountChronicle } from './chronicle-tab.js';
+import { el, put, btn, num, lookOf, PET_REACH } from './dom.js';
+import { icon, KMARK } from './icons.js';
+
+const fill = (text, vals) => text.replace(/\{(\w+)\}/g, (m, k) => (vals[k] ?? m));
+const PANES = [['hall', 'Hall'], ['bestiary', 'Bestiary'], ['achievements', 'Achievements'], ['chronicle', 'Chronicle']];
+const ARC_NAME = { [CAMPAIGN.id]: CAMPAIGN.name, ...Object.fromEntries(ARCS.map((a) => [a.id, a.name])) };
+const dateOf = (ms) => new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+const daysOf = (l) => { const d = Math.max(1, Math.round((l.retired - l.born) / 86400000)); return `${d} day${d === 1 ? '' : 's'}`; };
+const lc = (name) => name.replace(/^The /, 'the ');
+
+export function mountLegacy(section, app) {
+  const panes = {
+    hall: el('div', { className: 'pane' }),
+    bestiary: el('div', { className: 'pane' }, el('p', { className: 'hint', textContent: HALL.later.Bestiary })),
+    achievements: el('div', { className: 'pane' }, el('p', { className: 'hint', textContent: HALL.later.Achievements })),
+    chronicle: el('div', { className: 'pane' }),
+  };
+  const chronicle = mountChronicle(panes.chronicle);
+  const tabs = Object.fromEntries(PANES.map(([id, label]) => [id, el('button', { type: 'button', attrs: { role: 'tab', 'aria-selected': 'false' }, onclick: () => show(id) }, el('span', { textContent: label }))]));
+  const tabBar = el('div', { className: 'subtabs', attrs: { role: 'tablist', 'aria-label': 'Legacy' } }, Object.values(tabs));
+  section.append(el('div', { className: 'pad' }, tabBar, Object.values(panes)));
+  let pane = 'hall', save = null;
+  function show(id) {
+    pane = id;
+    for (const [k, node] of Object.entries(panes)) node.hidden = k !== id;
+    for (const [k, b] of Object.entries(tabs)) b.setAttribute('aria-selected', String(k === id));
+    if (tabBar.getBoundingClientRect().top <= 1) tabBar.scrollIntoView({ block: 'start' });
+    if (save) update(save);
+  }
+
+  let hallKey = '';
+  function drawHall() {
+    const hall = save.hall;
+    if (!hall.length) return put(panes.hall, el('p', { className: 'hint', textContent: HALL.empty }), caseBox(hall));
+    put(panes.hall, el('div', { className: 'hall' }, hall.map((l, i) => legendCard(l, () => showLegend(section.closest('#game') ?? document.body, l)))), caseBox(hall));
+  }
+  function update(s) {
+    save = s;
+    if (pane === 'chronicle') chronicle.update(s);
+    if (pane === 'hall') {
+      const k = `${s.hall.length}|${s.hall.at(-1)?.retired ?? ''}`;
+      if (k !== hallKey) { hallKey = k; drawHall(); }
+    }
+  }
+  show('hall');
+  return { update, show };
+}
+
+// A legend's figure, drawn once, standing.
+function figure(l, scale = 3) {
+  const look = lookOf(l);
+  const c = el('canvas', { className: 'legend-fig', attrs: { 'aria-hidden': 'true' } });
+  drawStill(c, look, { anim: 'walk', facing: 'down', scale, wide: !!look.fx?.pet });
+  return c;
+}
+const raceClass = (l) => `${RACES[l.race].name} ${CLASSES[l.cls].name}`;
+
+// One legend on their plinth, with the plaque.
+function legendCard(l, onOpen) {
+  return el('button', { type: 'button', className: 'hall-legend', onclick: onOpen, attrs: { 'aria-label': `${l.name}, ${l.title}: open their page` } },
+    el('div', { className: 'legend-stage' }, figure(l)),
+    el('div', { className: 'plinth' }),
+    el('div', { className: 'plaque' }, crestSvg(l, 30), el('div', {},
+      el('b', { textContent: `${l.name}, ${l.title}` }),
+      el('small', { textContent: raceClass(l) }),
+      el('small', { textContent: `Level ${l.level} · ${num(l.renown)} renown` }))));
+}
+
+// The glass case: the Mythic weapons and trophies of every legend.
+function caseBox(hall) {
+  const pieces = hall.flatMap((l) => l.case.map((item) => ({ item, l })));
+  const box = el('div', { className: 'glass-case' });
+  for (const { item, l } of pieces) {
+    const c = el('canvas', { className: 'case-art', attrs: { width: 72, height: 72, 'aria-hidden': 'true' } });
+    lookArt(l, 'weapon', { rarity: item.rarity, kind: item.kind }).then((art) => {
+      if (!art) return;
+      const g = c.getContext('2d'), k = Math.max(1, Math.floor(Math.min(72 / art.width, 72 / art.height)));
+      g.imageSmoothingEnabled = false;
+      g.drawImage(art, Math.round((72 - art.width * k) / 2), Math.round((72 - art.height * k) / 2), art.width * k, art.height * k);
+    });
+    const tile = el('div', { className: 'case-tile' }, c, el('b', { textContent: fill(HALL.carried, { weapon: item.name, name: l.name }) }),
+      item.trophy && l.rival.name ? el('small', { textContent: fill(HALL.taken, { N: l.rival.name }) }) : el('small', { textContent: RARITIES[item.rarity].name }));
+    tile.style.setProperty('--r', RARITIES[item.rarity].color);
+    box.append(tile);
+  }
+  return [el('h2', { className: 'case-head', textContent: HALL.caseTitle }),
+    el('p', { className: 'sub', textContent: HALL.caseIntro }),
+    pieces.length ? box : el('p', { className: 'hint', textContent: HALL.caseEmpty })];
+}
+
+// A legend's page, over the game.
+export function showLegend(root, l) {
+  root.querySelector('.overlay')?.remove();
+  const canvas = el('canvas', { attrs: { 'aria-label': l.name } });
+  const look = lookOf(l);
+  const view = new SpriteView(canvas, { stageW: look.fx?.pet ? 2 * PET_REACH + 4 : 58, stageH: 62, ground: 3, shadow: true, scale: 3 });
+  view.set({ look, anim: 'walk', facing: 'down' });
+  const close = () => { view.destroy(); overlay.remove(); };
+  const s = l.stats;
+  const fact = (value, label) => el('div', { className: 'fact' }, el('b', { textContent: value }), el('span', { textContent: label }));
+  const rival = l.rival.fate === 'finished' ? fill(HALL.finished, { N: l.rival.name }) : l.rival.fate === 'spared' ? fill(HALL.sparedRival, { N: l.rival.name })
+    : l.rival.fate === 'never' ? fill(HALL.neverRival, { N: l.rival.name }) : null;
+  const overlay = el('div', { className: 'overlay', attrs: { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'legend-title' } },
+    el('div', { className: 'card legend-page' },
+      el('div', { className: 'legend-top' }, el('div', { className: 'legend-stage big' }, canvas), crestSvg(l, 48)),
+      el('h2', { id: 'legend-title', textContent: `${l.name}, ${l.title}` }),
+      el('p', { className: 'sub', textContent: `${RACES[l.race].name}: ${lineOf(l.cls).map((id) => CLASSES[id].name).join(', ')}.` }),
+      el('p', { textContent: `Level ${l.level} · ${num(l.renown)} renown. ${fill(HALL.told, { arc: lc(ARC_NAME[l.arc]) })}` }),
+      el('p', { textContent: fill(HALL.retired, { date: dateOf(l.retired), days: daysOf(l) }) }),
+      el('p', { textContent: l.companion ? fill(HALL.along, { companion: COMPANIONS[l.companion].name, rank: l.rank }) : HALL.alone }),
+      el('p', {}, icon('laurel', 'icon lmark'), ' ', fill(HALL.boon, { boon: lc(BOON_BY_ID[l.boon].name) })),
+      rival ? el('p', {}, icon('mask', 'icon rmark'), ` ${rival}`) : null,
+      el('h3', { textContent: 'Their record' }),
+      el('div', { className: 'facts' },
+        fact(num(s.dungeons), 'Dungeons cleared'), fact(num(s.raids), 'Raids cleared'), fact(`${l.chapters} of 10`, 'Chapters told'),
+        fact(s.beyond ? `${num(s.beyond)}, ${s.longest} places` : '0', 'Back from the Forgotten Beyond (the longest)'),
+        fact(num(s.arenaWins), 'Arena wins'), fact(num(s.duelWins), 'Duels won'), fact(num(s.felled), 'World Bosses felled'),
+        fact(num(s.clears), 'Runs cleared in all'), fact(num(s.gold), 'Gold earned'), fact(num(s.found), 'Pieces found'), fact(num(s.hurt), 'Injuries'), fact(num(l.renown), 'Renown')),
+      el('h3', { textContent: 'Their deeds' }),
+      el('div', { className: 'lines deeds' }, l.deeds.map((d) => el('div', { className: `line k-${d.k} hl` }, el('time', { textContent: new Date(d.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) }), el('p', {}, KMARK[d.k] ? icon(KMARK[d.k], 'icon kmark') : null, d.text)))),
+      btn('Back to the Hall', close, 'btn primary wide')));
+  overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
+  root.append(overlay);
+}

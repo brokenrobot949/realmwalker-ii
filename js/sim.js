@@ -297,6 +297,8 @@ function clearRun(save, events, s, wise) {
   hero.renown += s.boss.renown;
   hero.stats.renown += s.boss.renown;
   hero.stats.clears += 1;
+  if (d.type === 'dungeon') hero.stats.dungeons += 1; // the Hall's record (Phase 7, step 2)
+  if (d.type === 'raid') hero.stats.raids += 1;
   events.push({ type: 'runEnd', run: d.id, ...tierOf(a), cleared: true, first, room: a.room, renown: s.boss.renown, ...a.bank, at });
   // a World Boss felled: the next rung stirs (the endless rung grows instead)
   if (isWorldBoss(d)) {
@@ -327,6 +329,8 @@ function comeBack(save, events) {
   hero.renown += renown;
   hero.stats.renown += renown;
   hero.stats.clears += 1;
+  hero.stats.beyond += 1; // expeditions back whole, and the longest (the Hall's record, Phase 7, step 2)
+  hero.stats.longest = Math.max(hero.stats.longest, places);
   const odds = mythicChance(d, places);
   const mythic = chance(save, odds) ? takeDrop(hero, mythicWeapon(save, d), -1, 'boss') : null;
   events.push({ type: 'runEnd', run: d.id, cleared: true, first, room: places - 1, places, renown, odds, mythic: mythic?.item ?? null, ...a.bank, at });

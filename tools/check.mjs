@@ -140,6 +140,14 @@ import { ARENA, FIGHTERS, CHAMPIONS } from '../data/arena.js';
 import { arenaPower, arenaOdds, arenaBlocked, winChance, woundChance, goldCapOf, typicalArena, foePower } from '../js/arena.js';
 import { DECREES, DECREE_BY_ID } from '../data/decrees.js';
 import { decreeOn, decreeAt, dayOf, nextMidnight } from '../js/decree.js';
+import { rebirth, openRite } from '../js/actions.js';
+import { retireBlocked, renownTitle } from '../js/legacy.js';
+import { boonSize, boonEffect } from '../js/boons.js';
+import { BOONS, BOON_IDS, BOON_BY_ID } from '../data/legacy.js';
+import { defaultLook } from '../js/hero.js';
+import { mythicWeapon, trophyWeapon } from '../js/loot.js';
+import { duelPower } from '../js/duel.js';
+import { rankOf as bondRank } from '../js/guild.js';
 
 let failures = 0;
 function check(ok, what) {
@@ -533,10 +541,7 @@ console.log('\n8. Realmwalker\'s hard rules (design doc, The simulator and check
       `Mythic weapons come from the Forgotten Beyond alone, and only from an expedition that comes back whole: none in the month of runs above; ${mythic} from ${whole} expeditions back whole, none from ${fell} that fell`);
   }
 
-  // The rest wait for the systems they guard. Each becomes a check when its phase builds that system.
-  for (const [rule, phase] of [
-    ['only rebirth boons carry power across rebirths', 'Phase 7 (rebirth)'],
-  ]) console.log(`  wait  ${rule}: checked from ${phase}`);
+  // The last, only rebirth boons carrying power across rebirths, is checked with rebirth (section 24).
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -698,7 +703,7 @@ console.log('\n9. Runs (Phase 3): the dungeons and raids, the approaches, injuri
   // A save from version 1 (before runs) loads: the hero comes across unhurt and carries on. (Gear is compared without the
   // properties version 8 adds.)
   // the fields later versions add to a piece (the property; the smith's base, upgrades and reforging) left out
-  const bareGear = (g) => JSON.stringify(Object.values(g).map((i) => i && Object.fromEntries(Object.entries(i).filter(([k]) => !['prop', 'base', 'up', 'reforged', 'sealed', 'veil', 'set'].includes(k)))));
+  const bareGear = (g) => JSON.stringify(Object.values(g).map((i) => i && Object.fromEntries(Object.entries(i).filter(([k]) => !['prop', 'base', 'up', 'reforged', 'sealed', 'veil', 'set', 'trophy'].includes(k)))));
   {
     const v1 = JSON.parse(readFileSync(new URL('./fixtures/save-v1.json', import.meta.url), 'utf8'));
     const save = migrate(v1);
@@ -1651,7 +1656,7 @@ console.log('\n16. Phase 5, step 2: dust, salvage and the enchanter');
 {
   const told = []; // every line written below, checked at the end for words left unfilled
   const written = (ev, save) => told.push(...act(save, ev).map((w) => w.line ?? w));
-  const piece = (h, slot, rarity, power, more = {}) => ({ id: ++h.nextItem, slot, rarity, power, name: 'Test Piece', kind: h.gear.weapon.kind, zone: null, at: NIGHT, prop: null, base: power, up: 0, reforged: false, sealed: null, veil: null, set: null, ...more });
+  const piece = (h, slot, rarity, power, more = {}) => ({ id: ++h.nextItem, slot, rarity, power, name: 'Test Piece', kind: h.gear.weapon.kind, zone: null, at: NIGHT, prop: null, base: power, up: 0, reforged: false, sealed: null, veil: null, set: null, trophy: false, ...more });
 
   // Realmwalker's numbers, as the plan has them.
   check(SALVAGE_DUST.join() === '2,5,14,40,100,250' && ENCHANT_COST.join() === '25,50,110,240,500,900' &&
@@ -1837,7 +1842,7 @@ console.log('\n17. Phase 5, step 3: the shop, the blacksmith and the tavern');
 {
   const told = [];
   const keep = (save, events) => told.push(...act(save, events).map((w) => w.line ?? w));
-  const piece = (h, slot, rarity, power, more = {}) => ({ id: ++h.nextItem, slot, rarity, power, name: 'Test Piece', kind: h.gear.weapon.kind, zone: null, at: NIGHT, prop: null, base: power, up: 0, reforged: false, sealed: null, veil: null, set: null, ...more });
+  const piece = (h, slot, rarity, power, more = {}) => ({ id: ++h.nextItem, slot, rarity, power, name: 'Test Piece', kind: h.gear.weapon.kind, zone: null, at: NIGHT, prop: null, base: power, up: 0, reforged: false, sealed: null, veil: null, set: null, trophy: false, ...more });
   const at = (race, cls, level, seed = 1) => { const sv = fresh(race, cls, seed); Object.assign(sv.hero, { level, gold: 10_000_000 }); return sv; };
 
   // The plan's numbers.
@@ -2020,7 +2025,7 @@ console.log('\n18. Phase 5, step 4: sealed finds, the wardrobe, and every rarity
 {
   const told = [];
   const written = (ev, save) => told.push(...act(save, ev).map((w) => w.line ?? w));
-  const piece = (h, slot, rarity, power, more = {}) => ({ id: ++h.nextItem, slot, rarity, power, name: 'Test Piece', kind: slot === 'weapon' ? h.gear.weapon.kind : ['helm', 'armour', 'gloves', 'boots'].includes(slot) ? CLASSES[h.cls].style : null, zone: null, at: NIGHT, prop: null, base: power, up: 0, reforged: false, sealed: null, veil: null, set: null, ...more });
+  const piece = (h, slot, rarity, power, more = {}) => ({ id: ++h.nextItem, slot, rarity, power, name: 'Test Piece', kind: slot === 'weapon' ? h.gear.weapon.kind : ['helm', 'armour', 'gloves', 'boots'].includes(slot) ? CLASSES[h.cls].style : null, zone: null, at: NIGHT, prop: null, base: power, up: 0, reforged: false, sealed: null, veil: null, set: null, trophy: false, ...more });
   const drawn = (h, slot) => JSON.stringify(drawnGear(h)[slot]);
 
   // The wrappings: a bundle from questing, a chest from a run's rooms, a coffer from a boss or anything Legendary or better.
@@ -2222,7 +2227,7 @@ console.log('\n19. Phase 5, step 5: the sets');
   const written = (ev, save) => told.push(...act(save, ev).map((w) => w.line ?? w));
   const setItem = (h, set, slot, rarity = 3, power = 60, more = {}) => {
     const kind = CLASSES[h.cls].style;
-    return { id: ++h.nextItem, slot, rarity, power, name: setPieceName(SET_BY_ID[set], slot, kind), kind, zone: null, at: NIGHT, prop: null, base: power, up: 0, reforged: false, sealed: null, veil: null, set, ...more };
+    return { id: ++h.nextItem, slot, rarity, power, name: setPieceName(SET_BY_ID[set], slot, kind), kind, zone: null, at: NIGHT, prop: null, base: power, up: 0, reforged: false, sealed: null, veil: null, set, trophy: false, ...more };
   };
   const wear = (h, set, slots, more = {}) => { for (const slot of slots) h.gear[slot] = setItem(h, set, slot, 3, 60, more); };
 
@@ -3126,7 +3131,7 @@ console.log('\n23. Phase 6, step 5: the World Bosses, and Realmwalker\'s hard ru
     const up = migrate(v14);
     const later = structuredClone(up);
     const lr = catchUp(later, later.clock + 10 * HOUR); written([], later); told.push(...lr.written.map((x) => x.line));
-    check(v14.version === 14 && up.version === SAVE_VERSION && SAVE_VERSION === 15 && up.hero.ladder === 0 && up.hero.endless === 0 && up.hero.stats.bossFights === 0 &&
+    check(v14.version === 14 && up.version === SAVE_VERSION && SAVE_VERSION >= 15 && up.hero.ladder === 0 && up.hero.endless === 0 && up.hero.stats.bossFights === 0 &&
       up.activity.run === v14.activity.run && up.activity.room === v14.activity.room && stirring(later.hero) === WORLD_RUNS[0] && unlisted(toStored(later)).length === 0,
       `a version-14 save (a level-${v14.hero.level} ${v14.hero.race} ${v14.hero.cls} in ${RUN_BY_ID[v14.activity.run].name}, the campaign told) loads as version ${SAVE_VERSION}: no rung felled, the run carried on, then rung 1 stirs`);
   }
@@ -3136,7 +3141,171 @@ console.log('\n23. Phase 6, step 5: the World Bosses, and Realmwalker\'s hard ru
   // Realmwalker's hard rules together (Phase 6's done-when): every one whose system exists is checked above.
   console.log('  note  Realmwalker\'s hard rules: questing never injures on its own (sections 8 and 21), unbeaten bosses are never named (8, and World');
   console.log('        Bosses here), Arena gold never pays for healing (20), reductions stop at half (8, World Bosses included); only rebirth boons');
-  console.log('        carry power across rebirths waits for Phase 7, which builds rebirth.');
+  console.log('        carry power across rebirths is checked with rebirth, in section 24.');
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+console.log('\n24. Phase 7, step 2: rebirth and the Hall of Legends, and the fifth hard rule');
+{
+  const told = []; // every line written below, checked at the end for words left unfilled
+  const written = (ev, save) => told.push(...act(save, ev).map((w) => w.line));
+  // ----- the boons: Realmwalker's six, a repeat worth half the last, so never more than twice the first
+  check(BOONS.length === 6 && boonSize('xp', 1) === 0.05 && Math.abs(boonSize('xp', 2) - 0.075) < 1e-12 && Math.abs(boonSize('xp', 3) - 0.0875) < 1e-12 &&
+    boonSize('power', 1) === 0.03 && BOON_IDS.every((id) => boonSize(id, 0) === 0 && boonSize(id, 60) <= 2 * BOON_BY_ID[id].size + 1e-12) &&
+    BOONS.map((b) => `${b.fx}:${b.size}`).join() === 'xp:0.05,gold:0.05,drop:0.03,injury:0.03,rest:0.05,power:0.03',
+    'the six boons: +5% XP, +5% gold, +3% finds, 3% fewer injuries, rests 5% shorter, +3% power; taken again each is worth half the last (+5%, +7.5%, +8.75% XP), never more than twice the first');
+
+  // A hero at the end of their story: a level-64 Human Beastmaster, the campaign told, two companions hired (Durra along at
+  // bond rank 5), the rival finished with their trophy in the bag, a Mythic weapon still sealed, gold, dust and renown.
+  const LEGEND_LOOK = defaultLook('dwarf');
+  const ending = (seed) => {
+    const s = fresh('human', 'scout', seed);
+    const h = s.hero;
+    Object.assign(h, { level: 64, cls: 'beastmaster', chapters: CHAPTERS.length, renown: 700, gold: 23456, dust: 900, ladder: 2, endless: 0 });
+    h.ascents = { ...h.ascents, ashen_crypt: 3 };
+    h.hired = ['osric', 'durra'];
+    h.bond = { ...h.bond, osric: 3 * HOUR, durra: 40 * HOUR };
+    h.companion = 'durra';
+    Object.assign(h.rival, rivalFor(h), { zone: 'millbrook', defeats: RECKONING_AT, fate: 'finished', told: true });
+    h.gear.armour = { ...h.gear.armour, rarity: 4, kind: 'leather', power: 400, base: 400 };
+    keepLooks(h);
+    const mythic = mythicWeapon(s, BEYOND);
+    h.gear.weapon = { ...mythic, sealed: 'coffer', veil: { rarity: h.gear.weapon.rarity, kind: h.gear.weapon.kind, set: null } };
+    h.bag.push(trophyWeapon(h, bestZone(h), TROPHY.bow.replace('{F}', rivalFirst(h.rival)), s.clock));
+    s.beaten = ['ashen_crypt', WORLD_RUNS[0].id];
+    return s;
+  };
+  // ----- when retiring is open: once the story is told, never in a run, on the sand or in a duel
+  {
+    const s = ending(2400), early = structuredClone(s);
+    early.hero.chapters = CHAPTERS.length - 1;
+    const inRun = structuredClone(s); act(inRun, startRun(inRun, 'ashen_crypt'));
+    const onSand = structuredClone(s); act(onSand, enterArena(onSand));
+    check(retireBlocked(early) === 'story' && retireBlocked(inRun) === 'run' && retireBlocked(onSand) === 'arena' && retireBlocked(s) === null &&
+      !act(inRun, rebirth(inRun, { boon: 'xp', name: 'Nobody', cls: 'squire', look: LEGEND_LOOK })).length && inRun.hall.length === 0,
+      'retiring opens once the story is told (not at 9 of 10 chapters), never in a run or on the Arena\'s sand');
+  }
+  // ----- the boons offered: three of the six, rolled once with the save's dice, the same three each time the rite is opened
+  const s = ending(2401);
+  const rng0 = s.rng;
+  act(s, openRite(s));
+  const offer = [...s.hero.offer], rng1 = s.rng;
+  act(s, openRite(s));
+  check(offer.length === 3 && new Set(offer).size === 3 && offer.every((id) => BOON_IDS.includes(id)) && rng1 !== rng0 && s.rng === rng1 && s.hero.offer.join() === offer.join(),
+    `three boons offered (${offer.map((id) => BOON_BY_ID[id].name).join(', ')}), rolled with the save's dice the first time the rite opens and the same three after`);
+  const notOffered = BOON_IDS.find((id) => !offer.includes(id));
+  const before = JSON.stringify(toStored(s));
+  check(!rebirth(s, { boon: notOffered, name: 'Nobody', cls: 'squire', look: LEGEND_LOOK }).length && JSON.stringify(toStored(s)) === before,
+    'a boon not offered is refused, and nothing changes');
+  // ----- the rite
+  const old = structuredClone(s.hero), keptLook = wornId(old, 'armour');
+  const boon = offer[0];
+  const ev = rebirth(s, { boon, kept: keptLook, name: 'Wenna Holt', cls: 'apprentice', look: LEGEND_LOOK });
+  written(ev, s);
+  const h = s.hero, legend = s.hall[0];
+  {
+    const mythicOld = old.gear.weapon;
+    check(s.hall.length === 1 && legend.name === old.name && legend.level === 64 && legend.cls === 'beastmaster' && legend.renown === 700 && legend.title === renownTitle(700) &&
+      legend.title === 'the Storied' && legend.boon === boon && legend.chapters === CHAPTERS.length && legend.arc === CAMPAIGN.id &&
+      Object.values(legend.gear).every((i) => !i || (i.sealed === null && i.veil === null)) && legend.gear.weapon.id === mythicOld.id &&
+      legend.companion === 'durra' && legend.rank === bondRank(old, 'durra') && legend.rival.fate === 'finished' && legend.rival.name === rivalName(old.rival) &&
+      legend.case.length === 2 && legend.case.some((i) => i.rarity === MYTHIC) && legend.case.some((i) => i.trophy) && legend.stats.gold === old.stats.gold &&
+      legend.deeds.length <= 30 && legend.deeds.every((d) => s.chronicle.some((l) => l.hl && l.text === d.text)),
+      `the legend in the Hall: ${legend.name}, ${legend.title}, level 64, their sealed Mythic weapon opened so the Hall shows it; Durra at bond rank ${legend.rank}; the rival finished; the Mythic weapon and the trophy in the glass case; ${legend.deeds.length} deeds`);
+    check(h.name === 'Wenna Holt' && h.level === 1 && h.cls === 'apprentice' && h.id !== old.id && h.xp === 0 && h.renown === 0 && h.dust === 0 && h.chapters === 0 &&
+      h.ladder === 0 && h.endless === 0 && Object.values(h.ascents).every((n) => n === 0) && h.injuries === 0 && h.bag.length === 0 && h.rival.given === -1 &&
+      h.gold === Math.min(500, Math.floor(old.gold / 10)) && h.boons[boon] === 1 && BOON_IDS.filter((id) => id !== boon).every((id) => h.boons[id] === 0) &&
+      h.hired.join() === 'osric,durra' && Object.values(h.bond).every((b) => b === 0) && h.companion === null && h.offer.length === 0 &&
+      s.beaten.join() === ['ashen_crypt', WORLD_RUNS[0].id].join() && s.activity.kind === 'quest' && s.activity.zone === 'millbrook',
+      `the new hero: level 1, an Apprentice in Millbrook Fields, ${h.gold} gold (a tenth of ${fmt(old.gold)}, at most 500), the boon; Osric and Durra still hired, bond from nothing, nobody along; the bosses beaten stay named; everything else of the old hero's starts over`);
+    check(h.kept === keptLook && h.wardrobe.includes(keptLook) && h.show.armour === keptLook && drawnGear(h).armour.rarity === 4 && showCost(keptLook, h) === 0 && showCost(keptLook) > 0,
+      `the look kept (${keptLook}) is in the new hero's wardrobe and shown from the first day, free`);
+    const lines = told.filter((l) => l.k === 'legacy');
+    check(lines.length === 2 && lines.every((l) => l.hl) && lines[0].text === `${old.name} retired to the Hall of Legends at level 64, the Storied, and left ${BOON_BY_ID[boon].name.replace(/^The /, 'the ')} to every hero after them.` &&
+      lines[1].text === `Wenna Holt set out from Millbrook with ${h.gold} gold and ${old.name}'s boon.`,
+      `the Chronicle, under a laurel: "${lines[0]?.text}" and "${lines[1]?.text}"`);
+  }
+  // ----- the save after the rite: listed, through the save string, one call equals a second at a time
+  {
+    const a = structuredClone(s), b = structuredClone(s), c = importSave(exportSave(s));
+    advance(a, 10 * 3600);
+    for (let i = 0; i < 10 * 3600; i++) advance(b, 1);
+    advance(c, 10 * 3600);
+    check(unlisted(toStored(s)).length === 0 && same(a, b) && same(a, c) && JSON.stringify(importSave(exportSave(s)).hall) === JSON.stringify(s.hall),
+      'after the rite the save holds nothing unlisted, the Hall comes back whole through the save string, and ten hours in one call equal ten hours a second at a time');
+  }
+  // ----- a boon taken again is worth half the last; a weapon look kept waits for a class that carries it
+  {
+    const t = structuredClone(s);
+    Object.assign(t.hero, { level: 61, chapters: CHAPTERS.length });
+    t.hero.wardrobe.push('weapon:3:axe');
+    t.hero.offer = [boon, ...BOON_IDS.filter((id) => id !== boon).slice(0, 2)];
+    const plain = fresh('human', 'squire', 2402).hero;
+    act(t, rebirth(t, { boon, kept: 'weapon:3:axe', name: 'Ansel Day', cls: 'squire', look: defaultLook('human') }));
+    const n = t.hero, f = BOON_BY_ID[boon].fx;
+    const want = { xp: 1.075, gold: 1.075, drop: 1.045, injury: 1 - 0.045, rest: 1 - 0.075, power: 1.045 }[f];
+    const got = bonuses(n)[f] / bonuses(plain)[f];
+    const waits = n.show.weapon === null && n.wardrobe.includes('weapon:3:axe');
+    n.level = 20;
+    act(t, evolve(t, 'berserker'));
+    check(t.hall.length === 2 && n.boons[boon] === 2 && Math.abs(got - want) < 1e-9 && waits && n.show.weapon === 'weapon:3:axe' && drawnGear(n).weapon.kind === 'axe',
+      `a second hero leaving the same boon: ${boonEffect(boon, boonSize(boon, 2))} in all; an axe look kept by a Squire waits in the wardrobe, and shows once they become a Berserker`);
+  }
+  // ----- the version-15 save
+  {
+    const v15 = JSON.parse(readFileSync(new URL('./fixtures/save-v15.json', import.meta.url), 'utf8'));
+    const up = migrate(v15);
+    const trophy = [...Object.values(up.hero.gear).filter(Boolean), ...up.hero.bag].filter((i) => i.trophy);
+    const later = structuredClone(up);
+    catchUp(later, later.clock + 10 * HOUR);
+    check(v15.version === 15 && up.version === SAVE_VERSION && SAVE_VERSION === 16 && up.hall.length === 0 && BOON_IDS.every((id) => up.hero.boons[id] === 0) &&
+      up.hero.kept === null && up.hero.offer.length === 0 && up.hero.stats.dungeons === 0 && trophy.length === 1 && trophy[0].name.startsWith(rivalFirst(up.hero.rival)) &&
+      up.hero.level === v15.hero.level && retireBlocked(up) === null && unlisted(toStored(later)).length === 0,
+      `a version-15 save (a level-${v15.hero.level} ${v15.hero.race} ${v15.hero.cls}, the campaign told, the rival finished) loads as version ${SAVE_VERSION}: the Hall empty, no boons, the rival's weapon marked as the trophy it is, and the hero may retire`);
+  }
+  // ----- the fifth hard rule: only rebirth boons carry power across rebirths. A reborn hero with every boon against the same hero
+  // with none: equal odds in every run, Arena fight, duel and World Boss but for the power boon's exact share; the other five
+  // boons change no chance at all. And a reborn hero's power is a new hero's but for the boons.
+  {
+    const base = fresh('elf', 'apprentice', 2410);
+    const h0 = base.hero;
+    Object.assign(h0, { level: 62, cls: 'archmage', chapters: CHAPTERS.length });
+    h0.hired = ['sable']; h0.companion = 'sable'; h0.bond = { ...h0.bond, sable: 20 * HOUR };
+    for (const slot of Object.keys(h0.gear)) h0.gear[slot] = { ...(h0.gear[slot] ?? h0.gear.armour), slot, rarity: 4, power: 350, base: 350, kind: slot === 'weapon' ? 'staff' : ['helm', 'armour', 'gloves', 'boots'].includes(slot) ? 'cloth' : null };
+    const every = structuredClone(h0), only = structuredClone(h0);
+    every.boons = { xp: 3, gold: 2, drop: 4, injury: 2, rest: 3, power: 2 };
+    only.boons = { ...Object.fromEntries(BOON_IDS.map((id) => [id, 0])), power: 2 };
+    const f = 1 + boonSize('power', 2);
+    const odds = [...RUNS, ...WORLD_RUNS];
+    let worst = 0, off = [];
+    for (const d of odds) {
+      const p0 = runPower(h0, d), p1 = runPower(every, d), p2 = runPower(only, d);
+      const c1 = clearChance(every, d), c2 = clearChance(only, d), c0 = clearChance(h0, d, p1);
+      worst = Math.max(worst, Math.abs(p1 / p0 - f));
+      if (p1 !== p2 || c1 !== c2 || c1 !== c0 || Math.abs(p1 - p0 * f) > 1.5) off.push(d.name);
+    }
+    const a0 = arenaPower(h0), a1 = arenaPower(every), a2 = arenaPower(only);
+    const arenaSame = a1 === a2 && Math.abs(a1 - a0 * f) <= 1.5 && [1, 3, 5, 8].every((n) => winChance(h0.level, a1, n) === winChance(h0.level, a2, n));
+    const foe = rivalPower(h0.level, 4, false);
+    const duelSame = duelPower(every) === a1 && duelChance(duelPower(every), foe) === duelChance(duelPower(only), foe);
+    check(!off.length && arenaSame && duelSame && f === 1.045,
+      `hard rule: only rebirth boons carry power. A reborn level-62 Archmage with every boon (the power boon twice, +4.5%) against the same hero with none: in all ${odds.length} runs and World Bosses the power is the boon's share (within a point), and the chance to clear is exactly the first hero's at that power, the same as with the power boon alone; Arena power and duel power the same way${off.length ? `; off in ${off[0]}` : ''}`);
+    // a reborn hero is a new hero but for the boons: take them away and every run's power and chance, the Arena's and the duel's
+    // are a fresh hero's of the same choice (the kept look and the gold change no chance)
+    const r = structuredClone(s);
+    const reborn = r.hero, plain = fresh('dwarf', 'apprentice', 2411).hero;
+    Object.assign(plain, { name: reborn.name });
+    const stripped = { ...structuredClone(reborn), boons: Object.fromEntries(BOON_IDS.map((id) => [id, 0])) };
+    const sameAsNew = RUNS.every((d) => runPower(stripped, d) === runPower(plain, d) && clearChance(stripped, d) === clearChance(plain, d)) && arenaPower(stripped) === arenaPower(plain);
+    check(sameAsNew && Object.keys(reborn.boons).some((id) => reborn.boons[id]),
+      'a reborn hero with their boons taken away has a new hero\'s power and odds in every run and the Arena: nothing else of the heroes before them carries power');
+  }
+  const bad = told.filter((l) => !l || /[{}]|undefined|NaN/.test(l.text));
+  check(told.length >= 5 && !bad.length, `the rite's Chronicle lines are whole (${told.length} told above)${bad.length ? `; unfilled: ${bad[0]?.text}` : ''}`);
+
+  console.log('  note  Every Realmwalker hard rule is now checked: questing never injures on its own (sections 8 and 21), unbeaten bosses are never');
+  console.log('        named (8 and 23), Arena gold never pays for healing (20), reductions stop at half (8 and 23), and only rebirth boons carry');
+  console.log('        power across rebirths (here). The Stronghold, titles, achievements and the Bestiary join this check as they are built.');
 }
 
 console.log(failures ? `\n${failures} check(s) failed.` : '\nAll checks passed.');

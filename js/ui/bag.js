@@ -129,7 +129,7 @@ function mountWardrobe(card, app) {
       put(pick, free
         ? (hero.show[picked.slot] ? btn("Show what's worn (free)", () => { const at = picked.slot; picked = null; app.show(at, null); }, 'btn primary wide') : el('p', { className: 'hint', textContent: "That is what's worn, and it shows." }))
         : shownNow ? el('p', { className: 'hint', textContent: 'Shown now.' })
-          : el('div', { className: 'robe-cost' }, el('p', { textContent: `${num(showCost(picked.id))} dust to show it.` }),
+          : el('div', { className: 'robe-cost' }, el('p', { textContent: (showCost(picked.id, hero) ? `${num(showCost(picked.id, hero))} dust to show it.` : 'Left by a hero before: free to show.') }),
             btn('Show', () => { const { slot, id } = picked; picked = null; app.show(slot, id); }, 'btn primary', why ? { disabled: true } : {}),
             why && why !== 'Already shown.' ? el('p', { className: 'hint', textContent: why }) : null),
         hero.show[picked.slot] && !free ? btn("Show what's worn (free)", () => { const at = picked.slot; picked = null; app.show(at, null); }, 'btn small wide') : null);

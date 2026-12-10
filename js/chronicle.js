@@ -22,6 +22,7 @@ import { ROAD_TEXT } from '../data/encounters.js';
 import { encounterOf, giftWords } from './encounters.js';
 import { RIVAL_TEXT } from '../data/nemesis.js';
 import { WORLD_LINES } from '../data/bosses.js';
+import { RITE, BOON_BY_ID } from '../data/legacy.js';
 import { rivalWords, rivalFor, rivalFirst, RECKONING_AT, CLASS_STEPS } from './nemesis.js';
 
 const fill = (text, vals) => text.replace(/\{(\w+)\}/g, (m, k) => (vals[k] ?? m));
@@ -127,6 +128,9 @@ function lineFor(save, e) {
     case 'restStart': return line('hurt', fill(e.forced ? RUN.restForced : RUN.rest, { hours: hours(e.secs) }));
     case 'healed': return line('hurt', e.injuries ? RUN.healedOne : RUN.healedAll);
     case 'questOn': return line('road', RUN.questOn);
+    // rebirth (Phase 7, step 2): the old hero's last line, under a laurel, then the new hero's first lines
+    case 'retire': return line('legacy', fill(RITE.retired, { name: e.name, level: e.level, title: e.title, boon: BOON_BY_ID[e.boon].name.replace(/^The /, 'the ') }), { hl: true });
+    case 'reborn': return line('legacy', fill(RITE.setOut, { new: hero.name, gold: num(e.gold), name: e.from }), { hl: true });
     case 'begin': return LINES.begin.map((t) => line('story', fill(t, { kit: a(hero.gear.weapon.name.toLowerCase()) }), { hl: true }));
     case 'questStart': return line('road', e.again ? LINES.questAgain : LINES.questStart);
     case 'arrive': return line('story', ZONE_BY_ID[e.zone].arrive, { hl: true });

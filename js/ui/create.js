@@ -16,7 +16,9 @@ const KIT = { weapon: { rarity: 0 }, armour: { rarity: 0 } };
 
 // `save` supplies the seeded dice for names and random looks; `onDone({ name, cls, look })` begins the hero.
 // `onLoad(text)` loads a save string instead (a new device has no hero yet); it throws with a plain message.
-export function mountCreate(root, save, onDone, onLoad) {
+// After a rite of retiring (Phase 7, step 2) `rebirth` heads it "A new hero" with what the old hero leaves (`from`), with no save
+// string to load, and its first Back goes back to the game (`onBack`), leaving the old hero as they were.
+export function mountCreate(root, save, onDone, onLoad, rebirth = null) {
   const draft = { ...defaultLook('human'), cls: 'squire', name: '' };
   let suggested = (draft.name = randomName(save, draft.race, draft.cls));
   let step = 0;
@@ -27,9 +29,11 @@ export function mountCreate(root, save, onDone, onLoad) {
   const body = el('section', { className: 'create-body' });
   const nav = el('div', { className: 'create-nav' });
   const wrap = el('div', { className: 'create' },
-    el('header', { className: 'create-head' }, el('h1', { textContent: 'Realmwalker II' }), el('p', { className: 'hint', textContent: 'Fifteen years on, the Old Realm needs a hero.' })),
+    rebirth
+      ? el('header', { className: 'create-head' }, el('h1', { textContent: rebirth.title }), el('p', { className: 'hint from-line', textContent: rebirth.from }))
+      : el('header', { className: 'create-head' }, el('h1', { textContent: 'Realmwalker II' }), el('p', { className: 'hint', textContent: 'Fifteen years on, the Old Realm needs a hero.' })),
     el('div', { className: 'create-stage' }, el('div', { className: 'stage' }, canvas)),
-    stepRow, body, nav, loadBox());
+    stepRow, body, nav, rebirth ? null : loadBox());
   root.append(wrap);
 
   const field = (label, ...kids) => el('div', { className: 'field' }, el('span', { className: 'label', textContent: label }), el('div', { className: 'choices' }, ...kids));
@@ -121,7 +125,9 @@ export function mountCreate(root, save, onDone, onLoad) {
       onDone({ name: cleanName(name), cls, look: { race, build, skin, hairStyle, hairColor, beard, tail } });
     }, 'btn primary');
     nextBtn.disabled = last && !cleanName(draft.name);
-    put(nav, btn('Back', () => { step -= 1; render(); window.scrollTo(0, 0); }, 'btn', { disabled: step === 0 }), nextBtn);
+    const back = step === 0 && rebirth ? btn('Not yet', () => { view.destroy(); rebirth.onBack(); }, 'btn')
+      : btn('Back', () => { step -= 1; render(); window.scrollTo(0, 0); }, 'btn', { disabled: step === 0 });
+    put(nav, back, nextBtn);
     put(body, [stepLook, stepClass, stepName][step]());
   }
   render();

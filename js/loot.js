@@ -69,7 +69,7 @@ export function startingGear(hero) {
 
 // What every piece starts with for the smith (Phase 5, step 3): the power it was found with, no upgrades, never reforged;
 // (step 4) not sealed; (step 5) of no set.
-const FRESH = (power) => ({ base: power, up: 0, reforged: false, sealed: null, veil: null, set: null });
+const FRESH = (power) => ({ base: power, up: 0, reforged: false, sealed: null, veil: null, set: null, trophy: false });
 // A sealed piece opened as it leaves the hero's back for the bag.
 const opened = (item) => (item.sealed ? { ...item, sealed: null, veil: null } : item);
 
@@ -122,7 +122,7 @@ export function mythicWeapon(save, d) {
 // the rival (`name`), at the top of Legendary's power range at the best open zone's tier. No dice: its power is fixed.
 export function trophyWeapon(hero, zone, name, at) {
   const rarity = MYTHIC - 1, power = Math.round(POWER_RANGES[rarity][1] * (1 + TIER_STEP * (zone.tier - 1)));
-  return { id: nextId(hero), slot: 'weapon', rarity, power, name, kind: kindFor(hero.cls, 'weapon'), zone: zone.id, at, prop: null, ...FRESH(power) };
+  return { id: nextId(hero), slot: 'weapon', rarity, power, name, kind: kindFor(hero.cls, 'weapon'), zone: zone.id, at, prop: null, ...FRESH(power), trophy: true };
 }
 
 // A found piece goes on if it is stronger than what is worn in its slot (Rob's choice for Phase 1: drops that beat

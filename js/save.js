@@ -25,10 +25,13 @@ import { WRAPS, isLook, keepLooks, tidyShow } from './looks.js';
 import { SETS, SET_SLOTS, SET_RARITIES } from '../data/sets.js';
 import { DECREE_IDS } from '../data/decrees.js';
 import { ENCOUNTER, ENCOUNTER_IDS } from '../data/encounters.js';
-import { NEMESIS, GIVEN, FAMILY, EPITHETS, STORIES } from '../data/nemesis.js';
+import { NEMESIS, GIVEN, FAMILY, EPITHETS, STORIES, TROPHY } from '../data/nemesis.js';
+import { BOON_IDS, BOON_OFFER, DEEDS, HALL_MAX } from '../data/legacy.js';
+import { ARCS } from '../data/arcs.js';
+import { CAMPAIGN } from '../data/campaign.js';
 import { SKILL_IDS, BRANCH_IDS, SKILLS, treesOf, spentIn, pointsEarned, tierOf as treeTier, treeSize, maxRank, FORK_AT, MOVE_POINTS, CAPSTONE_POINTS } from './skills.js';
 
-export const SAVE_VERSION = 15;
+export const SAVE_VERSION = 16;
 const SAVE_KEY = 'realmwalker2.save';
 const EXPORT_PREFIX = 'RW2.';
 
@@ -85,11 +88,85 @@ const ITEM = {
   sealed: maybe(oneOf(WRAPS)),
   veil: maybe(record({ rarity: whole(0, RARITIES.length - 1), kind: maybe(oneOf(KINDS)), set: maybe(oneOf(SET_IDS)) })),
   set: maybe(oneOf(SET_IDS)), // the set it belongs to (Phase 5, step 5), or none
+  trophy: flag(), // a rival's weapon, taken when they were finished (Phase 6, step 4; marked from Phase 7, step 2, for the glass case)
 };
 const item = record(ITEM, (i) => i.name.length > 0);
 // a look kept in the wardrobe (js/looks.js: "helm:3:plate", "helm:sig:warlord"); anything else reads as nothing
 const look = { make: () => null, read: (v) => (isLook(v) ? v : null) };
 const goodItem = (slot) => ({ ...maybe(item), read: (v) => { const i = v == null ? null : item.read(v); return i && i.slot === slot ? i : null; } });
+
+// A hero's totals, all-time (the Hall keeps a legend's as they were at the end).
+const STATS = record({
+  xp: whole(0, Number.MAX_SAFE_INTEGER, 0), // all-time totals
+  gold: whole(0, Number.MAX_SAFE_INTEGER, 0),
+  found: whole(0, Number.MAX_SAFE_INTEGER, 0),
+  sold: whole(0, Number.MAX_SAFE_INTEGER, 0),
+  sessions: whole(0, Number.MAX_SAFE_INTEGER, 0),
+  questSeconds: whole(0, Number.MAX_SAFE_INTEGER, 0),
+  runs: whole(0, BIG, 0), // runs begun, and cleared
+  clears: whole(0, BIG, 0),
+  hurt: whole(0, BIG, 0), // injuries taken
+  runSeconds: whole(0, BIG, 0),
+  restSeconds: whole(0, BIG, 0),
+  renown: whole(0, BIG, 0),
+  temple: whole(0, BIG, 0), // gold paid to the temple
+  guild: whole(0, BIG, 0), // gold paid to the Guild for hiring
+  respec: whole(0, BIG, 0), // gold paid to the temple to unlearn skills
+  dust: whole(0, BIG, 0), // dust gained, pieces salvaged, and dust paid to the enchanter (Phase 5, step 2)
+  salvaged: whole(0, BIG, 0),
+  enchant: whole(0, BIG, 0),
+  shop: whole(0, BIG, 0), // gold paid at the shop, the smith and the tavern (Phase 5, step 3)
+  smith: whole(0, BIG, 0),
+  tavern: whole(0, BIG, 0),
+  wardrobe: whole(0, BIG, 0), // dust paid to show looks (Phase 5, step 4)
+  arenaRuns: whole(0, BIG, 0), // the Arena (Phase 6, step 2): runs, fights won, gold won, the most wins in one run
+  arenaWins: whole(0, BIG, 0),
+  arenaGold: whole(0, BIG, 0),
+  arenaBest: whole(0, BIG, 0),
+  road: whole(0, BIG, 0), // encounters dealt with, gold paid at the safe door, risky doors taken (Phase 6, step 3)
+  tolls: whole(0, BIG, 0),
+  dares: whole(0, BIG, 0),
+  duels: whole(0, BIG, 0), // duels with the Nemesis fought and won, and the gold they paid (Phase 6, step 4)
+  duelWins: whole(0, BIG, 0),
+  duelGold: whole(0, BIG, 0),
+  bossFights: whole(0, BIG, 0), // World Boss fights gone into, and bosses felled (Phase 6, step 5)
+  felled: whole(0, BIG, 0),
+  dungeons: whole(0, BIG, 0), // dungeons and raids cleared, Forgotten Beyond expeditions back whole and the longest in places,
+  raids: whole(0, BIG, 0), // for the Hall's record (Phase 7, step 2)
+  beyond: whole(0, BIG, 0),
+  longest: whole(0, BIG, 0),
+});
+// A legend in the Hall (Phase 7, step 2; js/legacy.js legendOf): who they were, their final look (what they wore, opened, and the
+// looks shown), how far they went, who went with them, the boon they left, how their rivalry ended, their record, up to 30 of
+// their deeds, and the Mythic weapons and trophies they carried (the glass case).
+const LEGEND = {
+  id: text('h0', 40),
+  name: text('', 20),
+  race: oneOf(Object.keys(RACES)),
+  build: text('male', 20),
+  skin: text('light', 20),
+  hairStyle: oneOf(['none', ...HAIR_STYLES.map((h) => h.id)], 'none'),
+  hairColor: oneOf(HAIR_COLORS, 'chestnut'),
+  beard: maybe(oneOf(BEARDS.map((b) => b.id))),
+  tail: flag(),
+  cls: oneOf(Object.keys(CLASSES), 'squire'),
+  level: whole(1, 999),
+  renown: whole(0, BIG, 0),
+  title: text('the Untried', 40),
+  born: time(),
+  retired: time(),
+  chapters: whole(0, CHAPTERS.length, 0),
+  arc: oneOf([CAMPAIGN.id, ...ARCS.map((a) => a.id)], CAMPAIGN.id),
+  gear: record(Object.fromEntries(SLOT_IDS.map((id) => [id, goodItem(id)]))),
+  show: record(Object.fromEntries(SLOT_IDS.map((id) => [id, maybe(look)]))),
+  companion: maybe(oneOf(COMPANION_IDS)),
+  rank: whole(0, 5, 0),
+  boon: oneOf(BOON_IDS),
+  rival: record({ name: text('', 80), fate: oneOf(['', 'finished', 'spared', 'never'], '') }),
+  stats: STATS,
+  deeds: rows({ at: time(), k: text('story', 20), text: text('', 600) }, (d) => d.text.length > 0, DEEDS),
+  case: rows(ITEM, (i) => i.name.length > 0 && i.slot === 'weapon', 20),
+};
 
 // ----- the whole save -----
 export const FIELDS = record({
@@ -175,43 +252,15 @@ export const FIELDS = record({
       fate: oneOf(['', 'choose', 'finished', 'spared'], ''),
       haul: record({ xp: whole(0, BIG, 0), gold: whole(0, BIG, 0) }),
     }),
-    stats: record({
-      xp: whole(0, Number.MAX_SAFE_INTEGER, 0), // all-time totals
-      gold: whole(0, Number.MAX_SAFE_INTEGER, 0),
-      found: whole(0, Number.MAX_SAFE_INTEGER, 0),
-      sold: whole(0, Number.MAX_SAFE_INTEGER, 0),
-      sessions: whole(0, Number.MAX_SAFE_INTEGER, 0),
-      questSeconds: whole(0, Number.MAX_SAFE_INTEGER, 0),
-      runs: whole(0, BIG, 0), // runs begun, and cleared
-      clears: whole(0, BIG, 0),
-      hurt: whole(0, BIG, 0), // injuries taken
-      runSeconds: whole(0, BIG, 0),
-      restSeconds: whole(0, BIG, 0),
-      renown: whole(0, BIG, 0),
-      temple: whole(0, BIG, 0), // gold paid to the temple
-      guild: whole(0, BIG, 0), // gold paid to the Guild for hiring
-      respec: whole(0, BIG, 0), // gold paid to the temple to unlearn skills
-      dust: whole(0, BIG, 0), // dust gained, pieces salvaged, and dust paid to the enchanter (Phase 5, step 2)
-      salvaged: whole(0, BIG, 0),
-      enchant: whole(0, BIG, 0),
-      shop: whole(0, BIG, 0), // gold paid at the shop, the smith and the tavern (Phase 5, step 3)
-      smith: whole(0, BIG, 0),
-      tavern: whole(0, BIG, 0),
-      wardrobe: whole(0, BIG, 0), // dust paid to show looks (Phase 5, step 4)
-      arenaRuns: whole(0, BIG, 0), // the Arena (Phase 6, step 2): runs, fights won, gold won, the most wins in one run
-      arenaWins: whole(0, BIG, 0),
-      arenaGold: whole(0, BIG, 0),
-      arenaBest: whole(0, BIG, 0),
-      road: whole(0, BIG, 0), // encounters dealt with, gold paid at the safe door, risky doors taken (Phase 6, step 3)
-      tolls: whole(0, BIG, 0),
-      dares: whole(0, BIG, 0),
-      duels: whole(0, BIG, 0), // duels with the Nemesis fought and won, and the gold they paid (Phase 6, step 4)
-      duelWins: whole(0, BIG, 0),
-      duelGold: whole(0, BIG, 0),
-      bossFights: whole(0, BIG, 0), // World Boss fights gone into, and bosses felled (Phase 6, step 5)
-      felled: whole(0, BIG, 0),
-    }),
+    stats: STATS, // all-time totals
+    // rebirth (Phase 7, step 2; js/legacy.js): the boons the heroes before left (times each was taken; handed down at each rite),
+    // the look one of them left this hero (shown free), and the three boons offered at this hero's own rite once rolled
+    boons: record(Object.fromEntries(BOON_IDS.map((id) => [id, whole(0, 99, 0)]))),
+    kept: maybe(look),
+    offer: listOf(oneOf(BOON_IDS, null), BOON_OFFER),
   })),
+  // the Hall of Legends (Phase 7, step 2): every hero who retired, oldest first, as they were at the end
+  hall: rows(LEGEND, (l) => l.name.length > 0, HALL_MAX),
   // An outing: eight hours from the moment the player sends the hero out. A run or a rest comes first, then questing
   // for whatever is left of the eight hours (a rest after a run may carry it past eight hours), then camp.
   activity: record({
@@ -252,7 +301,7 @@ export const FIELDS = record({
   }),
   chronicle: rows({
     at: time(),
-    k: oneOf(['story', 'road', 'level', 'find', 'trade', 'run', 'raid', 'chapter', 'beyond', 'hurt', 'guild', 'arena', 'decree', 'encounter', 'nemesis', 'worldboss']), // what kind of line: its colour and mark
+    k: oneOf(['story', 'road', 'level', 'find', 'trade', 'run', 'raid', 'chapter', 'beyond', 'hurt', 'guild', 'arena', 'decree', 'encounter', 'nemesis', 'worldboss', 'legacy']), // what kind of line: its colour and mark
     text: text('', 600),
     hl: flag(), // a highlight, kept longest
     r: maybe(whole(0, RARITIES.length - 1)), // a find's rarity
@@ -383,6 +432,22 @@ export const UPGRADES = {
     Object.assign(h, { ladder: 0, endless: 0 });
     if (h.stats) Object.assign(h.stats, { bossFights: 0, felled: 0 });
   },
+  // Version 16 (Phase 7, step 2: rebirth and the Hall of Legends): the Hall empty; the hero carries no boons and no look left
+  // to them, and no rite has been opened; the records the Hall keeps start at nought (dungeons and raids cleared, expeditions);
+  // a rival's weapon already taken is marked as the trophy it is, for the glass case.
+  15(save) {
+    save.hall = [];
+    const h = save.hero;
+    if (!h) return;
+    Object.assign(h, { boons: {}, kept: null, offer: [] });
+    if (h.stats) Object.assign(h.stats, { dungeons: 0, raids: 0, beyond: 0, longest: 0 });
+    const r = h.rival;
+    const given = r && r.fate === 'finished' && Number.isInteger(r.given) && r.given >= 0 ? GIVEN[r.given] : null;
+    for (const i of [...Object.values(h.gear ?? {}), ...(h.bag ?? [])]) {
+      if (!i) continue;
+      i.trophy = !!given && i.slot === 'weapon' && Object.values(TROPHY).some((t) => t.replace('{F}', given) === i.name);
+    }
+  },
 };
 
 export function newSave(now = Date.now(), seed = newSeed()) {
@@ -454,6 +519,10 @@ function tidyHero(save) {
     if (i.set && !setOk(i)) i.set = null;
     if (i.veil?.set && !setOk({ ...i.veil, slot: i.slot })) i.veil.set = null;
   }
+  // rebirth (Phase 7, step 2): three different boons offered, or none rolled yet; the look left to the hero is in their wardrobe
+  h.offer = [...new Set(h.offer)];
+  if (h.offer.length !== BOON_OFFER) h.offer = [];
+  if (h.kept && !h.wardrobe.includes(h.kept)) h.wardrobe.push(h.kept);
   tidyShow(h);
   // ids stay unique and below the counter
   const ids = new Set();
