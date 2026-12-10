@@ -1704,8 +1704,9 @@ site (111 files, no console errors). `node tools/check.mjs` and `node tools/spri
 game draws each have their credits record; the balance report meets every target.
 
 ## Status
-- Phase 8, step 7 (the last check) done: every step of Phase 8 is built and pushed; waiting for Rob's final phone test, Phase 8's
-  done-when.
+- Phase 8 (Polish) passed Rob's final phone test (10 December 2026), its done-when: every phase of the build is done and passed. Any
+  later work is new, outside the phases; it keeps the working rules (the checks before every push, Rob reads new words first, the
+  credits exact, no balance or save change he has not approved).
 - Phase 8, step 6 (the Hall's plinths, save version 20) built and pushed; passed Rob's phone test (10 December 2026). Tested at 375 x 812 in the
   browser: the version-19 save upgraded (its legend on plain stone), raising her to marble and bronze from her page, silver greyed with
   what is short, the Hall and the Chronicle's lines; the lab's Legacy page.
@@ -1720,7 +1721,7 @@ game draws each have their credits record; the balance report meets every target
   drawn and speaking), the Sound card in Settings, the listening page.
 - Phase 8, step 2 (sound and music): tested at 375 x 812 in the browser: the listening page; in the game, the chime at the first tap, opening
   finds, a drink's coins, the test sound, mute.
-- Current phase: 8 (Polish). Rob approved the plan (10 December 2026; see the Phase 8 decisions). Step 1 (tidying up) passed Rob's phone test (10
+- Phase 8 (Polish), as it went: Rob approved the plan (10 December 2026; see the Phase 8 decisions). Step 1 (tidying up) passed Rob's phone test (10
   December 2026); he approved `tools/phase8-words.md` with the sounds. Tested at 375 x 812 in the browser: the four kinds of run card, the tiles, every
   tab and the town's six places (no button under 44 px, nothing cut off), map names clear of each other in all four close-ups, the campfire at
   camp and resting, the credits in the game and in the lab, the message when a file does not arrive.
