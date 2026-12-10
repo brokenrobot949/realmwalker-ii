@@ -42,11 +42,9 @@ let reborn = null; // { boon, kept }: the rite of retiring is done and the new h
 let tab = 'map';
 let sinceStore = 0;
 let hudKey = ''; // what the header last showed
-let lastAway = null; // { seconds, ms }: the last long catch-up, for Settings
 
 const app = {
   currentSave: () => save,
-  lastCatchUp: () => lastAway,
   store: () => storeSave(save),
   quest(zoneId) { perform(() => startQuest(save, zoneId)); showTab('map'); },
   run(runId, approach, tier = 0) {
@@ -187,16 +185,13 @@ function showEnding() {
 }
 let choiceShown = false; // the Reckoning's choice is put in front of the player once a visit; after that it waits on the map
 
-// Run the game up to now. A long gap (the page was asleep, or the game was just opened) is timed and told.
+// Run the game up to now. A long gap (the page was asleep, or the game was just opened) is told.
 function tick({ quiet = false } = {}) {
   if (!save.hero) return;
-  const t0 = performance.now();
   save.tz = new Date().getTimezoneOffset(); // where midnight falls on this phone: the Daily Decree changes there (Phase 6, step 2)
   const { seconds, events, written } = catchUp(save, Date.now());
-  const ms = performance.now() - t0;
   sinceStore += seconds;
   if (seconds >= AWAY_SECONDS) {
-    lastAway = { seconds, ms };
     storeSave(save);
     sinceStore = 0;
     if (!quiet && screen) showAway(root, { save, seconds, events, written, onQuest: (zoneId) => app.quest(zoneId), onOpen: () => app.reveal(), onRoad: () => app.road(), onClose: () => showEnding() });

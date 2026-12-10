@@ -34,6 +34,7 @@ const PATHS = {
   // the Daily Decree (Phase 6, step 2): a rolled proclamation with a wax seal
   mask: '<path d="M3 6.5 C7.5 4.5 16.5 4.5 21 6.5 C21 13 18 18.5 12 19.5 C6 18.5 3 13 3 6.5 Z"/><path d="M6.5 10.5 L10 11.5 L9.5 13 L6.5 12 Z M17.5 10.5 L14 11.5 L14.5 13 L17.5 12 Z"/><path d="M10 16.5 H14"/>', // the Nemesis (Phase 6, step 4)
   signpost: '<path d="M12 21.5 V3"/><path d="M5 5.5 H16.5 L19 7.75 L16.5 10 H5 Z"/><path d="M19 12.5 H7.5 L5 14.75 L7.5 17 H19 Z"/><path d="M9 21.5 H15"/>', // an encounter on the road
+  signfork: '<path d="M12 21.5 V13 M12 13 C12 8.5 5.5 9 5.5 4 M12 13 C12 8.5 18.5 9 18.5 4"/><path d="M3 6.5 L5.5 3.5 L8 6.5 M16 6.5 L18.5 3.5 L21 6.5"/>', // a fork in the road: a class to choose
   decree: '<path d="M6 4 H18 V17 C18 19 16.5 20.5 14.5 20.5 H6 Z"/><path d="M9 8 H15 M9 11 H15 M9 14 H12"/><circle cx="16" cy="17.5" r="2.6"/>',
   laurel: '<path d="M12 21 C8 19 5 15.5 4.5 10.5 M12 21 C16 19 19 15.5 19.5 10.5"/><path d="M5 14 C3.3 13.4 2.6 11.8 3 10.3 C4.6 10.6 5.6 12 5.4 13.8 M7.3 17.3 C5.6 17.4 4.4 16.3 4.2 14.8 C5.8 14.6 7.2 15.7 7.3 17.3 M5.3 10.8 C4 9.6 4 7.9 4.8 6.6 C6.1 7.6 6.4 9.4 5.3 10.8 M19 14 C20.7 13.4 21.4 11.8 21 10.3 C19.4 10.6 18.4 12 18.6 13.8 M16.7 17.3 C18.4 17.4 19.6 16.3 19.8 14.8 C18.2 14.6 16.8 15.7 16.7 17.3 M18.7 10.8 C20 9.6 20 7.9 19.2 6.6 C17.9 7.6 17.6 9.4 18.7 10.8"/>', // rebirth and the Hall (Phase 7, step 2)
   hall: '<path d="M3 9 L12 4 L21 9 Z"/><path d="M4 21 H20 M5 18.5 H19 M6.5 10.5 V18 M10 10.5 V18 M14 10.5 V18 M17.5 10.5 V18"/>', // the Legacy tab: the Hall's portico

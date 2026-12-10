@@ -5,6 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0c0a08">
   <title>Realmwalker II</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Realmwalker II">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/game.css">
   <link rel="stylesheet" href="css/map.css">
@@ -12,8 +19,22 @@
   <link rel="stylesheet" href="css/runs.css">
 </head>
 <body>
-  <div id="game"></div>
+  <div id="game"><div class="boot"><h1>Realmwalker II</h1><p id="boot-line">Finding the road…</p></div></div>
   <noscript>Realmwalker II needs JavaScript.</noscript>
-  <script type="module" src="js/main.js"></script>
+  <script>
+    // if any of the game's files does not arrive (a poor signal), say so and offer another try, instead of a black page
+    function bootFailed() {
+      var line = document.getElementById('boot-line');
+      if (!line) return;
+      line.textContent = 'Part of the game did not arrive. Your hero is safe on this device.';
+      var b = document.createElement('button');
+      b.className = 'btn primary';
+      b.textContent = 'Try again';
+      b.onclick = function () { location.reload(); };
+      line.after(b);
+      line.id = '';
+    }
+  </script>
+  <script type="module" src="js/main.js" onerror="bootFailed()"></script>
 </body>
 </html>

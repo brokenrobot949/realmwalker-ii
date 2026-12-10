@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Realmwalker II icons</title>
+  <style>
+    body { margin: 0; padding: 16px; background: #15110c; color: #e8dcc4; font: 16px/1.4 system-ui, sans-serif; }
+    .row { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; margin-top: 12px; }
+    figure { margin: 0; text-align: center; }
+    canvas { display: block; max-width: 100%; height: auto; border-radius: 12px; }
+    a { display: inline-block; margin-top: 6px; min-height: 44px; line-height: 44px; color: #f0d97a; }
+  </style>
+</head>
+<body>
+  <h1>Realmwalker II home screen icons</h1>
+  <p>Dev only. Draws the icons from the game's own sprite layers: a Paladin under a night sky, on the road, lit by a fire. Save each
+  one into <code>assets/icons/</code> under the name shown. The art is LPC, already in the credits.</p>
+  <div class="row" id="out"></div>
+  <script type="module">
+    import { heroLook, drawStill } from '../js/sprite.js';
+    import { SLOTS } from '../data/items.js';
+
+    const gear = Object.fromEntries(SLOTS.map((s) => [s.id, 4]));
+    const look = { ...heroLook({ race: 'human', build: 'male', skin: 'light', hairStyle: 'plain', hairColor: 'chestnut', cls: 'paladin', gear }), fx: null };
+
+    // Drawn on a grid of 64 pixels, so the sky and hills are as blocky as the hero. `pad` is the edge kept clear: a maskable icon
+    // may be cut to a circle by the phone.
+    async function icon(size, pad) {
+      const hero = document.createElement('canvas');
+      await drawStill(hero, look, { facing: 'down', scale: 1 });
+      const N = 64, small = document.createElement('canvas');
+      small.width = small.height = N;
+      const g = small.getContext('2d');
+      const sky = ['#15122a', '#1d1836', '#2a2144', '#3c2a4e', '#583652', '#7d4650', '#a85c48', '#d07c42'];
+      for (let y = 0; y < 46; y++) { g.fillStyle = sky[Math.min(7, Math.floor((y / 46) * 8))]; g.fillRect(0, y, N, 1); }
+      g.fillStyle = '#f4e9c8';
+      for (const [x, y] of [[8, 7], [17, 14], [26, 5], [44, 6], [53, 13], [58, 5], [12, 22], [51, 23], [35, 3]]) g.fillRect(x, y, 1, 1);
+      for (let x = 0; x < N; x++) { // the mountains north, then the ground
+        const a = 33 + Math.round(Math.abs(((x + 6) % 26) - 13) * 0.75), b = 40 + Math.round(Math.sin(x / 7) * 1.6);
+        g.fillStyle = '#2b2138'; g.fillRect(x, a, 1, N - a);
+        g.fillStyle = '#1b1716'; g.fillRect(x, b, 1, N - b);
+      }
+      for (let y = 41; y < N; y++) { const w = 5 + (y - 41) * 1.1; g.fillStyle = y % 5 ? '#6d4c2c' : '#7d5a36'; g.fillRect(Math.round(32 - w), y, Math.round(2 * w), 1); } // the road
+      const c = document.createElement('canvas');
+      c.width = c.height = size;
+      const o = c.getContext('2d');
+      o.imageSmoothingEnabled = false;
+      o.drawImage(small, 0, 0, size, size);
+      const glow = o.createRadialGradient(size / 2, size * 0.56, 0, size / 2, size * 0.56, size * 0.44);
+      glow.addColorStop(0, 'rgba(255, 200, 100, 0.55)');
+      glow.addColorStop(1, 'rgba(255, 160, 60, 0)');
+      o.fillStyle = glow;
+      o.fillRect(0, 0, size, size);
+      const span = size * (1 - 2 * pad) * 1.22; // the figure stands in rows 8 to 62 of its 64 pixel frame
+      o.drawImage(hero, (size - span) / 2, (size - span) / 2 - span * (3 / 64), span, span);
+      return c;
+    }
+
+    const out = document.getElementById('out');
+    for (const [name, size, pad] of [['icon-512.png', 512, 0.09], ['icon-192.png', 192, 0.09], ['apple-touch-icon.png', 180, 0.08], ['icon-maskable-512.png', 512, 0.17]]) {
+      const c = await icon(size, pad);
+      c.dataset.name = name;
+      const fig = document.createElement('figure');
+      fig.append(c, Object.assign(document.createElement('a'), { href: c.toDataURL('image/png'), download: name, textContent: 'Save ' + name }));
+      out.append(fig);
+    }
+    document.body.dataset.ready = 'yes';
+  </script>
+</body>
+</html>

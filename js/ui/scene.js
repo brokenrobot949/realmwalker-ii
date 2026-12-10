@@ -5,6 +5,7 @@
 
 import { SpriteView, SCALE } from '../sprite.js';
 import { el } from './dom.js';
+import { makeCampfire } from './campfire.js';
 
 const STAGE_H = 70; // sprite pixels: the scene is this tall times 4 (as in Tavernborn's hero scene)
 const GROUND = 11; // sprite pixels from the bottom to the hero's feet, above the task line
@@ -34,7 +35,7 @@ export function stillScene(backdrop) {
 export function makeScene({ label = 'The hero' } = {}) {
   const canvas = el('canvas', { attrs: { 'aria-label': label } });
   const partnerCanvas = el('canvas', { className: 'partner', attrs: { 'aria-hidden': 'true' } });
-  const fire = el('div', { className: 'campfire', attrs: { 'aria-hidden': 'true' } }, el('i'), el('i'), el('i'));
+  const fire = makeCampfire();
   const node = el('div', { className: 'scene outdoor' }, tracks(), el('div', { className: 'sky-tint' }), el('div', { className: 'stars' }), fire, partnerCanvas, canvas);
   node.style.height = `${STAGE_H * SCALE}px`;
   const view = new SpriteView(canvas, { stageW: 80, stageH: STAGE_H, ground: GROUND, shadow: true });

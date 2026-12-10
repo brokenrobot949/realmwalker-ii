@@ -13,6 +13,10 @@ class NoCache(http.server.SimpleHTTPRequestHandler):
         super().end_headers()
 
 
+class Server(http.server.ThreadingHTTPServer):
+    request_queue_size = 128  # the page asks for its 110 files at once; the default queue of 5 turned some away
+
+
 if __name__ == '__main__':
     port = int(sys.argv[1]) if len(sys.argv) > 1 else int(os.environ.get('PORT', 8801))
-    http.server.ThreadingHTTPServer(('', port), NoCache).serve_forever()
+    Server(('', port), NoCache).serve_forever()

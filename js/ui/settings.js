@@ -1,7 +1,8 @@
-// The Settings tab: saving, the save string (export and import), the last catch-up, starting over, and links.
+// The Settings tab: saving, the save string (export and import), about the game with its credits (Phase 8), and starting over.
 
 import { SAVE_VERSION, exportSave } from '../save.js';
-import { el, put, btn, confirmBtn, duration } from './dom.js';
+import { el, btn, confirmBtn } from './dom.js';
+import { showCredits } from './credits.js';
 
 export function mountSettings(section, app) {
   const saved = el('p', { className: 'msg' });
@@ -11,7 +12,6 @@ export function mountSettings(section, app) {
   outBox.hidden = true;
   const input = el('textarea', { className: 'save-text', placeholder: 'Paste a save string here (it starts with RW2.)', attrs: { 'aria-label': 'Save string to load' } });
   const inMsg = el('p', { className: 'msg' });
-  const away = el('p', { className: 'sub' });
 
   async function copy() {
     out.select();
@@ -31,27 +31,22 @@ export function mountSettings(section, app) {
       outBox),
     el('div', { className: 'card' },
       el('h2', { textContent: 'Load a save string' }),
-      el('p', { className: 'sub', textContent: 'This replaces the hero on this device with the one in the string.' }),
+      el('p', { className: 'sub', textContent: 'This replaces everything on this device (the hero, the Hall, the keep) with what is in the string.' }),
       input,
-      el('div', { className: 'row' }, confirmBtn('Load it', 'Tap again to replace this hero', () => {
+      el('div', { className: 'row' }, confirmBtn('Load it', 'Tap again to replace everything', () => {
         try { app.load(input.value); input.value = ''; inMsg.className = 'msg good'; inMsg.textContent = 'Loaded.'; }
         catch (err) { inMsg.className = 'msg bad'; inMsg.textContent = err.message; }
       }), inMsg)),
-    el('div', { className: 'card' }, el('h2', { textContent: 'Time away' }), away),
-    el('div', { className: 'card' },
-      el('h2', { textContent: 'Start over' }),
-      el('p', { className: 'sub', textContent: 'Delete this hero and make a new one. Make a save string first if you might want them back.' }),
-      confirmBtn('Delete this hero', 'Tap again: this cannot be undone', () => app.startOver())),
     el('div', { className: 'card' },
       el('h2', { textContent: 'About' }),
-      el('p', { className: 'sub', textContent: `Realmwalker II, Phase 3 (all five steps): the world map with each region's close-up, questing from the Old Realm to the Unmade Country, every region's dungeons and raids with the approaches and their Ascended tiers, the Forgotten Beyond, the campaign (the Footprints North), injuries, rest, the temple and renown, drops, the Chronicle and saves (save version ${SAVE_VERSION}). Evolutions, companions and the rest of the town come in later builds.` }),
-      el('div', { className: 'row' }, el('a', { className: 'btn', href: 'sprite-lab.html', textContent: 'Sprite lab' }), el('a', { className: 'btn', href: 'CREDITS.md', textContent: 'Art credits' })))));
+      el('p', { className: 'sub', textContent: 'Realmwalker II is an idle fantasy RPG. Fifteen years after the first Realmwalker, one hero walks the realm whether you are watching or not. Send them questing, weigh the odds of a run, follow their story to its end, and retire them to the Hall of Legends to make room for the next.' }),
+      el('p', { className: 'sub', textContent: 'Your save stays on this device and is sent to nobody.' }),
+      el('div', { className: 'row' }, btn('Credits', () => showCredits(document.getElementById('game'))), el('a', { className: 'btn', href: 'sprite-lab.html', textContent: 'Sprite lab' })),
+      el('p', { className: 'tiny', textContent: `Save version ${SAVE_VERSION}.` })),
+    el('div', { className: 'card' },
+      el('h2', { textContent: 'Start over' }),
+      el('p', { className: 'sub', textContent: 'This deletes everything on this device: the hero, the Hall of Legends, the keep, the Bestiary and every achievement. Make a save string first if you might want them back. To begin a new hero and keep all of that, retire this one once their story is told.' }),
+      confirmBtn('Delete everything', 'Tap again: this cannot be undone', () => app.startOver()))));
 
-  return {
-    update() {
-      const c = app.lastCatchUp();
-      const text = c ? `The last time the game was opened after a while away, it caught up ${duration(c.seconds)} in ${c.ms < 10 ? c.ms.toFixed(1) : Math.round(c.ms)} ms.` : 'Nothing to catch up yet this time.';
-      if (away.textContent !== text) away.textContent = text;
-    },
-  };
+  return { update() {} };
 }

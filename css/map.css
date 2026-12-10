@@ -23,7 +23,7 @@
 .now-clock[hidden] { display: none; }
 .now-clock b { font-family: var(--display); font-weight: 400; font-size: 1.55rem; color: var(--gold-bright); font-variant-numeric: tabular-nums; letter-spacing: 0.01em;
   text-shadow: 0 0 10px rgba(212, 175, 55, 0.35); }
-.now-clock small { font-size: 0.64rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; white-space: nowrap; }
+.now-clock small { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; white-space: nowrap; }
 
 /* ----- the map ----- */
 .map-frame {
@@ -132,7 +132,8 @@
 .worldmap .region-hit:focus-visible { fill: rgba(212, 175, 55, 0.15); stroke: var(--gold); stroke-width: 2; }
 /* a region's close-up: a run's name and chance beside its marker, where the road goes at the edges */
 .worldmap.close .tint { opacity: 0.16; }
-.worldmap .run-name { font-size: 9px; }
+.worldmap.close .map-name { font-size: 10.2px; }
+.worldmap.close .run-name { font-size: 10px; }
 .worldmap .map-name.left { text-anchor: end; }
 .worldmap .map-name.right { text-anchor: start; }
 .worldmap .run-name .run-odds { font-family: var(--body); font-size: 9.5px; fill: #8a3410; }
@@ -167,7 +168,7 @@
 /* Millbrook and the keep, a tap away from anywhere on the map */
 .map-quick { display: flex; gap: 4px; flex: none; }
 .map-quick .map-go { min-height: var(--tap); min-width: var(--tap); display: grid; justify-items: center; align-content: center; gap: 1px;
-  padding: 2px 7px; font-size: 0.68rem; line-height: 1.1; }
+  padding: 2px 7px; font-size: 0.72rem; line-height: 1.1; }
 .map-quick .map-go .icon svg { width: 18px; height: 18px; vertical-align: 0; }
 
 /* the hero on the map: a 64-pixel sprite whose feet stand at its (left, top) */
@@ -242,7 +243,7 @@
 .town-tabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 3px; } /* six places from Phase 6: the Arena */
 .town-tab {
   min-height: 52px; display: grid; justify-items: center; align-content: center; gap: 3px; padding: 4px 2px; border-radius: 8px;
-  border: 1px solid var(--line); background: var(--panel); color: var(--text-dim); font-family: var(--display); font-size: 0.64rem;
+  border: 1px solid var(--line); background: var(--panel); color: var(--text-dim); font-family: var(--display); font-size: 0.7rem;
   line-height: 1.1; cursor: pointer; min-width: 0;
 }
 .town-tab .icon svg { width: 19px; height: 19px; }
@@ -287,7 +288,7 @@
 .zone-row.locked .zone-head .name { color: var(--muted); }
 .zone-head .lv { font-size: 0.78rem; color: var(--muted); white-space: nowrap; }
 .zone-head em {
-  font-style: normal; font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap;
+  font-style: normal; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap;
   color: var(--gold-bright); background: var(--bg-0); border: 1px solid var(--gold-dim); border-radius: 10px; padding: 1px 8px;
 }
 .zone-head .icon { color: var(--muted); }

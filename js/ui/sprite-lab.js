@@ -5,6 +5,7 @@
 // nineteen sets; Phase 7, step 1 the Legacy page: the crests, the keep growing, the Hall of Legends and its glass case; and
 // the Stories page: the five story arcs' people and climaxes).
 
+import { creditsBody } from './credits.js';
 import { RACES, HAIR_STYLES, HAIR_COLORS, BEARDS } from '../../data/races.js';
 import { CLASSES, TREE, START_IDS, treeOf } from '../../data/classes.js';
 import { COMPANIONS, ROLES } from '../../data/companions.js';
@@ -789,29 +790,7 @@ export function mountSpriteLab(root) {
     },
 
     credits() {
-      const body = el('div', { className: 'credits' }, el('p', { className: 'help', textContent: 'Loading the credits…' }));
-      panel.append(el('h2', { textContent: 'Credits' }), body);
-      import('../../data/credits.js').then(({ LPC_COMMIT, CREDITS }) => {
-        const artists = [...new Set(CREDITS.flatMap((c) => c.credits.flatMap((f) => f.authors)))].sort((a, b) => a.localeCompare(b));
-        const licences = [...new Set(CREDITS.flatMap((c) => c.credits.flatMap((f) => f.licenses)))].sort();
-        const repo = 'https://github.com/LiberatedPixelCup/Universal-LPC-Spritesheet-Character-Generator';
-        put(body,
-          help(`Every character picture is LPC art (the Liberated Pixel Cup), from the Universal LPC Spritesheet Character Generator at commit <a href="${repo}/tree/${LPC_COMMIT}" target="_blank" rel="noopener">${LPC_COMMIT.slice(0, 7)}</a>. The sprite tool writes these credits from the generator's own records, so they match the art exactly. Some pieces were recoloured, shortened for the Halfling, or given stand-in frames; <a href="CREDITS.md">CREDITS.md</a> explains how.`),
-          el('h3', { textContent: `Artists (${artists.length})` }),
-          el('p', { className: 'help', textContent: artists.join(', ') }),
-          el('h3', { textContent: 'Licences' }),
-          el('p', { className: 'help', textContent: licences.join(', ') }),
-          el('h3', { textContent: `Pieces used (${CREDITS.length})` }),
-          CREDITS.map((c) => el('details', {},
-            el('summary', { textContent: c.name }),
-            el('code', { textContent: c.def }),
-            c.credits.map((f) => el('div', { className: 'file' },
-              el('code', { textContent: f.file }),
-              el('span', { textContent: `By ${f.authors.join(', ')}` }),
-              el('span', { textContent: `Licences: ${f.licenses.join(', ')}` }),
-              f.urls.map((u) => el('a', { href: u, textContent: u, target: '_blank', rel: 'noopener' })))))),
-        );
-      }).catch(() => put(body, el('p', { className: 'help', textContent: 'The credits could not be loaded. They are also in CREDITS.md.' })));
+      panel.append(el('h2', { textContent: 'Credits' }), creditsBody());
       return {};
     },
   };

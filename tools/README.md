@@ -155,6 +155,12 @@ node tools/simulate.mjs tune
   `fixtures/save-v18.json` (a level-44 Dwarf Berserker, reborn once, in chapter 7);
   `check.mjs` loads each to prove every upgrade step still brings an old hero across.
 
+## footprints-words.mjs and make-icons.html (Phase 8)
+
+- `footprints-words.mjs` holds the Footprints North rewritten, checks that every line fits its chapter, and writes `phase8-words.md` for
+  Rob to read. Step 3 of Phase 8 moves the words into `data/campaign.js`.
+- `make-icons.html` draws the home screen icons in `assets/icons/` with the game's own sprites. Open it through `serve.py`.
+
 ## serve.py: local test server
 
 ```bash

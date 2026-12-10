@@ -1568,10 +1568,53 @@ Decided by Rob after step 5 (10 December 2026: "Set world boss to 5% and rebalan
 - Every fork is within 3% in every span, play and gold worth, for a first hero (widest 2.9%, the Warlord and Raider at 40 to 59) and for a
   reborn one with every boon twice and the keep at 7 (widest 2.8%). `check.mjs` section 15 and the report judge both in the gear really worn.
 
+## Phase 8 decisions
+Approved by Rob before building (10 December 2026; Phase 7 passed his phone test), with every recommendation Claude made and one ask of his
+own (the campfire, in step 1). Seven steps, each pushed live and ending with a short phone checklist; each waits for Rob's look at the one
+before: 1, tidying up; 2, sound and music; 3, the Footprints North rewritten; 4, all the other words; 5, weather and run moments; 6, a use
+for late gold; 7, the last check (every screen, the checks, the balance report, old saves, the final phone test).
+Rob's rules for the phase: rewritten words are read by him before they go in the game; the LPC credits stay complete and exact; no change to
+the balance or to existing saves but what the plan names.
+1. The Footprints North keeps its plot, people, places and chapter titles; its lines are rewritten: the carter named and paid off, the
+   Hollow Choir given clear reasons, Corwen not vanishing after chapter 8, more humour.
+2. Weather in the questing scenes (step 5): looks only, by zone, off with reduced motion.
+3. Run moments (step 5): a move's name over the hero as it fires; the hero's fall on a lost room.
+4. A home screen icon, as Tavernborn's; no offline play. On an iPhone the icon may keep a save of its own, so Rob is told to copy a save
+   string first.
+5. Late gold (step 6): plinths in the Hall (plain stone, marble, bronze, silver, gold), no power, save version 20; Rob looks at them first.
+6. Run cards: the chance, who goes along, the approach and the button in easy reach, the rest folded under "More".
+7. A calmer Chronicle (step 4): routine salvage joined into one line; lines already written stay.
+Sound (step 2): one sound a moment, coins when spending, a chime on welcome back, silent questing, a darker map theme; mute, effects, music,
+volume and a test sound in Settings (mute off, effects on, music off, 60%), kept on the device and not in the save; a listening page first.
+Left out: balance changes and new content, offline play, recorded sound and voices, rewriting the five later stories, the rivals' names.
+Noted for step 4: "kept them" for names such as Warcoat of Rings (`js/chronicle.js`), finds without an article, the hero's whole name
+repeated, the decree that "pays double" for +25%, raw hair names at creation, Footprints-era moments and encounters told to later heroes, the
+Gilded Ossuary's two moments, "Nobody answers Elusive; nobody answers Warded" on run cards, `again` unused in `data/bosses.js`.
+
+Step 1, tidying up, as built (10 December 2026; no save change, no balance change):
+- The campfire (Rob's ask; `js/ui/campfire.js`, its motion in `css/backdrops.css`): bigger, drawn in pixel art at the sprites' own scale, with
+  embers and sparks rising off it; still under reduced motion. At camp and while resting. A resting hero or companion sits on the ground: LPC's
+  third sitting frame, the chair pose, is left out of `sit` in `js/sprite.js`.
+- Run cards (`runCard`, `beyondCard`, `bossCard`, `chapterCard` in `js/ui/map.js`): the chance, the traits, who goes along, the approach and one
+  line of pay (`paySum`), then "More about this" (`moreBox`, folded, left as the player last had it) with the set, the moves, the rooms and the
+  small print; the button to go in held at the card's foot (`goBar`). The Ascended picker is in reach once a tier is open, else under More; the
+  injury warning is in reach when the hero is hurt.
+- The Map's stacked notices are tiles, two to a row (`waiting`): choose a class, skill points, finds, the road, retire. The Hero tab keeps
+  its full notices.
+- Touch targets: `.btn.small` is 44 px. The smallest text was raised to about 0.7rem, the map's close-up names to 10 units.
+- Settings: a new About, the credits inside the game (`js/ui/credits.js`, every record of `data/credits.js`, shared with the lab), "Time away"
+  gone, Start over last and saying that it deletes everything.
+- The home screen icon: `manifest.webmanifest`, `assets/icons/`, drawn by `tools/make-icons.html`. `index.html` shows a title while the files
+  load, and "Try again" if one does not arrive (a black page before).
+- `tools/footprints-words.mjs` holds the Footprints North rewritten, checks that it fits and writes `tools/phase8-words.md` for Rob to read. Not
+  in the game until step 3, which moves it into `data/campaign.js` and adds Nat Purslow to `CAST`.
+
 ## Status
-- Current phase: 8 (Polish), not begun. Phase 7 (Legacy) passed Rob's phone test (10 December 2026), every step, the World Boss ladder and the
-  class rebalance included. Known to wait for Phase 8: Settings' About text still describes Phase 3; its credits button opens
-  `CREDITS.md`; weather in the questing scenes (design doc) was never built; gold piles up past 60 once the keep is full.
+- Current phase: 8 (Polish). Rob approved the plan (10 December 2026; see the Phase 8 decisions). Step 1 (tidying up) built and pushed, waiting
+  for his phone test and for him to read `tools/phase8-words.md`. Tested at 375 x 812 in the browser: the four kinds of run card, the tiles, every
+  tab and the town's six places (no button under 44 px, nothing cut off), map names clear of each other in all four close-ups, the campfire at
+  camp and resting, the credits in the game and in the lab, the message when a file does not arrive.
+- Phase 7 (Legacy) passed Rob's phone test (10 December 2026), every step, the World Boss ladder and the class rebalance included.
 - Phase 7, step 5 (the five later stories and the final balance report, save version 19) built and pushed; with it every step of Phase 7 is
   built. Then, at Rob's word, the World Boss ladder at 5% a rung and the level-40 classes rebalanced (see the end
   of the Phase 7 decisions), pushed; the class choice and a rung-4 card looked at in the browser at 375 x 812.

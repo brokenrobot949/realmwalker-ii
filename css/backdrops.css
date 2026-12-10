@@ -73,20 +73,30 @@
 .scene.open-sky[data-time='dusk'] .stars { opacity: 0.35; }
 .scene[data-time='night'] canvas { filter: brightness(0.88) saturate(0.9); }
 
-/* The campfire, lit while the hero waits at camp, on the ground line beside them (GROUND in js/ui/scene.js). */
-.campfire { display: none; position: absolute; z-index: 2; bottom: 42px; left: calc(50% - 92px); width: 30px; height: 34px; pointer-events: none;
-  background:
-    linear-gradient(20deg, transparent 40%, #5a3a22 40% 60%, transparent 60%) 0 100% / 30px 8px no-repeat,
-    linear-gradient(-20deg, transparent 40%, #4a2f1b 40% 60%, transparent 60%) 0 100% / 30px 8px no-repeat; }
-.campfire::before { content: ''; position: absolute; left: -26px; right: -26px; bottom: -6px; height: 40px; border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(255, 170, 70, 0.45), transparent); animation: glow 1.8s ease-in-out infinite alternate; }
-.campfire i { position: absolute; bottom: 5px; left: 50%; width: 14px; height: 22px; margin-left: -7px; border-radius: 50% 50% 45% 45% / 65% 65% 35% 35%;
-  background: radial-gradient(ellipse at 50% 80%, #fff3b0 0 20%, #ffb43c 45%, #e0521e 75%, transparent 76%); transform-origin: 50% 100%;
-  animation: flicker 0.9s ease-in-out infinite alternate; }
-.campfire i:nth-child(2) { width: 10px; height: 16px; margin-left: -12px; animation-duration: 0.7s; animation-delay: -0.3s; }
-.campfire i:nth-child(3) { width: 10px; height: 15px; margin-left: 2px; animation-duration: 0.8s; animation-delay: -0.5s; }
-@keyframes flicker { from { transform: scale(0.9, 0.85) skewX(-4deg); } to { transform: scale(1.05, 1.1) skewX(4deg); } }
+/* The campfire, lit at camp and while the hero rests, on the ground line beside them (GROUND in js/ui/scene.js). Its flames are a
+   strip of eight frames (js/ui/campfire.js); the embers and sparks move by transform alone, so the phone never redraws the scene. */
+.campfire { display: none; position: absolute; z-index: 2; bottom: 42px; left: max(-6px, calc(50% - 178px)); width: var(--fw); height: var(--fh); pointer-events: none; }
+.campfire::before { content: ''; position: absolute; left: -70px; right: -70px; bottom: -34px; height: 190px; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 170, 70, 0.5), rgba(255, 140, 50, 0.18) 55%, transparent); animation: glow 1.8s ease-in-out infinite alternate; }
+.campfire i { position: absolute; inset: 0; background-size: var(--strip) 100%; background-repeat: no-repeat; image-rendering: pixelated; animation: flames 0.88s steps(8) infinite; }
+.campfire .ember { position: absolute; left: 50%; bottom: 52px; width: 4px; height: 4px; margin-left: -2px; background: #ffb04a; box-shadow: 0 0 6px 1px rgba(255, 130, 40, 0.7);
+  opacity: 0; animation: ember 5s linear infinite; }
+.campfire .ember:nth-of-type(3n) { width: 3px; height: 3px; background: #ff7a2c; }
+.campfire .spark { width: 3px; height: 3px; background: #fff0b0; animation-name: spark; animation-timing-function: ease-out; }
+@keyframes flames { to { background-position: calc(-1 * var(--strip)) 0; } }
+@keyframes ember {
+  0% { transform: translate(var(--x), 0); opacity: 0; }
+  10% { opacity: 1; }
+  35% { transform: translate(calc(var(--x) + var(--dx) * 0.7), calc(var(--up) * 0.35)); }
+  65% { transform: translate(calc(var(--x) + var(--dx) * 0.3), calc(var(--up) * 0.65)); opacity: 0.85; }
+  100% { transform: translate(calc(var(--x) + var(--dx)), var(--up)); opacity: 0; } }
+@keyframes spark {
+  0% { transform: translate(var(--x), 0); opacity: 0; }
+  5% { opacity: 1; }
+  40% { transform: translate(calc(var(--x) + var(--dx) * 0.8), var(--up)); opacity: 1; }
+  60%, 100% { transform: translate(calc(var(--x) + var(--dx) * 1.2), calc(var(--up) * 0.8)); opacity: 0; } }
 @keyframes glow { from { opacity: 0.6; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .campfire i, .campfire::before { animation: none; } .campfire .ember { display: none; } }
 .scene.camp .campfire { display: block; }
 
 /* 1. Millbrook Fields: a market town on the skyline, a windmill, the tree line, and wheat right up to it. */

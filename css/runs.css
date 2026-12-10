@@ -334,7 +334,7 @@
 .run-row .where { font-size: 0.76rem; color: var(--muted); }
 .run-row .odds-small { font: 700 1rem var(--body); color: var(--gold-bright); background: var(--bg-0); border: 1px solid var(--dungeon);
   border-radius: 12px; padding: 1px 9px; }
-.run-row em { font-style: normal; font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--bg-0);
+.run-row em { font-style: normal; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--bg-0);
   background: var(--dungeon); border-radius: 10px; padding: 2px 8px; }
 .run-row .lv { display: flex; align-items: center; gap: 4px; font-size: 0.78rem; color: var(--muted); white-space: nowrap; }
 .run-row .lv svg { width: 14px; height: 14px; }
@@ -451,3 +451,16 @@
 .run-row.worldboss em { background: var(--worldboss); }
 .odds.worldboss { color: var(--worldboss); }
 .kicker .wmark { color: var(--worldboss); }
+
+/* ----- every run's card (Phase 8): what a clear pays at a glance, the details folded, the button held at the card's foot ----- */
+.pay-sum { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; font-size: 0.9rem; color: var(--text-dim); }
+.pay-sum b { color: var(--text); font-weight: 600; white-space: nowrap; }
+.pay-sum b.gold { color: var(--gold-bright); }
+.more { border: 1px solid var(--line); border-radius: 8px; padding: 0 12px; }
+.more summary { min-height: var(--tap); display: flex; align-items: center; justify-content: space-between; cursor: pointer; color: var(--text-dim); list-style: none; }
+.more summary::-webkit-details-marker { display: none; }
+.more summary::after { content: ''; width: 8px; height: 8px; border: solid var(--gold); border-width: 0 2px 2px 0; transform: rotate(45deg); margin: -4px 4px 0 0; }
+.more[open] summary::after { transform: rotate(225deg); margin-top: 4px; }
+.more > :not(summary) { margin: 0 0 10px; }
+.sheet-body > .go-bar { position: sticky; bottom: -16px; z-index: 3; display: grid; gap: 8px; margin: 0 0 -16px; padding: 10px 14px 12px; background: var(--bg-1); border-top: 1px solid var(--line); }
+.card-head .back { justify-self: start; }

@@ -24,8 +24,9 @@ export const ANIMS = {
   shoot: { name: 'Shoot', frames: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], fps: 12, rows: 4, rest: 300 },
   spellcast: { name: 'Spellcast', frames: [0, 1, 2, 3, 4, 5, 6], fps: 10, rows: 4, rest: 400 },
   combat_idle: { name: 'Combat stance', frames: [0, 1], fps: 2.5, rows: 4 },
-  // LPC's three sitting poses (on the ground, cross-legged, on a seat), shown one after another
-  sit: { name: 'Sit', frames: [0, 1, 2], fps: 0.6, rows: 4 },
+  // LPC's two poses sitting on the ground (one knee up, cross-legged), one after the other; its third, on a chair that is not
+  // there, is left out (Rob, Phase 8)
+  sit: { name: 'Sit', frames: [0, 1], fps: 0.2, rows: 4 },
   hurt: { name: 'Hurt', frames: [0, 1, 2, 3, 4, 5], fps: 8, rows: 1, rest: 900 },
 };
 export const FACINGS = ['up', 'left', 'down', 'right'];

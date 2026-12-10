@@ -47,9 +47,8 @@ import { winChance, woundChance, purseOf, foeName, isChampion } from '../arena.j
 import { ARENA } from '../../data/arena.js';
 import { pointsToSpend, fxOf, SKILLS } from '../skills.js';
 import { sealedSlots } from '../looks.js';
-import { ROAD_TEXT } from '../../data/encounters.js';
 import { guildCard, alongPart } from './guild.js';
-import { riteNote } from './rite.js';
+import { retireBlocked } from '../legacy.js';
 import { keepScene, buildingsPart, keepKey } from './stronghold.js';
 import { keepMarkURL, keepStageOf, KEEP_MARK_SIZE } from './keep-px.js';
 import { keepTotal } from '../stronghold.js';
@@ -299,12 +298,9 @@ export function mountMap(section, app) {
   const clockWord = el('small');
   const nowClock = el('div', { className: 'now-clock', attrs: { role: 'timer' } }, clockNum, clockWord);
   const now = el('div', { className: 'now' }, el('div', { className: 'now-text' }, nowTitle, nowLine), nowClock, nowAct, nowBar);
-  // under it, once the hero reaches a fork (level 20, then 40) and until the player chooses: the choice is ready
-  const forkNote = el('div', { className: 'fork-note', hidden: true });
-  const sealNote = el('div', { className: 'fork-note seal-note', hidden: true }); // sealed finds to open (Phase 5, step 4)
+  // under it, what waits for the player (Phase 8: one tile each, two to a row): retiring, the fork, skill points, finds, the road
+  const waiting = el('div', { className: 'waiting', hidden: true });
   const decreeNote = el('div', { className: 'decree-note', hidden: true }); // the day's decree (Phase 6, step 2)
-  const roadNote = el('div', { className: 'fork-note road-note', hidden: true }); // encounters waiting on the road (Phase 6, step 3)
-  const riteNoteBox = el('div', { className: 'fork-note rite-note', hidden: true }); // the story told: retire (Phase 7, step 2)
 
   // the map, with a bar over it (the region shown and "World", or the world and what tapping does), and the hero's
   // sprite laid over it
@@ -336,7 +332,7 @@ export function mountMap(section, app) {
   const xpBar = bar('xp');
   const nextRoll = el('p', { className: 'sub' });
   section.append(
-    el('div', { className: 'pad map-top' }, now, decreeNote, riteNoteBox, forkNote, sealNote, roadNote, frame),
+    el('div', { className: 'pad map-top' }, now, decreeNote, waiting, frame),
     el('div', { className: 'scene-wrap' }, scene.node, runScene.node, where, sceneClock, el('div', { className: 'scene-task' }, task, el('div', { className: 'beat-row' }, beatBar, beatClock))),
     el('div', { className: 'pad' }, el('div', { className: 'card' }, runBox, levelLine, xpBar, rates, nextRoll)));
 
@@ -348,10 +344,7 @@ export function mountMap(section, app) {
   let mapKey = '';
   let sheetKey = '';
   let nowKey = '';
-  let forkKey = '';
-  let sealKey = -1;
-  let roadKey = -1;
-  let riteKey = '';
+  let waitKey = '';
   let decreeKey = null;
   let svgNow = null;
   let shown = LAYOUTS.world; // the layout drawn
@@ -657,7 +650,7 @@ export function mountMap(section, app) {
     }
     const r = AREA_BY_ID[view];
     put(mapBar, btn('World', () => setView('world'), 'btn small map-world'),
-      el('span', { className: 'map-bar-text' }, el('b', { textContent: r.name }), el('span', { textContent: r.levels })), quick());
+      el('span', { className: 'map-bar-text' }, el('b', { textContent: r.name.replace(/^The /, '') }), el('span', { textContent: r.levels })), quick());
     mapBar.style.setProperty('--region', r.color);
   }
 
@@ -693,8 +686,8 @@ export function mountMap(section, app) {
       part('Questing', el('span', { className: 'qmark' }), el('div', { className: 'zone-rows' }, r.zones.map((z) => zoneRow(z, z.id === zone.id)))),
       part('Campaign', icon('scroll', 'icon cmark'), el('p', { className: 'sub later', textContent: `${storyOf(hero).name}: chapters ${chaptersIn(hero, r.id)[0].chapter} to ${chaptersIn(hero, r.id).at(-1).chapter} of ${storyOf(hero).chapters.length} are told here.` }),
         el('div', { className: 'run-rows' }, chaptersIn(hero, r.id).map((d) => chapterRow(d)))),
-      part('Dungeons', icon('door', 'icon dmark'), dungeons.length ? el('div', { className: 'run-rows' }, dungeons.map((d) => runRow(d))) : later('The dungeons here open in a later update.')),
-      part('Raids', icon('banner', 'icon rmark'), raids.length ? el('div', { className: 'run-rows' }, raids.map((d) => runRow(d))) : later('The raids here open in a later update.')),
+      part('Dungeons', icon('door', 'icon dmark'), el('div', { className: 'run-rows' }, dungeons.map((d) => runRow(d)))),
+      part('Raids', icon('banner', 'icon rmark'), el('div', { className: 'run-rows' }, raids.map((d) => runRow(d)))),
       beyond.length ? part('The Forgotten Beyond', icon('rift', 'icon bmark'), el('div', { className: 'run-rows' }, beyond.map((d) => runRow(d)))) : null,
       worldPart(r));
     body.style.setProperty('--region', r.color);
@@ -897,6 +890,14 @@ export function mountMap(section, app) {
       (open ? '' : ` Opens once ${t === 1 ? 'the run is cleared' : `${ASCENDED[t - 1].name} is cleared`}.`);
   }
 
+  // Every run's card has the same shape (Phase 8, Rob's choice): the chance, who goes along, the approach and the pay first, the
+  // details folded under "More about this" (left as the player last had it), and the button to go in always at the card's foot.
+  let moreOpen = false;
+  const moreBox = (...kids) => el('details', { className: 'more', open: moreOpen, ontoggle: (e) => { moreOpen = e.target.open; } }, el('summary', { textContent: 'More about this' }), kids);
+  const goBar = (...kids) => el('div', { className: 'go-bar' }, kids);
+  const paySum = (what, pay, finds) => el('p', { className: 'pay-sum' }, el('span', { textContent: `${what} pays` }), el('b', { textContent: `${num(pay.xp)} XP` }), pay.gold ? el('b', { className: 'gold', textContent: `${num(pay.gold)} gold` }) : null,
+    finds ? el('b', { textContent: `${finds} finds` }) : null, pay.renown ? el('b', { textContent: `${pay.renown} renown` }) : null);
+
   function runCard(body, d) {
     if (d.type === 'chapter') return chapterCard(body, d);
     if (isWorldBoss(d)) return bossCard(body, d);
@@ -932,6 +933,7 @@ export function mountMap(section, app) {
           attrs: { role: 'radio', 'aria-checked': String(n === t), 'aria-label': n ? `${ASCENDED[n].name}${tierOpen(hero, d, n) ? '' : ', not open yet'}` : 'Normal' },
           onclick: () => { tier = n; sheet.refresh(fillCard); } }, tierOpen(hero, d, n) ? null : icon('lock'), n ? ASCENDED[n].name.replace('Ascended ', '') : 'Normal'))),
       el('p', { className: 'sub', textContent: tierText(d, t, chance) })) : null;
+    const deep = canAscend(d) && ascentsOf(hero, d) > 0; // a tier is open: its picker stays in reach; before that it is under "More"
     put(body,
       el('div', { className: 'strip' }, stillRun(d), el('span', { className: 'strip-name' }, icon(markOf(d), markClass(d)), ` ${d.name}`)),
       el('div', { className: 'card-head' }, back,
@@ -941,20 +943,24 @@ export function mountMap(section, app) {
       hero.level >= d.level ? el('p', { className: 'odds' + (d.type === 'raid' ? ' raid' : '') }, `${Math.round(chance * 100)}%`, el('small', { textContent: `to clear${t ? ` ${ASCENDED[t].name}` : ''}${lucky}` })) : null,
       el('p', { className: 'matchup', textContent: `Traits: ${D.traits.join(' and ')}. ${sentence(matchup).replace(/^./, (c) => c.toUpperCase())}.` }),
       alongCard(D),
-      setPart(d),
-      movesLine(hero),
-      el('ol', { className: 'room-list' },
-        D.rooms.map((room, i) => el('li', { className: i >= d.rooms.length ? 'deeper' : '' }, `${room.name[0].toUpperCase()}${room.name.slice(1)} `, el('span', { textContent: `(${KIND_NAME[room.kind]})` }))),
-        el('li', { className: 'boss' }, icon('skull'), ` The boss: ${bossLabel(save, d)}`)),
-      tiers,
+      deep ? tiers : null,
       el('div', { className: 'card-part approach-part' }, el('h3', {}, el('span', { textContent: 'How to go in' })), pick, el('p', { className: 'sub', textContent: approachText(d, choice) })),
-      el('p', { className: 'sub', textContent: `A clear pays ${num(pay.xp)} XP, ${num(pay.gold)} gold, ${D.drops} finds (${t ? `${t + 1} tiers` : 'a tier'} better than questing in ${inLine(payZone(d).name)}) and ${pay.renown} renown. ` +
-        `The fights bank ${Math.round(ROOM_SHARE * 100)}% of the XP and gold as they go, and a failed run keeps what was banked. Afterwards ${hero.name} quests in ${inLine(ZONE_BY_ID[a.zone].name)} for the rest of the eight hours.` }),
-      el('p', { className: 'sub' + (injuries ? ' hurt' : ''), textContent: risk }),
-      inside ? btn(`${hero.name} is in there now`, null, 'btn wide', { disabled: true })
-        : blocked ? btn(blocked, null, 'btn wide', { disabled: true })
-          : btn(`Go in, ${APPROACHES[choice].name}${t ? `, ${ASCENDED[t].name}` : ''}${a.kind === 'quest' ? ' (the eight hours start again)' : ''}`, go, 'btn primary wide'),
-      injuries && a.kind !== 'run' && a.kind !== 'rest' && a.kind !== 'arena' && a.kind !== 'duel' ? btn(restLabel(hero), () => { sheet.hide(); app.rest(); }, 'btn wide') : null);
+      paySum('A clear', pay, D.drops),
+      injuries ? el('p', { className: 'sub hurt', textContent: risk }) : null,
+      moreBox(deep ? null : tiers,
+        setPart(d),
+        movesLine(hero),
+        el('ol', { className: 'room-list' },
+          D.rooms.map((room, i) => el('li', { className: i >= d.rooms.length ? 'deeper' : '' }, `${room.name[0].toUpperCase()}${room.name.slice(1)} `, el('span', { textContent: `(${KIND_NAME[room.kind]})` }))),
+          el('li', { className: 'boss' }, icon('skull'), ` The boss: ${bossLabel(save, d)}`)),
+        el('p', { className: 'sub', textContent: `Its finds are ${t ? `${t + 1} tiers` : 'a tier'} better than questing in ${inLine(payZone(d).name)}. ` +
+          `The fights bank ${Math.round(ROOM_SHARE * 100)}% of the XP and gold as they go, and a failed run keeps what was banked. Afterwards ${hero.name} quests in ${inLine(ZONE_BY_ID[a.zone].name)} for the rest of the eight hours.` }),
+        injuries ? null : el('p', { className: 'sub', textContent: risk })),
+      goBar(
+        inside ? btn(`${hero.name} is in there now`, null, 'btn wide', { disabled: true })
+          : blocked ? btn(blocked, null, 'btn wide', { disabled: true })
+            : btn(`Go in, ${APPROACHES[choice].name}${t ? `, ${ASCENDED[t].name}` : ''}${a.kind === 'quest' ? ' (the eight hours start again)' : ''}`, go, 'btn primary wide'),
+        injuries && a.kind !== 'run' && a.kind !== 'rest' && a.kind !== 'arena' && a.kind !== 'duel' ? btn(restLabel(hero), () => { sheet.hide(); app.rest(); }, 'btn wide') : null));
   }
 
   // The Forgotten Beyond's card: the chance to come back whole (on average over every length, and for a short, a middling
@@ -983,6 +989,8 @@ export function mountMap(section, app) {
     const back = btn(`‹ ${zone.name}`, () => { picked = { region: zone.region, zone: zone.id }; sheet.refresh(fillCard); sheet.toTop(); redraw(); }, 'btn small back');
     const go = () => { sheet.hide(); app.run(d.id, 'steady'); };
     const injuries = hero.injuries;
+    const hurtNote = el('p', { className: 'sub' + (injuries ? ' hurt' : ''), textContent: `A place gone wrong hurts the hero ${Math.round(INJURY_ON_FAIL * 100)}% of the time, a trap always (less with surplus power, a Dwarf or a Guard along; never below half), and ends the expedition.${classRisk(hero)} ` +
+        (injuries ? `${hero.name} has ${injuries === 1 ? 'one injury' : 'two injuries'}; two, and the hero must rest six hours.` : `${hero.name} is unhurt.`) });
     put(body,
       el('div', { className: 'strip' }, stillRun(d), el('span', { className: 'strip-name' }, icon('rift', 'icon bmark'), ` ${d.name}`)),
       el('div', { className: 'card-head' }, back,
@@ -990,19 +998,22 @@ export function mountMap(section, app) {
         el('p', { className: 'levels', textContent: `Level ${d.level} · ${TYPE_NAME[d.type]} · ${d.shortest} to ${d.longest} places, ${hours(d.shortest * d.roomMinutes)} to ${hours(d.longest * d.roomMinutes)}${isBeaten(save, d) ? ' · crossed' : ''}` }),
         el('p', { className: 'thread', textContent: d.blurb })),
       hero.level >= d.level ? el('p', { className: 'odds beyond' }, pc(chance), el('small', { textContent: `to come back whole${lucky}` })) : null,
-      el('p', { className: 'sub', textContent: `That is over every length an expedition may have, each as likely: the shortest (${hours(d.shortest * d.roomMinutes)}) ${pc(short)}, a middling one (${hours(mid * d.roomMinutes)}) ${pc(middle)}, the longest (${hours(d.longest * d.roomMinutes)}) ${pc(long)}. Nobody knows how long an expedition will be until it is over.` }),
       el('p', { className: 'matchup', textContent: `Every trait is out there, each place one of them at random. ${answered.length ? `${answered.join('; ').replace(/^./, (c) => c.toUpperCase())}; nobody answers the other ${others}.` : 'Nobody answers any of them.'}` }),
       alongCard(d),
-      movesLine(hero),
       el('p', { className: 'sub mythic', textContent: `Back whole, ${hero.name} brings a Mythic weapon home ${pc(MYTHIC_LOW)} of the time after the shortest expedition, more for each place crossed, ${pc(MYTHIC_HIGH)} after the longest. An expedition that falls brings nothing Mythic back, and nothing else Mythic is ever found.` }),
-      el('p', { className: 'sub', textContent: `Each place crossed pays ${num(pay.xp)} XP and ${num(pay.gold)} gold, kept if the expedition falls; coming back whole pays renown for the time out there (${hourRenown} an hour). ` +
-        `Nothing shortens the Beyond: there is no approach to pick, and surplus power does not hurry it. Afterwards ${hero.name} quests in ${inLine(ZONE_BY_ID[a.zone].name)} for the rest of the eight hours.` }),
-      el('p', { className: 'sub' + (injuries ? ' hurt' : ''), textContent: `A place gone wrong hurts the hero ${Math.round(INJURY_ON_FAIL * 100)}% of the time, a trap always (less with surplus power, a Dwarf or a Guard along; never below half), and ends the expedition.${classRisk(hero)} ` +
-        (injuries ? `${hero.name} has ${injuries === 1 ? 'one injury' : 'two injuries'}; two, and the hero must rest six hours.` : `${hero.name} is unhurt.`) }),
-      inside ? btn(`${hero.name} is out there now`, null, 'btn wide', { disabled: true })
-        : blocked ? btn(blocked, null, 'btn wide', { disabled: true })
-          : btn(`Set out${a.kind === 'quest' ? ' (the eight hours start again)' : ''}`, go, 'btn primary wide'),
-      injuries && a.kind !== 'run' && a.kind !== 'rest' && a.kind !== 'arena' && a.kind !== 'duel' ? btn(restLabel(hero), () => { sheet.hide(); app.rest(); }, 'btn wide') : null);
+      paySum('Each place crossed', { ...pay, renown: 0 }, 0),
+      injuries ? hurtNote : null,
+      moreBox(
+        el('p', { className: 'sub', textContent: `That is over every length an expedition may have, each as likely: the shortest (${hours(d.shortest * d.roomMinutes)}) ${pc(short)}, a middling one (${hours(mid * d.roomMinutes)}) ${pc(middle)}, the longest (${hours(d.longest * d.roomMinutes)}) ${pc(long)}. Nobody knows how long an expedition will be until it is over.` }),
+        movesLine(hero),
+        el('p', { className: 'sub', textContent: `Each place crossed pays ${num(pay.xp)} XP and ${num(pay.gold)} gold, kept if the expedition falls; coming back whole pays renown for the time out there (${hourRenown} an hour). ` +
+          `Nothing shortens the Beyond: there is no approach to pick, and surplus power does not hurry it. Afterwards ${hero.name} quests in ${inLine(ZONE_BY_ID[a.zone].name)} for the rest of the eight hours.` }),
+        injuries ? null : hurtNote),
+      goBar(
+        inside ? btn(`${hero.name} is out there now`, null, 'btn wide', { disabled: true })
+          : blocked ? btn(blocked, null, 'btn wide', { disabled: true })
+            : btn(`Set out${a.kind === 'quest' ? ' (the eight hours start again)' : ''}`, go, 'btn primary wide'),
+        injuries && a.kind !== 'run' && a.kind !== 'rest' && a.kind !== 'arena' && a.kind !== 'duel' ? btn(restLabel(hero), () => { sheet.hide(); app.rest(); }, 'btn wide') : null));
   }
 
   // A World Boss's card (Phase 6, step 5): "Something stirs at {zone}" until it is felled, then its name; the rung, its phases (the
@@ -1040,20 +1051,24 @@ export function mountMap(section, app) {
       el('p', { className: 'sub', textContent: `Every phase is fought like a boss: lose one and the fight is over.${grown}` }),
       el('p', { className: 'matchup', textContent: `Traits: ${D.traits.join(' and ')}, either in any phase. ${sentence(matchup).replace(/^./, (c) => c.toUpperCase())}.` }),
       alongCard(D),
-      movesLine(hero),
-      el('ol', { className: 'room-list' },
-        D.rooms.map((room) => el('li', {}, `${room.name[0].toUpperCase()}${room.name.slice(1)}`)),
-        el('li', { className: 'boss' }, icon('skull'), ` Last: ${named ? D.boss.room : 'what waits at the end'}`)),
       el('div', { className: 'card-part approach-part' }, el('h3', {}, el('span', { textContent: 'How to go in' })), pick, el('p', { className: 'sub', textContent: approachText(D, choice) })),
-      el('p', { className: 'sub', textContent: `Felling it pays ${num(pay.xp)} XP and ${pay.renown} renown: no gold and no finds. Each phase held banks ${Math.round(ROOM_SHARE * 100)}% of the XP, shared out, and a lost fight keeps what was banked. ` +
-        (d.endless ? 'It never stays down: felled, it rises again here.' : `Felled, it is gone, and something else stirs.`) + ` Afterwards ${hero.name} quests in ${inLine(ZONE_BY_ID[a.zone].name)} for the rest of the eight hours.` }),
-      el('p', { className: 'sub' + (injuries ? ' hurt' : ''), textContent: `A World Boss hurts the hero even when it falls: ${pc(WORLD_BOSS.onClear)} of the time after a win, ${pc(WORLD_BOSS.onFail)} after a lost phase (less with surplus power, fewer-injury bonuses and Cautious, never below half). ` +
-        `For ${hero.name} going in ${APPROACHES[choice].name}: ${pc(clearWoundChance(hero, D, power, null, choice))} after felling it.${classRisk(hero)} ` +
-        (injuries ? `${hero.name} has ${injuries === 1 ? 'one injury' : 'two injuries'}; two, and the hero must rest six hours.` : `${hero.name} is unhurt; two injuries, and the hero must rest six hours.`) }),
-      fighting ? btn(`${hero.name} is fighting it now`, null, 'btn wide', { disabled: true })
-        : blocked ? btn(blocked, null, 'btn wide', { disabled: true })
-          : btn(`Go in, ${APPROACHES[choice].name}${a.kind === 'quest' ? ' (the eight hours start again)' : ''}`, go, 'btn primary wide'),
-      injuries && a.kind !== 'run' && a.kind !== 'rest' && a.kind !== 'arena' && a.kind !== 'duel' ? btn(restLabel(hero), () => { sheet.hide(); app.rest(); }, 'btn wide') : null);
+      paySum('Felling it', pay, 0),
+      el('p', { className: 'sub hurt', textContent: `It may wound ${hero.name} even when it falls: ${pc(clearWoundChance(hero, D, power, null, choice))} of the time, going in ${APPROACHES[choice].name}.${injuries ? ` ${hero.name} has ${injuries === 1 ? 'one injury' : 'two injuries'}; two, and the hero must rest six hours.` : ''}` }),
+      moreBox(
+        movesLine(hero),
+        el('ol', { className: 'room-list' },
+          D.rooms.map((room) => el('li', {}, `${room.name[0].toUpperCase()}${room.name.slice(1)}`)),
+          el('li', { className: 'boss' }, icon('skull'), ` Last: ${named ? D.boss.room : 'what waits at the end'}`)),
+        el('p', { className: 'sub', textContent: `Each phase held banks ${Math.round(ROOM_SHARE * 100)}% of the XP, shared out, and a lost fight keeps what was banked. ` +
+          (d.endless ? 'It never stays down: felled, it rises again here.' : `Felled, it is gone, and something else stirs.`) + ` Afterwards ${hero.name} quests in ${inLine(ZONE_BY_ID[a.zone].name)} for the rest of the eight hours.` }),
+        el('p', { className: 'sub' + (injuries ? ' hurt' : ''), textContent: `A World Boss hurts the hero even when it falls: ${pc(WORLD_BOSS.onClear)} of the time after a win, ${pc(WORLD_BOSS.onFail)} after a lost phase (less with surplus power, fewer-injury bonuses and Cautious, never below half). ` +
+          `For ${hero.name} going in ${APPROACHES[choice].name}: ${pc(clearWoundChance(hero, D, power, null, choice))} after felling it.${classRisk(hero)} ` +
+          (injuries ? `${hero.name} has ${injuries === 1 ? 'one injury' : 'two injuries'}; two, and the hero must rest six hours.` : `${hero.name} is unhurt; two injuries, and the hero must rest six hours.`) })),
+      goBar(
+        fighting ? btn(`${hero.name} is fighting it now`, null, 'btn wide', { disabled: true })
+          : blocked ? btn(blocked, null, 'btn wide', { disabled: true })
+            : btn(`Go in, ${APPROACHES[choice].name}${a.kind === 'quest' ? ' (the eight hours start again)' : ''}`, go, 'btn primary wide'),
+        injuries && a.kind !== 'run' && a.kind !== 'rest' && a.kind !== 'arena' && a.kind !== 'duel' ? btn(restLabel(hero), () => { sheet.hide(); app.rest(); }, 'btn wide') : null));
   }
 
   // A campaign chapter's card: the run card's parts, told as a chapter (scenes and a climax, who travels with the hero),
@@ -1091,23 +1106,28 @@ export function mountMap(section, app) {
     const pick = el('div', { className: 'approach', attrs: { role: 'radiogroup', 'aria-label': 'Approach' } },
       APPROACH_IDS.map((id) => el('button', { type: 'button', className: 'appr' + (id === choice ? ' on' : ''), attrs: { role: 'radio', 'aria-checked': String(id === choice) },
         onclick: () => { approach = id; sheet.refresh(fillCard); } }, APPROACHES[id].name)));
+    const hurtNote = el('p', { className: 'sub' + (injuries ? ' hurt' : ''), textContent: `A failed fight or climax hurts the hero ${Math.round(INJURY_ON_FAIL * 100)}% of the time, a failed trap always (less going Cautious, more going Bold; never below half).${classRisk(hero)} ` +
+        (injuries ? `${hero.name} has ${injuries === 1 ? 'one injury' : 'two injuries'}; two, and the hero must rest six hours.` : `${hero.name} is unhurt.`) });
     put(body, strip, head,
       hero.level >= d.level ? el('p', { className: 'odds chapter' }, `${Math.round(chance * 100)}%`, el('small', { textContent: `to finish${lucky}` })) : null,
       el('p', { className: 'matchup', textContent: `Traits: ${d.traits.join(' and ')}. ${sentence(matchup).replace(/^./, (c) => c.toUpperCase())}.` }),
-      movesLine(hero),
       companionIn(hero) && d.escort ? el('p', { className: 'sub', textContent: `${castOf(d, d.escort).short} travels with ${hero.name} in this chapter; ${companionNames(hero, companionIn(hero)).short} waits at camp until it is over.` }) : null,
-      el('ol', { className: 'room-list' },
-        d.rooms.map((room) => el('li', {}, `${room.name[0].toUpperCase()}${room.name.slice(1)} `, el('span', { textContent: `(${KIND_NAME[room.kind]})` }))),
-        el('li', { className: 'boss' }, icon('skull'), ` The climax: ${bossLabel(save, d)}`)),
       el('div', { className: 'card-part approach-part' }, el('h3', {}, el('span', { textContent: 'How to go' })), pick, el('p', { className: 'sub', textContent: approachText(d, choice) })),
-      el('p', { className: 'sub', textContent: `Finishing it pays ${num(pay.xp)} XP, ${num(pay.gold)} gold, ${d.drops} finds and ${pay.renown} renown, and opens ${d.chapter < storyOf(hero).chapters.length ? `chapter ${d.chapter + 1}` : 'the Hall of Legends to the hero'}. ` +
-        `The fights bank ${Math.round(ROOM_SHARE * 100)}% of the XP and gold as they go; a chapter that goes wrong keeps what was banked and can be tried again. Afterwards ${hero.name} quests in ${inLine(ZONE_BY_ID[a.zone].name)} for the rest of the eight hours.` }),
-      el('p', { className: 'sub' + (injuries ? ' hurt' : ''), textContent: `A failed fight or climax hurts the hero ${Math.round(INJURY_ON_FAIL * 100)}% of the time, a failed trap always (less going Cautious, more going Bold; never below half).${classRisk(hero)} ` +
-        (injuries ? `${hero.name} has ${injuries === 1 ? 'one injury' : 'two injuries'}; two, and the hero must rest six hours.` : `${hero.name} is unhurt.`) }),
-      inside ? btn(`${hero.name} is in this chapter now`, null, 'btn wide', { disabled: true })
-        : blocked ? btn(blocked, null, 'btn wide', { disabled: true })
-          : btn(`Set out, ${APPROACHES[choice].name}${a.kind === 'quest' ? ' (the eight hours start again)' : ''}`, go, 'btn primary wide'),
-      injuries && a.kind !== 'run' && a.kind !== 'rest' && a.kind !== 'arena' && a.kind !== 'duel' ? btn(restLabel(hero), () => { sheet.hide(); app.rest(); }, 'btn wide') : null);
+      paySum('Finishing it', pay, d.drops),
+      injuries ? hurtNote : null,
+      moreBox(
+        movesLine(hero),
+        el('ol', { className: 'room-list' },
+          d.rooms.map((room) => el('li', {}, `${room.name[0].toUpperCase()}${room.name.slice(1)} `, el('span', { textContent: `(${KIND_NAME[room.kind]})` }))),
+          el('li', { className: 'boss' }, icon('skull'), ` The climax: ${bossLabel(save, d)}`)),
+        el('p', { className: 'sub', textContent: `Finishing it opens ${d.chapter < storyOf(hero).chapters.length ? `chapter ${d.chapter + 1}` : 'the Hall of Legends to the hero'}. ` +
+          `The fights bank ${Math.round(ROOM_SHARE * 100)}% of the XP and gold as they go; a chapter that goes wrong keeps what was banked and can be tried again. Afterwards ${hero.name} quests in ${inLine(ZONE_BY_ID[a.zone].name)} for the rest of the eight hours.` }),
+        injuries ? null : hurtNote),
+      goBar(
+        inside ? btn(`${hero.name} is in this chapter now`, null, 'btn wide', { disabled: true })
+          : blocked ? btn(blocked, null, 'btn wide', { disabled: true })
+            : btn(`Set out, ${APPROACHES[choice].name}${a.kind === 'quest' ? ' (the eight hours start again)' : ''}`, go, 'btn primary wide'),
+        injuries && a.kind !== 'run' && a.kind !== 'rest' && a.kind !== 'arena' && a.kind !== 'duel' ? btn(restLabel(hero), () => { sheet.hide(); app.rest(); }, 'btn wide') : null));
   }
 
   // ----- the hero on the map -----
@@ -1308,48 +1328,25 @@ export function mountMap(section, app) {
       put(decreeNote, strip);
     }
 
-    // the fork ahead, when the hero has reached it: the choice waits for the player (not in a run)
+    // what waits for the player. The story told: the hero may retire (Phase 7; not in a run, on the sand or in a duel). The fork,
+    // once reached (it waits until a run is over), or with none waiting the skill points to spend (not in a run). Sealed finds and
+    // encounters on the road, in a run too (opening a find changes only the look; the road's card says it waits).
     const options = evolveOptions(hero);
-    const fk = `${hero.cls}|${options.join()}|${running}`;
-    // or, with no fork waiting, skill points to spend (Phase 4, step 4; not shown in a run, when they cannot be spent)
     const points = options.length || running ? 0 : pointsToSpend(hero);
-    if (`${fk}|${points}` !== forkKey) {
-      forkKey = `${fk}|${points}`;
-      forkNote.hidden = !options.length && !points;
-      if (options.length) {
-        put(forkNote, el('p', {}, el('b', { textContent: `Level ${CLASSES[options[0]].level}: ` }),
-          `${hero.name} can become ${options.map((id) => an(CLASSES[id].name)).join(' or ')}.${running ? ' The choice waits until the run is over.' : ''}`),
-          running ? null : btn('Choose', () => app.choose(), 'btn primary'));
-      } else if (points) {
-        put(forkNote, el('p', {}, el('b', { textContent: `${points} skill point${points === 1 ? '' : 's'} ` }), 'to spend on the Hero tab.'),
-          btn('Skills', () => app.skills(), 'btn primary'));
-      }
-    }
-
-    // sealed finds the hero wears (Phase 5, step 4): opened from here, in a run too (they change nothing but the look)
-    const sealed = sealedSlots(hero).length;
-    if (sealed !== sealKey) {
-      sealKey = sealed;
-      sealNote.hidden = !sealed;
-      if (sealed) put(sealNote, el('p', {}, icon('coffer', 'icon'), el('b', { textContent: ` Open ${sealed} find${sealed === 1 ? '' : 's'}.` })),
-        btn('Open', () => app.reveal(), 'btn primary'));
-    }
-
-    // encounters waiting on the road (Phase 6, step 3): seen from here, in a run too (the card says they wait)
-    if (hero.road.length !== roadKey) {
-      roadKey = hero.road.length;
-      roadNote.hidden = !roadKey;
-      if (roadKey) put(roadNote, el('p', {}, icon('signpost', 'icon'), el('b', { textContent: ` ${ROAD_TEXT.notice(roadKey)}` })),
-        btn('See', () => app.road(), 'btn primary'));
-    }
-
-    // the story told: the hero may retire to the Hall of Legends (Phase 7, step 2), not in a run, on the sand or in a duel
-    const rk = `${hero.id}|${hero.name}|${hero.chapters}|${a.kind}`;
-    if (rk !== riteKey) {
-      riteKey = rk;
-      const note = riteNote(save, app);
-      riteNoteBox.hidden = !note;
-      put(riteNoteBox, note);
+    const sealed = sealedSlots(hero).length, road = hero.road.length, retire = !retireBlocked(save);
+    const wk = `${hero.id}|${retire}|${options.join()}|${running}|${points}|${sealed}|${road}`;
+    if (wk !== waitKey) {
+      waitKey = wk;
+      const tile = (ic, title, sub, go) => el('button', { type: 'button', className: 'wait-tile', onclick: go, disabled: !go }, icon(ic, 'icon'), el('span', {}, el('b', { textContent: title }), el('small', { textContent: sub })));
+      const tiles = [
+        options.length ? tile('signfork', 'Choose a class', running ? 'once the run is over' : options.map((id) => CLASSES[id].name).join(' or '), running ? null : () => app.choose()) : null,
+        points ? tile('spark', `${points} skill point${points === 1 ? '' : 's'}`, 'to spend', () => app.skills()) : null,
+        sealed ? tile('coffer', `${sealed} find${sealed === 1 ? '' : 's'}`, 'to open', () => app.reveal()) : null,
+        road ? tile('signpost', 'On the road', road === 1 ? 'something happened' : `${road} things happened`, () => app.road()) : null,
+        retire ? tile('laurel', 'Retire', 'the story is told', () => app.retire()) : null,
+      ].filter(Boolean);
+      waiting.hidden = !tiles.length;
+      put(waiting, tiles);
     }
 
     // the map

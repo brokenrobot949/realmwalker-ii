@@ -18,7 +18,7 @@
 .btn.primary:hover:not(:disabled) { background: linear-gradient(180deg, #4a3c22, #2e2414); border-color: var(--gold); box-shadow: 0 0 8px rgba(212, 175, 55, 0.25); }
 .btn.danger { border-color: #5a2424; color: #e0a0a0; }
 .btn.danger:hover:not(:disabled) { border-color: var(--red); box-shadow: 0 0 8px rgba(168, 50, 50, 0.35); color: #f0b8b8; }
-.btn.small { min-height: 36px; padding: 0 10px; font-size: 0.88rem; }
+.btn.small { min-height: var(--tap); padding: 0 10px; font-size: 0.88rem; }
 .btn.wide { width: 100%; white-space: normal; text-align: center; padding-block: 8px; }
 .btn[aria-pressed='true'] {
   background: linear-gradient(180deg, #2a2314, var(--bg-1)); color: var(--gold-bright); border-color: var(--gold);
@@ -49,7 +49,7 @@
 .tabbar button {
   min-height: 54px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text-dim);
   display: grid; justify-items: center; align-content: center; gap: 3px;
-  font-family: var(--display); font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.03em;
+  font-family: var(--display); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0;
 }
 .tabbar svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .tabbar button[aria-selected='true'] { color: var(--gold-bright); background: var(--bg-2); border-color: var(--gold-dim); }
@@ -132,9 +132,9 @@
 .doll-tile.empty .icon svg { width: 22px; height: 22px; opacity: 0.8; }
 .doll-power {
   position: absolute; right: -6px; bottom: -7px; min-width: 24px; padding: 1px 5px; border-radius: 9px;
-  background: #0c0a08; border: 1px solid var(--r); color: var(--text); font-size: 0.68rem; font-weight: 700; line-height: 1.3; text-align: center;
+  background: #0c0a08; border: 1px solid var(--r); color: var(--text); font-size: 0.72rem; font-weight: 700; line-height: 1.3; text-align: center;
 }
-.doll-slot { position: absolute; bottom: 1px; left: 0; right: 0; font-size: 0.56rem; text-transform: uppercase; letter-spacing: 0.04em; color: #4a3e30; text-align: center; }
+.doll-slot { position: absolute; bottom: 1px; left: 0; right: 0; font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0; color: #4a3e30; text-align: center; }
 /* the better rarities shine: Epic and Legendary glow, Mythic pulses */
 .doll-tile[data-rarity='epic'], .doll-tile[data-rarity='legendary'] { box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), 0 0 14px color-mix(in srgb, var(--r) 70%, transparent); }
 .doll-tile[data-rarity='mythic'] { animation: mythic-glow 2s ease-in-out infinite; }
@@ -146,7 +146,7 @@
 .chips { display: flex; gap: 6px; }
 .chip { display: grid; justify-items: center; min-width: 58px; padding: 5px 8px; border-radius: 8px; background: var(--bg-0); border: 1px solid var(--line); }
 .chip b { font-family: var(--display); font-weight: 400; font-size: 1.05rem; color: var(--gold-bright); line-height: 1.2; }
-.chip small { font-size: 0.66rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.chip small { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
 
 /* the Hero tab's sub-tabs, held at the top of the screen while their page scrolls */
 .subtabs {
@@ -183,7 +183,7 @@
 .gear-kind { font-size: 0.74rem; color: var(--muted); }
 .gear-power { display: grid; justify-items: end; }
 .gear-power b { font-family: var(--display); font-weight: 400; font-size: 1.3rem; color: var(--text); line-height: 1.1; }
-.gear-power small { font-size: 0.66rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+.gear-power small { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
 .gear-row.empty { --r: var(--line); background: var(--bg-1); }
 .gear-row.empty .gear-frame { background: var(--bg-0); border-style: dashed; box-shadow: none; color: var(--muted); }
 .gear-row.empty .gear-name { color: var(--muted); font-style: italic; }
@@ -244,6 +244,27 @@ textarea.save-text:focus { outline: none; border-color: var(--steel-dim); }
 .msg { font-size: 0.9rem; font-weight: 600; }
 .msg.bad { color: var(--red-text); }
 .msg.good { color: var(--green); }
+
+.tiny { margin: 8px 0 0; font-size: 0.8rem; color: var(--text-dim); }
+
+/* before the game's files have arrived (index.html) */
+.boot { min-height: 80vh; display: grid; align-content: center; justify-items: center; gap: 12px; padding: 24px; text-align: center; color: var(--text-dim); }
+.boot h1 { margin: 0; font-family: var(--display); font-weight: 400; color: var(--gold-bright); }
+.boot p { margin: 0; }
+
+/* the credits (Phase 8): the list scrolls, "Close" stays */
+.overlay .card.credits-card { display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
+.credits-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-right: 6px; }
+.credits { display: grid; gap: 8px; }
+.credits h3 { margin-top: 6px; }
+.credits p { margin: 0; font-size: 0.9rem; color: var(--text-dim); overflow-wrap: anywhere; }
+.credits a { color: var(--gold-bright); overflow-wrap: anywhere; }
+.credits code { font-size: 0.78rem; word-break: break-all; color: var(--steel); }
+.credits summary { min-height: var(--tap); display: flex; align-items: center; cursor: pointer; border-top: 1px solid var(--line); }
+.credits summary::before { content: '›'; width: 18px; color: var(--gold); }
+.credits details[open] summary::before { content: '⌄'; }
+.credits .file { font-size: 0.85rem; padding: 8px 0; border-top: 1px solid var(--line); display: grid; gap: 4px; }
+.credits .file a { padding: 6px 0; }
 
 /* ----- "While you were away": Realmwalker's modal ----- */
 .overlay { position: fixed; inset: 0; z-index: 50; background: rgba(6, 5, 3, 0.72); display: grid; place-items: center; padding: 14px; overflow-y: auto; }
@@ -380,6 +401,16 @@ select.pick:focus, input.text-input:focus { outline: none; border-color: var(--s
 .fork-note p { margin: 0; font-size: 0.86rem; color: var(--text); }
 .fork-note b { font-family: var(--display); font-weight: 400; color: var(--gold-bright); }
 .fork-note .btn { min-height: var(--tap); }
+/* what waits for the player, under the Map's top line (Phase 8): one tile each, two to a row, so the map stays in view */
+.waiting { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.waiting[hidden] { display: none; }
+.waiting > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+.wait-tile { min-height: 50px; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 8px; padding: 5px 10px; text-align: left; cursor: pointer; min-width: 0;
+  border: 1px solid var(--gold); border-radius: 10px; background: linear-gradient(180deg, #2a2314, var(--bg-1)); color: var(--text); font: inherit; }
+.wait-tile svg { width: 20px; height: 20px; color: var(--gold-bright); }
+.wait-tile b { display: block; font-family: var(--display); font-weight: 400; font-size: 0.92rem; line-height: 1.2; color: var(--gold-bright); }
+.wait-tile small { display: block; font-size: 0.75rem; line-height: 1.25; color: var(--text-dim); }
+.wait-tile:disabled { border-color: var(--line); cursor: default; opacity: 0.85; }
 .overlay .card.evolve { display: flex; flex-direction: column; gap: 8px; }
 .evolve h2 { margin: 0; font-size: 1.3rem; text-align: center; }
 .evolve > .sub { margin: 0; text-align: center; font-size: 0.84rem; }
@@ -435,7 +466,7 @@ select.pick:focus, input.text-input:focus { outline: none; border-color: var(--s
 .comp-head .icon svg, .card-part h3 .gmark svg { width: 17px; height: 17px; vertical-align: -3px; }
 .comp-pick { grid-template-columns: repeat(4, 1fr); }
 .comp-pick .appr { display: grid; align-content: center; line-height: 1.1; padding: 4px 2px; }
-.comp-pick .appr small { font-size: 0.68rem; color: var(--muted); }
+.comp-pick .appr small { font-size: 0.72rem; color: var(--muted); }
 .comp-pick .appr.on small { color: var(--guild); }
 .along-part { display: grid; gap: 6px; }
 .along-part .sub { margin: 0; }
@@ -602,7 +633,7 @@ select.pick:focus, input.text-input:focus { outline: none; border-color: var(--s
 }
 .robe-tile canvas { image-rendering: pixelated; display: block; }
 .robe-tile.shown { box-shadow: 0 0 0 2px var(--gold), 0 0 10px rgba(212, 175, 55, 0.5); }
-.robe-tile.worn::after { content: 'worn'; position: absolute; bottom: -1px; left: 0; right: 0; font-size: 0.5rem; text-transform: uppercase; color: var(--text); background: rgba(0, 0, 0, 0.6); border-radius: 0 0 6px 6px; }
+.robe-tile.worn::after { content: 'worn'; position: absolute; bottom: -1px; left: 0; right: 0; font-size: 0.66rem; line-height: 1.2; color: var(--text); background: rgba(0, 0, 0, 0.6); border-radius: 0 0 6px 6px; }
 .robe-tile[aria-pressed='true'] { outline: 2px solid var(--gold-bright); outline-offset: 2px; }
 
 /* ----- encounters on the road (Phase 6, step 3): the card, the hero at a fork by a signpost ----- */
