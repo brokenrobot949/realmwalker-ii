@@ -3,7 +3,8 @@
 // only the people, the words and the climaxes change. Step 1 holds what the sprite lab draws and tools/phase7-words.md
 // part one tells: each arc's people (drawn as heroes are, as CAST is), each chapter's title, who travels with the hero
 // (`escort`), one line of what happens (`outline`), and its climax with its veil (never named until beaten) and its look
-// (a foe shape from js/ui/foes.js, as the campaign's climaxes are). Step 5 adds each chapter's opening, scenes and ending.
+// (a foe shape from js/ui/foes.js, as the campaign's climaxes are). Each chapter's opening, scenes and ending are in
+// data/arc-words.js, and data/stories.js joins the two to the campaign's numbers (step 5).
 
 const kit = (rarity, weapon = rarity) => ({ helm: rarity, armour: rarity, gloves: rarity, boots: rarity, cloak: rarity, weapon });
 // a climax's look: a foe shape in four colours (body, shade, light, a detail), eyes gold unless given

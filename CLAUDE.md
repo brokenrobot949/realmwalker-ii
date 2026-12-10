@@ -127,8 +127,10 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   built in the keep (`hero.keep`, each building's level, carried to each new hero as the boons are), no gold paid to it (`stats.keep`),
   and the Chronicle's kind `keep`; `UPGRADES[17]` a version-17 save, step 4: the Bestiary (`save.book`) and what was earned
   (`save.earned`) empty, then filled by `recall` from what the save remembers, the title renown brings (`hero.title` ''), the rests slept
-  (`stats.rests`, about one for every five hours rested) and a legend's rival's defeats;
-  `tools/fixtures/save-v1.json` to `save-v17.json` are real saves of each that the checks load);
+  (`stats.rests`, about one for every five hours rested) and a legend's rival's defeats; `UPGRADES[18]` a version-18 save, step 5: the
+  story each hero tells (`hero.arc`: the Footprints North, but a reborn hero who had not begun it again takes a later story picked from
+  their id, no dice), the story drawn for the next hero (`hero.nextArc` ''), the later stories' climaxes beaten (`book.tales`);
+  `tools/fixtures/save-v1.json` to `save-v18.json` are real saves of each that the checks load);
   `migrate` cleans any loaded save;
   `exportSave`/`importSave` the save string (`RW2.` + base64 JSON). Stored in localStorage under `realmwalker2.save`.
 - `js/rng.js` the seeded dice (mulberry32), state in `save.rng`. `js/rules.js` the numbers (XP curve
@@ -343,7 +345,13 @@ and veil), Credits.
   (an achievement's, picked with `setTitle` in `js/actions.js`, else renown's). `js/ui/bestiary.js` (`mountBestiary`: six pages with
   their counts), `js/ui/achievements.js` (`mountAchievements`; `showTitles`, the picker the Hero tab's "Change" opens). The crest
   (`js/ui/crest.js`) and the title stand by the name in the header, on the Hero tab and on the Hall's plaques.
-- Phase 7, step 1, used only by the lab until their steps: `js/ui/crest.js` (`crestSvg`: the shield, the race's colour,
+- The six stories (Phase 7, step 5): `data/stories.js` (`STORIES`, the Footprints North first; `STORY_BY_ID`; `STORY_RUNS`, the fifty later
+  chapters, each a run in `RUN_BY_ID` but not `RUNS`, with `arc`, its story, and `spot`, the campaign chapter whose place on the map and
+  numbers it takes; `castOf`), from `data/campaign.js`, `data/arcs.js` (people, outlines, climaxes) and `data/arc-words.js` (every
+  line; `node tools/arc-words.mjs` checks them and writes `tools/phase7-words-2.md`). `storyOf(hero)`, `nextChapter`, `chapterState` and
+  `campaignDone` in `js/runs.js` follow the hero's own story (`hero.arc`). `js/legacy.js`: `storiesOpen`, `everyStoryTold`, `drawStory`
+  (with the save's dice the first time the rite opens, kept in `hero.nextArc`).
+- Phase 7, step 1, first drawn for the lab: `js/ui/crest.js` (`crestSvg`: the shield, the race's colour,
   `RACE_COLORS`, the border by the class's level, `BORDERS`, each class's mark, `MARKS`), `js/ui/keep-px.js` (the Stronghold in pixel
   art, Rob's option A after the first keep looked like a picture book: `buildingCanvas(id, stage)` each building in the keep's
   courtyard at dusk, a frame, walls, roofed, then lived in; `keepSceneCanvas(levels)` the keep's tower in its courtyard with the
@@ -352,7 +360,7 @@ and veil), Credits.
   lit at 70; `keepMarkCanvas`, `keepMarkURL`, the map's small keep growing the same way),
   `data/stronghold.js` (`BUILDINGS`: each building's bonus `kind` and size a level `per`, its stages' words; `buildCost`, 2,500 x
   1.55 to the level; `stageOf`, `STAGES` 1, 4, 7, 10), `data/arcs.js` (`ARCS`: the five arcs, each its people, `cast`, drawn as
-  CAST is, and ten chapters with title, escort, outline and climax, `boss`, its veil and its foe look; step 5 adds the words).
+  CAST is, and ten chapters with title, escort, outline and climax, `boss`, its veil and its foe look; their words are in `data/arc-words.js`).
   `tools/phase7-words.md` part one holds every name and line of the phase.
 - `js/sprite.js` LPC compositing and animation (from Tavernborn): `heroLook`, `companionLook` (a companion at a bond rank), `foeLook`, `animFor` (the
   animation really played, so a weapon never vanishes), `SpriteView` (one animated figure on a stage),
@@ -1518,14 +1526,46 @@ readings and the lines not in the list were Claude's, told to Rob):
 - Save version 18 (`UPGRADES[17]`, `tools/fixtures/save-v17.json`: a level-35 Dwarf Berserker, reborn once, one legend in the Hall);
   `check.mjs` section 26.
 
+Step 5, the five later stories and the final balance report, as built (10 December 2026; Rob read the words and said "I'm happy. Proceed
+with your choices."; the readings not in the plan were Claude's, told to Rob):
+- A save's first hero tells the Footprints North; each later hero a story this save has not told, never the same twice running; after the
+  sixth all open again (told in the Chronicle, the achievement Every Tale). The story is drawn when the rite is first opened and said on
+  the creation screen ("The new hero will tell ...") and on the Hero tab until chapter 1 is told. Every later story has the campaign's
+  numbers exactly (zones, levels, lengths, traits, rooms, finds, difficulty, pay), its own people, escorts, words and climaxes.
+- The Bestiary lists a later story's climaxes under its name once beaten; they do not count toward the share (Claude's suggestion, taken).
+- Two stale lines corrected: the last chapter's card and its ending no longer say rebirth comes in a later update.
+- The final balance report (`node tools/simulate.mjs`, about seven minutes; `tools/lives.mjs` plays lines of heroes and the ladder at other
+  steps). Every pacing, run, chapter and gold target as before. Found: what was reported past level 60 (the World Bosses, the Ascended
+  tiers, the forks from 60) used level-60 gear, while real gear grows from 836 power at 60 to 1,002 at 72 and 1,101 at 100. The World Boss
+  and Ascended tables now use the gear really worn (rung 2 is 61% at level 100, not 24%; rung 3 28%, not 3%).
+- Lives after the first (54 lines, four lives): retiring as soon as the story is told, later lives reach 60 in about the same time (6.8 to
+  7.1 days against 7.1), since nothing is built in the keep by then; staying a month in each, 10 to 15% sooner (the Training Yard is at
+  10 by the second life), as expected. Gold to 60 within the rule in every life. Past 60, once the keep is full (early in the second
+  month-long life), gold piles up again: 395 hours held in the second life, 621 by the fourth.
+- The forks from 60 in the gear really worn: the Dragoon earns 6.1% more than the Paladin and the Warlock 4.4% more than the Archmage, outside
+  Rob's 3% (the report lists both as not met); the others are within it. For a reborn hero with every boon twice and the keep at 7 the
+  Dragoon leads by 7.5% from 40 and 9.9% from 60, and the Raider (4.8%) and the Assassin (4.7%) are out from 60 too. More power is worth
+  little to a hero who already clears nearly always, so classes whose bonus is power fall behind those that are fast or better paid. The
+  Paladin's and Dragoon's gaps at 40 to 59 and from 60 differ by 7.8 points, so no one number on either class can mend both spans. Not
+  changed: `check.mjs` still holds the forks in level-60 gear.
+- The ladder (choice 27, waiting for Rob): rungs felled by the middle career after 30 and 90 days, at 20% a rung 3 and 4; 12%, 4 and 5; 10%, 5
+  and 5; 5%, 7 and 11 (9 of 18 careers fell the top rung by day 90). Claude suggests 5%. At 20%, 12% and 10% no career fells the top rung, so
+  the achievements Top of the Ladder and Every Page stay out of reach. The power boon twice (+4.5%) moves the odds by 3 to 9 points. The Shattered
+  Throne and Vigil at Ascended I are 59% and 52% at level 100, at II 1%.
+- Save version 19 (`UPGRADES[18]`, `tools/fixtures/save-v18.json`: a level-44 Dwarf Berserker, reborn once, in chapter 7); `check.mjs`
+  section 27.
+
 ## Status
-- Current phase: 7 (Legacy). Step 4 (the Bestiary, achievements, titles and the crest, save version 18) built and pushed after Rob's "Start
+- Phase 7, step 5 (the five later stories and the final balance report, save version 19) built and pushed; with it every step of Phase 7 is
+  built, waiting for Rob's phone test and his decisions on the World Boss ladder and on the forks past 60 (see the step 5 decisions).
+  Tested at 375 x 812 in the browser: a level-63 hero through the rite into What the Wolves Are Owed (the creation screen's line, the Hero
+  tab, the map's scroll, chapter 1's card, its opening with Old Mags Tennant, the chapter played with her, the away card, its ending, the
+  Chronicle, the Bestiary's heading, the Hall); a version-18 save upgraded in the middle of chapter 7; chapter 10 of the Three Shrines;
+  the sprite lab; no console errors.
+- Current phase: 7 (Legacy). Before step 5: step 4 (the Bestiary, achievements, titles and the crest, save version 18) built and pushed after Rob's "Start
   step 4", waiting for his phone test. Tested at 375 x 812 in the browser with the version-17 save: the crest and title in the header and
-  on the Hero tab, picking a title, all six pages of the Bestiary, Achievements, the Hall; a long name and title; no console errors. Next:
-  step 5 (the five story arcs and the final balance report, save 19), begun after Rob's "Start step 5": the five stories are written out in
-  full (`data/arc-words.js`, not loaded by the game; `node tools/arc-words.mjs` checks them against the campaign's rooms and lays them out as
-  `tools/phase7-words-2.md`) and wait for Rob to read them. Asked with them: whether the arcs' fifty climaxes count toward the Bestiary's
-  share (Claude suggests listed, not counted). Not to be built into the game before his answer. Step 3 (the Stronghold, save version 17) built and pushed after Rob's "Start step 3"; Rob then asked for step 4 ("Start step 4"). Tested at 375 x 812 in the browser: a level-63 Necromancer with buildings at 0 to 10 (the map's keep with its stone wall, the keep's
+  on the Hero tab, picking a title, all six pages of the Bestiary, Achievements, the Hall; a long name and title; no console errors.
+  Step 3 (the Stronghold, save version 17) built and pushed after Rob's "Start step 3"; Rob then asked for step 4 ("Start step 4"). Tested at 375 x 812 in the browser: a level-63 Necromancer with buildings at 0 to 10 (the map's keep with its stone wall, the keep's
   card with the picture, the Guild's hall line, the seven rows, "Build" raising the Training Yard to 8, the Chronicle's line, the Record's
   keep line); no console errors. Step 2 (rebirth and the Hall of Legends, save version 16) built and pushed after Rob's "Start step 2",
   passed by Rob ("Start step 3"); it is the phase's done-when (a reborn hero starts with their boon, and the Hall shows them). Tested at 375

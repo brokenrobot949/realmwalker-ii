@@ -30,6 +30,13 @@ export const RENOWN_TITLES = [
 ];
 
 // The lines. {name} the hero retiring, {new} the new hero, {F} a rival's given name, {N} their whole name.
+// The stories after the first (step 5): on the creation screen and the Hero tab, and the Chronicle once all six are told.
+export const STORY_TEXT = {
+  will: '{new} will tell {arc}.',
+  next: 'The new hero will tell {arc}.', // before they have a name
+  all: 'Every story of the realm has been told. They will be told again.',
+};
+
 export const RITE = {
   notice: "{name}'s story is told. They may retire to the Hall of Legends.",
   wait: { run: 'Retiring waits until the run is over.', arena: 'Retiring waits until the Arena is done.', duel: 'Retiring waits until the duel is over.' },

@@ -8,8 +8,7 @@ import { RACES } from '../../data/races.js';
 import { CLASSES } from '../../data/classes.js';
 import { RARITIES } from '../../data/items.js';
 import { COMPANIONS } from '../../data/companions.js';
-import { CAMPAIGN } from '../../data/campaign.js';
-import { ARCS } from '../../data/arcs.js';
+import { STORY_BY_ID } from '../../data/stories.js';
 import { HALL, BOON_BY_ID } from '../../data/legacy.js';
 import { lineOf } from '../rules.js';
 import { drawStill, SpriteView } from '../sprite.js';
@@ -23,7 +22,6 @@ import { icon, KMARK } from './icons.js';
 
 const fill = (text, vals) => text.replace(/\{(\w+)\}/g, (m, k) => (vals[k] ?? m));
 const PANES = [['hall', 'Hall'], ['bestiary', 'Bestiary'], ['achievements', 'Achievements'], ['chronicle', 'Chronicle']];
-const ARC_NAME = { [CAMPAIGN.id]: CAMPAIGN.name, ...Object.fromEntries(ARCS.map((a) => [a.id, a.name])) };
 const dateOf = (ms) => new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 const daysOf = (l) => { const d = Math.max(1, Math.round((l.retired - l.born) / 86400000)); return `${d} day${d === 1 ? '' : 's'}`; };
 const lc = (name) => name.replace(/^The /, 'the ');
@@ -127,7 +125,7 @@ export function showLegend(root, l) {
       el('div', { className: 'legend-top' }, el('div', { className: 'legend-stage big' }, canvas), crestSvg(l, 48)),
       el('h2', { id: 'legend-title', textContent: `${l.name}, ${l.title}` }),
       el('p', { className: 'sub', textContent: `${RACES[l.race].name}: ${lineOf(l.cls).map((id) => CLASSES[id].name).join(', ')}.` }),
-      el('p', { textContent: `Level ${l.level} · ${num(l.renown)} renown. ${fill(HALL.told, { arc: lc(ARC_NAME[l.arc]) })}` }),
+      el('p', { textContent: `Level ${l.level} · ${num(l.renown)} renown. ${fill(HALL.told, { arc: lc(STORY_BY_ID[l.arc].name) })}` }),
       el('p', { textContent: fill(HALL.retired, { date: dateOf(l.retired), days: daysOf(l) }) }),
       el('p', { textContent: l.companion ? fill(HALL.along, { companion: COMPANIONS[l.companion].name, rank: l.rank }) : HALL.alone }),
       el('p', {}, icon('laurel', 'icon lmark'), ' ', fill(HALL.boon, { boon: lc(BOON_BY_ID[l.boon].name) })),

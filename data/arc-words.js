@@ -1,5 +1,5 @@
 // The five later stories written out (Phase 7, step 5; tools/phase7-words-2.md is this file laid out for reading, made by
-// `node tools/arc-words.mjs`, which also checks it). Not used by the game until Rob has read it.
+// `node tools/arc-words.mjs`, which also checks it). Read and approved by Rob; data/stories.js makes them chapters.
 // Each arc's ten chapters in order, on the spine of data/campaign.js (the same rooms, kind for kind) and data/arcs.js (title, escort,
 // climax and veil):
 //   blurb   what the chapter's card says

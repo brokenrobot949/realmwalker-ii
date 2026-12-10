@@ -14,8 +14,7 @@ import { RACE_BONUS } from '../../data/heroes.js';
 import { SpriteView } from '../sprite.js';
 import { xpToNext, evolveOptions, nextClasses, classAnswers, classBonusText, lineOf } from '../rules.js';
 import { propWords } from '../loot.js';
-import { runPower, restSeconds, nextChapter } from '../runs.js';
-import { CHAPTERS, CAMPAIGN } from '../../data/campaign.js';
+import { runPower, restSeconds, nextChapter, storyOf } from '../runs.js';
 import { templeCard } from './temple.js';
 import { pointsToSpend } from '../skills.js';
 import { dollTile, gearRow, setWords } from './gear.js';
@@ -29,7 +28,7 @@ import { portrait, bondPips, bondLine, roleLine, moveLine, rivalText } from './g
 import { rivalPortrait } from './rival.js';
 import { rivalName, rivalAnswers } from '../nemesis.js';
 import { skillsCard } from './skills.js';
-import { riteNote, riteLater } from './rite.js';
+import { riteNote, riteLater, willTell } from './rite.js';
 import { boonList } from '../boons.js';
 import { titleOf } from '../legacy.js';
 import { crestSvg } from './crest.js';
@@ -206,11 +205,12 @@ export function mountHero(section, app) {
         if (open.length) skillCard.querySelectorAll('details').forEach((d, i) => { if (i < open.length) d.open = open[i] || d.open; });
       }
       // the campaign: how far it has come, the next chapter, and the finished ones to read again
-      const next = nextChapter(hero);
-      put(storyCard, el('p', { className: 'story-head' }, icon('scroll', 'icon cmark'), el('b', { textContent: ` ${CAMPAIGN.name}` }), el('span', { textContent: `: ${hero.chapters} of ${CHAPTERS.length} chapters told` })),
-        el('p', { className: 'sub', textContent: !next ? CAMPAIGN.told : hero.level >= next.level ? `Next: chapter ${next.chapter}, ${next.title}. Its scroll is on the Map.` : `Chapter ${next.chapter} opens at level ${next.level}.` }),
+      const next = nextChapter(hero), story = storyOf(hero);
+      put(storyCard, el('p', { className: 'story-head' }, icon('scroll', 'icon cmark'), el('b', { textContent: ` ${story.name}` }), el('span', { textContent: `: ${hero.chapters} of ${story.chapters.length} chapters told` })),
+        el('p', { className: 'sub', textContent: !next ? story.told : hero.level >= next.level ? `Next: chapter ${next.chapter}, ${next.title}. Its scroll is on the Map.` : `Chapter ${next.chapter} opens at level ${next.level}.` }),
+        hero.chapters ? null : el('p', { className: 'sub', textContent: willTell(hero) }),
         campaignDone(hero) ? null : el('p', { className: 'hint', textContent: riteLater(hero) }),
-        hero.chapters ? el('div', { className: 'reread' }, CHAPTERS.slice(0, hero.chapters).map((d) => btn(`${d.chapter}`, () => app.read(d.id), 'btn small', { attrs: { 'aria-label': `Read chapter ${d.chapter}, ${d.title}, again` } }))) : null);
+        hero.chapters ? el('div', { className: 'reread' }, story.chapters.slice(0, hero.chapters).map((d) => btn(`${d.chapter}`, () => app.read(d.id), 'btn small', { attrs: { 'aria-label': `Read chapter ${d.chapter}, ${d.title}, again` } }))) : null);
       put(facts,
         fact(num(runPower(hero)), 'Power in runs (10 + 5 a level + gear worn, with bonuses)'),
         fact(num(xpToNext(hero.level) - hero.xp), `XP to level ${hero.level + 1}`),

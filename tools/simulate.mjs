@@ -45,6 +45,9 @@ import { ARENA, TYPICAL_GEAR } from '../data/arena.js';
 import { arenaOdds, typicalArena, goldCapOf } from '../js/arena.js';
 import { bestZone as heroBestZone, healPrice, REST_ONE, clearWoundChance, stirring, ladderOf, clearChance, bossNow as bossNowOf, renownRate } from '../js/runs.js';
 import { WORLD_BOSS, WORLD_RUNS, BOSS_BY_ID } from '../data/bosses.js';
+import { lineCareer, withStep } from './lives.mjs';
+import { boonSize } from '../js/boons.js';
+import { BOON_IDS } from '../data/legacy.js';
 import { forkTable, FORK_SLACK, GOLD_WEIGHTS, BUILDS as FORK_BUILDS, heroOf, readyHero, runValue, playValue } from './forks.mjs';
 
 // The agreed pacing target (Rob, Phase 2), from the design doc's Pacing section: questing alone, before any bonus,
@@ -167,7 +170,7 @@ export function careers() {
 // Gear: heroes questing back to back (gear depends on questing time, not on the calendar), looked at every hour.
 // At each level: the power worn in all seven slots together, and the rarities worn.
 export function gearSurvey(upTo = 60) {
-  const at = {}; // level -> list of { power, filled, rarities }
+  const at = Object.defineProperty({}, 'top', { value: upTo }); // level -> list of { power, filled, rarities }; `top`, not listed, the last level
   for (const race of RACE_IDS) for (const cls of CLASS_IDS) for (let s = 1; s <= SEEDS; s++) {
     const save = fresh(race, cls, 5000 + 100 * RACE_IDS.indexOf(race) + 10 * CLASS_IDS.indexOf(cls) + s);
     let seen = 1;
@@ -199,7 +202,8 @@ export function gearSurvey(upTo = 60) {
 export const RUN_TARGET = { ashen_crypt: 0.95, ch1: 0.95, shattered_throne: 0.6, shattered_vigil: 0.52, forgotten_beyond: 0.75 };
 export const runTarget = (d) => RUN_TARGET[d.id] ?? (d.type === 'worldboss' ? WORLD_BOSS.target : d.type === 'raid' ? 0.66 : d.type === 'chapter' ? 0.82 : 0.75);
 export const RUN_SLACK = 0.03;
-export const middleGear = (gear, L, q = 0.5) => quantile(gear[Math.min(60, Math.max(2, L))].map((g) => g.power), q);
+// The gear worn at level L, from a survey (`gearSurvey`): past the level it was played to, that level's.
+export const middleGear = (gear, L, q = 0.5) => quantile(gear[Math.min(gear.top, Math.max(2, L))].map((g) => g.power), q);
 const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
 export const rosterPower = (L) => {
   const tier = L >= 40 ? 40 : L >= 20 ? 20 : 1;
@@ -819,7 +823,8 @@ function report() {
   say(`Dust (Phase 5, step 2): a typical career finds ${fmt(median(all.map((c) => c.finds)))} pieces by level 60 and salvages ${fmt(median(all.map((c) => c.salvaged)))} of them, for ${fmt(median(all.map((c) => c.dust)))} dust in all.`, '');
 
   // ----- gear
-  const gear = gearSurvey();
+  // `wide` is the same heroes played on to 100, for what is measured past 60: until Phase 7, step 5 those measures kept level 60's gear
+  const gear = gearSurvey(), wide = gearSurvey(100);
   say('## Gear worn (Real game code)', '',
     `${RACE_IDS.length * CLASS_IDS.length * SEEDS} heroes questing back to back, looked at every hour. Power is all seven slots together, as the game counts it;`,
     'Realmwalker\'s column is its own expected gear (best of four drops a slot, six slots), for comparison.', '');
@@ -989,7 +994,7 @@ function report() {
       'which the typical hero clears the tier as often as the run itself was set to be cleared, 60 at most, since no zone pays more past it.',
       'For each run and tier: that level (searched to 100), what the tier pays an hour there (failures and rest counted, Steady) against',
       'questing in the best zone open at that level and against the newest run of its kind open at that level (Steady).', '');
-    const rows = [];
+    const rows = [], gear = wide; // past 60 the gear heroes really wear there
     let most = { ratio: 0 };
     for (const base of RUNS.filter(canAscend)) for (const t of [1, 2, 3]) {
       const d = ascend(base, t), want = runTarget(base);
@@ -1060,11 +1065,6 @@ function report() {
   // ----- class forks
   forkSection(gear, say, table, check);
 
-  say('## Not measured yet', '',
-    "- Realmwalker's last hard rules (Arena gold never paying for healing, only rebirth boons carrying power across rebirths) are listed in",
-    '  `tools/check.mjs` and checked as their systems are built (Phases 6 and 7).', '');
-
-  say('## Summary', '');
   // ----- the Arena (Phase 6, step 2)
   {
     say('## The Arena (Worked out)', '',
@@ -1151,7 +1151,6 @@ function report() {
       'The chance to fell each rung for a typical hero (worked out: the middle gear of each level, the companion answering the first trait, the',
       'skills spent as the simulated player spends them):', '');
     const LV = [60, 70, 80, 90, 100];
-    const wide = gearSurvey(100);
     table(['Rung', 'Boss', 'Phases', 'Length', 'XP', 'Renown', ...LV.map((L) => `Level ${L}`)], WORLD_RUNS.map((d) => [d.rung + (d.endless ? ' (endless)' : ''),
       BOSS_BY_ID[d.bossId].name, roomsOf(d).length, `${Math.floor(d.minutes / 60)}h ${String(d.minutes % 60).padStart(2, '0')}`, fmt(d.xp), d.renown,
       ...LV.map((L) => pct(typicalOdds(wide, d, L)))]));
@@ -1159,8 +1158,8 @@ function report() {
     check(Math.abs(worked - WORLD_BOSS.target) <= 0.03, `World Bosses: rung 1 ${pct(worked)} to fell for a typical level-60 hero (target ${pct(WORLD_BOSS.target)}, within 3 points)`, 6);
     check(Math.abs(played.cleared - worked) <= 0.03, `World Bosses: rung 1 played 2,000 times through catchUp, ${pct(played.cleared)} felled (worked out ${pct(worked)})`, 6);
     say(`Rung 1 played 2,000 times through catchUp by a typical level-60 hero: felled ${pct(played.cleared)} (worked out ${pct(worked)}); hurt after ${pct(played.hurt)} of fights;`,
-      `${played.hours.toFixed(1)} hours a fight on average. The higher rungs are far beyond a typical hero before level 100: each is 20% harder and has more`,
-      'phases, all rolled like a boss room, as the plan set them. They wait for more power than a hero of this phase has (Phase 7: rebirth boons, the Stronghold).', '');
+      `${played.hours.toFixed(1)} hours a fight on average. The rungs from the fourth on are out of a typical hero's reach before level 100: each`,
+      'is 20% harder and has more phases, all rolled like a boss room. Other steps are worked out under "The ladder, for Rob to decide".', '');
     const careers = RACE_IDS.flatMap((race) => ['squire', 'scout', 'apprentice'].map((cls, i) => bossCareer(race, cls, i + 1)));
     const q = (xs, p) => { const v = xs.filter((x) => x != null).sort((a, b) => a - b); return v.length ? v[Math.min(v.length - 1, Math.floor(p * v.length))] : null; };
     const d1 = (x) => (x == null ? 'none' : x.toFixed(1));
@@ -1174,9 +1173,71 @@ function report() {
       `World Bosses paid ${(q(careers.map((c) => c.bossXp / Math.max(1, c.xp)), 0.5) * 100).toFixed(0)}% of the XP earned and wounded ${q(careers.map((c) => c.hurt), 0.5)} times a career.`, '');
   }
 
+  legacySections({ gear, wide, say, table, check });
+
+  say('## Summary', '');
   table(['Result', 'What'], checks.map((c) => [status(c), c.what]));
   say(`Took ${((performance.now() - t0) / 1000).toFixed(1)} seconds.`);
   return { md: md.join('\n') + '\n', checks, base, all };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// The final balance report's own sections (Phase 7, step 5): lives after the first, the forks past 60 and for a reborn hero, and the
+// World Boss ladder at other steps with the late runs' Ascended tiers (Rob's choices 26 and 27). Reported, for Rob to decide.
+export const LADDER_STEPS = [1.2, 1.12, 1.1, 1.05];
+export const REBORN = { boons: Object.fromEntries(BOON_IDS.map((id) => [id, 2])), keep: Object.fromEntries(BUILDING_IDS.map((id) => [id, 7])) };
+function legacySections({ gear, wide, say, table, check }) {
+  const pct = (x) => `${Math.round(x * 100)}%`, signed = (x) => `${x >= 0 ? '+' : ''}${(x * 100).toFixed(1)}%`;
+  const lines = (stay) => RACE_IDS.flatMap((race, i) => ['squire', 'scout', 'apprentice'].flatMap((cls, j) => [1, 2, 3].map((s) => lineCareer(race, cls, s, { seed: 9900 + 100 * i + 10 * j + s, stay }))));
+  say('## Lives after the first (Real game code)', '',
+    '54 lines of heroes (every race and starting class, three each), four lives each: morning and evening, following the story drawn for that',
+    'life, then the World Boss that stirs or the newest run. Each new hero is the same race and starting class, with a boon picked at random',
+    'from the three offered, the gold left and the keep. Middle values; days are counted from the start of that life.', '');
+  for (const [stay, what] of [[0, 'Retiring as soon as the story is told:'], [30, 'Staying a month in each life:']]) {
+    const all = lines(stay), of = (n, f) => median(all.map((c) => c.lives[n]).filter(Boolean).map(f));
+    say(what, '');
+    table(['Life', 'Day level 60 is reached', 'Against the first', 'Story told on day', 'Chapters at the first try', 'Retired at level', 'Training Yard at the start', 'Most gold held to 60 (hours)', 'Most held past 60 (hours)', 'Rungs felled'],
+      [0, 1, 2, 3].map((n) => {
+        const lives = all.map((c) => c.lives[n]).filter(Boolean), tries = lives.flatMap((l) => Object.values(l.chapters));
+        return [n + 1, one(of(n, (l) => l.day60)), n ? signed(of(n, (l) => l.day60) / of(0, (l) => l.day60) - 1) : '-', one(of(n, (l) => l.told.day)), pct(tries.filter(Boolean).length / tries.length),
+          one(of(n, (l) => l.level)), one(of(n, (l) => l.yard)), one(of(n, (l) => l.held)), one(of(n, (l) => l.late)), one(of(n, (l) => l.rungs))];
+      }));
+    const held = Math.max(...[0, 1, 2, 3].map((n) => of(n, (l) => l.held)));
+    check(held <= 3, `gold in every life${stay ? ', staying a month' : ''}: at most 3 hours of income held to level 60 (the middle line's most is ${one(held)})`, 7);
+  }
+  say('A hero who retires as soon as the story is told has built nothing in the keep (gold goes to power first), so only the boons carry over.',
+    'Once all seven buildings stand at 10 there is nothing left to buy past 60, and gold piles up again.', '');
+
+  say('## The forks past 60, and for a reborn hero (Worked out)', '',
+    'The fork table above judges levels 60 to 72 in level-60 gear, as it has since Phase 4. Heroes\' gear goes on getting better to about level 90',
+    `(${fmt(middleGear(wide, 60))} power worn at 60, ${fmt(middleGear(wide, 72))} at 72, ${fmt(middleGear(wide, 100))} at 100). Here are the forks in the gear really worn, for a first hero and for a`,
+    'reborn one with every boon twice and every building at 7. Runs only; the widest gap over the four gold worths.', '');
+  const at = (L) => middleGear(wide, L), wideGap = (f) => f.cells.filter((c) => c.play === 'runs').reduce((w, c) => (Math.abs(c.gap) > Math.abs(w) ? c.gap : w), 0);
+  const first = forkTable(at), again = forkTable(at, FORK_BUILDS, REBORN);
+  table(['Fork', 'Levels', 'First hero', 'Reborn hero'], first.map((f, i) => [`${CLASSES[f.a].name} / ${CLASSES[f.b].name}`, f.span.join(' to '),
+    ...[f, again[i]].map((x) => signed(wideGap(x)) + (Math.abs(wideGap(x)) > FORK_SLACK ? ' OFF' : ''))]));
+  for (const f of first.filter((x) => x.span[0] >= 60)) check(Math.abs(f.worst.gap) <= FORK_SLACK, `the ${CLASSES[f.a].name}–${CLASSES[f.b].name} fork from 60 in the gear really worn: within ${FORK_SLACK * 100}% (widest ${signed(f.worst.gap)})`, 8);
+
+  say('## The ladder, for Rob to decide (Real game code)', '',
+    `Choice 27: the ladder as built (${pct(WORLD_BOSS.step - 1)} a rung) and at gentler steps; rung 1 is the same in all. First the typical hero's chance at each rung at level 100,`,
+    `and in brackets a reborn hero's with the power boon twice (+${(boonSize('power', 2) * 100).toFixed(1)}% power); then 18 careers of 90 days (one life, as under The World Bosses), the`,
+    'rungs felled by each day: the middle career, and in brackets the slowest and quickest tenth.', '');
+  const mult = 1 + boonSize('power', 2);
+  const q = (xs, p) => xs.slice().sort((a, b) => a - b)[Math.min(xs.length - 1, Math.floor(p * xs.length))];
+  const steps = LADDER_STEPS.map((step) => withStep(step, () => {
+    const cs = RACE_IDS.flatMap((race) => ['squire', 'scout', 'apprentice'].map((cls, i) => bossCareer(race, cls, i + 1, { days: 90 })));
+    const by = (day) => cs.map((c) => new Set(c.felled.filter((f) => f.day <= day).map((f) => f.rung)).size);
+    return { step, odds: WORLD_RUNS.map((d) => `${pct(typicalOdds(wide, d, 100))} (${pct(typicalOdds(wide, d, 100, { mult }))})`),
+      days: [14, 30, 60, 90].map((n) => `${q(by(n), 0.5)} (${q(by(n), 0.1)} to ${q(by(n), 0.9)})`), top: cs.filter((c) => c.felled.some((f) => f.rung === WORLD_RUNS.length)).length, n: cs.length,
+      level: q(cs.map((c) => c.reached), 0.5), xp: q(cs.map((c) => c.bossXp / Math.max(1, c.xp)), 0.5) };
+  }));
+  table(['Rung', ...steps.map((s) => `${pct(s.step - 1)} a rung`)], WORLD_RUNS.map((d, i) => [d.rung, ...steps.map((s) => s.odds[i])]));
+  table(['Step', 'Day 14', 'Day 30', 'Day 60', 'Day 90', 'Felled the top rung', 'Level at day 90', 'XP from World Bosses'], steps.map((s) => [`${pct(s.step - 1)} a rung`, ...s.days, `${s.top} of ${s.n}`, s.level, pct(s.xp)]));
+  say('The late runs at their Ascended tiers: the typical hero\'s chance at levels 60, 80 and 100, and in brackets the reborn hero\'s.', '');
+  table(['Run', 'Tier', 'Level 60', 'Level 80', 'Level 100'], RUNS.filter((d) => canAscend(d) && d.level >= 48).flatMap((base) => [1, 2, 3].map((t) => {
+    const d = ascend(base, t);
+    return [base.name, ASCENDED[t].name, ...[60, 80, 100].map((L) => `${pct(typicalOdds(wide, d, L))} (${pct(typicalOdds(wide, d, L, { mult }))})`)];
+  })));
 }
 
 // ---------------------------------------------------------------------------------------------------------------

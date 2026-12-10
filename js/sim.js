@@ -60,6 +60,7 @@ import { CLASS_STEPS, rivalClass, rivalFor } from './nemesis.js';
 import { duelChance, fallBackTo } from './duel.js';
 import { keepFx } from './stronghold.js';
 import { honour } from './honours.js';
+import { everyStoryTold } from './legacy.js';
 
 // What a run's events carry besides its id: its Ascended tier, when it has one.
 const tierOf = (a) => (a.tier ? { tier: a.tier } : {});
@@ -316,7 +317,11 @@ function clearRun(save, events, s, wise) {
     hero.chapters = d.chapter;
     hero.ending = d.chapter;
     events.push({ type: 'chapterDone', run: d.id, chapter: d.chapter, at });
-    if (campaignDone(hero)) events.push({ type: 'campaignDone', at }, { type: 'bossStirs', run: stirring(hero).id, at });
+    if (campaignDone(hero)) {
+      events.push({ type: 'campaignDone', arc: hero.arc, at });
+      if (everyStoryTold(save)) events.push({ type: 'storiesDone', at }); // the last of the six: all open again
+      events.push({ type: 'bossStirs', run: stirring(hero).id, at });
+    }
   }
   afterRun(save, events, true);
 }

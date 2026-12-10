@@ -7,8 +7,9 @@
 import { CLASSES } from '../../data/classes.js';
 import { RARITIES, SLOTS } from '../../data/items.js';
 import { SET_BY_ID } from '../../data/sets.js';
-import { RITE, BOON_BY_ID } from '../../data/legacy.js';
-import { CHAPTERS } from '../../data/campaign.js';
+import { RITE, BOON_BY_ID, STORY_TEXT } from '../../data/legacy.js';
+import { STORY_BY_ID } from '../../data/stories.js';
+import { storyOf } from '../runs.js';
 import { retireBlocked, boonOfferText, inheritance } from '../legacy.js';
 import { lookFrom } from '../looks.js';
 import { lookArt } from './gear.js';
@@ -35,7 +36,10 @@ export function riteNote(save, app) {
     why ? null : btn('Retire', () => app.retire(), 'btn primary')];
 }
 // Before it is told, the Hero tab's Record says when retiring opens.
-export const riteLater = (hero) => fill(RITE.notYet, { name: hero.name, n: hero.chapters, total: CHAPTERS.length });
+export const riteLater = (hero) => fill(RITE.notYet, { name: hero.name, n: hero.chapters, total: storyOf(hero).chapters.length });
+const inLine = (name) => name.replace(/^The /, 'the ');
+// The story a hero has not begun yet (step 5): "Wenna Holt will tell the Second Bell."
+export const willTell = (hero) => fill(STORY_TEXT.will, { new: hero.name, arc: inLine(storyOf(hero).name) });
 
 // The card. `onDone({ boon, kept })` goes on to the new hero.
 export function showRite(root, { save, onDone }) {
@@ -107,7 +111,9 @@ export function showRite(root, { save, onDone }) {
   root.append(overlay);
 }
 
-// The line under "A new hero" on the creation screen: "From Brynn: 500 gold, the Finder's Luck, the Epic plate armour."
+// The line under "A new hero" on the creation screen: "From Brynn: 500 gold, the Finder's Luck, the Epic plate armour. The new hero
+// will tell the Second Bell."
 export function fromLine(hero, { boon, kept }) {
-  return fill(RITE.from, { name: hero.name, gold: num(inheritance(hero)), boon: BOON_BY_ID[boon].name.replace(/^The /, 'the '), look: kept ? `, the ${lookName(kept).replace(/^the /, '')}` : '' });
+  const tells = STORY_BY_ID[hero.nextArc] ? ` ${fill(STORY_TEXT.next, { arc: inLine(STORY_BY_ID[hero.nextArc].name) })}` : '';
+  return fill(RITE.from, { name: hero.name, gold: num(inheritance(hero)), boon: BOON_BY_ID[boon].name.replace(/^The /, 'the '), look: kept ? `, the ${lookName(kept).replace(/^the /, '')}` : '' }) + tells;
 }

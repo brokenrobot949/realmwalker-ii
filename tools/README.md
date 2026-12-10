@@ -104,7 +104,8 @@ run's Ascended tiers reported), the campaign (Phase 3's done-when: each chapter'
 careers that follow the story), the sets (from Phase 5, step 5: what two and four pieces lift each set's own run, worked out, the clears it takes to gather them, and the set pieces careers find), and the class forks (from Phase 4, step 5: each fork worked out with the run rules, every span, play and gold worth, within 3%, and checked against runs played). From Phase 4, step 2 every career's player evolves the hero at each fork as soon as it
 opens (the seed picks which side, so a starting class's five careers cover all four of its lines), and runs are set
 against the average class power of the classes a hero is at that level. It prints one line per target (`ok`, `FAIL`, or `Ph N` for a target that waits for a later phase) and
-exits with an error only if a Phase 2 target is missed. About forty seconds since step 5 (the far regions' runs and the Beyond are played thousands of times each).
+exits with an error only if a Phase 2 target is missed. About seven minutes since Phase 7, step 5
+(lines of heroes, the forks worked out three times and the World Boss ladder at four steps).
 
 To watch one career in full (every visit, level and find), give its pattern, race, class and seed:
 
@@ -137,6 +138,10 @@ node tools/simulate.mjs tune
   wounds and the rest they force), so each class fork's two sides can be held within 3% without the dice hiding a small
   gap. `playValue` sends the same hero into the run thousands of times through `catchUp` to check the working out; the
   report shows both. It replaced `model.mjs`, which modelled the forks from Realmwalker's numbers before they were built.
+- `lives.mjs` (Phase 7, step 5) plays whole lines of heroes, each retiring and leaving a boon and the keep to the next
+  (`lineCareer`), and runs any measure with the World Boss ladder's rungs another step apart (`withStep`).
+- `arc-words.mjs` checks the five later stories' words against the campaign's chapters and lays them out to read in
+  `phase7-words-2.md`; with `check` it only checks (`check.mjs` runs it so).
 - `fixtures/save-v1.json` is a save made by version 1 of the game (a level-40 Halfling Scout),
   `fixtures/save-v2.json` one made by version 2 (a level-29 Elf Apprentice halfway through the Drowned Chapel), and
   `fixtures/save-v3.json` one made by version 3 (a level-29 Dwarf Squire in the Sunken Court, going Cautious, who has
@@ -146,7 +151,8 @@ node tools/simulate.mjs tune
   `fixtures/save-v7.json` one made by version 7 (a level-41 Tiefling Ranger in the Drowned Chapel, going Bold, with relics),
   `fixtures/save-v8.json` one made by version 8 (a level-36 Dwarf Knight in the Frostbound Vault, with dust),
   `fixtures/save-v9.json` one made by version 9 (a level-68 Elf Beastmaster in the Mirror Grotto, its gear at +4 and +5) and
-  `fixtures/save-v10.json` one made by version 10 (a level-44 Orc Paladin in the Frozen Host, six finds sealed);
+  `fixtures/save-v10.json` one made by version 10 (a level-44 Orc Paladin in the Frozen Host, six finds sealed), and so on to
+  `fixtures/save-v18.json` (a level-44 Dwarf Berserker, reborn once, in chapter 7);
   `check.mjs` loads each to prove every upgrade step still brings an old hero across.
 
 ## serve.py: local test server

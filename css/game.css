@@ -753,6 +753,7 @@ select.pick:focus, input.text-input:focus { outline: none; border-color: var(--s
 .book-page small { font-size: 0.74rem; color: var(--muted); }
 .book-page[aria-pressed='true'] { color: var(--gold-bright); border-color: var(--gold); background: var(--bg-2); }
 .book-list { display: grid; gap: 8px; }
+.book-story { margin: 10px 0 0; font-family: var(--display); font-weight: 400; font-size: 1rem; color: var(--gold-bright); }
 .book-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
 .book-entry { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 8px; background: var(--bg-1); border: 1px solid var(--line); min-width: 0; }
 .book-text { min-width: 0; }

@@ -39,6 +39,7 @@
 //               (`shape`, js/ui/foes.js) in its own colours (`pal`)
 
 import { CHAPTERS } from './campaign.js';
+import { STORY_RUNS } from './stories.js';
 import { WORLD_RUNS } from './bosses.js';
 
 export const TRAITS = ['Undead', 'Infernal', 'Armoured', 'Swarm', 'Warded', 'Elusive', 'Beasts', 'Venomous'];
@@ -484,5 +485,6 @@ export const RAIDS = RAID_LIST.map((d) => ({ ...d, type: 'raid' }));
 export { CHAPTERS };
 export const RUNS = [...DUNGEONS, ...RAIDS, ...CHAPTERS, BEYOND]; // everything played by the run rules
 // The World Bosses (Phase 6, step 5) are played by the run rules too, but stand apart from RUNS (they are not tuned to a clear
-// target, nor listed with the dungeons and raids): found by id like any run.
-export const RUN_BY_ID = Object.fromEntries([...RUNS, ...WORLD_RUNS].map((d) => [d.id, d]));
+// target, nor listed with the dungeons and raids): found by id like any run. So do the later stories' chapters (Phase 7, step 5),
+// which have the campaign's own numbers.
+export const RUN_BY_ID = Object.fromEntries([...RUNS, ...WORLD_RUNS, ...STORY_RUNS].map((d) => [d.id, d]));

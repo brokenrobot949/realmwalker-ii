@@ -4,6 +4,7 @@
 
 import { ZONES, REGIONS, ZONE_BY_ID } from '../../data/zones.js';
 import { RUN_BY_ID, BEYOND } from '../../data/dungeons.js';
+import { STORIES } from '../../data/stories.js';
 import { BOSS_BY_ID } from '../../data/bosses.js';
 import { ENCOUNTERS } from '../../data/encounters.js';
 import { SETS, SET_SLOTS } from '../../data/sets.js';
@@ -71,14 +72,19 @@ const PAGES = {
   },
   bosses(save) {
     const veiled = () => el('div', { className: 'book-art veiled' }, icon('skull', 'icon'));
+    const beaten = (d, by) => entry('boss', foeArt(d.boss.foe ?? d.foes[d.traits[0]]), d.boss.name.replace(/^./, (c) => c.toUpperCase()),
+      d.type === 'worldboss' ? BOSS_BY_ID[d.bossId].felled : d.blurb, fill(BOOK_TEXT.boss, { name: by }));
+    // the later stories' climaxes (step 5): each story once one of its own is beaten, only those beaten, and none counted
+    const tales = STORIES.slice(1).map((s) => [s, s.chapters.filter((d) => save.book.tales[d.id])]).filter(([, list]) => list.length);
     return el('div', { className: 'book-list' }, BOOK_BOSSES.map((id) => {
       const d = RUN_BY_ID[id], by = save.book.bosses[id];
       // a chapter not told is only its number, and a rung of the ladder only its zone
-      const where = d.type === 'chapter' ? `chapter ${d.chapter}` : lc(d.type === 'worldboss' ? ZONE_BY_ID[d.zone].name : d.name);
+      const where = d.type === 'chapter' ? `chapter ${d.chapter} of ${lc(STORIES[0].name)}` : lc(d.type === 'worldboss' ? ZONE_BY_ID[d.zone].name : d.name);
       if (!by) return entry('boss not', veiled(), null, fill(BOOK_TEXT.bossNot, { run: where }));
-      return entry('boss', foeArt(d.boss.foe ?? d.foes[d.traits[0]]), d.boss.name.replace(/^./, (c) => c.toUpperCase()),
-        d.type === 'worldboss' ? BOSS_BY_ID[d.bossId].felled : d.blurb, fill(BOOK_TEXT.boss, { name: by }));
-    }));
+      return beaten(d, by);
+    }), tales.flatMap(([s, list]) => [
+      el('h3', { className: 'book-story' }, icon('scroll', 'icon cmark'), ` ${fill(BOOK_TEXT.tales, { story: s.name, n: list.length, all: s.chapters.length })}`),
+      ...list.map((d) => beaten(d, save.book.tales[d.id]))]));
   },
   encounters(save) {
     const art = () => el('div', { className: 'book-sign' }, icon('signpost', 'icon'));

@@ -307,7 +307,7 @@ questing in the best zone open at that level and against the newest run of its k
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | The Ashen Crypt | Ascended I | 4 | 4 | 360 | 96% | 1.5 times | 0.8 times (The Ashen Crypt) |
 | The Ashen Crypt | Ascended II | 5 | 5 | 1,400 | 95% | 1.4 times | 2.4 times (The Ashen Crypt) |
-| The Ashen Crypt | Ascended III | past 100 | 7 | 1,600 | 94% | 0.1 times | 0.1 times (The Shattered Throne) |
+| The Ashen Crypt | Ascended III | past 100 | 7 | 1,600 | 94% | 0.1 times | 0.0 times (The Shattered Throne) |
 | Wolfsbane Hollow | Ascended I | 8 | 8 | 1,600 | 84% | 0.9 times | 0.6 times (Wolfsbane Hollow) |
 | Wolfsbane Hollow | Ascended II | 12 | 12 | 13,067 | 82% | 0.9 times | 1.2 times (Gallows Hill) |
 | Wolfsbane Hollow | Ascended III | 18 | 18 | 20,267 | 76% | 0.7 times | 0.8 times (The Drowned Chapel) |
@@ -325,24 +325,24 @@ questing in the best zone open at that level and against the newest run of its k
 | The Cinder Maw | Ascended III | 58 | 58 | 139,400 | 77% | 1.1 times | 0.9 times (The Split Stair) |
 | The Frostbound Vault | Ascended I | 39 | 39 | 66,700 | 76% | 1.1 times | 1.0 times (Kingsbarrow) |
 | The Frostbound Vault | Ascended II | 48 | 48 | 103,850 | 77% | 1.1 times | 1.0 times (The Mirror Grotto) |
-| The Frostbound Vault | Ascended III | 66 | 60 | 178,750 | 76% | 1.1 times | 1.1 times (The Shattered Throne) |
+| The Frostbound Vault | Ascended III | 62 | 60 | 178,750 | 76% | 1.1 times | 1.1 times (The Shattered Throne) |
 | The Resin Halls | Ascended I | 44 | 44 | 77,333 | 76% | 1.1 times | 1.0 times (The Inkwell) |
 | The Resin Halls | Ascended II | 56 | 56 | 137,350 | 76% | 1.1 times | 1.0 times (The Split Stair) |
-| The Resin Halls | Ascended III | past 100 | 60 | 178,750 | 65% | 0.9 times | 0.6 times (The Shattered Throne) |
+| The Resin Halls | Ascended III | 79 | 60 | 178,750 | 76% | 1.1 times | 0.7 times (The Shattered Throne) |
 | Kingsbarrow | Ascended I | 48 | 48 | 99,200 | 76% | 1.1 times | 1.0 times (The Mirror Grotto) |
-| Kingsbarrow | Ascended II | 66 | 60 | 173,983 | 75% | 1.1 times | 1.2 times (The Shattered Throne) |
-| Kingsbarrow | Ascended III | past 100 | 60 | 197,817 | 41% | 0.5 times | 0.4 times (The Shattered Throne) |
+| Kingsbarrow | Ascended II | 62 | 60 | 173,983 | 75% | 1.1 times | 1.2 times (The Shattered Throne) |
+| Kingsbarrow | Ascended III | past 100 | 60 | 197,817 | 70% | 1.0 times | 0.6 times (The Shattered Throne) |
 | The Inkwell | Ascended I | 55 | 55 | 114,133 | 75% | 1.1 times | 0.9 times (The Split Stair) |
-| The Inkwell | Ascended II | past 100 | 60 | 173,983 | 62% | 0.8 times | 0.6 times (The Shattered Throne) |
-| The Inkwell | Ascended III | past 100 | 60 | 197,817 | 6% | 0.1 times | 0.1 times (The Shattered Throne) |
-| The Mirror Grotto | Ascended I | 69 | 60 | 166,833 | 75% | 1.1 times | 1.1 times (The Shattered Throne) |
-| The Mirror Grotto | Ascended II | past 100 | 60 | 190,667 | 33% | 0.5 times | 0.3 times (The Shattered Throne) |
-| The Mirror Grotto | Ascended III | past 100 | 60 | 214,500 | 0% | 0.0 times | 0.0 times (The Shattered Throne) |
-| The Split Stair | Ascended I | past 100 | 60 | 166,833 | 71% | 1.0 times | 0.8 times (The Shattered Throne) |
-| The Split Stair | Ascended II | past 100 | 60 | 190,667 | 8% | 0.2 times | 0.1 times (The Shattered Throne) |
-| The Split Stair | Ascended III | past 100 | 60 | 214,500 | 0% | 0.0 times | 0.0 times (The Shattered Throne) |
-| The Shattered Throne | Ascended I | past 100 | 60 | 166,833 | 23% | 0.3 times | 0.2 times (The Shattered Throne) |
-| The Shattered Throne | Ascended II | past 100 | 60 | 190,667 | 0% | 0.0 times | 0.0 times (The Shattered Throne) |
+| The Inkwell | Ascended II | 80 | 60 | 173,983 | 75% | 1.1 times | 0.7 times (The Shattered Throne) |
+| The Inkwell | Ascended III | past 100 | 60 | 197,817 | 29% | 0.4 times | 0.2 times (The Shattered Throne) |
+| The Mirror Grotto | Ascended I | 64 | 60 | 166,833 | 77% | 1.2 times | 1.1 times (The Shattered Throne) |
+| The Mirror Grotto | Ascended II | past 100 | 60 | 190,667 | 65% | 0.9 times | 0.6 times (The Shattered Throne) |
+| The Mirror Grotto | Ascended III | past 100 | 60 | 214,500 | 8% | 0.2 times | 0.1 times (The Shattered Throne) |
+| The Split Stair | Ascended I | 74 | 60 | 166,833 | 76% | 1.2 times | 0.8 times (The Shattered Throne) |
+| The Split Stair | Ascended II | past 100 | 60 | 190,667 | 37% | 0.5 times | 0.3 times (The Shattered Throne) |
+| The Split Stair | Ascended III | past 100 | 60 | 214,500 | 0% | 0.1 times | 0.0 times (The Shattered Throne) |
+| The Shattered Throne | Ascended I | past 100 | 60 | 166,833 | 59% | 0.8 times | 0.5 times (The Shattered Throne) |
+| The Shattered Throne | Ascended II | past 100 | 60 | 190,667 | 2% | 0.1 times | 0.1 times (The Shattered Throne) |
 | The Shattered Throne | Ascended III | past 100 | 60 | 214,500 | 0% | 0.0 times | 0.0 times (The Shattered Throne) |
 | The Siege of Thornwood Keep | Ascended I | 15 | 15 | 79,917 | 70% | 1.6 times | 1.8 times (The Siege of Thornwood Keep) |
 | The Siege of Thornwood Keep | Ascended II | 20 | 20 | 121,917 | 67% | 1.5 times | 0.9 times (The Sunken Court) |
@@ -354,13 +354,13 @@ questing in the best zone open at that level and against the newest run of its k
 | The Ember Conclave | Ascended II | 40 | 40 | 359,375 | 68% | 1.7 times | 1.0 times (The Frozen Host) |
 | The Ember Conclave | Ascended III | 52 | 52 | 613,021 | 72% | 1.8 times | 1.1 times (The Sunless Observatory) |
 | The Frozen Host | Ascended I | 52 | 52 | 526,083 | 71% | 1.9 times | 1.1 times (The Sunless Observatory) |
-| The Frozen Host | Ascended II | 95 | 60 | 783,521 | 67% | 1.8 times | 0.9 times (The Shattered Vigil) |
-| The Frozen Host | Ascended III | past 100 | 60 | 860,979 | 10% | 0.6 times | 0.3 times (The Shattered Vigil) |
-| The Sunless Observatory | Ascended I | 83 | 60 | 753,729 | 66% | 1.8 times | 0.9 times (The Shattered Vigil) |
-| The Sunless Observatory | Ascended II | past 100 | 60 | 837,146 | 10% | 0.6 times | 0.3 times (The Shattered Vigil) |
-| The Sunless Observatory | Ascended III | past 100 | 60 | 920,563 | 0% | 0.0 times | 0.0 times (The Shattered Vigil) |
-| The Shattered Vigil | Ascended I | past 100 | 60 | 804,375 | 19% | 0.8 times | 0.4 times (The Shattered Vigil) |
-| The Shattered Vigil | Ascended II | past 100 | 60 | 893,750 | 0% | 0.0 times | 0.0 times (The Shattered Vigil) |
+| The Frozen Host | Ascended II | 70 | 60 | 783,521 | 68% | 1.8 times | 0.9 times (The Shattered Vigil) |
+| The Frozen Host | Ascended III | past 100 | 60 | 860,979 | 38% | 1.2 times | 0.5 times (The Shattered Vigil) |
+| The Sunless Observatory | Ascended I | 68 | 60 | 753,729 | 68% | 1.8 times | 0.9 times (The Shattered Vigil) |
+| The Sunless Observatory | Ascended II | past 100 | 60 | 837,146 | 43% | 1.3 times | 0.6 times (The Shattered Vigil) |
+| The Sunless Observatory | Ascended III | past 100 | 60 | 920,563 | 1% | 0.2 times | 0.1 times (The Shattered Vigil) |
+| The Shattered Vigil | Ascended I | past 100 | 60 | 804,375 | 52% | 1.5 times | 0.7 times (The Shattered Vigil) |
+| The Shattered Vigil | Ascended II | past 100 | 60 | 893,750 | 1% | 0.3 times | 0.1 times (The Shattered Vigil) |
 | The Shattered Vigil | Ascended III | past 100 | 60 | 983,125 | 0% | 0.0 times | 0.0 times (The Shattered Vigil) |
 
 The richest: The Ashen Crypt, Ascended II at level 5, 2.4 times what The Ashen Crypt (level 1), the newest dungeon open there, pays an hour
@@ -515,13 +515,6 @@ Worked out against played: each hero sent into the run 6,000 times through `catc
 | Necromancer, level 66 | The Sunken Court, Ascended III | 358,729 / 358,994 | 16,306 / 16,317 | 189 / 189 | 200.2 / 200.1 | 3.0% / 3.1% | 94.1% / 93.6% | agree |
 | Cleric, level 64 | The Forgotten Beyond | 247,331 / 248,432 | 11,239 / 11,289 | 67 / 68 | 150.9 / 151.6 | 12.9% / 13.1% | 64.3% / 64.2% | agree |
 
-## Not measured yet
-
-- Realmwalker's last hard rules (Arena gold never paying for healing, only rebirth boons carrying power across rebirths) are listed in
-  `tools/check.mjs` and checked as their systems are built (Phases 6 and 7).
-
-## Summary
-
 ## The Arena (Worked out)
 
 An Arena run worked out exactly (`arenaOdds` in `js/arena.js`) for a hero with no bonus that touches it, at each level, with the
@@ -607,10 +600,10 @@ skills spent as the simulated player spends them):
 
 | Rung | Boss | Phases | Length | XP | Renown | Level 60 | Level 70 | Level 80 | Level 90 | Level 100 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Old Hob, the Harvest King | 3 | 2h 30 | 381,200 | 40 | 26% | 42% | 48% | 56% | 62% |
-| 2 | Nauris, Whom the Marsh Kept | 3 | 2h 47 | 495,560 | 52 | 1% | 5% | 9% | 15% | 24% |
-| 3 | Grathmaw, the Stone That Eats | 3 | 3h 05 | 644,228 | 68 | 0% | 0% | 0% | 2% | 3% |
-| 4 | Cindrach, the Ash-Crowned | 4 | 3h 25 | 837,687 | 88 | 0% | 0% | 0% | 0% | 0% |
+| 1 | Old Hob, the Harvest King | 3 | 2h 30 | 381,200 | 40 | 26% | 62% | 74% | 80% | 82% |
+| 2 | Nauris, Whom the Marsh Kept | 3 | 2h 47 | 495,560 | 52 | 1% | 23% | 47% | 55% | 61% |
+| 3 | Grathmaw, the Stone That Eats | 3 | 3h 05 | 644,228 | 68 | 0% | 3% | 11% | 21% | 28% |
+| 4 | Cindrach, the Ash-Crowned | 4 | 3h 25 | 837,687 | 88 | 0% | 0% | 0% | 0% | 1% |
 | 5 | Hesketh, Who Was Frozen Standing | 4 | 3h 48 | 1,089,279 | 114 | 0% | 0% | 0% | 0% | 0% |
 | 6 | Velka, Who Spins the Pines | 4 | 4h 13 | 1,416,158 | 149 | 0% | 0% | 0% | 0% | 0% |
 | 7 | Threnn, First Voice of the Hollow Choir | 4 | 4h 41 | 1,840,243 | 193 | 0% | 0% | 0% | 0% | 0% |
@@ -620,8 +613,8 @@ skills spent as the simulated player spends them):
 | 11 (endless) | Aeverin, Who Is Never Finished | 5 | 7h 00 | 4,852,295 | 510 | 0% | 0% | 0% | 0% | 0% |
 
 Rung 1 played 2,000 times through catchUp by a typical level-60 hero: felled 25% (worked out 26%); hurt after 59% of fights;
-1.5 hours a fight on average. The higher rungs are far beyond a typical hero before level 100: each is 20% harder and has more
-phases, all rolled like a boss room, as the plan set them. They wait for more power than a hero of this phase has (Phase 7: rebirth boons, the Stronghold).
+1.5 hours a fight on average. The rungs from the fourth on are out of a typical hero's reach before level 100: each
+is 20% harder and has more phases, all rolled like a boss room. Other steps are worked out under "The ladder, for Rob to decide".
 
 18 morning-and-evening careers (every race, the three starting classes) that follow the story and, once it is told, fight the rung that
 stirs whenever their chance is at least 40%, else run the newest dungeon or raid, played 40 days. The simulated player of every other measure
@@ -631,6 +624,106 @@ The campaign told on day 8.0 (level 66.0). Rung 1 felled by 18 of 18, in the mid
 (level 71.0); rungs felled by day 40: 3 in the middle (3 to 4, the tenths);
 level 134 at day 40. Fights: 5 a career, the middle chance going in 50%;
 World Bosses paid 3% of the XP earned and wounded 2 times a career.
+
+## Lives after the first (Real game code)
+
+54 lines of heroes (every race and starting class, three each), four lives each: morning and evening, following the story drawn for that
+life, then the World Boss that stirs or the newest run. Each new hero is the same race and starting class, with a boon picked at random
+from the three offered, the gold left and the keep. Middle values; days are counted from the start of that life.
+
+Retiring as soon as the story is told:
+
+| Life | Day level 60 is reached | Against the first | Story told on day | Chapters at the first try | Retired at level | Training Yard at the start | Most gold held to 60 (hours) | Most held past 60 (hours) | Rungs felled |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 7.1 | - | 7.7 | 90% | 65.5 | 0.0 | 1.0 | 0.7 | 0.0 |
+| 2 | 6.8 | -4.4% | 7.6 | 87% | 65.0 | 0.0 | 0.9 | 0.7 | 0.0 |
+| 3 | 7.1 | +0.3% | 8.0 | 87% | 66.0 | 0.0 | 0.9 | 0.6 | 0.0 |
+| 4 | 6.8 | -4.4% | 7.5 | 86% | 65.5 | 0.0 | 0.9 | 0.7 | 0.0 |
+
+Staying a month in each life:
+
+| Life | Day level 60 is reached | Against the first | Story told on day | Chapters at the first try | Retired at level | Training Yard at the start | Most gold held to 60 (hours) | Most held past 60 (hours) | Rungs felled |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 7.1 | - | 7.7 | 90% | 123.5 | 0.0 | 1.0 | 26.1 | 3.0 |
+| 2 | 6.2 | -12.8% | 7.0 | 88% | 125.0 | 10.0 | 0.8 | 395.1 | 3.0 |
+| 3 | 6.0 | -15.2% | 6.5 | 89% | 126.0 | 10.0 | 1.0 | 583.1 | 3.0 |
+| 4 | 6.4 | -10.0% | 7.0 | 87% | 125.5 | 10.0 | 0.9 | 621.2 | 3.0 |
+
+A hero who retires as soon as the story is told has built nothing in the keep (gold goes to power first), so only the boons carry over.
+Once all seven buildings stand at 10 there is nothing left to buy past 60, and gold piles up again.
+
+## The forks past 60, and for a reborn hero (Worked out)
+
+The fork table above judges levels 60 to 72 in level-60 gear, as it has since Phase 4. Heroes' gear goes on getting better to about level 90
+(836 power worn at 60, 1,002 at 72, 1,101 at 100). Here are the forks in the gear really worn, for a first hero and for a
+reborn one with every boon twice and every building at 7. Runs only; the widest gap over the four gold worths.
+
+| Fork | Levels | First hero | Reborn hero |
+| --- | --- | --- | --- |
+| Knight / Berserker | 20 to 39 | -1.5% | -1.1% |
+| Paladin / Dragoon | 40 to 59 | +1.7% | -7.5% OFF |
+| Paladin / Dragoon | 60 to 72 | -6.1% OFF | -9.9% OFF |
+| Warlord / Raider | 40 to 59 | +0.3% | -2.2% |
+| Warlord / Raider | 60 to 72 | -2.6% | -4.8% OFF |
+| Ranger / Thief | 20 to 39 | -1.6% | -1.4% |
+| Beastmaster / Sharpshooter | 40 to 59 | -1.5% | -1.0% |
+| Beastmaster / Sharpshooter | 60 to 72 | +1.0% | +1.0% |
+| Assassin / Shadowdancer | 40 to 59 | -0.1% | +3.0% |
+| Assassin / Shadowdancer | 60 to 72 | +2.0% | +4.7% OFF |
+| Mage / Acolyte | 20 to 39 | +0.7% | +0.6% |
+| Archmage / Warlock | 40 to 59 | +1.9% | +1.2% |
+| Archmage / Warlock | 60 to 72 | -4.4% OFF | -4.5% OFF |
+| Cleric / Necromancer | 40 to 59 | -0.9% | -2.6% |
+| Cleric / Necromancer | 60 to 72 | +0.5% | -1.7% |
+
+## The ladder, for Rob to decide (Real game code)
+
+Choice 27: the ladder as built (20% a rung) and at gentler steps; rung 1 is the same in all. First the typical hero's chance at each rung at level 100,
+and in brackets a reborn hero's with the power boon twice (+4.5% power); then 18 careers of 90 days (one life, as under The World Bosses), the
+rungs felled by each day: the middle career, and in brackets the slowest and quickest tenth.
+
+| Rung | 20% a rung | 12% a rung | 10% a rung | 5% a rung |
+| --- | --- | --- | --- | --- |
+| 1 | 82% (86%) | 82% (86%) | 82% (86%) | 82% (86%) |
+| 2 | 61% (68%) | 71% (76%) | 73% (78%) | 78% (82%) |
+| 3 | 28% (37%) | 56% (64%) | 63% (69%) | 75% (79%) |
+| 4 | 1% (2%) | 20% (29%) | 32% (41%) | 58% (65%) |
+| 5 | 0% (0%) | 5% (9%) | 14% (22%) | 52% (59%) |
+| 6 | 0% (0%) | 1% (2%) | 4% (7%) | 39% (48%) |
+| 7 | 0% (0%) | 0% (0%) | 0% (1%) | 31% (40%) |
+| 8 | 0% (0%) | 0% (0%) | 0% (0%) | 14% (22%) |
+| 9 | 0% (0%) | 0% (0%) | 0% (0%) | 9% (14%) |
+| 10 | 0% (0%) | 0% (0%) | 0% (0%) | 3% (6%) |
+| 11 | 0% (0%) | 0% (0%) | 0% (0%) | 1% (2%) |
+
+| Step | Day 14 | Day 30 | Day 60 | Day 90 | Felled the top rung | Level at day 90 | XP from World Bosses |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 20% a rung | 2 (1 to 3) | 3 (2 to 3) | 3 (3 to 4) | 4 (3 to 4) | 0 of 18 | 164 | 1% |
+| 12% a rung | 3 (2 to 4) | 4 (3 to 5) | 5 (4 to 6) | 5 (4 to 6) | 0 of 18 | 164 | 3% |
+| 10% a rung | 3 (2 to 4) | 5 (4 to 6) | 5 (4 to 6) | 5 (5 to 7) | 0 of 18 | 164 | 3% |
+| 5% a rung | 4 (3 to 7) | 7 (5 to 10) | 9 (7 to 11) | 11 (8 to 11) | 9 of 18 | 166 | 15% |
+
+The late runs at their Ascended tiers: the typical hero's chance at levels 60, 80 and 100, and in brackets the reborn hero's.
+
+| Run | Tier | Level 60 | Level 80 | Level 100 |
+| --- | --- | --- | --- | --- |
+| The Mirror Grotto | Ascended I | 68% (73%) | 91% (92%) | 93% (95%) |
+| The Mirror Grotto | Ascended II | 3% (7%) | 52% (60%) | 65% (71%) |
+| The Mirror Grotto | Ascended III | 0% (0%) | 0% (2%) | 5% (9%) |
+| The Split Stair | Ascended I | 40% (49%) | 81% (84%) | 87% (89%) |
+| The Split Stair | Ascended II | 0% (0%) | 23% (31%) | 37% (46%) |
+| The Split Stair | Ascended III | 0% (0%) | 0% (0%) | 0% (1%) |
+| The Shattered Throne | Ascended I | 1% (3%) | 42% (51%) | 59% (65%) |
+| The Shattered Throne | Ascended II | 0% (0%) | 0% (0%) | 1% (2%) |
+| The Shattered Throne | Ascended III | 0% (0%) | 0% (0%) | 0% (0%) |
+| The Sunless Observatory | Ascended I | 46% (54%) | 83% (86%) | 88% (90%) |
+| The Sunless Observatory | Ascended II | 0% (1%) | 26% (35%) | 43% (51%) |
+| The Sunless Observatory | Ascended III | 0% (0%) | 0% (0%) | 1% (1%) |
+| The Shattered Vigil | Ascended I | 1% (3%) | 35% (44%) | 52% (59%) |
+| The Shattered Vigil | Ascended II | 0% (0%) | 0% (0%) | 1% (3%) |
+| The Shattered Vigil | Ascended III | 0% (0%) | 0% (0%) | 0% (0%) |
+
+## Summary
 
 | Result | What |
 | --- | --- |
@@ -785,5 +878,13 @@ World Bosses paid 3% of the XP earned and wounded 2 times a career.
 | met | hard rule: Arena gold never pays for healing (a run's gold at most 6% of healing its wound) |
 | met | World Bosses: rung 1 26% to fell for a typical level-60 hero (target 26%, within 3 points) |
 | met | World Bosses: rung 1 played 2,000 times through catchUp, 25% felled (worked out 26%) |
+| met | gold in every life: at most 3 hours of income held to level 60 (the middle line's most is 1.0) |
+| met | gold in every life, staying a month: at most 3 hours of income held to level 60 (the middle line's most is 1.0) |
+| not yet (Phase 8) | the Paladin–Dragoon fork from 60 in the gear really worn: within 3% (widest -6.1%) |
+| met | the Warlord–Raider fork from 60 in the gear really worn: within 3% (widest -2.6%) |
+| met | the Beastmaster–Sharpshooter fork from 60 in the gear really worn: within 3% (widest +1.0%) |
+| met | the Assassin–Shadowdancer fork from 60 in the gear really worn: within 3% (widest +2.0%) |
+| not yet (Phase 8) | the Archmage–Warlock fork from 60 in the gear really worn: within 3% (widest -4.4%) |
+| met | the Cleric–Necromancer fork from 60 in the gear really worn: within 3% (widest +0.5%) |
 
-Took 262.2 seconds.
+Took 415.4 seconds.

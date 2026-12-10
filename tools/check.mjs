@@ -87,6 +87,8 @@
 // are in tools/simulate.mjs; both use the same player (tools/play.mjs).
 
 import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { exportSave, importSave, migrate, unlisted, toStored, SAVE_VERSION } from '../js/save.js';
 import { startQuest, startRun, startRest, tithe, halveRest, runBlocked, seenEnding, evolve, hire, takeAlong, learn, respec, salvage, setSalvage, enchant,
   lookInShop, buy, upgrade, reforge, drink, openFind, show } from '../js/actions.js';
@@ -166,6 +168,7 @@ import { setTitle } from '../js/actions.js';
 import { rivalKey } from '../js/nemesis.js';
 import { RENOWN_TITLES } from '../data/legacy.js';
 import { ARCS } from '../data/arcs.js';
+import { STORIES as TALES } from '../data/stories.js';
 import { FOES } from '../data/foes.js';
 
 let failures = 0;
@@ -3553,12 +3556,142 @@ console.log('\n26. Phase 7, step 4: the Bestiary, achievements and titles');
     const up = migrate(v17), c = bookCounts(up.book), later = structuredClone(up);
     catchUp(later, later.clock + 10 * HOUR);
     const twice = migrate(JSON.parse(JSON.stringify(toStored(up))));
-    check(v17.version === 17 && up.version === SAVE_VERSION && SAVE_VERSION === 18 && v17.beaten.every((id) => id === BEYOND.id || up.book.bosses[id]) && Object.values(up.book.bosses).filter(Boolean).length === v17.beaten.length &&
+    check(v17.version === 17 && up.version === SAVE_VERSION && v17.beaten.every((id) => id === BEYOND.id || up.book.bosses[id]) && Object.values(up.book.bosses).filter(Boolean).length === v17.beaten.length &&
       c.sets[0] === 2 && up.earned.length > 0 && up.chronicle.length === v17.chronicle.length && JSON.stringify(toStored(twice)) === JSON.stringify(toStored(up)) && unlisted(toStored(later)).length === 0,
       `a version-17 save (${v17.hero.name}, level ${v17.hero.level}, one legend in the Hall) loads as version ${SAVE_VERSION}: ${bookPercent(up.book)}% of the realm recorded from what it remembers, ${up.earned.length} achievements already reached, no burst of lines in the Chronicle`);
   }
   const bad = told.filter((l) => !l || /[{}]|undefined|NaN/.test(l.text));
   check(told.some((l) => l.k === 'legacy') && !bad.length, `the Chronicle's lines are whole (${told.length} read)`);
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+console.log('\n27. Phase 7, step 5: the five later stories');
+{
+  const told = [];
+  const v18 = JSON.parse(readFileSync(new URL('./fixtures/save-v18.json', import.meta.url), 'utf8'));
+  const later = TALES.slice(1);
+  const strong = (s, power) => { for (const slot of Object.keys(s.hero.gear)) if (s.hero.gear[slot]) s.hero.gear[slot] = { ...s.hero.gear[slot], power, base: power }; };
+  // ----- the words fit the chapters, and the chapters are the campaign's in everything but the words
+  {
+    const r = spawnSync(process.execPath, [fileURLToPath(new URL('./arc-words.mjs', import.meta.url)), 'check'], { encoding: 'utf8' });
+    check(r.status === 0, `the five stories' words fit: a scene for every room, every speaker one of the story's people, no climax named before it is beaten${r.status ? `; ${r.stdout}` : ''}`);
+    const numbers = (d) => JSON.stringify([d.type, d.chapter, d.spot, d.zone, d.level, d.minutes, d.drops, d.tier, d.traits, d.difficulty, d.loot, d.look, d.foes, d.rooms.map((x) => x.kind), !!d.escort]);
+    const heroes = [['human', 'squire', 1], ['elf', 'thief', 34], ['halfling', 'archmage', 61]].map(([race, cls, level], i) => Object.assign(fresh(race, 'squire', 2700 + i).hero, { cls, level }));
+    const same = later.every((s) => s.chapters.every((d, i) => numbers(d) === numbers(CHAPTERS[i]) && RUN_BY_ID[d.id] === d && d.arc === s.id &&
+      heroes.every((h) => clearChance(h, d) === clearChance(h, CHAPTERS[i]) && JSON.stringify(runPay(d, h)) === JSON.stringify(runPay(CHAPTERS[i], h)))));
+    const ids = TALES.flatMap((s) => s.chapters.map((d) => d.id));
+    check(TALES.length === 6 && ids.length === 60 && new Set(ids).size === 60 && same,
+      'six stories of ten chapters: every later chapter has the campaign\'s zone, level, length, traits, rooms, finds and difficulty, and the same chance and pay for three heroes');
+  }
+  // ----- only the hero's own story is theirs to play
+  {
+    const s = fresh('human', 'squire', 2710);
+    s.hero.arc = 'second_bell';
+    const before = JSON.stringify(s.activity);
+    check(runBlocked(s, RUN_BY_ID.ch1) === 'Another hero\'s story.' && !startRun(s, 'ch1').length && JSON.stringify(s.activity) === before && nextChapter(s.hero).id === 'second_bell_1' &&
+      runBlocked(s, RUN_BY_ID.second_bell_1) === null && runBlocked(s, RUN_BY_ID.second_bell_2) === 'Chapter 1 comes first.' && fresh('elf', 'scout', 2711).hero.arc === CAMPAIGN.id,
+      'a hero plays only their own story\'s chapters, in order; the first hero tells the Footprints North');
+  }
+  // ----- a chapter of a later story: one call equals a second at a time, and through the save string
+  {
+    const into = (seed) => { const s = fresh('dwarf', 'squire', seed); s.hero.arc = 'added_hour'; strong(s, 60); act(s, startRun(s, 'added_hour_1')); return s; };
+    const ends = (seed) => { const s = into(seed); catchUp(s, s.clock + HOUR); return s.hero.chapters; };
+    const seeds = [...Array(400).keys()].map((n) => 2720000 + n), won = seeds.find((n) => ends(n) === 1), lost = seeds.find((n) => ends(n) === 0);
+    const threeWays = (seed) => {
+      const s = into(seed), jump = structuredClone(s), ticks = structuredClone(s), half = structuredClone(s);
+      catchUp(jump, s.clock + HOUR);
+      for (let t = 1; t <= 3600; t++) catchUp(ticks, s.clock + t * 1000);
+      catchUp(half, s.clock + 8 * 60 * 1000);
+      const half2 = importSave(exportSave(half));
+      catchUp(half2, s.clock + HOUR);
+      return { jump, ok: same(jump, ticks) && same(jump, half2) && unlisted(toStored(jump)).length === 0 };
+    };
+    const a = threeWays(won), b = threeWays(lost);
+    check(a.ok && b.ok && a.jump.hero.ending === 1 && a.jump.beaten.join() === 'added_hour_1' && !b.jump.beaten.length && a.jump.chronicle.some((l) => l.text.includes('with Orla')),
+      'a later story\'s chapter, told and gone wrong: the same in one call, a second at a time and through the save string, its own people in the Chronicle');
+  }
+  // ----- each later story told from end to end by a hero playing it, its climaxes veiled until beaten
+  {
+    const early = [], ends = [];
+    for (const [n, story] of later.entries()) {
+      const s = fresh(['human', 'elf', 'dwarf', 'orc', 'tiefling'][n], ['squire', 'scout', 'apprentice'][n % 3], 2730 + n);
+      s.hero.arc = story.id;
+      s.hero.level = 61;
+      strong(s, 900);
+      const at = [];
+      let done = 0;
+      for (let i = 0; i < 60 && !campaignDone(s.hero); i++) {
+        if (s.hero.injuries) act(s, startRest(s));
+        else {
+          const d = nextChapter(s.hero), from = s.chronicle.length;
+          act(s, startRun(s, d.id, 'cautious'));
+          if (s.hero.ending) act(s, seenEnding(s));
+          at.push([d.id, from]);
+        }
+        const r = catchUp(s, s.clock + 9 * HOUR);
+        done += r.events.filter((e) => e.type === 'campaignDone').length;
+        for (const { line } of r.written) {
+          told.push(line);
+          for (const d of story.chapters) if (!s.beaten.includes(d.id) && line.text.includes(d.boss.name)) early.push(`${d.name}: ${line.text}`);
+        }
+      }
+      ends.push(campaignDone(s.hero) && done === 1 && s.chronicle.some((l) => l.text === story.told) && story.chapters.every((d) => s.book.tales[d.id] === s.hero.name) &&
+        bookCounts(s.book).bosses[0] === 0 && retireBlocked(s) !== 'story' && COUNTS.arcs(s) === 1 && unlisted(toStored(s)).length === 0);
+    }
+    check(ends.length === 5 && ends.every(Boolean) && !early.length,
+      `each of the five told from end to end: its last line in the Chronicle, its ten climaxes listed in the Bestiary and not counted, the Hall open, and no climax named before it is beaten${early.length ? `; ${early[0]}` : ''}`);
+  }
+  // ----- twelve lives: a story not told yet each time, then all six again, never the same twice running
+  {
+    const s = fresh('human', 'squire', 2750), order = [], alls = [];
+    let steady = true, early = 0;
+    for (let n = 1; n <= 12; n++) {
+      order.push(s.hero.arc);
+      s.hero.level = 61;
+      s.hero.chapters = 9;
+      strong(s, 5000);
+      let ended = false;
+      for (let i = 0; i < 20 && !ended; i++) {
+        act(s, s.hero.injuries ? startRest(s) : startRun(s, nextChapter(s.hero).id, 'cautious'));
+        const r = catchUp(s, s.clock + 9 * HOUR);
+        ended = campaignDone(s.hero);
+        if (r.events.some((e) => e.type === 'storiesDone')) alls.push(n);
+        told.push(...r.written.map((w) => w.line));
+      }
+      if (n < 6 && isEarned(s, 'every_tale')) early += 1;
+      if (n === 6 && !isEarned(s, 'every_tale')) early += 1;
+      act(s, openRite(s));
+      const drawn = s.hero.nextArc, rng = s.rng;
+      act(s, openRite(s));
+      steady &&= !!drawn && s.hero.nextArc === drawn && s.rng === rng && importSave(exportSave(s)).hero.nextArc === drawn;
+      act(s, rebirth(s, { boon: s.hero.offer[0], name: `Hero ${'ABCDEFGHIJKL'[n - 1]}`, cls: 'squire', look: defaultLook('human') }));
+      steady &&= s.hero.arc === drawn && s.hero.nextArc === '' && s.hero.chapters === 0 && s.hall.at(-1).arc === order.at(-1);
+    }
+    check(order[0] === CAMPAIGN.id && new Set(order.slice(0, 6)).size === 6 && new Set(order.slice(6)).size === 6 && order.every((id, i) => id !== order[i - 1]) && steady && alls.join() === '6,12' && !early,
+      'twelve lives: six different stories, then all six again, never the same twice running; the story is drawn once as the rite opens; "Every story of the realm has been told" and Every Tale come with the sixth');
+  }
+  // ----- the version-18 save
+  {
+    const up = migrate(v18), twice = migrate(JSON.parse(JSON.stringify(toStored(up)))), on = structuredClone(up);
+    catchUp(on, on.clock + 10 * HOUR);
+    check(v18.version === 18 && up.version === SAVE_VERSION && SAVE_VERSION === 19 && up.hero.arc === CAMPAIGN.id && up.hero.chapters === 6 && up.activity.kind === 'run' && up.activity.run === 'ch7' && up.rng === v18.rng &&
+      up.beaten.join() === v18.beaten.join() && up.earned.length === v18.earned.length && Object.values(up.book.tales).every((x) => x === '') && on.activity.run !== 'ch7' &&
+      JSON.stringify(toStored(twice)) === JSON.stringify(toStored(up)) && unlisted(toStored(on)).length === 0,
+      `a version-18 save (${v18.hero.name}, level ${v18.hero.level}, reborn once, in chapter 7) loads as version ${SAVE_VERSION} and goes on with the Footprints North`);
+    const unbegun = structuredClone(v18);
+    Object.assign(unbegun.hero, { chapters: 0, ending: 0 });
+    Object.assign(unbegun.activity, { kind: 'camp', run: null });
+    const first = structuredClone(unbegun);
+    first.hall = [];
+    const took = migrate(unbegun);
+    check(took.hero.arc !== CAMPAIGN.id && took.rng === unbegun.rng && migrate(unbegun).hero.arc === took.hero.arc && migrate(first).hero.arc === CAMPAIGN.id,
+      'a reborn hero who had not begun the Footprints North again takes up a later story on loading, the dice untouched; a first hero keeps it');
+    const wrong = structuredClone(toStored(up));
+    wrong.hero.arc = 'second_bell';
+    check(migrate(wrong).activity.kind === 'camp', 'a save in a chapter of another story comes back at camp');
+  }
+  const bad = told.filter((l) => !l || /[{}]|undefined|NaN/.test(l.text));
+  check(told.length > 500 && !bad.length, `the stories' Chronicle lines are whole (${told.length} read)${bad.length ? `; ${bad[0]?.text}` : ''}`);
 }
 
 console.log(failures ? `\n${failures} check(s) failed.` : '\nAll checks passed.');

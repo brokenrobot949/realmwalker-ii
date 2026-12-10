@@ -1,7 +1,7 @@
 // The campaign (design doc, Story; Phase 3 step 4): ten chapters in a line, each a run of two to four scenes and a
 // climax, played by the same rules as dungeons and raids (js/runs.js). Finishing chapter 10 opens rebirth (Phase 7).
 // The first hero's story is the main one, The Footprints North; later heroes' arcs (Phase 7) run on the same ten
-// chapters with the same levels, lengths, traits and pay, and only the story changes. Until then this file is both:
+// chapters with the same levels, lengths, traits and pay, and only the story changes (data/stories.js). This file is both:
 // the spine (the numbers) and the main story (the words) on each chapter.
 //
 //   chapter     its place in the story, 1 to 10. A chapter opens once the one before it is finished and the hero has
@@ -314,6 +314,6 @@ const CHAPTER_LIST = [
   },
 ];
 
-export const CHAPTERS = CHAPTER_LIST.map((d) => ({ ...d, type: 'chapter', name: `Chapter ${d.chapter}, ${d.title}`,
+export const CHAPTERS = CHAPTER_LIST.map((d) => ({ ...d, type: 'chapter', arc: CAMPAIGN.id, spot: d.id, name: `Chapter ${d.chapter}, ${d.title}`,
   look: { backdrop: ZONE_BY_ID[d.zone].backdrop } }));
 export const CHAPTER_COUNT = CHAPTERS.length;

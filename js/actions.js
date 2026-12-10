@@ -19,7 +19,7 @@ import { shopFresh, stockShop, shopPrice, upgradeBlocked, upgradePrice, upPower,
 import { AUTO_SALVAGE } from '../data/loot.js';
 import { keepLooks, tidyShow, showBlocked, showLook, sealedSlots, lookFrom, canShow } from './looks.js';
 import { seePieces, isEarned } from './honours.js';
-import { retireBlocked, offerBoons, legendOf, inheritance } from './legacy.js';
+import { retireBlocked, offerBoons, drawStory, legendOf, inheritance } from './legacy.js';
 import { HALL_MAX } from '../data/legacy.js';
 import { START_CLASSES } from '../data/heroes.js';
 import { newTask, arrive, beginRest, carryOn, rollFighter, earn } from './sim.js';
@@ -75,6 +75,7 @@ export function startQuest(save, zoneId) {
 export function runBlocked(save, d, t = 0) {
   const hero = save.hero;
   if (!hero || !d) return 'No such run.';
+  if (d.type === 'chapter' && chapterState(hero, d) === 'other') return 'Another hero\'s story.';
   if (d.type === 'chapter' && chapterState(hero, d) === 'done') return 'This chapter is told.';
   if (d.type === 'chapter' && chapterState(hero, d) === 'later') return `Chapter ${d.chapter - 1} comes first.`;
   if (isWorldBoss(d)) {
@@ -462,14 +463,15 @@ export function setTitle(save, id) {
 }
 
 // ----- rebirth (Phase 7, step 2; js/legacy.js) -----
-// The rite is opened: the three boons it offers are rolled with the save's dice, the first time only.
+// The rite is opened: the three boons it offers and the story the next hero will tell are rolled with the save's dice, the first
+// time only.
 export function openRite(save) {
-  if (save.hero && !retireBlocked(save)) offerBoons(save);
+  if (save.hero && !retireBlocked(save)) { offerBoons(save); drawStory(save); }
   return [];
 }
 // The hero retires to the Hall of Legends and a new one sets out from Millbrook at level 1 (Rob's choices 1 to 7): never in a
 // run, on the sand or in a duel; whatever questing or rest was under way is left. The legend is kept as they were, with what
-// they still carried sealed opened first. The new hero carries every boon the old one did and the one picked now (one of the
+// they still carried sealed opened first. The new hero tells the story drawn at the rite (step 5), and carries every boon the old one did and the one picked now (one of the
 // three offered), a tenth of the old hero's gold (at most 500), and the look kept (one of the old wardrobe's, or none), shown
 // from the first day when the class may show it. The companions hired stay hired, their bond from nothing; a spared rival
 // leaves with the old hero. The bosses beaten stay named (`save.beaten`); everything else of the old hero's starts over.
@@ -491,6 +493,7 @@ export function rebirth(save, { boon, kept = null, name, cls, look }) {
   hero.boons = { ...hero.boons, ...old.boons, [boon]: (old.boons[boon] ?? 0) + 1 };
   hero.keep = { ...hero.keep, ...old.keep }; // the Stronghold stays (Phase 7, step 3)
   hero.hired = [...old.hired];
+  hero.arc = drawStory(save); // the story drawn as the rite was opened (step 5)
   hero.gold = gold;
   if (kept) {
     hero.kept = kept;

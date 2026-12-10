@@ -26,7 +26,8 @@
 // run. An Ascended run is a copy of the run with those numbers (`ascend`), so every rule below plays it unchanged.
 // The Forgotten Beyond (step 5): an endless run with a hidden length, no boss and no approach; see data/dungeons.js.
 
-import { RUN_BY_ID, CHAPTERS } from '../data/dungeons.js';
+import { RUN_BY_ID } from '../data/dungeons.js';
+import { STORIES, STORY_BY_ID } from '../data/stories.js';
 import { ZONES } from '../data/zones.js';
 import { RACE_BONUS } from '../data/heroes.js';
 import { bonuses, classAnswers } from './rules.js';
@@ -405,11 +406,13 @@ export const bossLabel = (save, d) => (!d.boss ? '' : isBeaten(save, d) ? d.boss
 export const canRun = (hero, d, t = 0) => hero.level >= d.level && (d.type !== 'chapter' || chapterState(hero, d) === 'next') && (!isWorldBoss(d) || stirring(hero)?.id === d.id) && tierOpen(hero, d, t);
 
 // ----- the campaign ------------------------------------------------------------------------------------------------
-// Ten chapters in a line (data/campaign.js): one opens when the one before it is finished and the hero has reached its
-// level, and a finished chapter is not played again. `hero.chapters` counts the chapters this hero has finished.
-export const nextChapter = (hero) => CHAPTERS[hero.chapters] ?? null; // null once the campaign is finished
-export const chapterState = (hero, d) => (d.chapter <= hero.chapters ? 'done' : d.chapter === hero.chapters + 1 ? 'next' : 'later');
-export const campaignDone = (hero) => hero.chapters >= CHAPTERS.length;
+// Ten chapters in a line, of the story this hero tells (`hero.arc`, data/stories.js): one opens when the one before it is finished and
+// the hero has reached its level, and a finished chapter is not played again. `hero.chapters` counts the chapters this hero has
+// finished. Another story's chapter is 'other': never this hero's to play.
+export const storyOf = (hero) => STORY_BY_ID[hero.arc] ?? STORIES[0];
+export const nextChapter = (hero) => storyOf(hero).chapters[hero.chapters] ?? null; // null once the story is told
+export const chapterState = (hero, d) => (d.arc !== storyOf(hero).id ? 'other' : d.chapter <= hero.chapters ? 'done' : d.chapter === hero.chapters + 1 ? 'next' : 'later');
+export const campaignDone = (hero) => hero.chapters >= storyOf(hero).chapters.length;
 
 // ----- the World Bosses (Phase 6, step 5) ------------------------------------------------------------------------
 // The ladder opens once the campaign is told; one rung stirs at a time, the next once it is felled (`hero.ladder`, the rungs

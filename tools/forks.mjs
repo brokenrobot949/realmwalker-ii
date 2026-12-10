@@ -245,8 +245,9 @@ export const bestTier = (tiers, g) => tiers.reduce((b, x) => (!b || perHour(x.v,
 // and raid half each (from 60, half the Forgotten Beyond and half the Ascended tiers, a dungeon's and a raid's a
 // quarter each: raids pay more an hour, so one tier alone would say more about which kind a class's answers suit than
 // about the class), and `mixed` half questing, half those runs (choice 6, by time).
-export function classHour(cls, L, s, gear) {
-  const h = heroOf(cls, L, s), gp = gear(L);
+// `extra`: fields of the hero beside (a reborn hero's boons and keep, Phase 7, step 5).
+export function classHour(cls, L, s, gear, extra = null) {
+  const h = extra ? { ...heroOf(cls, L, s), ...extra } : heroOf(cls, L, s), gp = gear(L);
   const tiers = L >= 60 ? ['dungeon', 'raid'].map((k) => tiersCleared(h, gp, k)) : null;
   const fixed = tiers ? [[runValue(readyHero(h, BEYOND, gp), BEYOND), 2]]
     : ['dungeon', 'raid'].map((k) => { const d = newest(L, k); return [d && runValue(readyHero(h, d, gp), d), 1]; });
@@ -258,11 +259,11 @@ export function classHour(cls, L, s, gear) {
   }));
 }
 // A class over a span of levels: its average worth an hour over the levels and builds, for each play and gold worth.
-export function classSpan(cls, [from, to], gear, builds = BUILDS) {
+export function classSpan(cls, [from, to], gear, builds = BUILDS, extra = null) {
   const out = Object.fromEntries(GOLD_WEIGHTS.map((g) => [g, { runs: 0, mixed: 0 }]));
   let n = 0;
   for (let L = from; L <= to; L++) for (let s = 0; s < builds; s++) {
-    const v = classHour(cls, L, s, gear);
+    const v = classHour(cls, L, s, gear, extra);
     for (const g of GOLD_WEIGHTS) { out[g].runs += v[g].runs; out[g].mixed += v[g].mixed; }
     n += 1;
   }
@@ -271,9 +272,9 @@ export function classSpan(cls, [from, to], gear, builds = BUILDS) {
 }
 // Every fork in every span, play and gold worth: each side's worth an hour and the gap (the first side's over the
 // second's, less one).
-export function forkTable(gear, builds = BUILDS) {
+export function forkTable(gear, builds = BUILDS, extra = null) {
   return FORKS.flatMap(([a, b]) => SPANS[CLASSES[a].level].map((span) => {
-    const va = classSpan(a, span, gear, builds), vb = classSpan(b, span, gear, builds);
+    const va = classSpan(a, span, gear, builds, extra), vb = classSpan(b, span, gear, builds, extra);
     const cells = GOLD_WEIGHTS.flatMap((g) => ['mixed', 'runs'].map((play) => ({ g, play, a: va[g][play], b: vb[g][play], gap: va[g][play] / vb[g][play] - 1 })));
     return { a, b, span, cells, worst: cells.reduce((w, c) => (Math.abs(c.gap) > Math.abs(w.gap) ? c : w)) };
   }));

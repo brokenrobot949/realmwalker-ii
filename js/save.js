@@ -16,7 +16,7 @@ import { SLOTS, RARITIES } from '../data/items.js';
 import { ZONE_BY_ID, START_ZONE } from '../data/zones.js';
 import { RUN_BY_ID, RUNS, TRAITS, CHAPTERS, BEYOND } from '../data/dungeons.js';
 import { BEAT, SESSION } from './rules.js';
-import { MAX_INJURIES, BLESSINGS, APPROACH_IDS, ASCENDED, canAscend, runFor, roomsOf, isEndless, isWorldBoss } from './runs.js';
+import { MAX_INJURIES, BLESSINGS, APPROACH_IDS, ASCENDED, canAscend, runFor, roomsOf, isEndless, isWorldBoss, campaignDone, chapterState } from './runs.js';
 import { WORLD_RUNS } from '../data/bosses.js';
 import { newSeed } from './rng.js';
 import { COMPANIONS } from '../data/companions.js';
@@ -29,13 +29,13 @@ import { ENCOUNTER, ENCOUNTER_IDS } from '../data/encounters.js';
 import { NEMESIS, GIVEN, FAMILY, EPITHETS, STORIES, TROPHY } from '../data/nemesis.js';
 import { BOON_IDS, BOON_OFFER, DEEDS, HALL_MAX } from '../data/legacy.js';
 import { ACHIEVEMENT_IDS } from '../data/achievements.js';
-import { BOOK_ZONES, BOOK_RUNS, BOOK_FOES, BOOK_BOSSES, BOOK_ENCOUNTERS, BOOK_SETS } from '../data/bestiary.js';
+import { BOOK_ZONES, BOOK_RUNS, BOOK_FOES, BOOK_BOSSES, BOOK_TALES, BOOK_ENCOUNTERS, BOOK_SETS } from '../data/bestiary.js';
 import { recall, isEarned } from './honours.js';
-import { ARCS } from '../data/arcs.js';
 import { CAMPAIGN } from '../data/campaign.js';
+import { STORY_IDS } from '../data/stories.js';
 import { SKILL_IDS, BRANCH_IDS, SKILLS, treesOf, spentIn, pointsEarned, tierOf as treeTier, treeSize, maxRank, FORK_AT, MOVE_POINTS, CAPSTONE_POINTS } from './skills.js';
 
-export const SAVE_VERSION = 18;
+export const SAVE_VERSION = 19;
 const SAVE_KEY = 'realmwalker2.save';
 const EXPORT_PREFIX = 'RW2.';
 
@@ -162,7 +162,7 @@ const LEGEND = {
   born: time(),
   retired: time(),
   chapters: whole(0, CHAPTERS.length, 0),
-  arc: oneOf([CAMPAIGN.id, ...ARCS.map((a) => a.id)], CAMPAIGN.id),
+  arc: oneOf(STORY_IDS, CAMPAIGN.id),
   gear: record(Object.fromEntries(SLOT_IDS.map((id) => [id, goodItem(id)]))),
   show: record(Object.fromEntries(SLOT_IDS.map((id) => [id, maybe(look)]))),
   companion: maybe(oneOf(COMPANION_IDS)),
@@ -182,7 +182,7 @@ export const FIELDS = record({
   // midnight falls and which decree is read without looking at the device; none: no decree (the dev tools' heroes)
   tz: maybe(whole(-900, 900, 0)),
   rng: whole(0, 0xffffffff, 1), // the seeded generator's state
-  beaten: listOf(oneOf(RUN_IDS, null), 100), // runs whose boss has been beaten on this save: only these bosses are named
+  beaten: listOf(oneOf(RUN_IDS, null), RUN_IDS.length), // runs whose boss has been beaten on this save: only these bosses are named
   approach: oneOf(APPROACH_IDS, 'steady'), // the approach the player last chose for a run: the run card starts on it
   salvage: oneOf(AUTO_SALVAGE.map((o) => o.id), AUTO_SALVAGE_START), // auto-salvage: finds no better than worn, up to this rarity (-1 off)
   // the shop's stock (Phase 5, step 3): the six-hour window it was rolled for, and the pieces still for sale
@@ -207,7 +207,8 @@ export const FIELDS = record({
     injuries: whole(0, MAX_INJURIES, 0), // from failed runs; two, and the hero must rest
     decree: oneOf(['', ...DECREE_IDS], ''), // the day's decree where the simulation has reached (Phase 6, step 2; '' none)
     renown: whole(0, BIG, 0), // from cleared runs
-    chapters: whole(0, CHAPTERS.length, 0), // campaign chapters finished, in order
+    arc: oneOf(STORY_IDS, CAMPAIGN.id), // the story this hero tells (Phase 7, step 5; data/stories.js)
+    chapters: whole(0, CHAPTERS.length, 0), // its chapters finished, in order
     ending: whole(0, CHAPTERS.length, 0), // a finished chapter whose ending the player has not seen yet (0: none)
     // how far the hero has taken each dungeon and raid: 0 never cleared, 1 cleared, 2 to 4 Ascended I to III cleared
     ascents: record(Object.fromEntries(ASCENDABLE.map((id) => [id, whole(0, ASCENDED.length, 0)]))),
@@ -264,6 +265,7 @@ export const FIELDS = record({
     boons: record(Object.fromEntries(BOON_IDS.map((id) => [id, whole(0, 99, 0)]))),
     kept: maybe(look),
     offer: listOf(oneOf(BOON_IDS, null), BOON_OFFER),
+    nextArc: oneOf(['', ...STORY_IDS], ''), // the story the next hero will tell, drawn with them (step 5)
     keep: record(Object.fromEntries(BUILDINGS.map((b) => [b.id, whole(0, MAX_LEVEL, 0)]))), // the Stronghold's levels (Phase 7, step 3), carried hero to hero
     title: oneOf(['', ...ACHIEVEMENT_IDS], ''), // the title shown (Phase 7, step 4): an achievement's, or '' the one renown brings
   })),
@@ -275,6 +277,7 @@ export const FIELDS = record({
     runs: record(Object.fromEntries(BOOK_RUNS.map((id) => [id, record({ by: text('', 20), n: whole(0, BIG, 0) })]))), // and the times cleared
     foes: record(Object.fromEntries(BOOK_FOES.map((id) => [id, record({ by: text('', 20), n: whole(0, BIG, 0) })]))), // "run:trait", and the times beaten
     bosses: record(Object.fromEntries(BOOK_BOSSES.map((id) => [id, text('', 20)]))),
+    tales: record(Object.fromEntries(BOOK_TALES.map((id) => [id, text('', 20)]))), // the later stories' climaxes (step 5)
     met: listOf(oneOf(BOOK_ENCOUNTERS, null), BOOK_ENCOUNTERS.length), // encounters dealt with, in the book's order
     sets: record(Object.fromEntries(BOOK_SETS.map((id) => [id, listOf(oneOf(SET_SLOTS, null), SET_SLOTS.length)]))), // the pieces found of each
   }),
@@ -488,6 +491,17 @@ export const UPGRADES = {
     save.hero.title = '';
     rests(save.hero.stats);
   },
+  // Version 19 (Phase 7, step 5: the five later stories): every hero so far tells the Footprints North, but a reborn one who has not
+  // begun it takes up a later story instead, picked by their id (the dice are untouched); none of the later stories' climaxes beaten.
+  18(save) {
+    if (save.book) save.book.tales = {};
+    const h = save.hero;
+    if (!h) return;
+    const begun = h.chapters > 0 || (save.activity?.kind === 'run' && CHAPTERS.some((d) => d.id === save.activity.run));
+    const later = STORY_IDS.filter((id) => id !== CAMPAIGN.id);
+    h.arc = begun || !save.hall?.length ? CAMPAIGN.id : later[[...String(h.id)].reduce((n, c) => n + c.charCodeAt(0), 0) % later.length];
+    h.nextArc = '';
+  },
 };
 
 export function newSave(now = Date.now(), seed = newSeed()) {
@@ -572,6 +586,7 @@ function tidyHero(save) {
   // rebirth (Phase 7, step 2): three different boons offered, or none rolled yet; the look left to the hero is in their wardrobe
   h.offer = [...new Set(h.offer)];
   if (h.offer.length !== BOON_OFFER) h.offer = [];
+  if (!campaignDone(h)) h.nextArc = ''; // drawn only once this hero's own story is told
   if (h.kept && !h.wardrobe.includes(h.kept)) h.wardrobe.push(h.kept);
   tidyShow(h);
   // ids stay unique and below the counter
@@ -589,6 +604,7 @@ function tidyHero(save) {
   const run = base && (a.tier === 0 || (canAscend(base) && a.tier < ASCENDED.length) || (isWorldBoss(base) && base.endless)) ? runFor(a.run, a.tier) : null;
   const rooms = !run ? 0 : isEndless(run) ? a.until : roomsOf(run).length;
   const sound = run && (!isEndless(run) || (a.until >= run.shortest && a.tier === 0));
+  if (a.kind === 'run' && base?.type === 'chapter' && chapterState(h, base) !== 'next') a.kind = 'camp'; // not the chapter this hero is at
   if (a.kind === 'run' && (!sound || a.traits.length !== rooms || a.room >= rooms || a.share < 1)) a.kind = 'camp';
   if (a.kind !== 'run') { a.tier = 0; a.until = 0; }
   if (a.kind === 'rest' && a.restFor < 1) a.kind = 'camp';

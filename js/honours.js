@@ -14,7 +14,6 @@ import { ZONES } from '../data/zones.js';
 import { RUN_BY_ID, BEYOND } from '../data/dungeons.js';
 import { WORLD_RUNS } from '../data/bosses.js';
 import { ENCOUNTERS } from '../data/encounters.js';
-import { CAMPAIGN } from '../data/campaign.js';
 import { CLASSES } from '../data/classes.js';
 import { RARITIES } from '../data/items.js';
 import { MAX_LEVEL } from '../data/stronghold.js';
@@ -56,6 +55,7 @@ function note(save, e) {
       const r = book.runs[e.run];
       if (r) { if (!r.by) r.by = name; r.n += 1; }
       if (book.bosses[e.run] === '') book.bosses[e.run] = name;
+      if (book.tales[e.run] === '') book.tales[e.run] = name; // a later story's climax (step 5): listed, never counted
       break;
     }
     case 'lore': case 'boon': case 'toll': case 'dare':
@@ -66,7 +66,7 @@ function note(save, e) {
   }
 }
 
-// How much of each page is filled: [n, all]. Rivals are listed, never counted.
+// How much of each page is filled: [n, all]. Rivals and the later stories' climaxes are listed, never counted.
 export function bookCounts(book) {
   const some = (o) => Object.values(o).filter((v) => (typeof v === 'string' ? v : v.by)).length;
   return {
@@ -102,7 +102,7 @@ export const COUNTS = {
   longest: most((h) => h.stats.longest, (l) => l.stats.longest),
   rungs: (save) => WORLD_RUNS.filter((d) => save.beaten.includes(d.id)).length,
   classes: (save) => different([...save.hall, save.hero].filter(Boolean).flatMap((h) => lineOf(h.cls)).filter((id) => CLASSES[id].level > 1)),
-  arcs: (save) => different([...save.hall.map((l) => l.arc), ...(save.hero && campaignDone(save.hero) ? [CAMPAIGN.id] : [])]),
+  arcs: (save) => different([...save.hall.map((l) => l.arc), ...(save.hero && campaignDone(save.hero) ? [save.hero.arc] : [])]),
   finished: (save) => save.hall.filter((l) => l.rival.fate === 'finished').length + (save.hero?.rival.fate === 'finished' ? 1 : 0),
   spared: (save) => save.hall.filter((l) => l.rival.fate === 'spared').length + (save.hero?.rival.fate === 'spared' ? 1 : 0),
   matched: most((h) => Math.max(0, ...Object.values(setsWorn(h)))),

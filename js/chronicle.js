@@ -6,7 +6,8 @@
 import { ACHIEVEMENT_BY_ID, TITLE_TEXT } from '../data/achievements.js';
 import { SET_BY_ID } from '../data/sets.js';
 import { ZONE_BY_ID } from '../data/zones.js';
-import { CAST, CAMPAIGN } from '../data/campaign.js';
+import { STORY_BY_ID, castOf } from '../data/stories.js';
+import { STORY_TEXT } from '../data/legacy.js';
 import { LINES, AWAY, RUN, CHAPTER, BEYOND_LINES, BLESSING_NAMES, APPROACH_HOW, GUILD_LINES, SKILL_LINES } from '../data/story.js';
 import { SKILLS } from './skills.js';
 import { COMPANIONS, STRONGER_AT, MOVE_AT } from '../data/companions.js';
@@ -122,7 +123,8 @@ function lineFor(save, e) {
     case 'rivalClass': return line('nemesis', rivalWords(RIVAL_TEXT.becomes, hero, { aclass: a(CLASSES[e.cls].name) }));
     case 'rivalStops': return line('nemesis', rivalWords(RIVAL_TEXT.reckoning, hero), { hl: true });
     case 'rivalFate': return line('nemesis', rivalWords(e.fate === 'spared' ? RIVAL_TEXT.spared : RIVAL_TEXT.finished, hero), { hl: true });
-    case 'campaignDone': return line('chapter', CAMPAIGN.told, { hl: true });
+    case 'campaignDone': return line('chapter', STORY_BY_ID[e.arc].told, { hl: true });
+    case 'storiesDone': return line('chapter', STORY_TEXT.all, { hl: true });
     case 'bossStirs': return line('worldboss', fill(WORLD_LINES.stirs, { zone: inLine(ZONE_BY_ID[runFor(e.run).zone].name) }), { hl: true });
     case 'tithe': return line('hurt', fill(RUN.tithe, { gold: e.gold }));
     case 'halve': return line('hurt', fill(RUN.halve, { gold: e.gold, hours: hours(e.saved) }));
@@ -230,7 +232,7 @@ function chapterLine(save, e, d, v, line) {
   const k = 'chapter';
   Object.assign(v, { chapter: d.name, n: d.chapter });
   switch (e.type) {
-    case 'runStart': return line(k, fill(CHAPTER.start, { with: d.escort ? ` with ${CAST[d.escort].short}` : '', how: APPROACH_HOW[e.approach] ?? '' }));
+    case 'runStart': return line(k, fill(CHAPTER.start, { with: d.escort ? ` with ${castOf(d, d.escort).short}` : '', how: APPROACH_HOW[e.approach] ?? '' }));
     case 'room': {
       const scene = line(k, d.rooms[e.room].text);
       if (e.kind !== 'shrine') return scene;
@@ -242,7 +244,7 @@ function chapterLine(save, e, d, v, line) {
       return line(k, e.kind === 'boss' ? fill(CHAPTER.fellBoss, { boss: bossOf(d, e.named) }) : CHAPTER.fellRoom, { hl: true });
     case 'chapterDone': {
       const [who, said] = d.outro.at(-1);
-      return line('story', who ? fill(CHAPTER.lastWord, { who: CAST[who].short, line: said }) : said, { hl: true });
+      return line('story', who ? fill(CHAPTER.lastWord, { who: castOf(d, who).short, line: said }) : said, { hl: true });
     }
     default: return undefined;
   }
@@ -417,7 +419,7 @@ export function awayStory(save, events, written) {
     const text = levels.length === 1 ? fill(AWAY.levelsOne, { level: tally.to }) : fill(AWAY.levelsMany, { from: tally.from, level: tally.to });
     picked.push({ ...last, text });
   }
-  for (const w of written) if ((['arrive', 'moveOn', 'zoneOpens', 'sessionEnd', 'injury', 'healed', 'campaignDone', 'bossStirs', 'rivalMet', 'rivalStops', 'rivalClass', 'achievement', 'titled'].includes(w.event.type) || (w.event.type === 'bond' && w.line.hl))) picked.push(w.line);
+  for (const w of written) if ((['arrive', 'moveOn', 'zoneOpens', 'sessionEnd', 'injury', 'healed', 'campaignDone', 'storiesDone', 'bossStirs', 'rivalMet', 'rivalStops', 'rivalClass', 'achievement', 'titled'].includes(w.event.type) || (w.event.type === 'bond' && w.line.hl))) picked.push(w.line);
   // a fork reached while away: the choice waits for the player
   const fork = events.findLast((e) => e.type === 'level' && forkAt(hero.cls, e.level));
   if (fork) picked.push({ at: fork.at, k: 'level', hl: true, text: fill(AWAY.choice, { name: hero.name, level: fork.level, options: either(forkAt(hero.cls, fork.level)) }) });

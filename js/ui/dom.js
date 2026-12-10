@@ -5,7 +5,7 @@ import { drawnGear } from '../looks.js';
 import { RARITIES } from '../../data/items.js';
 import { CLASSES } from '../../data/classes.js';
 import { COMPANIONS } from '../../data/companions.js';
-import { CAST } from '../../data/campaign.js';
+import { castOf } from '../../data/stories.js';
 import { RUN_BY_ID } from '../../data/dungeons.js';
 import { companionIn, rankOf } from '../guild.js';
 import { rivalLook, rivalClass } from '../nemesis.js';
@@ -153,8 +153,8 @@ export function partnerOf(save) {
   const hero = save.hero, a = save.activity;
   const d = a.kind === 'run' ? RUN_BY_ID[a.run] : null;
   if (d?.type === 'chapter') {
-    const p = d.escort ? CAST[d.escort] : null;
-    return p ? { look: castLook(p), attack: p.companion ? COMPANIONS[p.companion].attack : CLASSES[p.look.cls].attack, key: `cast:${d.escort}` } : null;
+    const p = d.escort ? castOf(d, d.escort) : null;
+    return p ? { look: castLook(p), attack: p.companion ? COMPANIONS[p.companion].attack : CLASSES[p.look.cls].attack, key: `cast:${d.arc}:${d.escort}` } : null;
   }
   const id = companionIn(hero);
   if (!id) return null;

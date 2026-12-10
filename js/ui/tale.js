@@ -1,10 +1,10 @@
 // A campaign chapter's scenes (design doc, Story: How it is told): "the speaker's sprite faces the hero's, with the line
 // beneath, at the start and end of each chapter". Shown over the game: the chapter's opening when the hero sets out,
 // its ending when the player next looks after it is finished, and the whole chapter (opening, each scene, the climax,
-// the ending) when a finished chapter is read again. Lines come from data/campaign.js; the speaker is one of its CAST,
+// the ending) when a finished chapter is read again. Lines come from data/stories.js; the speaker is one of the story's people,
 // or nobody for the telling. A chapter not reached is never shown (the map and the cards only offer finished ones).
 
-import { CAST, CAMPAIGN, CHAPTERS } from '../../data/campaign.js';
+import { STORY_BY_ID, castOf } from '../../data/stories.js';
 import { SpriteView } from '../sprite.js';
 import { stillScene } from './scene.js';
 import { el, btn, put, lookOf, noPet, castLook } from './dom.js';
@@ -22,7 +22,7 @@ export function taleLines(d, part, hero) {
   const said = (list) => list.map(([who, text]) => ({ who, text: fill(text, hero) }));
   if (part === 'intro') return said(d.intro);
   const ending = said(d.outro);
-  if (d.chapter === CHAPTERS.length) ending.push({ who: null, text: `${CAMPAIGN.told} Rebirth opens in a later update.` });
+  if (d.chapter === STORY_BY_ID[d.arc].chapters.length) ending.push({ who: null, text: STORY_BY_ID[d.arc].told });
   if (part === 'outro') return ending;
   return [...said(d.intro), ...d.rooms.map((r) => ({ who: null, text: fill(r.text, hero) })),
     { who: null, text: `${hero.name} beat ${d.boss.name} at ${d.boss.room}.` }, ...ending];
@@ -47,7 +47,7 @@ export function showTale(root, { save, d, part = 'intro', onDone = () => {} }) {
   const count = el('span', { className: 'tale-count' });
   const next = btn('Next', () => step(1), 'btn primary');
   const back = btn('Back', () => step(-1), 'btn');
-  const kicker = part === 'all' ? `Chapter ${d.chapter} of ${CHAPTERS.length}, read again` : part === 'intro' ? `Chapter ${d.chapter} of ${CHAPTERS.length}` : `The end of chapter ${d.chapter}`;
+  const kicker = part === 'all' ? `Chapter ${d.chapter} of ${STORY_BY_ID[d.arc].chapters.length}, read again` : part === 'intro' ? `Chapter ${d.chapter} of ${STORY_BY_ID[d.arc].chapters.length}` : `The end of chapter ${d.chapter}`;
   const overlay = el('div', { className: 'overlay', attrs: { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'tale-title' } },
     el('div', { className: 'card tale' },
       el('p', { className: 'tale-kicker' }, icon('scroll', 'icon cmark'), el('span', { textContent: kicker })),
@@ -58,7 +58,7 @@ export function showTale(root, { save, d, part = 'intro', onDone = () => {} }) {
   let shownWho;
   function show() {
     const line = lines[at];
-    const person = line.who ? CAST[line.who] : null;
+    const person = line.who ? castOf(d, line.who) : null;
     if (line.who !== shownWho) {
       shownWho = line.who;
       speakerCanvas.hidden = !person;

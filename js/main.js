@@ -7,8 +7,8 @@ import { loadSave, newSave, storeSave, clearSave, importSave } from './save.js';
 import { catchUp, act } from './game.js';
 import { enterArena, beginHero, startQuest, startRun, startRest, tithe, halveRest, seenEnding, wear, sell, salvage, setSalvage, enchant, evolve, hire, takeAlong, learn, respec,
   lookInShop, buy, upgrade, reforge, drink, openFind, show, meet, duel, seenRival, finishRival, spareRival, openRite, rebirth, build, setTitle } from './actions.js';
+import { storyOf } from './runs.js';
 import { RUN_BY_ID } from '../data/dungeons.js';
-import { CHAPTERS } from '../data/campaign.js';
 import { AWAY_SECONDS } from './rules.js';
 import { CLASSES } from '../data/classes.js';
 import { el, put, num } from './ui/dom.js';
@@ -181,7 +181,7 @@ function showEnding() {
   const hero = save.hero;
   if (!hero || !screen || root.querySelector('.overlay')) return;
   const n = hero.ending;
-  if (n) return showTale(root, { save, d: CHAPTERS[n - 1], part: 'outro', onDone: () => perform(() => seenEnding(save)) });
+  if (n) return showTale(root, { save, d: storyOf(hero).chapters[n - 1], part: 'outro', onDone: () => perform(() => seenEnding(save)) });
   if (hero.rival.given >= 0 && !hero.rival.told) return showRivalMet(root, { save, onDone: () => { perform(() => seenRival(save)); showEnding(); } });
   if (hero.rival.fate === 'choose' && !choiceShown && save.activity.kind !== 'run') { choiceShown = true; showRivalChoice(root, { save, app }); }
 }

@@ -1,5 +1,5 @@
 // Rebirth and the Hall of Legends (Phase 7, step 2), shared by the actions, the screens, the checks and the simulator. Nothing
-// here touches the page; only `offerBoons` rolls the save's dice.
+// here touches the page; only `offerBoons` and `drawStory` roll the save's dice.
 //
 // Once a hero's story is told they may retire (Rob's choice 1: never in a run, on the sand or in a duel). They leave a boon to
 // every hero after them (choice 2: three of the six offered, a repeat worth half the last), a tenth of their gold, at most 500
@@ -10,12 +10,12 @@
 
 import { BOON_IDS, BOON_OFFER, INHERIT, DEEDS, RENOWN_TITLES } from '../data/legacy.js';
 import { ACHIEVEMENT_BY_ID } from '../data/achievements.js';
-import { CAMPAIGN } from '../data/campaign.js';
+import { STORY_IDS } from '../data/stories.js';
 import { RARITIES } from '../data/items.js';
 import { campaignDone } from './runs.js';
 import { isHired, rankOf, companionIn } from './guild.js';
 import { rivalName, isSpared } from './nemesis.js';
-import { random } from './rng.js';
+import { random, pick } from './rng.js';
 
 const MYTHIC = RARITIES.length - 1;
 
@@ -42,6 +42,29 @@ export function offerBoons(save) {
   while (hero.offer.length < BOON_OFFER) hero.offer.push(left.splice(Math.floor(random(save) * left.length), 1)[0]);
   return hero.offer;
 }
+// The stories the next hero may draw (step 5; Rob's choice 24): those not told since all six last were, never the one told last. With
+// the sixth told all open again, but for that one. Every legend told theirs before retiring; the living hero's counts once told.
+function storiesTold(save) {
+  const told = [...save.hall.map((l) => l.arc), ...(save.hero && campaignDone(save.hero) ? [save.hero.arc] : [])];
+  let round = new Set(); // since all six last were
+  for (const id of told) {
+    if (round.size === STORY_IDS.length) round = new Set();
+    round.add(id);
+  }
+  return { last: told.at(-1), round, all: round.size === STORY_IDS.length };
+}
+export function storiesOpen(save) {
+  const { last, round, all } = storiesTold(save);
+  return STORY_IDS.filter((id) => id !== last && (all || !round.has(id)));
+}
+// The sixth of the six has just been told.
+export const everyStoryTold = (save) => storiesTold(save).all;
+// The story the next hero will tell: drawn the first time the rite is opened, then kept, as the boons offered are.
+export function drawStory(save) {
+  const hero = save.hero;
+  if (!hero.nextArc) hero.nextArc = pick(save, storiesOpen(save));
+  return hero.nextArc;
+}
 // The gold the next hero starts with.
 export const inheritance = (hero) => Math.min(INHERIT.most, Math.floor(hero.gold * INHERIT.share));
 
@@ -67,7 +90,7 @@ export function legendOf(save, boon, now = save.clock) {
   return {
     id: h.id, name: h.name, race: h.race, build: h.build, skin: h.skin, hairStyle: h.hairStyle, hairColor: h.hairColor, beard: h.beard, tail: h.tail,
     cls: h.cls, level: h.level, renown: h.renown, title: titleOf(h), born: h.born, retired: now,
-    chapters: h.chapters, arc: CAMPAIGN.id,
+    chapters: h.chapters, arc: h.arc,
     gear: structuredClone(h.gear), show: { ...h.show },
     companion, rank: companion ? rankOf(h, companion) : 0,
     boon,

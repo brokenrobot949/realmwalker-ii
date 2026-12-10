@@ -1,5 +1,6 @@
 // The five later stories (data/arc-words.js), checked against the campaign they run on and laid out for Rob to read:
-//   node tools/arc-words.mjs     writes tools/phase7-words-2.md, and exits with an error if a chapter does not fit
+//   node tools/arc-words.mjs         writes tools/phase7-words-2.md, and exits with an error if a chapter does not fit
+//   node tools/arc-words.mjs check   only checks (node tools/check.mjs does this)
 // Checked: ten chapters an arc; a scene for each room of the campaign's chapter, kind for kind; every speaker one of the arc's people;
 // no line longer than the card holds; {name} only in the scenes; no climax named before it is beaten.
 
@@ -51,8 +52,8 @@ for (const arc of ARCS) {
 const head = `# Phase 7 words, for Rob to read (part two): the five stories
 
 The five stories your later heroes will tell, written out in full. All of it was written by Claude for Realmwalker II. Each picks up a
-loose end from the first Realmwalker, fifteen years on. Nothing here is in the game yet: change any name, line or ending, and the
-change goes in before the stories do.
+loose end from the first Realmwalker, fifteen years on. Read and approved by Rob (10 December 2026), and in the game since
+Phase 7, step 5.
 
 How to read it: each story has ten chapters. A chapter has the words on its card, an **opening** (the people facing the hero, a line
 at a time), a line for each place **on the way** (told in the Chronicle as the hero comes through it), its climax, and an **ending**.
@@ -68,18 +69,18 @@ In short:
 
 ## The lines around the stories
 
-- The rite's last step and the Hero tab: "{new} will tell {story}."
+- The creation screen after the rite: "The new hero will tell {story}." The Hero tab, until the first chapter: "{new} will tell {story}."
 - A story told: its last line, given at the end of each story below.
 - All six told, in the Chronicle: "Every story of the realm has been told. They will be told again."
 
-## One choice: the Bestiary
+## The Bestiary
 
-The five stories bring fifty new climaxes. Claude's suggestion: each appears on the Bosses page once beaten, under its story's name, but
-they do not count toward the share of the realm recorded, as rivals do not. Counting them would mean a full Bestiary takes at least six
-heroes. Say if you would rather they counted.
+The five stories bring fifty new climaxes. Each appears on the Bosses page once beaten, under its story's name ("{story}: {n} of 10
+beaten."), and none counts toward the share of the realm recorded, as rivals do not (Rob's choice).
 
 `;
-writeFileSync(new URL('./phase7-words-2.md', import.meta.url), head + out.join('\n'));
-console.log(`${ARCS.length} stories, ${words.toLocaleString('en-GB')} words, tools/phase7-words-2.md written.`);
+const only = process.argv[2] === 'check';
+if (!only) writeFileSync(new URL('./phase7-words-2.md', import.meta.url), head + out.join('\n'));
+console.log(`${ARCS.length} stories, ${words.toLocaleString('en-GB')} words${only ? '' : ', tools/phase7-words-2.md written'}.`);
 for (const b of bad) console.log(`  FAIL  ${b}`);
 process.exit(bad.length ? 1 : 0);
