@@ -1480,6 +1480,9 @@ list were Claude's, told to Rob):
   reach 102 to 108 (106 in the middle), past its five-level slack.
 - Save version 17 (`UPGRADES[16]`, `tools/fixtures/save-v16.json`: a reborn level-7 Dwarf Squire in the Ashen Crypt, one legend in the
   Hall); `check.mjs` section 25.
+- Asked by Rob after step 3 (10 December 2026), built and pushed (no save change): the Guild's section of the keep's card folds
+  (`guildPart` in `js/ui/map.js`), shut at first, its heading saying who goes along; it stays as left while the game runs, and every "To
+  the Guild" opens it. A building's "Build" is gold when the hero can pay for it, grey when not. Tested at 375 x 812 in the browser.
 
 ## Status
 - Current phase: 7 (Legacy). Step 3 (the Stronghold, save version 17) built and pushed after Rob's "Start step 3", waiting for his phone

@@ -1,6 +1,6 @@
 // The Stronghold's parts of the keep's card on the map (Phase 7, step 3): the keep in pixel art at the top, swiped sideways,
 // and under the Adventurers' Guild the seven buildings, each drawn at its stage with its level, what it gives, the next
-// level's price and "Build". Building is allowed at any time.
+// level's price and "Build", gold when the hero can pay for it and grey when not. Building is allowed at any time.
 
 import { BUILDINGS, MAX_LEVEL, KEEP_TEXT, stageOf } from '../../data/stronghold.js';
 import { levelOf, nextCost, buildingWords, keepFx } from '../stronghold.js';
@@ -33,7 +33,7 @@ export function buildingsPart(save, app) {
         el('span', { className: 'hint', textContent: now }),
         next ? el('span', { className: 'hint', textContent: next }) : el('span', { className: 'hint keep-top-line', textContent: KEEP_TEXT.top }),
         cost == null ? null : btn(short ? `${KEEP_TEXT.build}: ${num(cost)} gold (${num(cost - hero.gold)} short)` : `${KEEP_TEXT.build}: ${num(cost)} gold`,
-          () => app.build(b.id), 'btn small town-btn', { disabled: short })));
+          () => app.build(b.id), `btn small town-btn${short ? '' : ' primary'}`, { disabled: short })));
   }));
 }
 

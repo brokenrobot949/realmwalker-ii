@@ -54,8 +54,8 @@ import { keepScene, buildingsPart, keepKey } from './stronghold.js';
 import { keepMarkURL, keepStageOf, KEEP_MARK_SIZE } from './keep-px.js';
 import { keepTotal } from '../stronghold.js';
 import { KEEP_TEXT } from '../../data/stronghold.js';
-import { COMPANIONS } from '../../data/companions.js';
-import { companionIn, rankOf, hireFee, companionNames } from '../guild.js';
+import { COMPANIONS, GUILD_LEVEL } from '../../data/companions.js';
+import { guildOpen, companionIn, rankOf, hireFee, companionNames } from '../guild.js';
 import { rivalCard, rivalKey, duelRun, duelRoom } from './rival.js';
 import { metRival, rivalFirst, rivalName, rivalLook, RECKONING_AT } from '../nemesis.js';
 import { duelChance, rivalAway } from '../duel.js';
@@ -672,7 +672,7 @@ export function mountMap(section, app) {
       if (town) {
         const tab = TOWN_TABS.find((t) => t.id === townTab);
         put(body, strip('fields', 'Millbrook'), head, heraldPart(hero), townBar(hero), el('section', { className: 'card-part town-pane', attrs: { role: 'tabpanel', 'aria-label': tab.name } }, tab.card()));
-      } else put(body, head, keepScene(hero), part('The Adventurers\' Guild', icon('guild', 'icon gmark'), guildCard(save, app)),
+      } else put(body, head, keepScene(hero), guildPart(),
         part(KEEP_TEXT.buildings, icon('keep', 'icon gmark'), buildingsPart(save, app)));
       return;
     }
@@ -757,6 +757,20 @@ export function mountMap(section, app) {
   // A section of a region's card: one kind of adventure under its own mark.
   const part = (title, mark, ...content) => el('section', { className: 'card-part' }, el('h3', {}, mark, el('span', { textContent: title })), ...content);
   const later = (text) => el('p', { className: 'sub later', textContent: text });
+  // The Adventurers' Guild in the keep's card, folded shut until its heading is tapped (Rob's ask after Phase 7, step 3), so the
+  // buildings are close; folded it still says who goes along. It stays as left while the game runs, and "To the Guild" opens it.
+  let guildUnfolded = false;
+  function guildPart() {
+    const hero = save.hero, along = companionIn(hero);
+    const says = !guildOpen(hero) ? `Opens at level ${GUILD_LEVEL}` : along ? `${companionNames(hero, along).short} goes along` : hireFee(hero) === 0 ? 'The first hire is free' : 'Nobody goes along';
+    const head = el('button', { type: 'button', className: 'fold-head', attrs: { 'aria-expanded': String(guildUnfolded) },
+      onclick: () => { guildUnfolded = !guildUnfolded; const next = guildPart(); node.replaceWith(next); next.querySelector('.fold-head').focus({ preventScroll: true }); } },
+      icon('guild', 'icon gmark'), el('span', { className: 'fold-name', textContent: 'The Adventurers\' Guild' }),
+      el('span', { className: 'fold-says', textContent: says }), el('span', { className: 'robe-fold', attrs: { 'aria-hidden': 'true' }, textContent: guildUnfolded ? '▴' : '▾' }));
+    const node = el('section', { className: 'card-part' }, el('h3', {}, head), guildUnfolded ? guildCard(save, app) : null);
+    return node;
+  }
+  const toGuild = () => { guildUnfolded = true; openCard({ place: 'keep' }); };
   // What a zone, run or chapter pays, at a glance: "18.2k XP · 910 gold an hour", "40 min · 52.1k XP · 2.6k gold".
   const payLine = (time, pay, tail = '') => el('span', { className: 'pay' }, time ? el('span', { className: 'pay-time', textContent: time }) : null,
     el('span', { className: 'pay-xp', textContent: `${compact(pay.xp)} XP` }), el('span', { className: 'pay-gold', textContent: `${compact(pay.gold)} gold${tail}` }));
@@ -858,7 +872,7 @@ export function mountMap(section, app) {
   }
   // The run card's "Who goes along": pick a hired companion (free, not in a run), or go to the Guild in the keep.
   const alongCard = (d) => el('div', { className: 'card-part along-part' }, el('h3', {}, icon('guild', 'icon gmark'), el('span', { textContent: 'Who goes along' })),
-    alongPart(save, app, d, { toGuild: () => openCard({ place: 'keep' }) }));
+    alongPart(save, app, d, { toGuild }));
   // What each approach does to this run, from its numbers (js/runs.js, data/dungeons.js): its length, its XP and gold,
   // its injuries.
   function approachText(d, id) {
@@ -1470,6 +1484,6 @@ export function mountMap(section, app) {
   }
 
   // the keep's card, opened from elsewhere (the Hero tab's "To the Guild")
-  const guild = () => { if (save) openCard({ place: 'keep' }); };
+  const guild = () => { if (save) toGuild(); };
   return { update, guild };
 }
