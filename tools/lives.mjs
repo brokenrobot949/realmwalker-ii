@@ -42,7 +42,7 @@ export function lineCareer(race, cls, s, { seed, lives = 4, stay = 0, days = 400
     const age = (save.clock - life.start) / DAY;
     for (const n of [7, 14, 30]) if (age >= n) life.levelAt[n] ??= h.level;
     if (campaignDone(h) && age >= stay && !retireBlocked(save)) {
-      Object.assign(life, { days: age, level: h.level, keep: keepTotal(h), rungs: h.ladder });
+      Object.assign(life, { days: age, level: h.level, keep: keepTotal(h), rungs: h.ladder, plinths: h.stats.plinths, hall: save.hall.map((l) => l.plinth) });
       out.push(life);
       if (out.length >= lives) break;
       act(save, openRite(save));

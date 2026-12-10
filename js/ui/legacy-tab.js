@@ -9,7 +9,9 @@ import { CLASSES } from '../../data/classes.js';
 import { RARITIES } from '../../data/items.js';
 import { COMPANIONS } from '../../data/companions.js';
 import { STORY_BY_ID } from '../../data/stories.js';
-import { HALL, BOON_BY_ID } from '../../data/legacy.js';
+import { HALL, BOON_BY_ID, PLINTHS } from '../../data/legacy.js';
+import { nextPlinth, plinthBlocked, legendById } from '../legacy.js';
+import { plinthCanvas } from './plinth-px.js';
 import { lineOf } from '../rules.js';
 import { drawStill, SpriteView } from '../sprite.js';
 import { crestSvg } from './crest.js';
@@ -50,7 +52,7 @@ export function mountLegacy(section, app) {
   function drawHall() {
     const hall = save.hall;
     if (!hall.length) return put(panes.hall, el('p', { className: 'hint', textContent: HALL.empty }), caseBox(hall));
-    put(panes.hall, el('div', { className: 'hall' }, hall.map((l, i) => legendCard(l, () => showLegend(section.closest('#game') ?? document.body, l)))), caseBox(hall));
+    put(panes.hall, el('div', { className: 'hall' }, hall.map((l, i) => legendCard(l, () => showLegend(section.closest('#game') ?? document.body, l, app)))), caseBox(hall));
   }
   function update(s) {
     save = s;
@@ -58,7 +60,7 @@ export function mountLegacy(section, app) {
     if (pane === 'bestiary') bestiary.update(s);
     if (pane === 'achievements') achievements.update(s);
     if (pane === 'hall') {
-      const k = `${s.hall.length}|${s.hall.at(-1)?.retired ?? ''}`;
+      const k = `${s.hall.length}|${s.hall.at(-1)?.retired ?? ''}|${s.hall.map((l) => l.plinth).join('')}`;
       if (k !== hallKey) { hallKey = k; drawHall(); }
     }
   }
@@ -79,7 +81,7 @@ const raceClass = (l) => `${RACES[l.race].name} ${CLASSES[l.cls].name}`;
 function legendCard(l, onOpen) {
   return el('button', { type: 'button', className: 'hall-legend', onclick: onOpen, attrs: { 'aria-label': `${l.name}, ${l.title}: open their page` } },
     el('div', { className: 'legend-stage' }, figure(l)),
-    el('div', { className: 'plinth' }),
+    plinthCanvas(PLINTHS[l.plinth]?.id, 2),
     el('div', { className: 'plaque' }, crestSvg(l, 30), el('div', {},
       el('b', { textContent: `${l.name}, ${l.title}` }),
       el('small', { textContent: raceClass(l) }),
@@ -109,7 +111,7 @@ function caseBox(hall) {
 }
 
 // A legend's page, over the game.
-export function showLegend(root, l) {
+export function showLegend(root, l, app = null) {
   root.querySelector('.overlay')?.remove();
   const canvas = el('canvas', { attrs: { 'aria-label': l.name } });
   const look = lookOf(l);
@@ -130,6 +132,7 @@ export function showLegend(root, l) {
       el('p', { textContent: l.companion ? fill(HALL.along, { companion: COMPANIONS[l.companion].name, rank: l.rank }) : HALL.alone }),
       el('p', {}, icon('laurel', 'icon lmark'), ' ', fill(HALL.boon, { boon: lc(BOON_BY_ID[l.boon].name) })),
       rival ? el('p', {}, icon('mask', 'icon rmark'), ` ${rival}`) : null,
+      plinthPart(root, l, app, () => close()),
       el('h3', { textContent: 'Their record' }),
       el('div', { className: 'facts' },
         fact(num(s.dungeons), 'Dungeons cleared'), fact(num(s.raids), 'Raids cleared'), fact(`${l.chapters} of 10`, 'Chapters told'),
@@ -141,4 +144,23 @@ export function showLegend(root, l) {
       btn('Back to the Hall', close, 'btn primary wide')));
   overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
   root.append(overlay);
+}
+
+// The legend page's plinth (Phase 8, step 6): what they stand on, and the next step with its price, raised with the living hero's gold.
+function plinthPart(root, l, app, close) {
+  const save = app?.currentSave(), now = PLINTHS[l.plinth], next = nextPlinth(l);
+  const why = save ? plinthBlocked(save, l.id) : 'none';
+  const raise = () => {
+    app.raisePlinth(l.id);
+    const fresh = legendById(app.currentSave(), l.id);
+    close();
+    if (fresh) showLegend(root, fresh, app);
+  };
+  return el('div', { className: 'plinth-part' },
+    el('h3', { textContent: HALL.plinthHead }),
+    el('div', { className: 'plinth-now' }, plinthCanvas(now.id, 3)),
+    el('p', { textContent: fill(HALL.plinthNow, { name: l.name, plinth: now.words.charAt(0).toLowerCase() + now.words.slice(1, -1) }) }),
+    !next ? el('p', { className: 'hint', textContent: HALL.plinthTop })
+      : save?.hero ? btn(fill(HALL.plinthRaise, { plinth: next.lower, gold: num(next.price) }) + (why === 'gold' ? ` (${num(next.price - save.hero.gold)} short)` : ''),
+        raise, `btn wide${why ? '' : ' primary'}`, { disabled: !!why }) : null);
 }

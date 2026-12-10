@@ -24,7 +24,8 @@ import { suggestFor, guildOpen, isHired, hireFee } from '../js/guild.js';
 import { catchUp, act } from '../js/game.js';
 import { defaultLook } from '../js/hero.js';
 import { enchantBlocked, MYTHIC } from '../js/loot.js';
-import { build } from '../js/actions.js';
+import { build, raisePlinth } from '../js/actions.js';
+import { nextPlinth } from '../js/legacy.js';
 import { BUILDING_IDS, nextCost } from '../js/stronghold.js';
 import { SMITH } from '../data/town.js';
 import { SESSION, evolveOptions } from '../js/rules.js';
@@ -130,8 +131,15 @@ export function building(save) {
   if (NO_KEEP.has(save) || powerLeft(save)) return;
   for (;;) {
     const id = BUILDING_IDS.filter((b) => nextCost(h, b) != null).sort((a, b) => nextCost(h, a) - nextCost(h, b))[0];
-    if (!id || h.gold - nextCost(h, id) < reserveOf(h)) return;
+    if (!id) break;
+    if (h.gold - nextCost(h, id) < reserveOf(h)) return;
     act(save, build(save, id));
+  }
+  // the keep built to the top (Phase 8, step 6): the Hall's plinths, the cheapest next step first (the oldest legend on a tie)
+  for (;;) {
+    const l = save.hall.filter((x) => nextPlinth(x)).sort((a, b) => nextPlinth(a).price - nextPlinth(b).price)[0];
+    if (!l || h.gold - nextPlinth(l).price < reserveOf(h)) return;
+    act(save, raisePlinth(save, l.id));
   }
 }
 // The most power a coin among the smith's upgrades and reforging of what is worn and the shop's pieces better than what is

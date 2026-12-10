@@ -6,7 +6,7 @@
 import { loadSave, newSave, storeSave, clearSave, importSave } from './save.js';
 import { catchUp, act } from './game.js';
 import { enterArena, beginHero, startQuest, startRun, startRest, tithe, halveRest, seenEnding, wear, sell, salvage, setSalvage, enchant, evolve, hire, takeAlong, learn, respec,
-  lookInShop, buy, upgrade, reforge, drink, openFind, show, meet, duel, seenRival, finishRival, spareRival, openRite, rebirth, build, setTitle } from './actions.js';
+  lookInShop, buy, upgrade, reforge, drink, openFind, show, meet, duel, seenRival, finishRival, spareRival, openRite, rebirth, build, raisePlinth, setTitle } from './actions.js';
 import { storyOf } from './runs.js';
 import { RUN_BY_ID } from '../data/dungeons.js';
 import { AWAY_SECONDS } from './rules.js';
@@ -88,6 +88,7 @@ const app = {
   stockShop() { act(save, lookInShop(save)); storeSave(save); },
   buy(id) { perform(() => buy(save, id)); },
   build(id) { perform(() => build(save, id)); }, // the Stronghold (Phase 7, step 3)
+  raisePlinth(id) { perform(() => raisePlinth(save, id)); }, // the Hall's plinths (Phase 8, step 6)
   upgrade(slot) { perform(() => upgrade(save, slot)); },
   reforge(slot) { perform(() => reforge(save, slot)); },
   drink(id) { perform(() => drink(save, id)); },

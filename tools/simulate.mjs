@@ -1196,17 +1196,18 @@ function legacySections({ gear, wide, say, table, check }) {
   for (const [stay, what] of [[0, 'Retiring as soon as the story is told:'], [30, 'Staying a month in each life:']]) {
     const all = lines(stay), of = (n, f) => median(all.map((c) => c.lives[n]).filter(Boolean).map(f));
     say(what, '');
-    table(['Life', 'Day level 60 is reached', 'Against the first', 'Story told on day', 'Chapters at the first try', 'Retired at level', 'Training Yard at the start', 'Most gold held to 60 (hours)', 'Most held past 60 (hours)', 'Rungs felled'],
+    table(['Life', 'Day level 60 is reached', 'Against the first', 'Story told on day', 'Chapters at the first try', 'Retired at level', 'Training Yard at the start', 'Most gold held to 60 (hours)', 'Most held past 60 (hours)', 'Gold on plinths', 'Rungs felled'],
       [0, 1, 2, 3].map((n) => {
         const lives = all.map((c) => c.lives[n]).filter(Boolean), tries = lives.flatMap((l) => Object.values(l.chapters));
         return [n + 1, one(of(n, (l) => l.day60)), n ? signed(of(n, (l) => l.day60) / of(0, (l) => l.day60) - 1) : '-', one(of(n, (l) => l.told.day)), pct(tries.filter(Boolean).length / tries.length),
-          one(of(n, (l) => l.level)), one(of(n, (l) => l.yard)), one(of(n, (l) => l.held)), one(of(n, (l) => l.late)), one(of(n, (l) => l.rungs))];
+          one(of(n, (l) => l.level)), one(of(n, (l) => l.yard)), one(of(n, (l) => l.held)), one(of(n, (l) => l.late)), fmt(of(n, (l) => l.plinths ?? 0)), one(of(n, (l) => l.rungs))];
       }));
     const held = Math.max(...[0, 1, 2, 3].map((n) => of(n, (l) => l.held)));
     check(held <= 3, `gold in every life${stay ? ', staying a month' : ''}: at most 3 hours of income held to level 60 (the middle line's most is ${one(held)})`, 7);
   }
   say('A hero who retires as soon as the story is told has built nothing in the keep (gold goes to power first), so only the boons carry over.',
-    'Once all seven buildings stand at 10 there is nothing left to buy past 60, and gold piles up again.', '');
+    'Once all seven buildings stand at 10 the simulated player raises the Hall\'s plinths (Phase 8, step 6), the cheapest next step first: marble 100,000,',
+    'bronze 250,000, silver 500,000 and gold 1,000,000 gold, looks only. "Gold on plinths" is what that life paid for them.', '');
 
   say('## The forks for a reborn hero (Worked out)', '',
     'The forks again, for a first hero (as above) and for a reborn one with every boon twice and every building at 7. Runs only; the widest gap over',

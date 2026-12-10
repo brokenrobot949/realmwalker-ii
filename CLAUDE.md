@@ -129,8 +129,9 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   (`save.earned`) empty, then filled by `recall` from what the save remembers, the title renown brings (`hero.title` ''), the rests slept
   (`stats.rests`, about one for every five hours rested) and a legend's rival's defeats; `UPGRADES[18]` a version-18 save, step 5: the
   story each hero tells (`hero.arc`: the Footprints North, but a reborn hero who had not begun it again takes a later story picked from
-  their id, no dice), the story drawn for the next hero (`hero.nextArc` ''), the later stories' climaxes beaten (`book.tales`);
-  `tools/fixtures/save-v1.json` to `save-v18.json` are real saves of each that the checks load);
+  their id, no dice), the story drawn for the next hero (`hero.nextArc` ''), the later stories' climaxes beaten (`book.tales`); `UPGRADES[19]` a version-19 save, Phase 8 step 6: every legend on plain stone (`plinth` 0 on each in `save.hall`), no
+  gold paid for plinths (`stats.plinths`);
+  `tools/fixtures/save-v1.json` to `save-v19.json` are real saves of each that the checks load);
   `migrate` cleans any loaded save;
   `exportSave`/`importSave` the save string (`RW2.` + base64 JSON). Stored in localStorage under `realmwalker2.save`.
 - `js/rng.js` the seeded dice (mulberry32), state in `save.rng`. `js/rules.js` the numbers (XP curve
@@ -323,7 +324,8 @@ and veil), Credits.
   file so the rules can read it without a loop of imports; `boonEffect`, `boonOfferText`, `boonList`); `js/legacy.js` (`renownTitle`,
   `retireBlocked`: the story not told, a run, the sand or a duel; `offerBoons`, three with the save's dice the first time the rite opens,
   kept in `hero.offer`; `inheritance`; `deedsOf`, the Chronicle's highlights of this hero's life, a level only every tenth, spread to 30;
-  `rivalEnd`; `caseOf`, the Mythic and trophy weapons carried; `legendOf`, the record kept in the Hall). In `js/actions.js` `openRite` and
+  `rivalEnd`; `caseOf`, the Mythic and trophy weapons carried; `legendOf`, the record kept in the Hall; from Phase 8, step 6 the plinths:
+  `legendById`, `nextPlinth`, `plinthBlocked`). In `js/actions.js` `openRite` and
   `rebirth` (sealed finds opened, the legend written, the new hero made with the boons left before and the new one, the Guild's hires at
   bond nothing, a tenth of the gold up to 500, the look kept in the wardrobe and shown free (`hero.kept`, `showCost` in `js/looks.js`; a
   weapon look waits for a class of its family, shown on evolving), the shop restocked, questing in Millbrook Fields; `save.beaten`,
@@ -1677,9 +1679,22 @@ with a red tie, a glint). `PLINTHS` in `data/legacy.js`, the prices Claude propo
 250,000, 500,000 and 1,000,000 (1,850,000 from stone to gold, about what a month-long later life holds spare past 60). The lab's Legacy
 page stands its four example legends on gold, silver, bronze and marble and shows the five side by side.
 
+Step 6, part two, as built (10 December 2026; Rob passed the looks and prices: "Looks good to me."): save version 20 (`UPGRADES[19]`,
+`tools/fixtures/save-v19.json`: the reborn level-44 Dwarf Berserker in chapter 7, one legend in the Hall). Each legend keeps its plinth
+(`plinth`, 0 plain stone to 4 gold); a new legend starts on plain stone. A legend's page (`showLegend`, `plinthPart` in
+`js/ui/legacy-tab.js`) shows the plinth, says what they stand on, and has "Raise it to {plinth}: {gold} gold" (primary when the hero can
+pay, greyed with what is short when not, "Raised as high as it goes." at gold); `raisePlinth` in `js/actions.js`, any time, a run included,
+with the living hero's gold (`stats.plinths`); the Hall draws each legend on theirs. The Chronicle (a laurel, Claude's line): "{name} paid
+{gold} gold to raise {legend}'s plinth to {plinth}." Looks only (`check.mjs` section 30: power, every chance and the day after, dice and
+all, unchanged). The simulated player (`building` in `tools/play.mjs`) raises plinths once every building of the keep stands at 10, the
+cheapest next step first. 54 lines of month-long lives (`tools/lives.mjs`): the most gold held past 60 falls from 395 hours of income to
+69 in the second life and from 621 to 220 by the fourth, most of it saved toward the next step; by the fourth life's end every legend
+stands on silver, some on gold. The first life is unchanged.
+
 ## Status
-- Phase 8, step 6, part one (the plinths in the sprite lab) pushed, waiting for Rob's look; then part two puts them in the game (save
-  version 20). Tested at 375 x 812 in the browser: the lab's Legacy page, the five plinths and the four legends on them.
+- Phase 8, step 6 (the Hall's plinths, save version 20) built and pushed, waiting for Rob's phone test. Tested at 375 x 812 in the
+  browser: the version-19 save upgraded (its legend on plain stone), raising her to marble and bronze from her page, silver greyed with
+  what is short, the Hall and the Chronicle's lines; the lab's Legacy page.
 - Phase 8, step 5 (weather and run moments) built and pushed, waiting for Rob's phone test. Tested at 375 x 812 in the browser: snow,
   rain, embers, mist, pencil and wind over the questing scene; a Necromancer losing a trap in the Shattered Throne with Deathgrip (the
   name rising over the hero as they fall, the fall held, then questing); no console errors but the local server's.

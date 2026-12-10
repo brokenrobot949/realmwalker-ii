@@ -85,6 +85,7 @@
 //      version 17 loads).
 //  27. Phase 7, step 5: the five later stories.  28. Phase 8, step 2: sound (one sound a moment, the doc's order; a sealed find gives
 //      nothing away; questing is silent but for a find going on or a level; the settings stay out of the save).
+//  30. Phase 8, step 6: the Hall's plinths (save version 20; looks only, raised with late gold).
 //  29. Phase 8, step 5: weather (each zone's from its own list, by the phone's clock, never in the save or the dice).
 // Prints what it found and exits with an error if any check fails. The careers, gold, gear, dungeons and the class forks
 // are in tools/simulate.mjs; both use the same player (tools/play.mjs).
@@ -3692,7 +3693,7 @@ console.log('\n27. Phase 7, step 5: the five later stories');
   {
     const up = migrate(v18), twice = migrate(JSON.parse(JSON.stringify(toStored(up)))), on = structuredClone(up);
     catchUp(on, on.clock + 10 * HOUR);
-    check(v18.version === 18 && up.version === SAVE_VERSION && SAVE_VERSION === 19 && up.hero.arc === CAMPAIGN.id && up.hero.chapters === 6 && up.activity.kind === 'run' && up.activity.run === 'ch7' && up.rng === v18.rng &&
+    check(v18.version === 18 && up.version === SAVE_VERSION && SAVE_VERSION >= 19 && up.hero.arc === CAMPAIGN.id && up.hero.chapters === 6 && up.activity.kind === 'run' && up.activity.run === 'ch7' && up.rng === v18.rng &&
       up.beaten.join() === v18.beaten.join() && up.earned.length === v18.earned.length && Object.values(up.book.tales).every((x) => x === '') && on.activity.run !== 'ch7' &&
       JSON.stringify(toStored(twice)) === JSON.stringify(toStored(up)) && unlisted(toStored(on)).length === 0,
       `a version-18 save (${v18.hero.name}, level ${v18.hero.level}, reborn once, in chapter 7) loads as version ${SAVE_VERSION} and goes on with the Footprints North`);
@@ -3753,6 +3754,36 @@ console.log('\n29. Weather (Phase 8, step 5): looks only');
   catchUp(s, s.clock + 6 * 3600 * 1000);
   catchUp(t, t.clock + 6 * 3600 * 1000);
   check(!/weather/.test(JSON.stringify(toStored(s))) && JSON.stringify(toStored(s)) === JSON.stringify(toStored(t)), 'the weather is never in the save, and changes nothing the game does');
+}
+
+console.log('\n30. A use for late gold (Phase 8, step 6): the Hall\'s plinths');
+{
+  const { raisePlinth } = await import('../js/actions.js');
+  const { plinthBlocked } = await import('../js/legacy.js');
+  const { PLINTHS } = await import('../data/legacy.js');
+  const v19 = JSON.parse(readFileSync(new URL('./fixtures/save-v19.json', import.meta.url), 'utf8'));
+  const s = migrate(v19), h = s.hero, l = s.hall[0];
+  check(v19.version === 19 && SAVE_VERSION === 20 && s.version === 20 && s.hall.length > 0 && s.hall.every((x) => x.plinth === 0) && h.stats.plinths === 0,
+    `a version-19 save (a reborn level-${h.level} hero in chapter 7, ${s.hall.length} legend in the Hall) loads as version 20, every legend on plain stone; plinths are raised in a run too`);
+  check(PLINTHS.map((p) => `${p.id}:${p.price}`).join() === 'stone:0,marble:100000,bronze:250000,silver:500000,gold:1000000',
+    'five plinths: plain stone, then marble 100,000, bronze 250,000, silver 500,000 and gold 1,000,000 gold a step');
+  h.gold = 99_999;
+  const short = raisePlinth(s, l.id), why = plinthBlocked(s, l.id);
+  h.gold = 2_000_000;
+  const before = structuredClone(s), told = [];
+  for (let i = 0; i < 4; i++) told.push(...act(s, raisePlinth(s, l.id)).map((w) => w.line));
+  const top = raisePlinth(s, l.id);
+  check(!short.length && why === 'gold' && l.plinth === 4 && h.gold === 150_000 && h.stats.plinths === 1_850_000 && !top.length && plinthBlocked(s, l.id) === 'top' &&
+    /^\S+ paid 100,000 gold to raise .+'s plinth to marble\.$/.test(told[0]?.text ?? '') && told[0]?.k === 'legacy' && told.length === 4,
+    `raising ${l.name}'s plinth to gold takes 1,850,000 gold in four steps, refused when short or at the top: "${told[0]?.text}"`);
+  check(importSave(exportSave(s)).hall[0].plinth === 4, 'the plinth survives the save string');
+  // looks only: the hero's power and every chance as before, and the day after the same, dice and all
+  before.hero.gold = h.gold;
+  const sameOdds = [...RUNS, ...WORLD_RUNS].every((d) => runPower(h, d) === runPower(before.hero, d) && clearChance(h, d) === clearChance(before.hero, d)) && arenaPower(h) === arenaPower(before.hero);
+  catchUp(s, s.clock + 24 * HOUR);
+  catchUp(before, before.clock + 24 * HOUR);
+  check(sameOdds && s.rng === before.rng && s.hero.level === before.hero.level && s.hero.xp === before.hero.xp && s.hero.gold === before.hero.gold,
+    'a gold plinth changes no power or chance in any run, World Boss or the Arena, and the day after it is the same, dice and all');
 }
 
 console.log(failures ? `\n${failures} check(s) failed.` : '\nAll checks passed.');

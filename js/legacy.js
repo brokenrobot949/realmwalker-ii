@@ -8,7 +8,7 @@
 // (`hero.boons`, how many times each was taken), handed down at each rite: only they carry power across a rebirth (the fifth
 // hard rule; js/rules.js `bonuses`, js/arena.js `arenaPower`).
 
-import { BOON_IDS, BOON_OFFER, INHERIT, DEEDS, RENOWN_TITLES } from '../data/legacy.js';
+import { BOON_IDS, BOON_OFFER, INHERIT, DEEDS, RENOWN_TITLES, PLINTHS } from '../data/legacy.js';
 import { ACHIEVEMENT_BY_ID } from '../data/achievements.js';
 import { STORY_IDS } from '../data/stories.js';
 import { RARITIES } from '../data/items.js';
@@ -98,5 +98,18 @@ export function legendOf(save, boon, now = save.clock) {
     stats: { ...h.stats },
     deeds: deedsOf(save, h),
     case: structuredClone(caseOf(h)),
+    plinth: 0, // every legend starts on plain stone (Phase 8, step 6)
   };
+}
+
+// ----- the Hall's plinths (Phase 8, step 6): looks only, raised a step at a time with the living hero's gold -----
+export const legendById = (save, id) => save.hall.find((l) => l.id === id) ?? null;
+export const nextPlinth = (l) => PLINTHS[l.plinth + 1] ?? null;
+// Why a legend's plinth cannot be raised now ('' when it can): at any time, a run included, since it changes no chance.
+export function plinthBlocked(save, id) {
+  const l = legendById(save, id), next = l && nextPlinth(l);
+  if (!save.hero || !l) return 'none';
+  if (!next) return 'top';
+  if (save.hero.gold < next.price) return 'gold';
+  return '';
 }

@@ -19,7 +19,7 @@ import { shopFresh, stockShop, shopPrice, upgradeBlocked, upgradePrice, upPower,
 import { AUTO_SALVAGE } from '../data/loot.js';
 import { keepLooks, tidyShow, showBlocked, showLook, sealedSlots, lookFrom, canShow } from './looks.js';
 import { seePieces, isEarned } from './honours.js';
-import { retireBlocked, offerBoons, drawStory, legendOf, inheritance } from './legacy.js';
+import { retireBlocked, offerBoons, drawStory, legendOf, inheritance, legendById, nextPlinth, plinthBlocked } from './legacy.js';
 import { HALL_MAX } from '../data/legacy.js';
 import { START_CLASSES } from '../data/heroes.js';
 import { newTask, arrive, beginRest, carryOn, rollFighter, earn } from './sim.js';
@@ -347,6 +347,15 @@ export function build(save, id) {
   spend(hero, 'keep', gold);
   hero.keep[id] += 1;
   return [{ type: 'build', building: id, level: hero.keep[id], gold, at: save.clock }];
+}
+
+// Raise a legend's plinth in the Hall one step (Phase 8, step 6), with the living hero's gold.
+export function raisePlinth(save, id) {
+  if (plinthBlocked(save, id)) return [];
+  const l = legendById(save, id), next = nextPlinth(l);
+  spend(save.hero, 'plinths', next.price);
+  l.plinth += 1;
+  return [{ type: 'plinth', legend: l.name, plinth: l.plinth, gold: next.price, at: save.clock }];
 }
 
 // ----- sealed finds and the wardrobe (Phase 5, step 4), allowed in a run: they change nothing but the look -----

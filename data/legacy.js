@@ -81,15 +81,21 @@ export const HALL = {
   caseEmpty: 'Nothing in the case yet.',
   carried: '{weapon}, carried by {name}',
   taken: 'taken from {N}',
+  // the plinths (Phase 8, step 6)
+  plinthHead: 'The plinth',
+  plinthNow: '{name} stands on {plinth}.',
+  plinthRaise: 'Raise it to {plinth}: {gold} gold',
+  plinthTop: 'Raised as high as it goes.',
+  plinthLine: '{name} paid {gold} gold to raise {legend}\'s plinth to {plinth}.',
 };
 
 // The Hall's plinths (Phase 8, step 6, a use for late gold): every legend starts on plain stone, and any hero's gold raises a
 // legend's plinth a step at a time. Looks only: no power, no chance, no pay. `price` is the gold to raise a plinth to this one
 // from the one before. Drawn by js/ui/plinth-px.js.
 export const PLINTHS = [
-  { id: 'stone', name: 'Plain stone', price: 0, words: 'Plain stone, coursed and a little chipped.' },
-  { id: 'marble', name: 'Marble', price: 100000, words: 'White marble, veined in grey.' },
-  { id: 'bronze', name: 'Bronze', price: 250000, words: 'Dark stone bound in bronze, with a riveted bronze plaque.' },
-  { id: 'silver', name: 'Silver', price: 500000, words: 'Pale marble trimmed in silver, with a silver star.' },
-  { id: 'gold', name: 'Gold', price: 1000000, words: 'Black marble veined and trimmed in gold, a gold laurel on its face.' },
+  { id: 'stone', name: 'Plain stone', lower: 'plain stone', price: 0, words: 'Plain stone, coursed and a little chipped.' },
+  { id: 'marble', name: 'Marble', lower: 'marble', price: 100000, words: 'White marble, veined in grey.' },
+  { id: 'bronze', name: 'Bronze', lower: 'bronze', price: 250000, words: 'Dark stone bound in bronze, with a riveted bronze plaque.' },
+  { id: 'silver', name: 'Silver', lower: 'silver', price: 500000, words: 'Pale marble trimmed in silver, with a silver star.' },
+  { id: 'gold', name: 'Gold', lower: 'gold', price: 1000000, words: 'Black marble veined and trimmed in gold, a gold laurel on its face.' },
 ];

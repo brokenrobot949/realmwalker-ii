@@ -730,6 +730,10 @@ select.pick:focus, input.text-input:focus { outline: none; border-color: var(--s
   width: 86%; height: 14px; margin-top: -4px; border-radius: 3px;
   background: linear-gradient(180deg, #8a8070, #5e574c); border: 1px solid #3a342c; box-shadow: 0 4px 0 #2a241e;
 }
+.hall-legend .plinth-px { display: block; margin-top: -4px; max-width: 92%; height: auto !important; }
+.plinth-part { margin: 6px 0 4px; }
+.plinth-now { display: flex; justify-content: center; margin: 4px 0; }
+.plinth-now canvas { max-width: 100%; height: auto !important; }
 .plaque { display: flex; gap: 6px; align-items: center; margin-top: 10px; text-align: left; }
 .plaque b { display: block; font-family: var(--display); color: var(--gold-bright); font-size: 0.9rem; line-height: 1.2; }
 .plaque small { display: block; color: var(--text-dim); font-size: 0.75rem; }

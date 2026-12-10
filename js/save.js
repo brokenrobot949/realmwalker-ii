@@ -27,7 +27,7 @@ import { SETS, SET_SLOTS, SET_RARITIES } from '../data/sets.js';
 import { DECREE_IDS } from '../data/decrees.js';
 import { ENCOUNTER, ENCOUNTER_IDS } from '../data/encounters.js';
 import { NEMESIS, GIVEN, FAMILY, EPITHETS, STORIES, TROPHY } from '../data/nemesis.js';
-import { BOON_IDS, BOON_OFFER, DEEDS, HALL_MAX } from '../data/legacy.js';
+import { BOON_IDS, BOON_OFFER, DEEDS, HALL_MAX, PLINTHS } from '../data/legacy.js';
 import { ACHIEVEMENT_IDS } from '../data/achievements.js';
 import { BOOK_ZONES, BOOK_RUNS, BOOK_FOES, BOOK_BOSSES, BOOK_TALES, BOOK_ENCOUNTERS, BOOK_SETS } from '../data/bestiary.js';
 import { recall, isEarned } from './honours.js';
@@ -35,7 +35,7 @@ import { CAMPAIGN } from '../data/campaign.js';
 import { STORY_IDS } from '../data/stories.js';
 import { SKILL_IDS, BRANCH_IDS, SKILLS, treesOf, spentIn, pointsEarned, tierOf as treeTier, treeSize, maxRank, FORK_AT, MOVE_POINTS, CAPSTONE_POINTS } from './skills.js';
 
-export const SAVE_VERSION = 19;
+export const SAVE_VERSION = 20;
 const SAVE_KEY = 'realmwalker2.save';
 const EXPORT_PREFIX = 'RW2.';
 
@@ -140,6 +140,7 @@ const STATS = record({
   beyond: whole(0, BIG, 0),
   longest: whole(0, BIG, 0),
   keep: whole(0, Number.MAX_SAFE_INTEGER, 0), // gold paid to raise the keep's buildings (Phase 7, step 3)
+  plinths: whole(0, Number.MAX_SAFE_INTEGER, 0), // gold paid to raise legends' plinths in the Hall (Phase 8, step 6)
   rests: whole(0, BIG, 0), // rests slept to their end (Phase 7, step 4)
 });
 // A legend in the Hall (Phase 7, step 2; js/legacy.js legendOf): who they were, their final look (what they wore, opened, and the
@@ -172,6 +173,7 @@ const LEGEND = {
   stats: STATS,
   deeds: rows({ at: time(), k: text('story', 20), text: text('', 600) }, (d) => d.text.length > 0, DEEDS),
   case: rows(ITEM, (i) => i.name.length > 0 && i.slot === 'weapon', 20),
+  plinth: whole(0, PLINTHS.length - 1, 0), // what they stand on: plain stone, marble, bronze, silver, gold (Phase 8, step 6)
 };
 
 // ----- the whole save -----
@@ -501,6 +503,15 @@ export const UPGRADES = {
     const later = STORY_IDS.filter((id) => id !== CAMPAIGN.id);
     h.arc = begun || !save.hall?.length ? CAMPAIGN.id : later[[...String(h.id)].reduce((n, c) => n + c.charCodeAt(0), 0) % later.length];
     h.nextArc = '';
+  },
+  // Version 20 (Phase 8, step 6: a use for late gold): every legend stands on plain stone, and no gold has gone on plinths.
+  19(save) {
+    for (const l of save.hall ?? []) {
+      if (!l) continue;
+      l.plinth = 0;
+      if (l.stats) l.stats.plinths = 0;
+    }
+    if (save.hero?.stats) save.hero.stats.plinths = 0;
   },
 };
 
