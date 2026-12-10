@@ -633,24 +633,25 @@ from the three offered, the gold left and the keep. Middle values; days are coun
 
 Retiring as soon as the story is told:
 
-| Life | Day level 60 is reached | Against the first | Story told on day | Chapters at the first try | Retired at level | Training Yard at the start | Most gold held to 60 (hours) | Most held past 60 (hours) | Rungs felled |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 7.1 | - | 7.7 | 90% | 65.5 | 0.0 | 1.0 | 0.6 | 0.0 |
-| 2 | 7.1 | -0.0% | 7.9 | 86% | 66.0 | 0.0 | 0.9 | 0.7 | 0.0 |
-| 3 | 7.0 | -1.0% | 7.7 | 87% | 66.0 | 0.0 | 0.9 | 0.6 | 0.0 |
-| 4 | 7.0 | -2.2% | 7.7 | 88% | 65.5 | 0.0 | 0.9 | 0.6 | 0.0 |
+| Life | Day level 60 is reached | Against the first | Story told on day | Chapters at the first try | Retired at level | Training Yard at the start | Most gold held to 60 (hours) | Most held past 60 (hours) | Gold on plinths | Rungs felled |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 7.1 | - | 7.7 | 90% | 65.5 | 0.0 | 1.0 | 0.6 | 0 | 0.0 |
+| 2 | 7.1 | -0.0% | 7.9 | 86% | 66.0 | 0.0 | 0.9 | 0.7 | 0 | 0.0 |
+| 3 | 7.0 | -1.0% | 7.7 | 87% | 66.0 | 0.0 | 0.9 | 0.6 | 0 | 0.0 |
+| 4 | 7.0 | -2.2% | 7.7 | 88% | 65.5 | 0.0 | 0.9 | 0.6 | 0 | 0.0 |
 
 Staying a month in each life:
 
-| Life | Day level 60 is reached | Against the first | Story told on day | Chapters at the first try | Retired at level | Training Yard at the start | Most gold held to 60 (hours) | Most held past 60 (hours) | Rungs felled |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 7.1 | - | 7.7 | 90% | 123.0 | 0.0 | 1.0 | 21.5 | 7.0 |
-| 2 | 6.5 | -7.9% | 7.1 | 86% | 126.0 | 9.0 | 0.8 | 155.1 | 7.0 |
-| 3 | 6.1 | -14.6% | 6.6 | 89% | 128.0 | 10.0 | 0.9 | 491.4 | 7.0 |
-| 4 | 6.4 | -10.0% | 7.0 | 87% | 127.0 | 10.0 | 0.9 | 481.2 | 7.0 |
+| Life | Day level 60 is reached | Against the first | Story told on day | Chapters at the first try | Retired at level | Training Yard at the start | Most gold held to 60 (hours) | Most held past 60 (hours) | Gold on plinths | Rungs felled |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 7.1 | - | 7.7 | 90% | 123.0 | 0.0 | 1.0 | 21.5 | 0 | 7.0 |
+| 2 | 6.5 | -7.9% | 7.1 | 86% | 126.0 | 9.0 | 0.8 | 68.8 | 350,000 | 7.0 |
+| 3 | 6.1 | -14.6% | 6.6 | 89% | 128.0 | 10.0 | 0.9 | 139.3 | 1,350,000 | 7.0 |
+| 4 | 6.4 | -10.0% | 7.0 | 87% | 127.0 | 10.0 | 0.9 | 218.5 | 850,000 | 7.0 |
 
 A hero who retires as soon as the story is told has built nothing in the keep (gold goes to power first), so only the boons carry over.
-Once all seven buildings stand at 10 there is nothing left to buy past 60, and gold piles up again.
+Once all seven buildings stand at 10 the simulated player raises the Hall's plinths (Phase 8, step 6), the cheapest next step first: marble 100,000,
+bronze 250,000, silver 500,000 and gold 1,000,000 gold, looks only. "Gold on plinths" is what that life paid for them.
 
 ## The forks for a reborn hero (Worked out)
 
@@ -896,4 +897,4 @@ The late runs at their Ascended tiers: the typical hero's chance at levels 60, 8
 | met | the Cleric–Necromancer fork for a reborn hero, levels 40 to 59: within 3% (widest -2.6%) |
 | met | the Cleric–Necromancer fork for a reborn hero, levels 60 to 72: within 3% (widest -1.7%) |
 
-Took 404.5 seconds.
+Took 432.7 seconds.

@@ -1687,9 +1687,10 @@ pay, greyed with what is short when not, "Raised as high as it goes." at gold); 
 with the living hero's gold (`stats.plinths`); the Hall draws each legend on theirs. The Chronicle (a laurel, Claude's line): "{name} paid
 {gold} gold to raise {legend}'s plinth to {plinth}." Looks only (`check.mjs` section 30: power, every chance and the day after, dice and
 all, unchanged). The simulated player (`building` in `tools/play.mjs`) raises plinths once every building of the keep stands at 10, the
-cheapest next step first. 54 lines of month-long lives (`tools/lives.mjs`): the most gold held past 60 falls from 395 hours of income to
-69 in the second life and from 621 to 220 by the fourth, most of it saved toward the next step; by the fourth life's end every legend
-stands on silver, some on gold. The first life is unchanged.
+cheapest next step first. The report's 54 lines of month-long lives (`tools/lives.mjs`, the middle line): the most gold held past 60 falls
+from 155 hours of income to 69 in the second life, 491 to 139 in the third and 481 to 219 in the fourth, most of it saved toward the next
+step; by the fourth life's end every legend stands on silver, some on gold. The first life and every other number in the report are
+unchanged.
 
 ## Status
 - Phase 8, step 6 (the Hall's plinths, save version 20) built and pushed, waiting for Rob's phone test. Tested at 375 x 812 in the
