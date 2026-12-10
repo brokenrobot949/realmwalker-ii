@@ -1522,8 +1522,10 @@ readings and the lines not in the list were Claude's, told to Rob):
 - Current phase: 7 (Legacy). Step 4 (the Bestiary, achievements, titles and the crest, save version 18) built and pushed after Rob's "Start
   step 4", waiting for his phone test. Tested at 375 x 812 in the browser with the version-17 save: the crest and title in the header and
   on the Hero tab, picking a title, all six pages of the Bestiary, Achievements, the Hall; a long name and title; no console errors. Next:
-  step 5 (the five story arcs and the final balance report, save 19); part two of `tools/phase7-words.md` must be written and read by Rob
-  first. Step 3 (the Stronghold, save version 17) built and pushed after Rob's "Start step 3"; Rob then asked for step 4 ("Start step 4"). Tested at 375 x 812 in the browser: a level-63 Necromancer with buildings at 0 to 10 (the map's keep with its stone wall, the keep's
+  step 5 (the five story arcs and the final balance report, save 19), begun after Rob's "Start step 5": the five stories are written out in
+  full (`data/arc-words.js`, not loaded by the game; `node tools/arc-words.mjs` checks them against the campaign's rooms and lays them out as
+  `tools/phase7-words-2.md`) and wait for Rob to read them. Asked with them: whether the arcs' fifty climaxes count toward the Bestiary's
+  share (Claude suggests listed, not counted). Not to be built into the game before his answer. Step 3 (the Stronghold, save version 17) built and pushed after Rob's "Start step 3"; Rob then asked for step 4 ("Start step 4"). Tested at 375 x 812 in the browser: a level-63 Necromancer with buildings at 0 to 10 (the map's keep with its stone wall, the keep's
   card with the picture, the Guild's hall line, the seven rows, "Build" raising the Training Yard to 8, the Chronicle's line, the Record's
   keep line); no console errors. Step 2 (rebirth and the Hall of Legends, save version 16) built and pushed after Rob's "Start step 2",
   passed by Rob ("Start step 3"); it is the phase's done-when (a reborn hero starts with their boon, and the Hall shows them). Tested at 375
