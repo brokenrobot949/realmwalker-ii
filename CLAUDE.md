@@ -1569,14 +1569,17 @@ Decided by Rob after step 5 (10 December 2026: "Set world boss to 5% and rebalan
   reborn one with every boon twice and the keep at 7 (widest 2.8%). `check.mjs` section 15 and the report judge both in the gear really worn.
 
 ## Status
+- Current phase: 8 (Polish), not begun. Phase 7 (Legacy) passed Rob's phone test (10 December 2026), every step, the World Boss ladder and the
+  class rebalance included. Known to wait for Phase 8: Settings' About text still describes Phase 3; its credits button opens
+  `CREDITS.md`; weather in the questing scenes (design doc) was never built; gold piles up past 60 once the keep is full.
 - Phase 7, step 5 (the five later stories and the final balance report, save version 19) built and pushed; with it every step of Phase 7 is
-  built, waiting for Rob's phone test. Then, at Rob's word, the World Boss ladder at 5% a rung and the level-40 classes rebalanced (see the end
+  built. Then, at Rob's word, the World Boss ladder at 5% a rung and the level-40 classes rebalanced (see the end
   of the Phase 7 decisions), pushed; the class choice and a rung-4 card looked at in the browser at 375 x 812.
   Tested at 375 x 812 in the browser: a level-63 hero through the rite into What the Wolves Are Owed (the creation screen's line, the Hero
   tab, the map's scroll, chapter 1's card, its opening with Old Mags Tennant, the chapter played with her, the away card, its ending, the
   Chronicle, the Bestiary's heading, the Hall); a version-18 save upgraded in the middle of chapter 7; chapter 10 of the Three Shrines;
   the sprite lab; no console errors.
-- Current phase: 7 (Legacy). Before step 5: step 4 (the Bestiary, achievements, titles and the crest, save version 18) built and pushed after Rob's "Start
+- Phase 7 before step 5: step 4 (the Bestiary, achievements, titles and the crest, save version 18) built and pushed after Rob's "Start
   step 4", waiting for his phone test. Tested at 375 x 812 in the browser with the version-17 save: the crest and title in the header and
   on the Hero tab, picking a title, all six pages of the Bestiary, Achievements, the Hall; a long name and title; no console errors.
   Step 3 (the Stronghold, save version 17) built and pushed after Rob's "Start step 3"; Rob then asked for step 4 ("Start step 4"). Tested at 375 x 812 in the browser: a level-63 Necromancer with buildings at 0 to 10 (the map's keep with its stone wall, the keep's
