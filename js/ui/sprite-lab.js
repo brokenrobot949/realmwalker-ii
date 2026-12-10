@@ -23,6 +23,7 @@ import { foeCanvas } from './foes.js';
 import { layerKey } from '../layer-key.js';
 import { crestSvg, RACE_COLORS } from './crest.js';
 import { keepScene, keepMark, keepStageOf } from './keep.js';
+import { buildingCanvas, PX_BUILDINGS } from './keep-px.js';
 import { lookArt } from './gear.js';
 import { BUILDINGS, STAGES, buildCost } from '../../data/stronghold.js';
 import { ARCS } from '../../data/arcs.js';
@@ -671,12 +672,22 @@ export function mountSpriteLab(root) {
         return p;
       });
       const caseBox = el('div', { className: 'glass-case' });
+      const pxBox = el('div', { className: 'px-keep' }, PX_BUILDINGS.map((id) => {
+        const b = BUILDINGS.find((x) => x.id === id);
+        return el('div', {}, el('div', { className: 'line-title', textContent: b.name }),
+          el('div', { className: 'px-row' }, STAGES.map((lv) => el('figure', { className: 'px-cell' }, buildingCanvas(id, STAGES.indexOf(lv) + 1, 3),
+            el('figcaption', { textContent: `Level ${lv}` })))));
+      }));
       panel.append(
         el('h2', { textContent: 'The crest' }),
         help('The hero\'s badge beside their name, worked out from race, class and evolutions: a shield on a dark field, the class\'s mark in the race\'s colour, the border bronze for a starting class, silver from level 20 and gold from 40.'),
         crests,
         el('h2', { textContent: 'The keep' }),
         help('The Stronghold on the rise above Millbrook. Each of the seven buildings is drawn as it grows, at levels 1, 4, 7 and 10; a plot not built yet is pegged out with stakes and a rope. The keep\'s own walls and towers grow with the levels built in all (a wall from 14, side towers from 35, gold pennants at 70). The map shows the keep as a small drawing that grows the same way.'),
+        el('h3', { textContent: 'Pixel art test (Rob\'s option A)' }),
+        help('Two buildings redrawn as pixel art at the heroes\' scale, in the keep\'s courtyard at dusk: pegs and a timber frame under scaffolding at level 1, the walls up at 4, roofed at 7, lit windows, banners and smoke at 10. If these pass, the other five and the keep itself are drawn the same way.'),
+        pxBox,
+        el('h3', { textContent: 'As first drawn' }),
         keepBox, keepRows,
         el('h3', { textContent: 'On the map' }), marks,
         el('h2', { textContent: 'The Hall of Legends' }),
