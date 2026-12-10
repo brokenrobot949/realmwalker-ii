@@ -1,8 +1,37 @@
-// The Settings tab: saving, the save string (export and import), about the game with its credits (Phase 8), and starting over.
+// The Settings tab: sound (Phase 8, step 2), saving, the save string (export and import), about the game with its credits (Phase 8), and starting over.
 
 import { SAVE_VERSION, exportSave } from '../save.js';
 import { el, btn, confirmBtn } from './dom.js';
 import { showCredits } from './credits.js';
+import { getSound, setSound, play, inGame } from '../audio.js';
+
+// Sound belongs to this device, not to the save (js/audio.js). Each switch is a button that says how it is set.
+function soundCard() {
+  const note = el('p', { className: 'msg', attrs: { role: 'status' } });
+  const say = () => {
+    const s = getSound();
+    note.textContent = s.muted ? 'Everything is silent.' : !s.volume ? 'The volume is all the way down.' : !s.effects && !s.music ? 'Effects and music are both off, so it is silent.' : '';
+  };
+  const toggle = (label, key) => {
+    const b = btn('', () => { setSound({ [key]: !getSound()[key] }); draw(); say(); }, 'btn switch', { role: 'switch' });
+    const state = el('b'), draw = () => { const on = getSound()[key]; b.setAttribute('aria-checked', String(on)); state.textContent = on ? 'On' : 'Off'; };
+    b.append(el('span', { textContent: label }), state);
+    draw();
+    return b;
+  };
+  const level = el('b'), volume = el('input', { type: 'range', min: 0, max: 100, step: 5, className: 'volume', attrs: { 'aria-label': 'Volume' } });
+  const show = () => { level.textContent = `${volume.value}%`; };
+  volume.value = Math.round(getSound().volume * 100);
+  volume.oninput = () => { setSound({ volume: volume.value / 100 }); show(); say(); };
+  show();
+  say();
+  return el('div', { className: 'card sound-card' },
+    el('h2', { textContent: 'Sound' }),
+    toggle('Mute everything', 'muted'), toggle('Sound effects', 'effects'), toggle('Music', 'music'),
+    el('label', { className: 'volume-row' }, el('span', { textContent: 'Volume' }), volume, level),
+    el('div', { className: 'row' }, btn('Play a test sound', () => { say(); const s = getSound(); if (!s.muted && !s.effects) note.textContent = 'Sound effects are off.'; play('level'); }), note),
+    el('p', { className: 'sub', textContent: 'These choices stay on this device. If you hear nothing, check the phone\'s own volume and its silent switch.' }));
+}
 
 export function mountSettings(section, app) {
   const saved = el('p', { className: 'msg' });
@@ -20,6 +49,7 @@ export function mountSettings(section, app) {
   }
 
   section.append(el('div', { className: 'pad' },
+    ...(inGame() ? [soundCard()] : []),
     el('div', { className: 'card' },
       el('h2', { textContent: 'Saving' }),
       el('p', { className: 'sub', textContent: 'The game saves on this device every ten seconds and whenever you leave it. The hero keeps questing while it is closed.' }),

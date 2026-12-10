@@ -30,6 +30,7 @@ import { showEvolve } from './ui/evolve.js';
 import { showReveal } from './ui/reveal.js';
 import { showRoad } from './ui/road.js';
 import { showRivalMet, showRivalChoice } from './ui/rival.js';
+import { startSound, playEvents, playAway, inGame } from './audio.js';
 
 const SAVE_EVERY = 10; // seconds between automatic saves
 const TABS = [['map', 'Map', 'map'], ['hero', 'Hero', 'hero'], ['bag', 'Bag', 'bag'], ['legacy', 'Legacy', 'hall'], ['settings', 'Settings', 'cog']]; // Legacy took the Chronicle's place (Phase 7, step 2)
@@ -61,11 +62,11 @@ const app = {
   arena() { perform(() => enterArena(save)); showTab('map'); }, // onto the Arena's sand (Phase 6, step 2)
   // encounters on the road (Phase 6, step 3): the card, and a choice on it (the lines it wrote, for the card to show)
   road() { showRoad(root, { save, app }); },
-  meet(id, door) { tick({ quiet: true }); const written = act(save, meet(save, id, door)); storeSave(save); render(); return written; },
+  meet(id, door) { return perform(() => meet(save, id, door)); },
   // the Nemesis (Phase 6, step 4): a duel, the choice after the Reckoning (the lines it wrote, for the card to show)
   duel() { perform(() => duel(save)); showTab('map'); },
   reckoning() { showRivalChoice(root, { save, app }); },
-  settle(way) { tick({ quiet: true }); const written = act(save, way === 'finish' ? finishRival(save) : spareRival(save)); storeSave(save); render(); return written; },
+  settle(way) { return perform(() => (way === 'finish' ? finishRival(save) : spareRival(save))); },
   // the Adventurers' Guild in the keep: hire a companion, or choose who goes along; and the keep's card from another tab
   hire(id) { perform(() => hire(save, id)); },
   along(id) { perform(() => takeAlong(save, id)); },
@@ -103,12 +104,16 @@ const app = {
   startOver() { clearSave(); save = newSave(); start(); },
 };
 
-// A player's action: first run the game up to now, so the action happens at the present moment.
+// A player's action: first run the game up to now, so the action happens at the present moment. Returns the Chronicle lines it wrote.
+// One sound for the whole of it (Phase 8, step 2): whatever mattered most, in the action or in the seconds before it.
 function perform(action) {
-  tick({ quiet: true });
-  act(save, action());
+  const before = tick({ quiet: true });
+  const events = action();
+  const written = act(save, events);
   storeSave(save);
   render();
+  playEvents([...before, ...events]);
+  return written;
 }
 
 function start() {
@@ -120,10 +125,12 @@ function start() {
   if (save.hero && reborn) {
     creating = mountCreate(root, save, (choice) => {
       tick({ quiet: true }); // the old hero's time runs up to now; the new one begins now, however long creation took
-      act(save, rebirth(save, { ...reborn, ...choice }));
+      const events = rebirth(save, { ...reborn, ...choice });
+      act(save, events);
       reborn = null;
       storeSave(save);
       start();
+      playEvents(events);
     }, null, { title: RITE.newTitle, from: fromLine(save.hero, reborn), onBack: () => { reborn = null; start(); } });
     window.scrollTo(0, 0);
     return;
@@ -185,21 +192,25 @@ function showEnding() {
 }
 let choiceShown = false; // the Reckoning's choice is put in front of the player once a visit; after that it waits on the map
 
-// Run the game up to now. A long gap (the page was asleep, or the game was just opened) is told.
+// Run the game up to now. A long gap (the page was asleep, or the game was just opened) is told, with one chime; a live second plays at most
+// one sound. A quiet tick (before an action) tells and plays nothing, and returns the live events for the action to play with its own.
 function tick({ quiet = false } = {}) {
-  if (!save.hero) return;
+  if (!save.hero) return [];
   save.tz = new Date().getTimezoneOffset(); // where midnight falls on this phone: the Daily Decree changes there (Phase 6, step 2)
   const { seconds, events, written } = catchUp(save, Date.now());
   sinceStore += seconds;
   if (seconds >= AWAY_SECONDS) {
     storeSave(save);
     sinceStore = 0;
-    if (!quiet && screen) showAway(root, { save, seconds, events, written, onQuest: (zoneId) => app.quest(zoneId), onOpen: () => app.reveal(), onRoad: () => app.road(), onClose: () => showEnding() });
+    if (!quiet && screen) { playAway(); showAway(root, { save, seconds, events, written, onQuest: (zoneId) => app.quest(zoneId), onOpen: () => app.reveal(), onRoad: () => app.road(), onClose: () => showEnding() }); }
   }
   if (sinceStore >= SAVE_EVERY) { sinceStore = 0; storeSave(save); }
-  if (!quiet) { render(); showEnding(); }
+  const live = seconds < AWAY_SECONDS ? events : [];
+  if (!quiet) { render(); showEnding(); playEvents(live); }
+  return live;
 }
 
+if (inGame()) startSound();
 start();
 tick(); // the time away, caught up at once
 setInterval(tick, 1000);

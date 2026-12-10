@@ -245,6 +245,16 @@ textarea.save-text:focus { outline: none; border-color: var(--steel-dim); }
 .msg.bad { color: var(--red-text); }
 .msg.good { color: var(--green); }
 
+/* sound (Phase 8, step 2): Settings, and the listening page (sounds.html) */
+.sound-card { display: grid; gap: 8px; }
+.sound-card > * { margin: 0; }
+.btn.switch { display: flex; align-items: center; justify-content: space-between; width: 100%; text-align: left; }
+.btn.switch b { font-weight: 600; color: var(--muted); }
+.btn.switch[aria-checked='true'] b { color: var(--gold-bright); }
+.volume-row { display: flex; align-items: center; gap: 12px; min-height: var(--tap); }
+.volume-row b { min-width: 3em; text-align: right; font-weight: 600; }
+.volume { flex: 1; min-width: 0; height: var(--tap); margin: 0; accent-color: var(--gold); }
+
 .tiny { margin: 8px 0 0; font-size: 0.8rem; color: var(--text-dim); }
 
 /* before the game's files have arrived (index.html) */

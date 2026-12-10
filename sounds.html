@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0c0a08">
+  <title>Realmwalker II listening page</title>
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/lab.css">
+  <link rel="stylesheet" href="css/game.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1>Listening page</h1>
+    <a href="index.html">The game</a>
+  </header>
+  <main id="app" class="listening"></main>
+  <noscript>The listening page needs JavaScript.</noscript>
+  <script type="module">
+    // The page for judging sounds (Phase 8, step 2): every one the game makes, and the theme.
+    import { mountSounds } from './js/ui/sounds.js';
+    mountSounds(document.getElementById('app'));
+  </script>
+</body>
+</html>

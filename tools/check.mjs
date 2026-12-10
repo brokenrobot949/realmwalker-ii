@@ -83,6 +83,8 @@
 //  26. Phase 7, step 4: the Bestiary, achievements and titles (the lists and their words; one call against a second at a time; only an
 //      earned title shown; honours change no power, pay, chance or dice; unbeaten bosses unnamed; kept through the rite; a save from
 //      version 17 loads).
+//  27. Phase 7, step 5: the five later stories.  28. Phase 8, step 2: sound (one sound a moment, the doc's order; a sealed find gives
+//      nothing away; questing is silent but for a find going on or a level; the settings stay out of the save).
 // Prints what it found and exits with an error if any check fails. The careers, gold, gear, dungeons and the class forks
 // are in tools/simulate.mjs; both use the same player (tools/play.mjs).
 
@@ -115,6 +117,7 @@ import { COMPANIONS, FEES, BOND_HOURS, GUILD_LEVEL, MOVE_AT, STRONGER_AT } from 
 import { COMPANION_IDS, roleOf, hireFee, suggestFor, companionIn, rankFor } from '../js/guild.js';
 import { RUNS, RUN_BY_ID, CHAPTERS, BEYOND } from '../data/dungeons.js';
 import { CAST, CAMPAIGN } from '../data/campaign.js';
+import { SOUNDS, BARS, DEFAULTS, pickSound } from '../js/audio.js';
 import { RACE_BONUS, CLASS_PLAY } from '../data/heroes.js';
 import { CLASSES } from '../data/classes.js';
 import { BLESSINGS, FLOOR, REST_ONE, REST_BOTH, APPROACH_IDS, APPROACHES, TITHE, injuryMult, restSeconds, bossLabel, runPower, clearChance, healPrice, halving,
@@ -3696,6 +3699,34 @@ console.log('\n27. Phase 7, step 5: the five later stories');
   }
   const bad = told.filter((l) => !l || /[{}]|undefined|NaN/.test(l.text));
   check(told.length > 500 && !bad.length, `the stories' Chronicle lines are whole (${told.length} read)${bad.length ? `; ${bad[0]?.text}` : ''}`);
+}
+
+console.log('\n28. Sound (Phase 8, step 2): one sound a moment');
+{
+  // the doc's order, then coins and the chime
+  check(SOUNDS.map((s) => s.id).join() === 'rebirth,evolve,level,clear,felled,rival,legendary,chapter,injury,failed,gear,coins,away', 'the sounds, most important first, in the design doc\'s order');
+  const one = (...events) => (pickSound(events) ?? []).join(' ').trim();
+  const find = (rarity, more) => ({ type: 'drop', item: { rarity }, worn: false, sealed: null, salvaged: false, ...more });
+  const cleared = { type: 'runEnd', cleared: true }, lost = { type: 'runEnd', cleared: false }, hurt = { type: 'injury' }, level = { type: 'level' };
+  check(one(find(1, { worn: true }), cleared, level) === 'level' && one(cleared, hurt) === 'clear' && one(lost, hurt) === 'injury' && one(lost) === 'failed' && one({ type: 'retire' }, level) === 'rebirth' && one({ type: 'buy', gold: 90, item: { rarity: 2 } }) === 'coins' &&
+    one({ type: 'hire', gold: 0 }) === '' && one({ type: 'open', item: { rarity: 5 } }) === 'legendary 5' && one({ type: 'open', item: { rarity: 2 } }) === 'gear 2' && one(find(0)) === '' && one() === '',
+    'several things at once make one sound, the most important; a free hire and a plain find for the bag make none');
+  check(one(cleared, { type: 'chapterDone' }) === 'chapter' && one(cleared, { type: 'felled' }, hurt) === 'felled', 'a chapter told and a World Boss felled have their own sound, not a cleared run\'s');
+  check([0, 1, 2, 3, 4, 5].every((r) => ['bundle', 'chest', 'coffer'].every((sealed) => one(find(r, { worn: true, sealed })) === 'gear 0')), 'a find still sealed sounds the same whatever is inside');
+  // a live outing, second by second: what is heard, and that questing with nothing happening is silent
+  const s = fresh('human', 'scout', 77);
+  s.hero.level = 24;
+  act(s, startQuest(s, 'emberfall'));
+  const heard = {}, odd = [];
+  for (let i = 0; i < 8 * 3600; i++) {
+    const { events } = catchUp(s, s.clock + 1000), p = pickSound(events);
+    if (p) heard[p[0]] = (heard[p[0]] ?? 0) + 1;
+    if (p && !events.some((e) => ['drop', 'level'].includes(e.type))) odd.push(p[0]);
+  }
+  const n = Object.values(heard).reduce((a, b) => a + b, 0);
+  check(!odd.length && n > 0 && n < 40, `eight hours of questing make ${n} sounds (${Object.entries(heard).map(([k, v]) => `${k} ${v}`).join(', ')}): a find going on or a level, and nothing else`);
+  check(BARS.length === 32 && BARS.every((b) => b.tune.reduce((sum, [, beats]) => sum + beats, 0) === 4), 'the theme is 32 bars of four beats');
+  check(!/trial|muted|volume/.test(JSON.stringify(toStored(s))) && DEFAULTS.muted === false && DEFAULTS.effects === true && DEFAULTS.music === false && DEFAULTS.volume === 0.6, 'the sound settings are the device\'s, not the save\'s: mute off, effects on, music off, volume 60%');
 }
 
 console.log(failures ? `\n${failures} check(s) failed.` : '\nAll checks passed.');
