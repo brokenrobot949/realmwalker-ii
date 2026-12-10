@@ -1692,8 +1692,21 @@ from 155 hours of income to 69 in the second life, 491 to 139 in the third and 4
 step; by the fourth life's end every legend stands on silver, some on gold. The first life and every other number in the report are
 unchanged.
 
+Step 7, the last check, as done (10 December 2026, after Rob passed step 6's phone test; nothing in the game changed, no fix was
+needed): every saved version, 1 to 19 (`tools/fixtures/`), loads as version 20, comes back exact through the save string, and plays a
+week on with the same result either way. Every screen at 375 x 812 in the browser, measured for taps under 44 px and anything wider
+than the phone: creation's three steps, a new hero's map and welcome, a level-63 hero's map with its tiles and decree, the world view,
+all four close-ups and every marker's card (28: zones, dungeons, raids, the Beyond, the town, the keep, the World Boss), the town's six
+places, the keep's card with the Guild open, the Hero tab's four sub-tabs, the Bag, the Legacy tab's four, Settings, opening finds, the
+road, the rite, a legend's page, the title picker, a run under way; the sprite lab's twelve pages and the listening page. All passed but
+the licence links inside the credits' text (links in running text, left as they are). No file missing on the local server or the live
+site (111 files, no console errors). `node tools/check.mjs` and `node tools/sprites.mjs check` pass (0 failing); the 163 art sheets the
+game draws each have their credits record; the balance report meets every target.
+
 ## Status
-- Phase 8, step 6 (the Hall's plinths, save version 20) built and pushed, waiting for Rob's phone test. Tested at 375 x 812 in the
+- Phase 8, step 7 (the last check) done: every step of Phase 8 is built and pushed; waiting for Rob's final phone test, Phase 8's
+  done-when.
+- Phase 8, step 6 (the Hall's plinths, save version 20) built and pushed; passed Rob's phone test (10 December 2026). Tested at 375 x 812 in the
   browser: the version-19 save upgraded (its legend on plain stone), raising her to marble and bronze from her page, silver greyed with
   what is short, the Hall and the Chronicle's lines; the lab's Legacy page.
 - Phase 8, step 5 (weather and run moments) built and pushed, waiting for Rob's phone test. Tested at 375 x 812 in the browser: snow,
