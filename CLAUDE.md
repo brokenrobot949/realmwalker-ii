@@ -294,7 +294,19 @@ kept in localStorage under `realmwalker2.spriteLab.v1`. Settings links to it. Pa
 by tree), Gear, Rarities, Races, Halfling, Evolution (a tree at a time: the starting class and its two level-20 classes,
 each level-20 class's two level-40 classes side by side), Companions (the
 eight at bond ranks 1, 3 and 5), Sets (Phase 5: one set in all four styles, Epic beside Legendary, or every set in one
-style), Foes, Credits.
+style), Foes, Legacy (Phase 7, step 1: the crests of the 21 classes in any race and every race in one class; the keep,
+`keepScene`, with each building's stage picked and every building at once, and the map's `keepMark` at its four sizes; the Hall
+of Legends, four example legends on plinths with their companion or spared rival and a plaque with the crest; the glass case),
+Stories (Phase 7, step 1: an arc at a time, its people drawn as heroes and each chapter's climax with its place, escort, outline
+and veil), Credits.
+- Phase 7, step 1, used only by the lab until their steps: `js/ui/crest.js` (`crestSvg`: the shield, the race's colour,
+  `RACE_COLORS`, the border by the class's level, `BORDERS`, each class's mark, `MARKS`), `js/ui/keep.js` (`keepScene`: the keep on
+  its rise, seven plots, each building drawn at its stage, `DRAW`, the keep's own walls and towers by the levels built in all,
+  `keepStageOf`: a wall from 14, side towers from 35, gold pennants at 70; `keepMark`, the map's drawing, `KEEP_MARKS`),
+  `data/stronghold.js` (`BUILDINGS`: each building's bonus `kind` and size a level `per`, its stages' words; `buildCost`, 2,500 x
+  1.55 to the level; `stageOf`, `STAGES` 1, 4, 7, 10), `data/arcs.js` (`ARCS`: the five arcs, each its people, `cast`, drawn as
+  CAST is, and ten chapters with title, escort, outline and climax, `boss`, its veil and its foe look; step 5 adds the words).
+  `tools/phase7-words.md` part one holds every name and line of the phase.
 - `js/sprite.js` LPC compositing and animation (from Tavernborn): `heroLook`, `companionLook` (a companion at a bond rank), `foeLook`, `animFor` (the
   animation really played, so a weapon never vanishes), `SpriteView` (one animated figure on a stage),
   `SpriteGroup` (several figures in columns on one ground line; `lineupColumns` its column widths), `drawStill`, and
@@ -1320,8 +1332,69 @@ Asked by Rob after Phase 6 passed, before Phase 7 (9 December 2026), built and p
 - The scene shows the time left in the room (a run's room, a duel, an Arena fight) beside its bar (`beat-clock`).
 - The Bag's wardrobe starts folded; tapping its heading opens or folds it.
 
+## Phase 7 decisions
+Approved by Rob before building (9 December 2026; Phase 6 passed his phone test), with every answer Claude proposed. Five steps,
+each playable on the phone and pushed live: 1, the looks in the sprite lab only (the Stronghold on the keep drawn in code growing
+at levels 1, 4, 7 and 10, the crests, the Hall's gallery and glass case, the five arcs' people and climaxes) and
+`tools/phase7-words.md` part one, no save change; 2, rebirth and the Hall of Legends (the done-when), save version 16; 3, the
+Stronghold, save 17; 4, the Bestiary, achievements, renown titles and the crest, save 18; 5, the five story arcs (part two of the
+words read by Rob first) and the final balance report, save 19. Until step 5 a reborn hero tells the Footprints North again.
+1. Rebirth: any time after the hero's campaign is told, never in a run, on the sand or in a duel; a card confirms it; questing or a
+   rest is left.
+2. Boons, Realmwalker's six: +5% XP, +5% gold, +3% finds, 3% fewer injuries, 5% shorter rests, +3% power; three of the six offered at
+   random with the save's own dice; a repeat is worth half the last.
+3. Inheritance: 10% of the old hero's gold, at most 500 (the doc).
+4. Starts over: level, class, skills, gear, bag, gold, dust, renown, the story's progress, Ascended tiers, the World Boss ladder (from
+   rung 1; bosses felled stay named), the rival. Stays with the save: the Hall, boons, achievements, the Bestiary, the Stronghold,
+   stories told, bosses beaten, companions hired, settings.
+5. The look kept: one look from any slot of the old hero's wardrobe, picked on the rite's card after the boon, shown free from level
+   1; a weapon look shows only while the class uses its family, else it waits in the wardrobe. Cosmetic only.
+6. Companions stay hired (no fee again), bond back to rank 1. A spared rival retires with their hero and stands beside them in the
+   Hall; a rival never settled leaves ("never settled").
+7. Sealed finds are opened at the rite, so the Hall shows the real gear.
+8. The Hall: each legend drawn in their final look with their companion (or spared rival) at their final bond; crest, name and
+   title, race, class line, level, renown, story told and record; a legend's page with up to 30 Chronicle highlights.
+9. The glass case: every Mythic weapon and rival trophy weapon a legend carried at the end.
+10. The Legacy tab takes the Chronicle tab's place: Hall, Bestiary, Achievements, Chronicle. The Stronghold is the map's keep.
+11. The Stronghold, seven buildings of ten levels, none adding power: the Training Yard +1.5% XP a level, the Counting House +2% gold,
+    the Infirmary 2% shorter rests, the Reliquary +2% finds, the Runeworks 3% less dust at the enchanter, the Chapel 3% off the temple,
+    the Guild 3% faster bond (30% at 10, never higher ranks).
+12. The Chapel replaces Realmwalker's Forge Annex (the smith is where gold turns into power, and its prices were tripled in Phase 5).
+13. Costs flat (the doc), Realmwalker's: 2,500 gold for level 1, each level 1.55 times the last (about 128,000 for level 10, 359,000
+    a building, 2.5 million for all seven); no Tiefling discount or decree.
+14. The keep on the map is drawn growing, each building at levels 1, 4, 7 and 10.
+15. The simulated player buys power first, then drinks, then the Stronghold: the typical hero's power is unchanged.
+16. The Bestiary, account-wide: Places (15 zones, 19 dungeons and raids, the Forgotten Beyond), Foes (each drawn once met), Bosses
+    (hidden until beaten), the 57 Encounters, Rivals met, the 19 Sets; a locked entry says which zone to search.
+17. No Bestiary milestone bonuses; a title at 100%.
+18. About 30 achievements: Realmwalker's list in II's terms and II's own (a full set worn, an Ascended III cleared, the Beyond's longest
+    expedition, a companion at bond 5, every encounter met, the Stronghold built, rebirths); each earns a title.
+19. Renown titles at Realmwalker's thresholds (10, 30, 75, 150, 300, 600, 1,200, 2,500), from each hero's own renown.
+20. Titles, achievements and the Bestiary are honours only (no bonuses); lasting bonuses come only from the Stronghold and the boons.
+21. One title shown beside the name, picked on the Hero tab, with the crest.
+22. The crest, Realmwalker's idea: a shield on a dark field, the class's icon in the race's colour, the border bronze, silver at 20,
+    gold at 40; new icons for all 21 classes.
+23. The five arcs of the doc run on the same ten chapters (zones, levels, lengths, traits, finds, difficulty, pay); only the people,
+    words and climaxes change.
+24. The first hero tells the Footprints North; each later hero draws a story this save has not told, never the same twice in a row;
+    once all six are told all six open again, and a title marks it.
+25. Each arc's escort comes from its own people, under the same rule.
+26. A reborn hero with the power boon twice is at most +6% stronger: the ladder and the upper Ascended tiers move little.
+27. The ladder is decided after step 5's report, which works it out at 20% a rung (as built), 12% and 10%, with the late runs' upper
+    Ascended tiers.
+Targets: the typical hero stays a first-life hero with no boon and no Stronghold; reborn heroes sit above it as a Halfling or a set
+does, reported. The forks are rerun with a reborn hero. The gold rule to 60 is unchanged; past 60 the Stronghold takes the gold,
+reported for reborn lives too. Later lives are expected to come out more than 10% faster once the Training Yard passes about level
+6 (Rob told; the Training Yard's size is the dial). The fifth hard rule's check: reborn heroes with every boon against first heroes
+built the same have equal odds in every run, Arena fight, duel and World Boss but for the power boon's exact share; the Stronghold,
+titles, achievements, the Bestiary and the look kept change no chance.
+
 ## Status
-- Current phase: 7 (Legacy), not started: the plan is to be proposed to Rob before anything is built.
+- Current phase: 7 (Legacy). Rob approved the plan (9 December 2026; see the Phase 7 decisions). Step 1 (the looks in the sprite lab
+  and `tools/phase7-words.md` part one) built and pushed, waiting for Rob to judge the looks and read the words; no save change and
+  nothing in the game changed. Tested at 375 x 812 in the browser: the Legacy page (the crests in every race, the keep with nothing
+  built and every building at 1, 4, 7 and 10, the map's four keep drawings, the four legends on their plinths, the glass case) and
+  the Stories page (all five arcs, their people and ten climaxes each); no console errors.
 - Asked by Rob after Phase 6 (9 December 2026), built and pushed, waiting for his phone test: the Map bar's
   Millbrook and Keep buttons; road signs that go to the next region; the folding wardrobe; the Arena paying renown over XP; the
   away card's result banners; the room's clock (see the end of the Phase 6 decisions). Tested at 375 x 812 in the browser: a

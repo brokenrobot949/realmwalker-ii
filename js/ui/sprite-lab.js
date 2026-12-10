@@ -2,7 +2,8 @@
 // beside a human, the evolutions, the companions and the foes. Nothing here is game logic; the page exists so the
 // LPC looks can be judged on a phone before they go in the game (design doc, Build phases: Phase 0; Phase 4, step 1
 // added the twelve classes not drawn before, the axe, the Beastmaster's wolf and the eight companions; Phase 5, step 1 the
-// nineteen sets).
+// nineteen sets; Phase 7, step 1 the Legacy page: the crests, the keep growing, the Hall of Legends and its glass case; and
+// the Stories page: the five story arcs' people and climaxes).
 
 import { RACES, HAIR_STYLES, HAIR_COLORS, BEARDS } from '../../data/races.js';
 import { CLASSES, TREE, START_IDS, treeOf } from '../../data/classes.js';
@@ -20,6 +21,12 @@ import { nemesisLook, nemesisOf, nemesisClass, nemesisRarity, RECKONING_AT, CLAS
 import { BOSSES } from '../../data/bosses.js';
 import { foeCanvas } from './foes.js';
 import { layerKey } from '../layer-key.js';
+import { crestSvg, RACE_COLORS } from './crest.js';
+import { keepScene, keepMark, keepStageOf } from './keep.js';
+import { lookArt } from './gear.js';
+import { BUILDINGS, STAGES, buildCost } from '../../data/stronghold.js';
+import { ARCS } from '../../data/arcs.js';
+import { CHAPTERS } from '../../data/campaign.js';
 
 const STORE_KEY = 'realmwalker2.spriteLab.v1';
 
@@ -33,7 +40,8 @@ const FAMILIES = [
 
 const TABS = [
   ['hero', 'Hero'], ['gear', 'Gear'], ['rarities', 'Rarities'], ['races', 'Races'],
-  ['halfling', 'Halfling'], ['evolution', 'Evolution'], ['companions', 'Companions'], ['sets', 'Sets'], ['foes', 'Foes'], ['credits', 'Credits'],
+  ['halfling', 'Halfling'], ['evolution', 'Evolution'], ['companions', 'Companions'], ['sets', 'Sets'], ['foes', 'Foes'],
+  ['legacy', 'Legacy'], ['stories', 'Stories'], ['credits', 'Credits'],
 ];
 
 // Each race's look in the race line-up, when it is not the hero's own choice.
@@ -51,6 +59,7 @@ const DEFAULTS = {
   gear: Object.fromEntries(SLOTS.map((s) => [s.id, 0])),
   lineupBuild: 'male', evoAnim: 'shared', evoTree: null, nemesis: NEMESIS_NAMES[0], stage: 2, champion: false,
   set: SETS[0].id, setView: 'one', setStyle: 'plate', setRarity: 4,
+  crestRace: 'human', keep: Object.fromEntries(BUILDINGS.map((b) => [b.id, 4])), arc: ARCS[0].id,
 };
 
 // The stages' sizes in sprite pixels: the main stage, and each row of a line-up.
@@ -69,6 +78,9 @@ function loadState() {
   if (!FACINGS.includes(out.facing)) out.facing = 'down';
   if (!TABS.some(([id]) => id === out.tab)) out.tab = 'hero';
   if (!SET_BY_ID[out.set]) out.set = SETS[0].id;
+  if (!RACES[out.crestRace]) out.crestRace = 'human';
+  out.keep = { ...d.keep, ...s.keep };
+  if (!ARCS.some((a) => a.id === out.arc)) out.arc = ARCS[0].id;
   return out;
 }
 
@@ -115,6 +127,31 @@ const STYLE_WEAPON = { plate: 'sword', mail: 'axe', leather: 'bow', cloth: 'staf
 const STYLE_ATTACK = { plate: 'slash', mail: 'slash', leather: 'shoot', cloth: 'spellcast' };
 const SET_RARITY_NAMES = { 3: 'Epic', 4: 'Legendary' };
 const RANKS = [1, 3, 5];
+
+// The Legacy page's Hall: four example legends, the first in the lab hero's looks as the level-40 class of their tree.
+const allGear = (r, weapon = r) => ({ helm: r, armour: r, gloves: r, boots: r, cloak: r, relic: r, weapon });
+function hallOf(state) {
+  const start = startClassOf(state.cls);
+  const forty = TREE.find(([s]) => s === start)[1][0][1][0];
+  const me = { race: state.race, build: state.build, skin: state.skin, hairStyle: state.hairStyle, hairColor: state.hairColor, beard: state.beard, tail: state.tail };
+  return [
+    { name: 'Brynn', title: 'the Far-Famed', line: `${RACES[state.race].name} ${CLASSES[forty].name}, level 74, 1,820 renown. With Garrick, bond 5.`,
+      look: { ...me, cls: forty, gear: allGear(4, 5) }, beside: () => companionLook(COMPANIONS.garrick, 5) },
+    { name: 'Aelin Vow', title: 'the Storied', line: 'Elf Beastmaster, level 61, 690 renown. With Tamsin, bond 3.',
+      look: { race: 'elf', build: 'female', skin: 'light', hairStyle: 'long', hairColor: 'platinum', cls: 'beastmaster', gear: allGear(3) }, beside: () => companionLook(COMPANIONS.tamsin, 3) },
+    { name: 'Pip Marrowby', title: 'the Open Hand', line: 'Halfling Warlock, level 68, 1,240 renown. Spared Tobias Kell, who went with them.',
+      look: { race: 'halfling', build: 'male', skin: 'olive', hairStyle: 'curly_short', hairColor: 'chestnut', cls: 'warlock', gear: allGear(4, 5) }, beside: () => nemesisLook('Tobias Kell', RECKONING_AT) },
+    { name: 'Hilde Stonebrow', title: 'the Tested', line: 'Dwarf Raider, level 60, 260 renown. Went alone.',
+      look: { race: 'dwarf', build: 'female', skin: 'amber', hairStyle: 'braid', hairColor: 'ginger', cls: 'raider', gear: allGear(3) }, beside: () => null },
+  ];
+}
+// The glass case's examples: Mythic weapons from the Forgotten Beyond and a rival's trophy.
+const CASE = [
+  { cls: 'knight', kind: 'sword', rarity: 5, name: 'Dawnbreaker', line: 'Mythic, carried by Brynn' },
+  { cls: 'ranger', kind: 'bow', rarity: 5, name: 'Farwhisper', line: 'Mythic, carried by Aelin Vow' },
+  { cls: 'mage', kind: 'staff', rarity: 4, name: 'Tobias\'s Last Word', line: 'Legendary, taken from Tobias Kell by Pip Marrowby' },
+  { cls: 'berserker', kind: 'axe', rarity: 5, name: 'Splitwinter', line: 'Mythic, carried by Hilde Stonebrow' },
+];
 
 // The floor band behind the figures, level with their feet.
 function floorOn(box, { stageH, ground }) {
@@ -616,6 +653,126 @@ export function mountSpriteLab(root) {
             const rs = setRows(Math.ceil(all.length / 3), 3);
             rs.forEach((row, i) => row.set(all.slice(3 * i, 3 * i + 3)));
           }
+        },
+      };
+    },
+
+    legacy() {
+      const HALL = hallOf(state);
+      const crests = el('div');
+      const keepBox = el('div', { className: 'keep-box' });
+      const keepRows = el('div', { className: 'keep-rows' });
+      const marks = el('div', { className: 'keep-marks' });
+      const hallRows = HALL.map(() => lineup(null, 2));
+      const plaques = HALL.map((h) => {
+        const p = el('div', { className: 'plaque' });
+        put(p, crestSvg(h.look, 30), el('div', {}, el('b', { textContent: `${h.name}, ${h.title}` }), el('small', { textContent: h.line })));
+        return p;
+      });
+      const caseBox = el('div', { className: 'glass-case' });
+      panel.append(
+        el('h2', { textContent: 'The crest' }),
+        help('The hero\'s badge beside their name, worked out from race, class and evolutions: a shield on a dark field, the class\'s mark in the race\'s colour, the border bronze for a starting class, silver from level 20 and gold from 40.'),
+        crests,
+        el('h2', { textContent: 'The keep' }),
+        help('The Stronghold on the rise above Millbrook. Each of the seven buildings is drawn as it grows, at levels 1, 4, 7 and 10; a plot not built yet is pegged out with stakes and a rope. The keep\'s own walls and towers grow with the levels built in all (a wall from 14, side towers from 35, gold pennants at 70). The map shows the keep as a small drawing that grows the same way.'),
+        keepBox, keepRows,
+        el('h3', { textContent: 'On the map' }), marks,
+        el('h2', { textContent: 'The Hall of Legends' }),
+        help('Every retired hero stands on a plinth in their final look, with the companion who went with them (or the rival they spared) at the bond they had. These four are examples made from your hero\'s looks above. The plaque has the crest, the name and title, the class and the level.'),
+        el('div', { className: 'hall' }, hallRows.map((r, i) => el('div', { className: 'hall-legend' }, r.wrap, el('div', { className: 'plinth' }), plaques[i]))),
+        el('h3', { textContent: 'The glass case' }),
+        help('Every Mythic weapon and every rival\'s trophy a legend carried at the end. Mythic weapons shimmer in the game; here each is drawn on its own, as the Hero tab draws gear.'),
+        caseBox);
+      const heroBits = () => ({ race: state.race, build: state.build, skin: state.skin, hairStyle: state.hairStyle, hairColor: state.hairColor, beard: state.beard, tail: state.tail });
+      // the glass case: the pieces are drawn once
+      for (const piece of CASE) {
+        const c = el('canvas', { className: 'case-art', attrs: { width: 72, height: 72, 'aria-hidden': 'true' } });
+        lookArt({ ...heroBits(), cls: piece.cls }, 'weapon', { rarity: piece.rarity, kind: piece.kind }).then((art) => {
+          const g = c.getContext('2d');
+          g.imageSmoothingEnabled = false;
+          if (!art) return;
+          const k = Math.max(1, Math.floor(Math.min(72 / art.width, 72 / art.height)));
+          g.drawImage(art, Math.round((72 - art.width * k) / 2), Math.round((72 - art.height * k) / 2), art.width * k, art.height * k);
+        });
+        const tile = el('div', { className: 'case-tile' }, c, el('b', { textContent: piece.name }), el('small', { textContent: piece.line }));
+        tile.style.setProperty('--r', RARITIES[piece.rarity].color);
+        caseBox.append(tile);
+      }
+      return {
+        destroy: () => hallRows.forEach((r) => r.destroy()),
+        update() {
+          // crests: every class of the three trees in the race picked, by level
+          const byLevel = [1, 20, 40].map((lv) => Object.entries(CLASSES).filter(([, c]) => c.level === lv).map(([id]) => id));
+          put(crests,
+            field('Race', Object.entries(RACES).map(([id, r]) => btn(r.name, state.crestRace === id, () => { state.crestRace = id; refresh(); }, { color: RACE_COLORS[id] }))),
+            byLevel.map((ids, i) => el('div', {},
+              el('div', { className: 'line-title', textContent: ['Starting classes: bronze', 'Level 20: silver', 'Level 40: gold'][i] }),
+              el('div', { className: 'crest-grid' }, ids.map((id) => el('figure', { className: 'crest-cell' }, crestSvg({ race: state.crestRace, cls: id }, 56), el('figcaption', { textContent: CLASSES[id].name })))))),
+            el('div', { className: 'line-title', textContent: `Every race, as a ${CLASSES[state.cls].name}` }),
+            el('div', { className: 'crest-grid' }, Object.entries(RACES).map(([id, r]) => el('figure', { className: 'crest-cell' }, crestSvg({ race: id, cls: state.cls }, 56), el('figcaption', { textContent: r.name })))));
+          // the keep
+          const total = BUILDINGS.reduce((s, b) => s + state.keep[b.id], 0);
+          put(keepBox, keepScene(state.keep, { width: '100%', labels: true }),
+            field('Every building', [0, ...STAGES].map((lv) => btn(lv ? `Level ${lv}` : 'None', BUILDINGS.every((b) => state.keep[b.id] === lv), () => {
+              for (const b of BUILDINGS) state.keep[b.id] = lv;
+              refresh();
+            }))),
+            help(`${total} of 70 levels built. ${['The keep is a lone tower.', 'A curtain wall runs round the keep.', 'Side towers stand at the wall\'s ends.', 'Gold pennants fly from every tower.'][keepStageOf(total)]}`));
+          put(keepRows, BUILDINGS.map((b) => {
+            const lv = state.keep[b.id];
+            const pct = Math.round(b.per * lv * 1000) / 10;
+            const at = STAGES.filter((s) => lv >= s).length;
+            return el('div', { className: 'field' },
+              el('span', { className: 'label' }, b.name, el('span', { className: 'tag', textContent: lv ? `level ${lv}: ${pct}% ${b.does}` : 'not built' })),
+              el('div', { className: 'opts' }, [0, ...STAGES].map((s) => btn(s ? String(s) : '–', lv === s, () => { state.keep[b.id] = s; refresh(); }, { aria: `${b.name}, level ${s}` }))),
+              el('p', { className: 'help', textContent: (at ? `Drawn: ${b.stages[at - 1]}.` : 'Drawn: an empty plot.') + (lv < 10 ? ` Level ${lv + 1} costs ${buildCost(lv).toLocaleString('en-GB')} gold.` : ' Built to the top.') }));
+          }));
+          put(marks, [0, 14, 35, 70].map((t, i) => el('figure', { className: 'crest-cell' }, keepMark(t, 64),
+            el('figcaption', { textContent: ['Under 14 levels', 'From 14', 'From 35', 'All 70'][i] }))));
+          // the Hall
+          HALL.forEach((h, i) => {
+            const beside = h.beside();
+            hallRows[i].set([{ look: heroLook(h.look), name: '' }, ...(beside ? [{ look: beside, name: '' }] : [])]);
+          });
+        },
+      };
+    },
+
+    stories() {
+      const controls = el('div');
+      const about = el('div');
+      const castRows = [lineup(null, 3), lineup(null, 3)];
+      const chapters = el('div', { className: 'arc-chapters' });
+      panel.append(
+        el('h2', { textContent: 'The story arcs' }),
+        help('The five stories a later hero may tell, each on the same ten chapters as the Footprints North (the same places, levels, traits and pay). Here: each arc\'s people, drawn as heroes are, and each chapter\'s climax, drawn as the campaign\'s are. In the game a climax is never named until it is beaten; its veil is all anyone sees. The words are in tools/phase7-words.md.'),
+        controls, about,
+        el('div', { className: 'lineups' }, castRows.map((r) => r.wrap)),
+        chapters);
+      return {
+        destroy: () => castRows.forEach((r) => r.destroy()),
+        update() {
+          const arc = ARCS.find((a) => a.id === state.arc);
+          put(controls, field('Arc', ARCS.map((a) => btn(a.name, a.id === arc.id, () => { state.arc = a.id; refresh(); }))));
+          put(about, help(`<b>${arc.name}.</b> ${arc.follows}`));
+          const people = Object.values(arc.cast).map((p) => ({ look: heroLook(p.look), name: p.short, sub: CLASSES[p.look.cls].name }));
+          castRows[0].set(people.slice(0, 3));
+          castRows[1].set(people.slice(3));
+          castRows[1].wrap.hidden = people.length <= 3;
+          put(chapters, arc.chapters.map((ch, i) => {
+            const spine = CHAPTERS[i], zone = ZONE_BY_ID[spine.zone];
+            const fig = foeCanvas(ch.boss.foe);
+            const w = parseFloat(fig.style.width), h = parseFloat(fig.style.height), k = Math.min(1, 110 / w, 110 / h);
+            fig.style.width = `${w * k}px`; fig.style.height = `${h * k}px`;
+            return el('div', { className: 'boss-row arc-row' },
+              el('div', { className: 'lineup boss-fig boss-code' }, fig),
+              el('div', { className: 'boss-text' },
+                el('b', { textContent: `${i + 1}. ${ch.title}` }),
+                el('div', { className: 'help', textContent: `${zone.name}, level ${spine.level}. ${spine.traits.join(' and ')}. With ${arc.cast[ch.escort].short}.` }),
+                el('div', { className: 'help', textContent: ch.outline }),
+                el('div', { className: 'help' }, el('b', { textContent: ch.boss.name }), ` (veiled as "${ch.boss.veil}")`)));
+          }), help(`<b>Told:</b> ${arc.told}`));
         },
       };
     },
