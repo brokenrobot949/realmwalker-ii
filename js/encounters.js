@@ -9,7 +9,8 @@
 // (js/ui/road.js) through `meet` in js/actions.js; not in a run or on the Arena's sand.
 
 import { ZONE_BY_ID } from '../data/zones.js';
-import { ENCOUNTER, KINDS, ANYWHERE, BY_ZONE, ENCOUNTERS } from '../data/encounters.js';
+import { ENCOUNTER, KINDS, ANYWHERE, BY_ZONE, ENCOUNTERS, LATER } from '../data/encounters.js';
+import { walkersNorth } from './runs.js';
 import { randInt } from './rng.js';
 import { arenaInjury } from './arena.js';
 
@@ -56,3 +57,5 @@ export function giftWords(met) {
 }
 
 export const zoneOfMet = (met) => ZONE_BY_ID[met.zone];
+// An encounter's words for this hero: the walkers north are only walking while the Footprints North is being told (Phase 8, step 4).
+export const encounterText = (e, hero) => (!walkersNorth(hero) && LATER[e.id]) || e.text;

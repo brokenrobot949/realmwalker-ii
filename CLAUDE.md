@@ -1631,7 +1631,29 @@ drawn when he speaks at the end of chapter 10). Plot, people, places, titles, cl
 a save's Chronicle stay as they were written. `tools/footprints-words.mjs` was retired; its fit rules (line lengths, no climax named before it is
 beaten) moved into `check.mjs` section 10. `phase8-words.md` stays as the record of what Rob read.
 
+Step 4, all the other words, as built (10 December 2026; Rob approved `tools/phase8-words-2.md` as written; no save change, no balance change):
+- A calmer Chronicle (`join` in `js/chronicle.js`): finds salvaged, and Common to Rare finds of no set kept in the bag, join one line for the outing
+  or the run ("In the Unmade Country, Odo salvaged 12 finds for 230 dust, and kept 3 in the bag."; "During chapter 3, ..." in a chapter),
+  moved to the end as it grows, with a piece a full bag salvages; drinks bought one after another share one line ("Before setting out, ...");
+  "runs into something" is no longer written (the Map's tile and the away card say it waits). A joined line is known by its words alone
+  (`TALLY`, `DRANK`), since a saved line keeps only its time, kind, words and marks, and never joins across a 'road' line. A month of three
+  heroes wrote 3,815 lines where it wrote 6,706. `check.mjs` section 2 counts the rarities found from the events.
+- Wording: the hero's first name in everyday lines (`firstName`; the whole name in the first lines, the rite and the Hall); finds with "a",
+  "an", "the" or none (`aPiece`, `thePiece`), "it" or "them" by the head noun; the smith, enchanter and reforge lines without "the The";
+  the road's lines say where ("On the road in {zone}, ..."); the Wardens' Bounty "a quarter more"; Aeverin's own line from the second kill
+  (`again` in `data/bosses.js`, carried on the run's boss); run cards' "Nobody answers Elusive or Warded" (`answerSentence`); hair styles
+  named at creation (`label` in `HAIR_STYLES`); the Orc's out-of-date Arena note gone.
+- After the Footprints North (`walkersNorth` in `js/runs.js`: only while that story is being told), nine road moments (`later` in
+  `data/zones.js`, by index) and four encounters (`LATER` in `data/encounters.js`, `encounterText`) read their second version; no dice
+  change. Six new moments each for the Unmade Country and the Gilded Ossuary (only which line is told changes).
+- A welcome on the Map for a player's first hero (`welcome-note`, while the Hall is empty), until "Got it", kept on the phone under
+  `realmwalker2.welcomed`.
+- The five later stories checked lightly: nothing to fix.
+
 ## Status
+- Phase 8, step 4 (all the other words) built and pushed, waiting for Rob's phone test. Tested at 375 x 812 in the browser: the creation
+  screen's hair names and the Orc's line, the welcome and "Got it" staying closed after a reload, a version-18 save's away card (finds with
+  their articles), a road toll's new line, the Inkwell's card ("Nobody answers Elusive or Warded"); no console errors but the local server's.
 - Phase 8, step 3 (the Footprints North rewritten into the game, Nat in the cast) built and pushed, waiting for Rob's phone test; the sounds and
   theme of step 2 approved by Rob and on in every game. Tested at 375 x 812 in the browser: chapters 1 and 10 read again from the Hero tab (Nat
   drawn and speaking), the Sound card in Settings, the listening page.

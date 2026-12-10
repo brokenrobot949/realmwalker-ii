@@ -28,6 +28,7 @@
 
 import { RUN_BY_ID } from '../data/dungeons.js';
 import { STORIES, STORY_BY_ID } from '../data/stories.js';
+import { CAMPAIGN } from '../data/campaign.js';
 import { ZONES } from '../data/zones.js';
 import { RACE_BONUS } from '../data/heroes.js';
 import { bonuses, classAnswers } from './rules.js';
@@ -413,6 +414,9 @@ export const storyOf = (hero) => STORY_BY_ID[hero.arc] ?? STORIES[0];
 export const nextChapter = (hero) => storyOf(hero).chapters[hero.chapters] ?? null; // null once the story is told
 export const chapterState = (hero, d) => (d.arc !== storyOf(hero).id ? 'other' : d.chapter <= hero.chapters ? 'done' : d.chapter === hero.chapters + 1 ? 'next' : 'later');
 export const campaignDone = (hero) => hero.chapters >= storyOf(hero).chapters.length;
+// People walk north only while the Footprints North is being told: road moments and encounters about them read otherwise after it
+// (Phase 8, step 4), and for any hero telling another story, who lives after it.
+export const walkersNorth = (hero) => !!hero && hero.arc === CAMPAIGN.id && !campaignDone(hero);
 
 // ----- the World Bosses (Phase 6, step 5) ------------------------------------------------------------------------
 // The ladder opens once the campaign is told; one rung stirs at a time, the next once it is felled (`hero.ladder`, the rungs

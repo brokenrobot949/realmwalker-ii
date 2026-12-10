@@ -8,7 +8,7 @@
 import { ROAD_TEXT } from '../../data/encounters.js';
 import { SpriteView } from '../sprite.js';
 import { stillScene } from './scene.js';
-import { encounterOf, tollNow, riskOf, roadBlocked, giftWords, zoneOfMet } from '../encounters.js';
+import { encounterOf, encounterText, tollNow, riskOf, roadBlocked, giftWords, zoneOfMet } from '../encounters.js';
 import { el, btn, put, num, lookOf, noPet } from './dom.js';
 import { icon, KMARK } from './icons.js';
 
@@ -56,7 +56,7 @@ export function showRoad(root, { save, app }) {
     put(kicker, icon(KMARK.encounter, 'icon'), el('span', { textContent: `On the road, in ${zone.name.replace(/^The /, 'the ')}${more ? ` (${more} more waiting)` : ''}` }));
     title.textContent = e.title;
     setStage(met);
-    const words = el('p', { className: 'road-text', textContent: e.text });
+    const words = el('p', { className: 'road-text', textContent: encounterText(e, hero) });
     const blocked = roadBlocked(save);
     const later = btn('Later', close, 'btn small wide');
     if (blocked) {
@@ -88,7 +88,7 @@ export function showRoad(root, { save, app }) {
 
   // what came of it, in the Chronicle's own lines; lore goes straight on to the next
   function outcome(written, e) {
-    const lines = written.map((w) => w.line ?? w).filter((l) => l?.text);
+    const lines = [...new Set(written.map((w) => w.line ?? w))].filter((l) => l?.text);
     if (e.kind === 'lore' || !lines.length) return show();
     put(body, ...lines.map((l) => el('p', { className: `road-done k-${l.k}`, textContent: l.text })));
     const left = hero.road.length;

@@ -301,6 +301,15 @@ export function mountMap(section, app) {
   // under it, what waits for the player (Phase 8: one tile each, two to a row): retiring, the fork, skill points, finds, the road
   const waiting = el('div', { className: 'waiting', hidden: true });
   const decreeNote = el('div', { className: 'decree-note', hidden: true }); // the day's decree (Phase 6, step 2)
+  // a short pointer for a player's very first hero (Phase 8, step 4), until "Got it" is tapped; remembered on the phone, not in the save
+  const WELCOMED = 'realmwalker2.welcomed';
+  const welcomed = () => { try { return localStorage.getItem(WELCOMED) === '1'; } catch { return false; } };
+  const welcome = el('div', { className: 'welcome-note', hidden: true, attrs: { role: 'note' } },
+    el('b', { textContent: 'Welcome to the road.' }),
+    el('p', { textContent: 'Your hero quests on their own, even while the game is closed. Come back whenever you like to see what happened.' }),
+    el('p', { textContent: 'Tap a place on the map to see what it offers. Dungeons and raids show your chance before you go in.' }),
+    el('p', { textContent: 'Better gear goes on by itself. Levels 20 and 40 bring a choice of class, and it waits until you make it.' }),
+    btn('Got it', () => { try { localStorage.setItem(WELCOMED, '1'); } catch { /* private browsing: it shows again next time */ } welcome.hidden = true; }, 'btn small'));
 
   // the map, with a bar over it (the region shown and "World", or the world and what tapping does), and the hero's
   // sprite laid over it
@@ -332,7 +341,7 @@ export function mountMap(section, app) {
   const xpBar = bar('xp');
   const nextRoll = el('p', { className: 'sub' });
   section.append(
-    el('div', { className: 'pad map-top' }, now, decreeNote, waiting, frame),
+    el('div', { className: 'pad map-top' }, now, welcome, decreeNote, waiting, frame),
     el('div', { className: 'scene-wrap' }, scene.node, runScene.node, where, sceneClock, el('div', { className: 'scene-task' }, task, el('div', { className: 'beat-row' }, beatBar, beatClock))),
     el('div', { className: 'pad' }, el('div', { className: 'card' }, runBox, levelLine, xpBar, rates, nextRoll)));
 
@@ -847,6 +856,14 @@ export function mountMap(section, app) {
   }
 
   // ----- the run card -----
+  // Who answers which trait, as one sentence: "Knight answers Undead; nobody answers Elusive or Warded" (Phase 8, step 4: those
+  // nobody answers are named together, not "nobody answers Elusive; nobody answers Warded").
+  const answerSentence = (list) => {
+    const nobody = list.filter((x) => x.startsWith('nobody answers ')).map((x) => x.slice(15));
+    const parts = [...list.filter((x) => !x.startsWith('nobody answers ')),
+      ...(nobody.length ? [`nobody answers ${nobody.length === 1 ? nobody[0] : `${nobody.slice(0, -1).join(', ')} or ${nobody.at(-1)}`}`] : [])];
+    return parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(', ')}; ${parts.at(-1)}`;
+  };
   // Who answers a trait, in words: the class, the companion along or nobody. (A chapter's card names its story companion.)
   const answerer = (who, x, cls, hero) => (who[x] === 'class' ? `${cls} answers ${x}` : who[x] === 'companion' ? `${companionNames(hero, hero.companion).short} answers ${x}`
     : who[x] === 'set' ? `the ${setAnswering(hero, x).word} set answers ${x}` : `nobody answers ${x}`);
@@ -913,7 +930,7 @@ export function mountMap(section, app) {
     const who = answers(hero, D);
     const cls = CLASSES[hero.cls].name;
     const matchup = D.traits.map((x) => answerer(who, x, cls, hero));
-    const sentence = (list) => (list.length === 1 ? list[0] : `${list.slice(0, -1).join(', ')}; ${list.at(-1)}`);
+    const sentence = answerSentence;
     const lucky = isLucky(hero) ? ' (with Halfling luck)' : '';
     const length = hours(Math.round(heroRunSeconds(hero, D, power, choice) / 60));
     const inside = a.kind === 'run' && a.run === d.id;
@@ -1028,7 +1045,7 @@ export function mountMap(section, app) {
     const pay = runPay(D, hero, choice);
     const who = answers(hero, D), cls = CLASSES[hero.cls].name;
     const matchup = D.traits.map((x) => answerer(who, x, cls, hero));
-    const sentence = (list) => (list.length === 1 ? list[0] : `${list.slice(0, -1).join(', ')}; ${list.at(-1)}`);
+    const sentence = answerSentence;
     const lucky = isLucky(hero) ? ' (with Halfling luck)' : '';
     const length = hours(Math.round(heroRunSeconds(hero, D, power, choice) / 60));
     const fighting = a.kind === 'run' && a.run === d.id;
@@ -1085,7 +1102,7 @@ export function mountMap(section, app) {
     const cls = CLASSES[hero.cls].name, escort = d.escort ? castOf(d, d.escort).short : 'the Warden escort';
     const matchup = d.traits.map((t) => (who[t] === 'class' ? `${cls} answers ${t}` : who[t] === 'escort' ? `${escort} answers ${t}`
       : who[t] === 'set' ? `the ${setAnswering(hero, t).word} set answers ${t}` : `nobody answers ${t}`));
-    const sentence = (list) => (list.length === 1 ? list[0] : `${list.slice(0, -1).join(', ')}; ${list.at(-1)}`);
+    const sentence = answerSentence;
     const lucky = isLucky(hero) ? ' (with Halfling luck)' : '';
     const minutes = Math.round(heroRunSeconds(hero, d, power, choice) / 60);
     const inside = a.kind === 'run' && a.run === d.id;
@@ -1320,6 +1337,7 @@ export function mountMap(section, app) {
       now.style.setProperty('--region', AREA_BY_ID[zone.region].color);
     }
 
+    welcome.hidden = welcomed() || save.hall.length > 0; // only for the first hero a player makes
     // the day's decree (Phase 6, step 2), under the top line; tapping it opens Millbrook's card at the herald
     if (hero.decree !== decreeKey) {
       decreeKey = hero.decree;

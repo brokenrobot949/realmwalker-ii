@@ -312,8 +312,8 @@ console.log('\n5. A month of play, checked morning and evening');
   const slots = new Set(), rarities = new Set();
   for (let seed = 1; seed <= 12; seed++) {
     const s = fresh(races[seed % races.length], classes[seed % classes.length], seed * 31);
-    play(s, visitsEvery(NIGHT, 12, 60));
-    for (const l of s.chronicle) if (l.r != null) rarities.add(l.r);
+    // every find counted from the events (since Phase 8, step 4 the Chronicle joins the ordinary ones into one line)
+    play(s, visitsEvery(NIGHT, 12, 60), { step: (x, t) => { const out = catchUp(x, t); for (const e of out.events) if (e.type === 'drop') rarities.add(e.item.rarity); return out; } });
     for (const i of [...Object.values(s.hero.gear), ...s.hero.bag]) if (i) { slots.add(i.slot); rarities.add(i.rarity); }
   }
   check(SLOTS.every((sl) => slots.has(sl.id)), `pieces drop in all seven slots (${[...slots].join(', ')})`);
@@ -2483,8 +2483,8 @@ console.log('\n19. Phase 5, step 5: the sets');
     written([{ type: 'drop', ...pair, zone: d.zone, run: d.id, room: d.rooms.length, at: save.clock }], save);
     h.gear.boots = setItem(h, 'rimelock', 'boots', 3, 50, { sealed: 'coffer', veil: null });
     written(openFind(save, 'boots'), save);
-    check(told.some((l) => l.text === `From the Rime Gaoler's hoard: a Rimelock Coif (Epic, set piece). ${h.name} kept it in the bag.`) &&
-      told.some((l) => l.text === `From the Rime Gaoler's hoard: Rimelock Grips (Epic, set piece). ${h.name} kept them in the bag.`) &&
+    check(told.some((l) => l.text === `From the Rime Gaoler's hoard: a Rimelock Coif (Epic, set piece). ${h.name.split(' ')[0]} kept it in the bag.`) &&
+      told.some((l) => l.text === `From the Rime Gaoler's hoard: Rimelock Grips (Epic, set piece). ${h.name.split(' ')[0]} kept them in the bag.`) &&
       told.some((l) => l.text === 'Light spills out of it: Epic Rimelock Boots, a piece of the Rimelock set (3 of 4 worn).'),
       `the Chronicle's lines: "${told.filter((l) => /hoard/.test(l.text)).map((l) => l.text).join(" / ")}" and "${told.find((l) => /piece of the/.test(l.text))?.text}"`);
   }
@@ -3367,7 +3367,7 @@ console.log('\n25. Phase 7, step 3: the Stronghold');
     told.push(...act(s, ev).map((w) => w.line));
     h.keep.chapel = 10;
     check(!short.length && ev[0]?.gold === 2500 && h.gold === 7500 && h.keep.yard === 1 && h.stats.keep === 2500 && !build(s, 'chapel').length &&
-      buildBlocked(h, 'chapel') === 'Built to the top.' && nextCost(h, 'yard') === 3875 && told[0]?.text === 'Check Hero paid 2,500 gold to raise the Training Yard to level 1.' && told[0]?.k === 'keep',
+      buildBlocked(h, 'chapel') === 'Built to the top.' && nextCost(h, 'yard') === 3875 && told[0]?.text === 'Check paid 2,500 gold to raise the Training Yard to level 1.' && told[0]?.k === 'keep',
       `a Tiefling on a day of the decree pays the full 2,500 gold (no discount, no decree); too little gold or a building at the top is refused; "${told[0]?.text}"`);
   }
   // ----- what each building gives, exactly, at level 10

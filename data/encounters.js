@@ -146,15 +146,22 @@ export const ENCOUNTERS = Object.fromEntries([
 export const ENCOUNTER_IDS = Object.keys(ENCOUNTERS);
 
 // The lines (tools/phase6-words.md; those marked Claude's were written while building and told to Rob).
+// Told by any hero not telling the Footprints North, or once it is told (Phase 8, step 4): the encounter's words after the walkers came home.
+export const LATER = {
+  'any:pack': 'Someone left a pack under a tree on the way north, and came home without it. There is something worth keeping inside.',
+  'wardens_ford:count': 'The Wardens at the ford still count everyone who crosses north, out of habit. These days they count everyone crossing south as well, and seem to enjoy it more.',
+  'pale_road:waymarkers': 'Every waymarker on the Pale Road has a name scratched into its side, a different name on each. They are the names of people who walked north and came home. Someone has added a tick beside each one.',
+  'pale_road:satchel': 'A satchel frozen into the verge, dropped by someone in a hurry. Whoever it was never came back for it.',
+};
+
 export const ROAD_TEXT = {
-  happened: '{name} runs into something in {zone}: it waits back at camp.',
   notice: (n) => (n === 1 ? 'Something happened on the road.' : `${n} things happened on the road.`),
   away: (n) => (n === 1 ? 'Something happened on the road; it waits for you.' : `${n} things happened on the road; they wait for you.`),
-  safe: '{name} {past}: {gold} gold.',
-  risky: '{name} {past}: +{xp} XP, +{gold} gold',
+  safe: 'On the road in {zone}, {name} {past}: {gold} gold.',
+  risky: 'On the road in {zone}, {name} {past}: +{xp} XP, +{gold} gold',
   hurt: ' and was wounded.',
   // Claude's
-  boon: '{name} took {title}: {what}.',
+  boon: 'On the road in {zone}, {name} found {title}, and came away with {what}.',
   waits: 'It waits until the run is over.',
   waitsArena: 'It waits until the Arena is done.',
   waitsDuel: 'It waits until the duel is over.',

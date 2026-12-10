@@ -7,7 +7,7 @@ export const RACE_BONUS = {
   human: { text: '+10% XP from all sources', xp: 1.1 },
   dwarf: { text: '-20% injury chance', injury: 0.8 },
   elf: { text: '+10% power for magical classes, -10% rest time', power: { magical: 1.1 }, rest: 0.9 },
-  orc: { text: '+10% power for martial classes, +1 safe Arena fight', power: { martial: 1.1 }, laterText: 'the Arena fight' },
+  orc: { text: '+10% power for martial classes, +1 safe Arena fight', power: { martial: 1.1 } },
   halfling: { text: 'Lucky: once per run, a failed room is rolled again at half its chance' },
   tiefling: { text: '+10% gold, 10% off at the shop, the smith and the tavern', gold: 1.1 },
 };

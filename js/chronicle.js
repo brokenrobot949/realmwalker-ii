@@ -12,7 +12,7 @@ import { LINES, AWAY, RUN, CHAPTER, BEYOND_LINES, BLESSING_NAMES, APPROACH_HOW, 
 import { SKILLS } from './skills.js';
 import { COMPANIONS, STRONGER_AT, MOVE_AT } from '../data/companions.js';
 import { roleText } from './guild.js';
-import { roomsOf, runFor, playing, isEndless, isWorldBoss, ASCENDED } from './runs.js';
+import { roomsOf, runFor, playing, isEndless, isWorldBoss, ASCENDED, walkersNorth } from './runs.js';
 import { itemName, propWords } from './loot.js';
 import { CHRONICLE_MAX, HIGHLIGHTS_KEPT, nextClasses, classAnswers } from './rules.js';
 import { CLASSES } from '../data/classes.js';
@@ -32,6 +32,20 @@ const fill = (text, vals) => text.replace(/\{(\w+)\}/g, (m, k) => (vals[k] ?? m)
 const a = (noun) => (/^[aeiou]/i.test(noun) ? 'an ' : 'a ') + noun;
 // A place's name inside a sentence: "went into the Drowned Chapel", not "The Drowned Chapel".
 export const inLine = (name) => name.replace(/^The /, 'the ');
+// The hero's first name, for everyday lines (Phase 8, step 4); the whole name stays in the first lines, the rite and the Hall.
+export const firstName = (hero) => hero.name.split(' ')[0];
+// A find inside a sentence (Phase 8, step 4): "a Common Warden's Cloak", "an Epic Bow", "Iron Gauntlets", "the Widow's Coin";
+// "it" or "them" by the name's head noun (a Splinter of the Shattered Peaks is "it"; Gauntlets and Robes are "them").
+const BARE = new Set(['Ash from an Unlit Pyre']);
+const plural = (name) => { const head = name.split(/ of | from /)[0]; return /[^s]s$/.test(head) && !/is$/.test(head); };
+export const aPiece = (item) => {
+  const name = itemName(item);
+  if (/^The /.test(name)) return inLine(name);
+  return plural(name) || BARE.has(item.name) ? name : a(name);
+};
+export const thePiece = (item) => `the ${itemName(item).replace(/^The /, '')}`;
+const itOf = (item) => (plural(itemName(item)) ? 'them' : 'it');
+const ordinal = (n) => `${n}${[11, 12, 13].includes(n % 100) ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
 const hours = (secs) => { const h = Math.round((secs / 3600) * 10) / 10; return `${h} hour${h === 1 ? '' : 's'}`; };
 // "2 hours 15 minutes", "45 minutes"
 const span = (minutes) => { const h = Math.floor(minutes / 60), m = minutes % 60; return h ? `${h} hour${h > 1 ? 's' : ''}${m ? ` ${m} minutes` : ''}` : `${m} minutes`; };
@@ -64,10 +78,15 @@ const guildWords = (e) => ({ c: COMPANIONS[e.companion].short, full: COMPANIONS[
 function lineFor(save, e) {
   const hero = save.hero;
   const zone = (id) => inLine(ZONE_BY_ID[id]?.name ?? 'the road');
-  const v = { name: hero.name, zone: zone(e.zone), from: zone(e.from), level: e.level };
+  const v = { name: firstName(hero), zone: zone(e.zone), from: zone(e.from), level: e.level };
   const line = (k, text, more = {}) => ({ at: e.at, k, text: fill(text, v), ...more });
   const d = runFor(e.run, e.tier);
   const num = (n) => n?.toLocaleString('en-GB'); // 45,500 XP
+  // the outing's (or the run's) line of finds salvaged and kept, joined in record (Phase 8, step 4)
+  const tally = (salvaged, dust, kept) => {
+    const where = !d || isWorldBoss(d) ? `In ${v.zone}` : d.type === 'chapter' ? `During chapter ${d.chapter}` : `In ${runInLine(d)}`;
+    return { at: e.at, k: 'trade', tally: { where: where.replace(/^./, (c) => c.toUpperCase()), name: v.name, salvaged, dust, kept } };
+  };
   if (d) Object.assign(v, { run: runInLine(d), room: roomsOf(d)[e.room]?.name, xp: num(e.xp), gold: num(e.gold), renown: e.renown });
   if (d) v.inRoom = `${d.type === 'chapter' || isEndless(d) ? 'at' : 'in'} ${v.room}`; // a chapter is told outdoors: found at the pass, in the bell tower
   const rk = d?.type ?? 'run'; // a dungeon's lines are marked with its door ('run'), a raid's with its banner ('raid')
@@ -106,23 +125,23 @@ function lineFor(save, e) {
       return line('decree', `${HERALD_OPENS} ${d.name}. ${d.line} (${d.good}; ${d.bad}.)`);
     }
     // encounters on the road (Phase 6, step 3), marked with a signpost: one happening waits for the player; lore is only read
-    case 'encounter': return line('encounter', ROAD_TEXT.happened);
-    case 'boon': return line('encounter', fill(ROAD_TEXT.boon, { title: encounterOf(e.id).title, what: giftWords(e) }));
+    case 'encounter': return null; // the Map's notice and "While you were away" say it waits; its line is written once it is dealt with
+    case 'boon': return line('encounter', fill(ROAD_TEXT.boon, { title: encounterOf(e.id).title, what: giftWords(e).replace(/^\+/, '') }));
     case 'toll': return line('encounter', fill(ROAD_TEXT.safe, { past: encounterOf(e.id).safePast, gold: num(e.gold) }));
     case 'dare': return line('encounter', fill(ROAD_TEXT.risky, { past: encounterOf(e.id).riskyPast, xp: num(e.xp), gold: num(e.gold) }) + (e.hurt ? ROAD_TEXT.hurt : '.'));
     // the Nemesis (Phase 6, step 4): a highlight when met, at the defeats where they take the next class (3 and 7) and the tenth, at the Reckoning and when it is settled
     // (who they are follows from the hero alone, so the line reads the same whenever it is written)
-    case 'rivalMet': return line('nemesis', rivalWords(RIVAL_TEXT.met, { ...hero, rival: { ...hero.rival, ...rivalFor(hero) } }, { zone: v.zone }), { hl: true });
-    case 'duelStart': return line('nemesis', rivalWords(RIVAL_TEXT.start, hero, { zone: v.zone }) + ` ${Math.round(e.chance * 100)}% to win.`);
+    case 'rivalMet': return line('nemesis', rivalWords(RIVAL_TEXT.met, { ...hero, rival: { ...hero.rival, ...rivalFor(hero) } }, { zone: v.zone, name: v.name }), { hl: true });
+    case 'duelStart': return line('nemesis', rivalWords(RIVAL_TEXT.start, hero, { zone: v.zone, name: v.name }) + ` ${Math.round(e.chance * 100)}% to win.`);
     case 'duel': {
-      const more = { zone: v.zone, zone2: zone(e.to), xp: num(e.xp), gold: num(e.gold) };
+      const more = { zone: v.zone, zone2: zone(e.to), xp: num(e.xp), gold: num(e.gold), name: v.name };
       if (!e.won) return line('nemesis', rivalWords(RIVAL_TEXT.lost, hero, more));
       if (e.reckoning) return line('nemesis', rivalWords(`${RIVAL_TEXT.wonLast} ${RIVAL_TEXT.reckoningWon}`, hero, more), { hl: true });
       return line('nemesis', rivalWords(e.to === e.zone || e.defeats >= RECKONING_AT ? RIVAL_TEXT.wonLast : RIVAL_TEXT.won, hero, more), CLASS_STEPS.includes(e.defeats) || e.defeats >= RECKONING_AT ? { hl: true } : {});
     }
-    case 'rivalClass': return line('nemesis', rivalWords(RIVAL_TEXT.becomes, hero, { aclass: a(CLASSES[e.cls].name) }));
-    case 'rivalStops': return line('nemesis', rivalWords(RIVAL_TEXT.reckoning, hero), { hl: true });
-    case 'rivalFate': return line('nemesis', rivalWords(e.fate === 'spared' ? RIVAL_TEXT.spared : RIVAL_TEXT.finished, hero), { hl: true });
+    case 'rivalClass': return line('nemesis', rivalWords(RIVAL_TEXT.becomes, hero, { aclass: a(CLASSES[e.cls].name), name: v.name }));
+    case 'rivalStops': return line('nemesis', rivalWords(RIVAL_TEXT.reckoning, hero, { name: v.name }), { hl: true });
+    case 'rivalFate': return line('nemesis', rivalWords(e.fate === 'spared' ? RIVAL_TEXT.spared : RIVAL_TEXT.finished, hero, { name: v.name }), { hl: true });
     case 'campaignDone': return line('chapter', STORY_BY_ID[e.arc].told, { hl: true });
     case 'storiesDone': return line('chapter', STORY_TEXT.all, { hl: true });
     case 'bossStirs': return line('worldboss', fill(WORLD_LINES.stirs, { zone: inLine(ZONE_BY_ID[runFor(e.run).zone].name) }), { hl: true });
@@ -133,15 +152,18 @@ function lineFor(save, e) {
     case 'healed': return line('hurt', e.injuries ? RUN.healedOne : RUN.healedAll);
     case 'questOn': return line('road', RUN.questOn);
     // achievements and renown titles (Phase 7, step 4), highlights under a laurel
-    case 'achievement': { const x = ACHIEVEMENT_BY_ID[e.id]; return line('legacy', fill(TITLE_TEXT.earned, { achievement: x.name, name: hero.name, title: x.title }), { hl: true }); }
-    case 'titled': return line('legacy', fill(TITLE_TEXT.renown, { name: hero.name, title: e.title }), { hl: true });
+    case 'achievement': { const x = ACHIEVEMENT_BY_ID[e.id]; return line('legacy', fill(TITLE_TEXT.earned, { achievement: x.name, name: v.name, title: x.title }), { hl: true }); }
+    case 'titled': return line('legacy', fill(TITLE_TEXT.renown, { name: v.name, title: e.title }), { hl: true });
     // rebirth (Phase 7, step 2): the old hero's last line, under a laurel, then the new hero's first lines
     case 'retire': return line('legacy', fill(RITE.retired, { name: e.name, level: e.level, title: e.title, boon: BOON_BY_ID[e.boon].name.replace(/^The /, 'the ') }), { hl: true });
     case 'reborn': return line('legacy', fill(RITE.setOut, { new: hero.name, gold: num(e.gold), name: e.from }), { hl: true });
-    case 'begin': return LINES.begin.map((t) => line('story', fill(t, { kit: a(hero.gear.weapon.name.toLowerCase()) }), { hl: true }));
+    case 'begin': return LINES.begin.map((t) => line('story', fill(t, { kit: a(hero.gear.weapon.name.toLowerCase()), name: hero.name }), { hl: true }));
     case 'questStart': return line('road', e.again ? LINES.questAgain : LINES.questStart);
     case 'arrive': return line('story', ZONE_BY_ID[e.zone].arrive, { hl: true });
-    case 'moment': return line('story', ZONE_BY_ID[e.zone].moments[e.index]);
+    case 'moment': { // after the Footprints North (or for a hero telling another story) a moment about the walkers north reads otherwise
+      const z = ZONE_BY_ID[e.zone];
+      return line('story', (!walkersNorth(hero) && z.later?.[e.index]) || z.moments[e.index]);
+    }
     case 'level': {
       const up = line('level', LINES.levelUp[e.level % LINES.levelUp.length], { hl: true });
       const fork = forkAt(hero.cls, e.level);
@@ -172,45 +194,48 @@ function lineFor(save, e) {
     case 'zoneOpens': return line('road', LINES.zoneOpens, { hl: true });
     case 'sessionEnd': return line('road', LINES.sessionEnd);
     case 'drop': {
-      v.item = itemName(e.item);
+      v.item = aPiece(e.item);
       if (e.cache && e.sealed) return line('find', fill(SKILL_LINES.cache, { item: 'a small chest' })); // opened later
       if (e.cache) return line('find', SKILL_LINES.cache, { r: e.item.rarity, ...(e.item.rarity >= 3 ? { hl: true } : {}) });
       // a find that went on sealed (Phase 5, step 4) is told by its wrapping alone: opening it is how the player sees it
       if (e.sealed) return line('find', LINES.sealed[e.sealed]);
-      v.it = /[^s]s$/.test(e.item.name) ? 'them' : 'it'; // Gauntlets, Robes; not a Cuirass
+      v.it = itOf(e.item);
       // a set piece that does not beat what is worn (Phase 5, step 5): from the boss's hoard, to the bag
       if (e.item.set && d && !e.worn && !e.salvaged) {
         const out = [line('find', fill(LINES.setBagged, { boss: d.boss.name, a: v.it === 'them' ? '' : /^[AEIOU]/.test(e.item.name) ? 'an ' : 'a ', piece: e.item.name, rarity: RARITIES[e.item.rarity].name }), { r: e.item.rarity, hl: true })];
-        if (e.scrapped) out.push(line('trade', fill(LINES.salvagedFull, { item: itemName(e.scrapped), dust: e.dust })));
+        if (e.scrapped) out.push(tally(1, e.dust, 0));
         return out;
       }
+      // a find salvaged, or an ordinary one (Rare or worse, no set) kept in the bag, joins the outing's or the run's one line
+      // (Phase 8, step 4); as does a piece salvaged to make room in a full bag
+      if (!e.worn && (e.salvaged || e.item.rarity <= 2)) return tally(e.salvaged ? 1 : 0, e.dust ?? 0, e.salvaged ? 0 : 1);
       const hl = e.item.rarity >= 3 ? { hl: true } : {};
       const words = d ? [RUN.foundIn, RUN.foundInOver, RUN.baggedIn, RUN.salvagedIn] : [LINES.worn, LINES.wornOver, LINES.bagged, LINES.salvaged];
       const out = [line('find', e.worn ? (e.replaced ? words[1] : words[0]) : e.salvaged ? words[3] : words[2], { r: e.item.rarity, ...hl })];
-      out[0].text = fill(out[0].text, { old: e.replaced ? itemName(e.replaced) : '', dust: e.dust });
-      if (e.scrapped) out.push(line('trade', fill(LINES.salvagedFull, { item: itemName(e.scrapped), dust: e.dust })));
+      out[0].text = fill(out[0].text, { old: e.replaced ? thePiece(e.replaced) : '', dust: e.dust });
+      if (e.scrapped) out.push(tally(1, e.dust, 0));
       return out;
     }
     case 'dust': return line(rk === 'raid' ? 'raid' : d?.type === 'chapter' ? 'chapter' : 'run', fill(LINES.treasureDust, { dust: e.dust }));
     case 'salvage': return line('trade', e.salvaged.length === 1
-      ? fill(LINES.salvage, { item: itemName(e.salvaged[0]), dust: num(e.dust) })
+      ? fill(LINES.salvage, { item: aPiece(e.salvaged[0]), dust: num(e.dust) })
       : fill(LINES.salvageMany, { count: e.salvaged.length, dust: num(e.dust) }));
-    case 'enchant': return line('trade', fill(LINES.enchant, { prop: propWords(e.item), item: itemName(e.item), dust: num(e.dust) }));
+    case 'enchant': return line('trade', fill(LINES.enchant, { prop: propWords(e.item), item: itemName(e.item).replace(/^The /, ''), dust: num(e.dust) }));
     case 'buy': return line('trade', fill(LINES.buy, { item: itemName(e.item), gold: num(e.gold) }), { r: e.item.rarity });
-    case 'upgrade': return line('trade', fill(LINES.upgrade, { item: itemName(e.item), up: e.item.up, gold: num(e.gold) }), { r: e.item.rarity });
-    case 'reforge': return line('trade', fill(LINES.reforge, { piece: e.item.name, rarity: RARITIES[e.item.rarity].name, gold: num(e.gold) }), { r: e.item.rarity, hl: true });
+    case 'upgrade': return line('trade', fill(LINES.upgrade, { item: itemName(e.item).replace(/^The /, ''), up: e.item.up, gold: num(e.gold) }), { r: e.item.rarity });
+    case 'reforge': return line('trade', fill(LINES.reforge, { piece: e.item.name.replace(/^The /, ''), rarity: RARITIES[e.item.rarity].name, gold: num(e.gold) }), { r: e.item.rarity, hl: true });
     case 'build': return line('keep', fill(KEEP_TEXT.chronicle, { gold: num(e.gold), building: BUILDING_BY_ID[e.building].name.replace(/^The /, ''), n: e.level }));
     case 'drink': {
       const k = DRINK_BY_ID[e.drink];
-      return line('trade', fill(LINES.drink, { drink: k.name, a: /^[AEIOU]/.test(k.name) ? 'an' : 'a', does: k.does, gold: num(e.gold) }));
+      return { ...line('trade', fill(LINES.drink, { drink: a(k.name), does: k.does })), drink: true }; // joined with the drinks before it in record
     }
     case 'open': {
       const words = e.item.set ? fill(LINES.unwrapSet, { set: SET_BY_ID[e.item.set].word, count: e.count ?? 1 }) : e.item.rarity >= 3 ? LINES.unwrapBright : LINES.unwrap;
       return line('find', fill(words, { item: itemName(e.item) }), { r: e.item.rarity, ...(e.item.rarity >= 3 ? { hl: true } : {}) });
     }
-    case 'wear': return line('trade', fill(LINES.wear, { item: itemName(e.item) }), { r: e.item.rarity });
+    case 'wear': return line('trade', fill(LINES.wear, { item: aPiece(e.item) }), { r: e.item.rarity });
     case 'sell': return line('trade', e.sold.length === 1
-      ? fill(LINES.sell, { item: itemName(e.sold[0]), gold: e.gold })
+      ? fill(LINES.sell, { item: aPiece(e.sold[0]), gold: e.gold })
       : fill(LINES.sellMany, { count: e.sold.length, gold: e.gold }));
     default: return null;
   }
@@ -263,7 +288,7 @@ function beyondLine(e, d, v, line) {
         e.mythic ? null : line(k, fill(BEYOND_LINES.noMythic, { odds: `${Math.round(e.odds * 100)}%` }))];
     case 'drop': {
       if (!e.mythic) return undefined;
-      return e.sealed ? line('find', BEYOND_LINES.mythicSealed, { hl: true }) : line('find', fill(BEYOND_LINES.mythic, { item: itemName(e.item) }), { r: e.item.rarity, hl: true });
+      return e.sealed ? line('find', BEYOND_LINES.mythicSealed, { hl: true }) : line('find', fill(BEYOND_LINES.mythic, { item: aPiece(e.item) }), { r: e.item.rarity, hl: true });
     }
     case 'luck': return line(k, e.saved ? RUN.luckSaved : RUN.luckFailed);
     default: return undefined;
@@ -283,10 +308,12 @@ function worldLine(save, e, d, v, line, num) {
     case 'runStart': return line(k, fill(WORLD_LINES.start, { who: whoStirs(d, named && (e.tier ?? 0) > 0), how: APPROACH_HOW[e.approach] ?? '' }));
     case 'room': return line(k, fill(WORLD_LINES.phase, w));
     case 'runEnd':
-      if (e.cleared) return line(k, fill(WORLD_LINES.felled, w) + (d.endless ? WORLD_LINES.again : ''), { hl: true });
+      if (e.cleared) return d.endless ? null : line(k, fill(WORLD_LINES.felled, w), { hl: true }); // the endless rung is told by its kill
       return line(k, fill(WORLD_LINES.failed, { ...w, who: whoStirs(d, e.named) }), { hl: true });
     case 'injury': return line('hurt', fill(WORLD_LINES.wound, { who: whoStirs(d, e.felled || e.named) }) + ' ' + fill(e.injuries >= 2 ? RUN.hurtTwo : RUN.hurtOne, v).replace(/^.*?: /, '').replace(/^./, (c) => c.toUpperCase()), { hl: true });
-    case 'felled': return null; // told by the run's end
+    // the endless rung: felled the first time as any rung, then its own line, the times counted (Phase 8, step 4)
+    case 'felled': return !d.endless ? null : e.kills > 1 ? line(k, fill(d.boss.again, { ...w, nth: ordinal(e.kills) }), { hl: true })
+      : line(k, fill(WORLD_LINES.felled, w) + WORLD_LINES.again, { hl: true });
     default: return undefined;
   }
 }
@@ -302,7 +329,7 @@ function runStory(end) {
   }
   if (isEndless(d)) {
     const v = { run: d.name, places: placesText(end.cleared ? end.places : end.room), room: rooms[end.room].name };
-    if (end.cleared) return fill(AWAY.beyondBack, { ...v, span: span(end.places * d.roomMinutes), mythic: end.mythic?.sealed ? AWAY.beyondSealed : end.mythic ? fill(AWAY.beyondMythic, { item: itemName(end.mythic) }) : AWAY.beyondNone });
+    if (end.cleared) return fill(AWAY.beyondBack, { ...v, span: span(end.places * d.roomMinutes), mythic: end.mythic?.sealed ? AWAY.beyondSealed : end.mythic ? fill(AWAY.beyondMythic, { item: aPiece(end.mythic) }) : AWAY.beyondNone });
     return fill(end.room ? AWAY.beyondFell : AWAY.beyondFellFirst, v);
   }
   const passed = rooms.slice(0, end.cleared ? rooms.length - 1 : end.room).map((r) => r.name);
@@ -318,7 +345,7 @@ function runSoFar(save) {
   if (isWorldBoss(d)) {
     const passed = rooms.slice(0, a.room).map((r) => r.name);
     const phases = passed.length <= 1 ? passed.join('') : `${passed.slice(0, -1).join(', ')} and ${passed.at(-1)}`;
-    return fill(passed.length ? WORLD_LINES.awayOn : WORLD_LINES.awayOnFirst, { name: save.hero.name, who: whoStirs(d, save.beaten.includes(d.id)), phases, phase: rooms[a.room].name });
+    return fill(passed.length ? WORLD_LINES.awayOn : WORLD_LINES.awayOnFirst, { name: firstName(save.hero), who: whoStirs(d, save.beaten.includes(d.id)), phases, phase: rooms[a.room].name });
   }
   if (isEndless(d)) return fill(a.room ? AWAY.beyondOn : AWAY.beyondOnFirst, { run: d.name, places: placesText(a.room), room: rooms[a.room].name });
   const passed = rooms.slice(0, a.room).map((r) => r.name);
@@ -336,10 +363,51 @@ export function record(save, events) {
   const written = [];
   for (const e of events) {
     const out = lineFor(save, e);
-    for (const line of [out].flat()) if (line) { save.chronicle.push(line); written.push({ line, event: e }); }
+    for (const line of [out].flat()) if (line) written.push({ line: join(save, line), event: e });
   }
   trim(save);
   return written;
+}
+
+// A calmer Chronicle (Phase 8, step 4): a line goes on the end, but finds salvaged or kept in the bag join the outing's (or the
+// run's) one line of them, moved to the end as it grows, and drinks bought together share one line. The joined lines are known
+// by their words alone (a save keeps only a line's time, kind, words and marks), and never join across a 'road' line: the
+// outing begun, ended, or questing taken up again after a run.
+const TALLY = /^(.+?), (\S+) (?:salvaged (a|\d+) finds? for ([\d,]+) dust)?(?:, and kept (\d+) in the bag|kept (a|\d+) finds? in the bag)?\.$/;
+const count = (x) => (x === 'a' ? 1 : Number(x ?? 0));
+const DRANK = /^Before setting out, (\S+) drank (.+)\.$/;
+const listed = (items) => (items.length === 1 ? items[0] : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`);
+function join(save, line) {
+  const list = save.chronicle;
+  if (line.tally) {
+    const t = { ...line.tally };
+    for (let i = list.length - 1; i >= 0 && list[i].k !== 'road'; i--) {
+      const m = list[i].k === 'trade' && TALLY.exec(list[i].text);
+      if (!m || m[1] !== t.where || m[2] !== t.name) continue;
+      t.salvaged += count(m[3]); t.dust += Number((m[4] ?? '0').replaceAll(',', '')); t.kept += count(m[5] ?? m[6]);
+      list.splice(i, 1);
+      break;
+    }
+    const finds = (n) => (n === 1 ? 'a find' : `${n} finds`);
+    const salvaged = t.salvaged ? `salvaged ${finds(t.salvaged)} for ${t.dust.toLocaleString('en-GB')} dust` : '';
+    const kept = t.kept ? (salvaged ? `, and kept ${t.kept} in the bag` : `kept ${finds(t.kept)} in the bag`) : '';
+    const joined = { at: line.at, k: 'trade', text: `${t.where}, ${t.name} ${salvaged}${kept}.` };
+    list.push(joined);
+    return joined;
+  }
+  if (line.drink) {
+    const { drink, ...plain } = line;
+    const last = list.at(-1), m = last?.k === 'trade' && DRANK.exec(last.text), mine = DRANK.exec(plain.text);
+    if (m && mine && m[1] === mine[1]) {
+      last.text = `Before setting out, ${m[1]} drank ${listed([...m[2].split(/, | and (?=an? )/), mine[2]])}.`;
+      last.at = plain.at;
+      return last;
+    }
+    list.push(plain);
+    return plain;
+  }
+  list.push(line);
+  return line;
 }
 
 // Keep the Chronicle to CHRONICLE_MAX lines: the oldest ordinary lines go first, and the oldest highlights only
@@ -402,14 +470,14 @@ export function awayStory(save, events, written) {
   }
   const picked = [];
   // each run told in one line, at the moment it ended (before the level or the injury it brought)
-  for (const e of events) if (e.type === 'runEnd') picked.push({ at: e.at, k: kindOf(runFor(e.run)), hl: true, text: fill(runStory(e), { name: hero.name }) });
+  for (const e of events) if (e.type === 'runEnd') picked.push({ at: e.at, k: kindOf(runFor(e.run)), hl: true, text: fill(runStory(e), { name: firstName(hero) }) });
   // each Arena run in one line (Phase 6, step 2), and the decree read, if a new one was
   for (const e of events) {
-    if (e.type === 'arenaEnd') picked.push({ at: e.at, k: 'arena', hl: true, text: fill(ARENA_LINES.away, { name: hero.name, fights: fightsText(e.fights), wins: e.wins, how: e.beaten ? ARENA_LINES.beatenDown : ARENA_LINES.carried }) });
+    if (e.type === 'arenaEnd') picked.push({ at: e.at, k: 'arena', hl: true, text: fill(ARENA_LINES.away, { name: firstName(hero), fights: fightsText(e.fights), wins: e.wins, how: e.beaten ? ARENA_LINES.beatenDown : ARENA_LINES.carried }) });
     if (e.type === 'decree') picked.push({ at: e.at, k: 'decree', text: fill(DECREE_AWAY, { decree: DECREE_BY_ID[e.decree].name, good: DECREE_BY_ID[e.decree].good, bad: DECREE_BY_ID[e.decree].bad }) });
   }
   // duels with the Nemesis (Phase 6, step 4), each in one line
-  for (const e of events) if (e.type === 'duel') picked.push({ at: e.at, k: 'nemesis', hl: e.won, text: `${hero.name} ${rivalWords(e.won ? RIVAL_TEXT.awayWon : RIVAL_TEXT.awayLost, hero, { zone: inLine(ZONE_BY_ID[e.zone].name) })}.` });
+  for (const e of events) if (e.type === 'duel') picked.push({ at: e.at, k: 'nemesis', hl: e.won, text: `${firstName(hero)} ${rivalWords(e.won ? RIVAL_TEXT.awayWon : RIVAL_TEXT.awayLost, hero, { zone: inLine(ZONE_BY_ID[e.zone].name) })}.` });
   // encounters on the road that happened while away and still wait (Phase 6, step 3), in one line
   const met = events.filter((e) => e.type === 'encounter');
   if (met.length && hero.road.length) picked.push({ at: met.at(-1).at, k: 'encounter', text: ROAD_TEXT.away(hero.road.length) });
@@ -422,7 +490,7 @@ export function awayStory(save, events, written) {
   for (const w of written) if ((['arrive', 'moveOn', 'zoneOpens', 'sessionEnd', 'injury', 'healed', 'campaignDone', 'storiesDone', 'bossStirs', 'rivalMet', 'rivalStops', 'rivalClass', 'achievement', 'titled'].includes(w.event.type) || (w.event.type === 'bond' && w.line.hl))) picked.push(w.line);
   // a fork reached while away: the choice waits for the player
   const fork = events.findLast((e) => e.type === 'level' && forkAt(hero.cls, e.level));
-  if (fork) picked.push({ at: fork.at, k: 'level', hl: true, text: fill(AWAY.choice, { name: hero.name, level: fork.level, options: either(forkAt(hero.cls, fork.level)) }) });
+  if (fork) picked.push({ at: fork.at, k: 'level', hl: true, text: fill(AWAY.choice, { name: firstName(hero), level: fork.level, options: either(forkAt(hero.cls, fork.level)) }) });
   // and the run still under way, if it began or moved on while the player was away
   const a = save.activity;
   if (a.kind === 'run' && events.some((e) => (e.type === 'runStart' || e.type === 'room') && e.run === a.run)) picked.push({ at: save.clock, k: kindOf(runFor(a.run)), text: runSoFar(save) });
@@ -436,6 +504,6 @@ export function awayStory(save, events, written) {
   const spread = moments.length <= 3 ? moments : [moments[0], moments[Math.floor(moments.length / 2)], moments[moments.length - 1]];
   picked.push(...spread.map((w) => w.line));
   picked.sort((x, y) => x.at - y.at);
-  if (!picked.length) picked.push({ at: save.clock, k: 'story', text: fill(save.activity.kind === 'camp' ? AWAY.camped : AWAY.quiet, { name: hero.name, zone: inLine(ZONE_BY_ID[save.activity.zone].name) }) });
+  if (!picked.length) picked.push({ at: save.clock, k: 'story', text: fill(save.activity.kind === 'camp' ? AWAY.camped : AWAY.quiet, { name: firstName(hero), zone: inLine(ZONE_BY_ID[save.activity.zone].name) }) });
   return { moments: picked, tally };
 }

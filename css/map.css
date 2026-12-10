@@ -348,6 +348,12 @@
 .decree-fx .good, .decree-strip .good { color: #8fd49a; }
 .decree-fx .bad, .decree-strip .bad { color: var(--red-text); }
 .decree-note { margin-top: 6px; }
+/* the welcome for a player's first hero (Phase 8, step 4) */
+.welcome-note { margin-top: 6px; padding: 10px 12px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--gold) 45%, var(--line)); background: color-mix(in srgb, var(--gold) 8%, var(--panel)); }
+.welcome-note[hidden] { display: none; }
+.welcome-note b { font-family: var(--display); color: var(--gold); }
+.welcome-note p { margin: 6px 0 0; font-size: 0.9rem; }
+.welcome-note .btn { margin-top: 8px; }
 .decree-strip { width: 100%; min-height: 44px; align-items: center; padding: 6px 10px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--decree) 45%, var(--line));
   background: color-mix(in srgb, var(--decree) 8%, var(--panel)); color: var(--text); font: inherit; font-size: 0.8rem; text-align: left; cursor: pointer; }
 .decree-strip .decree-name { font-family: var(--display); color: var(--decree); }

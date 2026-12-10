@@ -83,9 +83,10 @@ export const RACES = {
 };
 
 export const HAIR_STYLES = [
-  'plain', 'bedhead', 'messy1', 'buzzcut', 'parted', 'long', 'long_tied', 'ponytail',
-  'braid', 'curly_short', 'curly_long', 'bob', 'bangs_bun', 'shorthawk', 'balding',
-].map((id) => ({ id, def: 'hair_' + id }));
+  ['plain', 'Plain'], ['bedhead', 'Bedhead'], ['messy1', 'Messy'], ['buzzcut', 'Buzz cut'], ['parted', 'Parted'], ['long', 'Long'],
+  ['long_tied', 'Long and tied'], ['ponytail', 'Ponytail'], ['braid', 'Braid'], ['curly_short', 'Short curls'], ['curly_long', 'Long curls'],
+  ['bob', 'Bob'], ['bangs_bun', 'Bun with a fringe'], ['shorthawk', 'Short mohawk'], ['balding', 'Balding'],
+].map(([id, label]) => ({ id, label, def: 'hair_' + id }));
 
 // Every colour in the LPC hair palette (palette_definitions/hair/hair_ulpc.json), natural shades
 // first and the fantasy ones after, as in Tavernborn.

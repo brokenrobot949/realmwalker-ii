@@ -38,7 +38,7 @@ export const LINES = {
   buy: 'Bought: {item} ({gold} gold).',
   upgrade: 'The smith took the {item} to +{up} ({gold} gold).',
   reforge: 'Reforged: the {piece} is {rarity} now ({gold} gold).',
-  drink: '{name} drank {a} {drink} before setting out ({does} for the outing).',
+  drink: 'Before setting out, {name} drank {drink} ({does}).',
   // sealed finds (Phase 5, step 4): a find better than what is worn goes on sealed, and opening it is how you see it
   sealed: {
     bundle: 'Found: a bundle, tied with twine. {name} keeps it for you to open.',

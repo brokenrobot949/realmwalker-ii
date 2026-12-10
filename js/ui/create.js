@@ -58,7 +58,7 @@ export function mountCreate(root, save, onDone, onLoad, rebirth = null) {
     const race = RACES[draft.race];
     const build = race.builds.find((b) => b.id === draft.build);
     const hair = el('select', { className: 'pick', attrs: { 'aria-label': 'Hair style' } });
-    for (const [v, text] of [['none', 'None'], ...HAIR_STYLES.map((h) => [h.id, pretty(h.id)])]) hair.append(el('option', { value: v, textContent: text, selected: v === draft.hairStyle }));
+    for (const [v, text] of [['none', 'None'], ...HAIR_STYLES.map((h) => [h.id, h.label])]) hair.append(el('option', { value: v, textContent: text, selected: v === draft.hairStyle }));
     hair.onchange = () => { draft.hairStyle = hair.value; render(); };
     return [
       el('div', { className: 'field' }, el('span', { className: 'label', textContent: 'Race' }),

@@ -21,7 +21,7 @@ export const DECREES = [
   { id: 'market_day', name: 'Market Day', fx: { gold: 1.3, price: 1.2 }, good: '+30% gold', bad: 'prices +20%',
     line: 'Every stall in Millbrook is open today, and every merchant knows your purse is too.' },
   { id: 'wardens_bounty', name: 'The Wardens\' Bounty', fx: { pay: 1.25, rest: 1.3 }, good: 'runs pay +25% XP and gold', bad: 'rests 30% longer',
-    line: 'The Wardenry pays double for proof of work today, and the temple is short of hands.' },
+    line: 'The Wardenry pays a quarter more for proof of work today, and the temple is short of hands.' },
   { id: 'red_sky', name: 'The Red Sky', fx: { xp: 1.25, injury: 1.3 }, good: '+25% XP', bad: 'injuries +30%',
     line: 'A red sky at morning. Old soldiers say it makes you quick and careless both.' },
   { id: 'clearance', name: 'The Clearance', fx: { price: 0.8, drop: 0.85 }, good: 'prices −20%', bad: 'finds −15%',

@@ -67,6 +67,10 @@ export const ZONES = [
       'Standing guard over a woodcutter\'s camp',
       'Chasing off a pack of coin-thieving pixies',
     ],
+    // told by any hero not telling the Footprints North, or once it is told (Phase 8, step 4): the moment of that index, after
+    later: {
+      1: 'A woodcutter\'s camp shared its fire and its news: the carts run the north road with drivers again, and the drivers keep their boots laced tight.',
+    },
     moments: [
       'The path back out of Thornwood was not the path {name} had walked in on. The woodcutters\' rule is never to look back twice. {name} kept to it.',
       'A woodcutter\'s camp shared its fire and its news: carts on the north road are being found with the team still in harness and nobody holding the reins.',
@@ -92,6 +96,10 @@ export const ZONES = [
       'Standing night watch where the wheel tracks end',
       'Turning back travellers who will not heed the Warden\'s signs',
     ],
+    // told by any hero not telling the Footprints North, or once it is told (Phase 8, step 4): the moment of that index, after
+    later: {
+      0: 'Warden-Commander Mira Ashcombe\'s outriders crossed the ford at a walk for once. One called back that the north road was open all the way, and sounded almost disappointed.',
+    },
     moments: [
       'Warden-Commander Mira Ashcombe\'s outriders crossed the ford at a canter and did not stop. One called back that the north road was closed past the second milestone.',
       'The ferryman keeps a crossing log. He showed {name} a page where the same tinker crossed south twice and never once crossed north.',
@@ -117,6 +125,10 @@ export const ZONES = [
       'Shoring up a tunnel before it collapses',
       'Driving off a cave troll gone territorial',
     ],
+    // told by any hero not telling the Footprints North, or once it is told (Phase 8, step 4): the moment of that index, after
+    later: {
+      7: 'In the dust of a fresh cut, {name} found an old footprint pressed into the rock itself. The quarrymen have started cutting round it.',
+    },
     moments: [
       'Shout down into the lower cut and the echo comes back half a tone low. The quarrymen have stopped shouting for fun. {name} only shouted once.',
       'A crag-lurker wedged itself into the switchback and would not budge until {name} offered it a ration of hard cheese. It took the cheese and stayed put.',
@@ -167,6 +179,10 @@ export const ZONES = [
       'Prying open a sealed vault door',
       'Outlasting the heat of the inner ruins',
     ],
+    // told by any hero not telling the Footprints North, or once it is told (Phase 8, step 4): the moment of that index, after
+    later: {
+      4: 'The heat of the inner ruins makes the air shake. Through it, for a moment, {name} saw the city as it was, full of people going about their business, none of them in any hurry.',
+    },
     moments: [
       'The Hollow Choir\'s old hymn drifted through the ash, the same few bars as ever, cut off at the same word.',
       'Cinder-jackals followed {name} at a distance for hours, never closer and never further, like an escort.',
@@ -196,6 +212,12 @@ export const ZONES = [
     moments: [
       'The rings {name} took on one visit were back on their fingers by the next, notch and all. The crews\' rule is never to take the same thing twice.',
       'The flooded stair has one more step going down than coming up. {name} counted twice.',
+      'A salvage crew\'s diver came up with a crown on her head and no memory of putting it there. The crew made her give it back, and she seemed relieved.',
+      'The water in the Ossuary is warm and perfectly clear. The coins on the bottom look close enough to touch. They are a full fathom deeper than they look.',
+      '{name} found a king\'s tomb with the lid shoved aside from within. The king was still in it, so nobody could say who had done the shoving.',
+      'The crews keep a tally of what the Ossuary has taken back from them: three ropes, a ladder, two boots, and a cook who only went down for a look.',
+      'In the lowest hall the gilding has slid off the walls and settled on the floor like gold sand. It hums when stepped on.',
+      'An old crewman told {name} the Ossuary pays out exactly what it is owed. He would not say what that was, or who was keeping count.',
     ],
   },
   // The Frostmarch (levels 30 to 41): stand-in scenes until the world map (Phase 3).
@@ -212,6 +234,11 @@ export const ZONES = [
       'Following a line of footprints until the wind takes them',
       'Relighting the beacon at a frozen milestone',
     ],
+    // told by any hero not telling the Footprints North, or once it is told (Phase 8, step 4): the moment of that index, after
+    later: {
+      0: 'The snow on the Pale Road keeps old footprints longer than it should. These days the newest ones all point south, toward home.',
+      8: 'Snow fell all night, and in the morning the road was clean. {name} was the first to mark it, and felt oddly pleased about that.',
+    },
     moments: [
       'A line of footprints crossed the Pale Road from nowhere and went on north. {name} followed them for an hour. They never once stopped, or turned, or rested.',
       'The Wardens\' snow-shelters keep a book for travellers to sign. The last three names on the page were signed in the same hand.',
@@ -236,6 +263,10 @@ export const ZONES = [
       'Walking the trappers\' lines before the light goes',
       'Searching the hollow pines for a missing trapper',
     ],
+    // told by any hero not telling the Footprints North, or once it is told (Phase 8, step 4): the moment of that index, after
+    later: {
+      2: 'A trapper showed {name} the tally carved inside her lodge door: a notch for every neighbour who went north, each crossed through when they came home. Every one is crossed through.',
+    },
     moments: [
       'The pines here are hollow at the heart, and trappers sleep inside them in bad weather. One hollow had a bedroll laid out, a cold kettle and a note: back by dark. It did not say which dark.',
       'Every sound in Hollowpine Reach arrives a little late. {name} heard a footstep twice, stopped walking, and heard it once more.',
@@ -381,6 +412,11 @@ export const ZONES = [
       'Holding a hill in place long enough to cross it',
       'Gathering firewood from trees that have no names yet',
     ],
+    // told by any hero not telling the Footprints North, or once it is told (Phase 8, step 4): the moment of that index, after
+    later: {
+      2: 'At the edge of the Unmade Country stands a village somebody once drew: walls, a well, a half-built inn, and no doors. The Wardens have started cutting doors into it, one a week.',
+      5: 'The far horizon stopped growing when the brushes went down. It still looks unfinished, and the Wardens have decided they like it that way.',
+    },
     moments: [
       'In the Unmade Country the hills are outlines, filled in only as {name} comes near. Looking back, {name} saw the ones behind fading to pencil again.',
       'A river here had no course yet. It lay in a long silver sheet, waiting, and when {name} stepped across it, it chose to run the way {name} had come.',
@@ -390,6 +426,12 @@ export const ZONES = [
       'Every evening the far horizon is a little further off than the evening before. Someone is still adding to it.',
       '{name} found a stake driven into the bare ground with a label tied to it: Here. Nothing else had been decided about the place yet.',
       'Beyond the last cairn the light stops keeping time. {name} watched the shadows go round twice in one afternoon, and decided not to go further today.',
+      '{name} sat down on a hill that was only an outline. It held, mostly. Sitting very still seemed to help.',
+      'There is a bird here with one wing finished and the other only sketched. It flies in circles, perfectly happily, and lands where it took off.',
+      'The rain in the Unmade Country falls in short pencil strokes. It makes nothing wet, but it is still not pleasant to stand in.',
+      '{name} found a door standing on its own in an empty field, frame and all. Through it was the same field, a little more finished.',
+      'Somebody had written a word on a bare stretch of ground: Orchard. By morning there were three trees, all leaning toward the word as if to check it.',
+      'The night sky here has gaps in it. {name} counted the stars, then counted the gaps, and the gaps won.',
     ],
   },
 ];

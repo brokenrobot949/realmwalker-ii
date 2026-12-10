@@ -1,6 +1,6 @@
 # Phase 8, step 4: all the other words, for Rob to read
 
-**None of this is in the game yet.** It goes in once you say so. Lines already in a hero's Chronicle stay as they were written.
+**Approved by Rob (10 December 2026) and in the game.** Lines already in a hero's Chronicle stay as they were written.
 
 `{name}` is the hero. I found these by playing three heroes for twenty days each and reading all 6,706 lines of their Chronicles.
 
