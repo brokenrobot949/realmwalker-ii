@@ -2,6 +2,7 @@
 // (+1 to +5 on what is worn, and reforging once at +5) and the tavern (a drink for the outing). Every price is in gold; a
 // Tiefling pays 10% less at all three. None of them opens while the hero is in a run.
 
+import { piecesToDraw } from '../sets.js';
 import { RARITIES } from '../../data/items.js';
 import { DRINKS } from '../../data/town.js';
 import { SLOT_IDS, itemName, upMark, propWords } from '../loot.js';
@@ -102,5 +103,6 @@ export function townKey(save) {
   const gear = SLOT_IDS.map((s) => { const i = h.gear[s]; return i ? `${i.id}.${i.rarity}.${i.up}.${i.prop}.${h.gold >= upgradePrice(h, i)}.${!reforgeBlocked(h, i)}` : '-'; }).join(',');
   const shop = save.shop ? `${save.shop.window}:${save.shop.items.map((i) => `${i.id}.${h.gold >= shopPrice(h, i)}`).join(',')}` : '';
   const drinks = DRINKS.map((d) => (h.drinks[d.id] > 0 ? Math.ceil(h.drinks[d.id] / 60) : h.gold >= drinkPrice(h, d.id) ? 'y' : 'n')).join(',');
-  return `${h.dust}|${gear}|${shop}|${drinks}|${shopFresh(save)}`;
+  const sigils = `${piecesToDraw(h).map((i) => i.id).join(',')}:${JSON.stringify(h.sigils)}`; // the enchanter's sigils (the Sigils)
+  return `${h.dust}|${gear}|${shop}|${drinks}|${shopFresh(save)}|${sigils}`;
 }

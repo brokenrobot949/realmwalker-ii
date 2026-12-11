@@ -22,7 +22,8 @@
 // how long the expedition will be.
 
 import { SET_BY_RUN } from '../../data/sets.js';
-import { setLine, setAnswering, setAnswers } from '../sets.js';
+import { firstName } from '../chronicle.js';
+import { setLine, setAnswering, setAnswers, sigilsDrawn, allCarried, piecesToDraw } from '../sets.js';
 import { ZONES, ZONE_BY_ID, REGIONS } from '../../data/zones.js';
 import { RUNS, RUN_BY_ID } from '../../data/dungeons.js';
 import { castOf } from '../../data/stories.js';
@@ -777,6 +778,8 @@ export function mountMap(section, app) {
     return node;
   }
   const toGuild = () => { guildUnfolded = true; openCard({ place: 'keep' }); };
+  // the town's card on the enchanter's tab (the Map's tile of set pieces to draw)
+  const toEnchanter = () => { townTab = 'enchanter'; openCard({ place: 'town' }); };
   // What a zone, run or chapter pays, at a glance: "18.2k XP · 910 gold an hour", "40 min · 52.1k XP · 2.6k gold".
   const payLine = (time, pay, tail = '') => el('span', { className: 'pay' }, time ? el('span', { className: 'pay-time', textContent: time }) : null,
     el('span', { className: 'pay-xp', textContent: `${compact(pay.xp)} XP` }), el('span', { className: 'pay-gold', textContent: `${compact(pay.gold)} gold${tail}` }));
@@ -871,18 +874,22 @@ export function mountMap(section, app) {
   // Who answers a trait, in words: the class, the companion along or nobody. (A chapter's card names its story companion.)
   const answerer = (who, x, cls, hero) => (who[x] === 'class' ? `${cls} answers ${x}` : who[x] === 'companion' ? `${companionNames(hero, hero.companion).short} answers ${x}`
     : who[x] === 'set' ? `the ${setAnswering(hero, x).word} set answers ${x}` : `nobody answers ${x}`);
-  // The run's own set (Phase 5, step 5): how many of its pieces are worn, what two and four do, and how its pieces are found.
+  // The run's own set (Phase 5, step 5; the Sigils): how many of its sigils are drawn and carried, what two and four do, "Carry
+  // them" when some drawn are not carried (not in a run), and how its pieces are found.
   function setPart(d) {
     const set = SET_BY_RUN[d.id];
     if (!set) return null;
+    const hero = save.hero;
     const odds = d.type === 'raid' ? 'One clear in two' : 'One clear in four';
     // the same trait never counts twice: say who answers it here when the set's answer is not needed
-    const by = answers(save.hero, d)[set.trait];
-    const already = setAnswers(save.hero).includes(set.trait) && by !== 'set'
-      ? ` Here ${by === 'class' ? `the ${CLASSES[save.hero.cls].name}` : (save.hero.companion ? companionNames(save.hero, save.hero.companion).short : 'another')} answers it already.` : '';
+    const by = answers(hero, d)[set.trait];
+    const already = setAnswers(hero).includes(set.trait) && by !== 'set'
+      ? ` Here ${by === 'class' ? `the ${CLASSES[hero.cls].name}` : (hero.companion ? companionNames(hero, hero.companion).short : 'another')} answers it already.` : '';
+    const carry = sigilsDrawn(hero, set.id) && !allCarried(hero, set.id) && save.activity.kind !== 'run'
+      ? btn('Carry them', () => app.carrySet(set.id), 'btn small') : null;
     return el('div', { className: 'card-part set-part' }, el('h3', {}, icon('hanger', 'icon'), el('span', { textContent: `The ${set.word} set` })),
-      el('p', { className: 'sub', textContent: setLine(save.hero, set) + already }),
-      el('p', { className: 'sub', textContent: `${odds} brings one of its pieces (a helm, armour, gloves or boots, in ${save.hero.name}'s own style): Epic, or Legendary at an Ascended tier. A failed run brings none.` }));
+      el('p', { className: 'sub', textContent: setLine(hero, set) + already }), carry,
+      el('p', { className: 'sub', textContent: `${odds} brings one of its pieces (a helm, armour, gloves or boots whose sigil ${firstName(hero)} lacks, in their own style): Epic, or Legendary at an Ascended tier. A failed run brings none.` }));
   }
   // The run card's "Who goes along": pick a hired companion (free, not in a run), or go to the Guild in the keep.
   const alongCard = (d) => el('div', { className: 'card-part along-part' }, el('h3', {}, icon('guild', 'icon gmark'), el('span', { textContent: 'Who goes along' })),
@@ -1356,7 +1363,8 @@ export function mountMap(section, app) {
     const options = evolveOptions(hero);
     const points = options.length || running ? 0 : pointsToSpend(hero);
     const sealed = sealedSlots(hero).length, road = hero.road.length, retire = !retireBlocked(save);
-    const wk = `${hero.id}|${retire}|${options.join()}|${running}|${points}|${sealed}|${road}`;
+    const toDraw = running ? 0 : piecesToDraw(hero).length; // set pieces whose sigils the enchanter can draw (not in a run)
+    const wk = `${hero.id}|${retire}|${options.join()}|${running}|${points}|${sealed}|${road}|${toDraw}`;
     if (wk !== waitKey) {
       waitKey = wk;
       const tile = (ic, title, sub, go) => el('button', { type: 'button', className: 'wait-tile', onclick: go, disabled: !go }, icon(ic, 'icon'), el('span', {}, el('b', { textContent: title }), el('small', { textContent: sub })));
@@ -1364,6 +1372,7 @@ export function mountMap(section, app) {
         options.length ? tile('signfork', 'Choose a class', running ? 'once the run is over' : options.map((id) => CLASSES[id].name).join(' or '), running ? null : () => app.choose()) : null,
         points ? tile('spark', `${points} skill point${points === 1 ? '' : 's'}`, 'to spend', () => app.skills()) : null,
         sealed ? tile('coffer', `${sealed} find${sealed === 1 ? '' : 's'}`, 'to open', () => app.reveal()) : null,
+        toDraw ? tile('hanger', `${toDraw} set piece${toDraw === 1 ? '' : 's'}`, 'to draw', () => toEnchanter()) : null,
         road ? tile('signpost', 'On the road', road === 1 ? 'something happened' : `${road} things happened`, () => app.road()) : null,
         retire ? tile('laurel', 'Retire', 'the story is told', () => app.retire()) : null,
       ].filter(Boolean);
@@ -1387,7 +1396,7 @@ export function mountMap(section, app) {
     // (the town's card also once a minute: the temple's price falls as a rest goes on)
     // (and the keep's when the hero comes to afford the next hire)
     // (and when the enchanter, the smith, the shop or the tavern has worked, or what can be afforded has changed)
-    const ck = picked?.rival ? `${key}|${rivalKey(save)}` : picked?.place === 'town' ? `${key}|${Math.floor(save.clock / 60000)}|${townKey(save)}|${arenaKey(save)}` : picked?.place === 'keep' ? `${key}|${hero.gold >= (hireFee(hero) ?? Infinity)}|${keepKey(hero)}` : key;
+    const ck = picked?.run ? `${key}|${Object.values(hero.carry).join()}|${JSON.stringify(hero.sigils)}` : picked?.rival ? `${key}|${rivalKey(save)}` : picked?.place === 'town' ? `${key}|${Math.floor(save.clock / 60000)}|${townKey(save)}|${arenaKey(save)}` : picked?.place === 'keep' ? `${key}|${hero.gold >= (hireFee(hero) ?? Infinity)}|${keepKey(hero)}` : key;
     if (sheet.open && ck !== sheetKey) { sheetKey = ck; sheet.refresh(fillCard); }
     if (sheet.open && picked?.place === 'town' && purseGold) { setText(purseGold, num(hero.gold)); setText(purseDust, num(hero.dust)); }
 
@@ -1519,5 +1528,5 @@ export function mountMap(section, app) {
     }
   }
 
-  return { update, guild, moments };
+  return { update, guild, moments, enchanter: () => { if (save) toEnchanter(); } };
 }

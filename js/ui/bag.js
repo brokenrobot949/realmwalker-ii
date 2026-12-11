@@ -50,7 +50,7 @@ export function mountBag(section, app) {
           el('span', { className: 'd' }, `${SLOT_NAME[item.slot]}, ${RARITIES[item.rarity].name}, power ${item.power} `,
             el('span', { className: diff > 0 ? 'up' : diff < 0 ? 'down' : '', textContent: worn ? `(${diff > 0 ? '+' : ''}${diff} on worn)` : '(slot empty)' })),
           item.prop ? el('span', { className: 'd prop', textContent: propWords(item) }) : null,
-          item.set ? el('span', { className: 'd set', textContent: setWords(hero, item.set) }) : null,
+          item.set ? el('span', { className: 'd set', textContent: setWords(hero, item) }) : null,
           el('span', { className: 'acts' },
             btn('Wear', () => app.wear(item.id), 'btn small'),
             btn(`Salvage: ${salvageValue(item)} dust`, () => app.salvage([item.id]), 'btn small'),

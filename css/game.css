@@ -543,6 +543,26 @@ select.pick:focus, input.text-input:focus { outline: none; border-color: var(--s
 .ench-btn { border-color: color-mix(in srgb, var(--arcane) 55%, var(--line)); }
 .ench-btn.on { border-color: var(--arcane); color: var(--text); }
 .ench-pick .btn { border-color: var(--arcane); }
+/* the Sigils: the enchanter's list, and the Sigil Book on the Hero tab's Gear */
+.ench-sigils { display: grid; gap: 8px; margin-top: 4px; padding-top: 10px; border-top: 1px solid var(--line); }
+.ench-sigils > .sub, .ench-sigils > .hint { margin: 0; }
+.sigil-piece.drawn { opacity: 0.75; }
+.sigil-book { display: grid; gap: 8px; margin-top: 14px; padding: 10px; border-radius: 10px; background: var(--bg-1); border: 1px solid var(--line); }
+.sigil-book h3 { display: flex; align-items: center; gap: 6px; margin: 0; }
+.sigil-book h3 .icon { color: var(--gold); }
+.sigil-book > .sub, .sigil-book > .hint, .sigil-book > .gear-set { margin: 0; }
+.sigil-places { display: grid; gap: 6px; }
+.sigil-slot { display: grid; gap: 6px; }
+.sigil-place { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 44px; padding: 6px 10px; border-radius: 8px;
+  background: var(--bg-2, var(--bg-1)); border: 1px solid var(--line); color: var(--muted); font: inherit; text-align: right; cursor: pointer; }
+.sigil-place b { color: var(--steel); font-weight: 400; text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.78rem; }
+.sigil-place.on { color: var(--gold-bright); border-color: color-mix(in srgb, var(--gold) 55%, var(--line)); }
+.sigil-place.open { border-color: var(--gold); }
+.sigil-place:disabled { cursor: default; opacity: 0.8; }
+.sigil-pick { display: flex; flex-wrap: wrap; gap: 6px; padding-left: 10px; }
+.sigil-pick .btn.on { border-color: var(--gold); color: var(--gold-bright); }
+.sigil-set { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sigil-name { font-family: var(--display); }
 
 /* ----- the town: the shop, the blacksmith and the tavern (Phase 5, step 3) ----- */
 .smark { color: var(--gold); }

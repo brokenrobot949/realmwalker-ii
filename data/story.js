@@ -48,7 +48,10 @@ export const LINES = {
   unwrap: '{name} unwraps it: {item}.',
   unwrapBright: 'Light spills out of it: {item}.',
   // a set piece (Phase 5, step 5): opened, and kept in the bag when it does not beat what is worn
-  unwrapSet: 'Light spills out of it: {item}, a piece of the {set} set ({count} of 4 worn).',
+  unwrapSet: 'Light spills out of it: {item}, a piece of the {set} set. The enchanter can draw its sigil.',
+  unwrapSetDrawn: 'Light spills out of it: {item}, a piece of the {set} set.', // its sigil already in the Sigil Book (the Sigils)
+  // the Sigils (tools/sigils-plan.md): the enchanter draws a set piece's sigil into the Sigil Book
+  sigil: '{name} had the enchanter draw the sigil from {piece}: the {set} {slot} sigil ({count} of 4 drawn).',
   setBagged: "From {boss}'s hoard: {a}{piece} ({rarity}, set piece). {name} kept {it} in the bag.",
   // the classes (Phase 4, step 2): the fork reached, and the choice made (both highlights)
   paths: 'The road forks at level {level}: {name} may become {options}. The choice waits until you make it.',

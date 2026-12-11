@@ -5,7 +5,7 @@
 
 import { loadSave, newSave, storeSave, clearSave, importSave } from './save.js';
 import { catchUp, act } from './game.js';
-import { enterArena, beginHero, startQuest, startRun, startRest, tithe, halveRest, seenEnding, wear, sell, salvage, setSalvage, enchant, evolve, hire, takeAlong, learn, respec,
+import { enterArena, beginHero, startQuest, startRun, startRest, tithe, halveRest, seenEnding, wear, sell, salvage, setSalvage, enchant, drawSigil, carrySigil, carrySet, evolve, hire, takeAlong, learn, respec,
   lookInShop, buy, upgrade, reforge, drink, openFind, show, meet, duel, seenRival, finishRival, spareRival, openRite, rebirth, build, raisePlinth, setTitle } from './actions.js';
 import { storyOf } from './runs.js';
 import { RUN_BY_ID } from '../data/dungeons.js';
@@ -83,6 +83,11 @@ const app = {
   salvage(ids) { perform(() => salvage(save, ids)); },
   autoSalvage(upTo) { perform(() => setSalvage(save, upTo)); },
   enchant(slot, way, key) { perform(() => enchant(save, slot, way, key)); },
+  // the Sigils: the enchanter draws a set piece's sigil; the hero carries sigils (one a set slot, or every one of a set)
+  drawSigil(id) { perform(() => drawSigil(save, id)); },
+  carry(slot, set) { perform(() => carrySigil(save, slot, set)); },
+  carrySet(set) { perform(() => carrySet(save, set)); },
+  enchanter() { showTab('map'); screen?.views.map.enchanter(); },
   // the town (Phase 5, step 3): the shop's stock is rolled the first time it is looked at in a six-hour window (no redraw:
   // the card is drawing it)
   stockShop() { act(save, lookInShop(save)); storeSave(save); },

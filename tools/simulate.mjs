@@ -33,14 +33,14 @@ import { RUNS, RUN_BY_ID, CHAPTERS, BEYOND } from '../data/dungeons.js';
 import { roomChances, clearFrom, runSeconds, runPay, renownFor, surplus, speedOf, roomsOf, roomSeconds, shareSeconds, injuryChance, payZone,
   ESCORT_LEVEL, ROOM_SHARE, REST_BOTH, APPROACHES, APPROACH_IDS, nextChapter, campaignDone, oddsOf, isEndless, canAscend, ascend, ASCENDED, mythicChance,
   PAY_RATE, answers } from '../js/runs.js';
-import { HOUR, DAY, fresh, visit, schedule, PATTERNS, MISSED, readyFor, nextSkill, dice, shopping, reserveOf, noKeep } from './play.mjs';
+import { HOUR, DAY, fresh, visit, schedule, PATTERNS, MISSED, readyFor, nextSkill, dice, shopping, reserveOf, noKeep, collector, carryBest } from './play.mjs';
 import { keepTotal, BUILDING_IDS } from '../js/stronghold.js';
 import { BUILDING_BY_ID, buildCost } from '../data/stronghold.js';
 import { fxOf } from '../js/skills.js';
 import { COMPANIONS, ROLES, GUILD_LEVEL, STRONGER_AT, BOND_HOURS } from '../data/companions.js';
 import { COMPANION_IDS, roleOf, rankFor } from '../js/guild.js';
 import { SETS, SET_CHANCE, SET_ANSWER_AT, SET_ROLE_AT, SET_HOME_POWER } from '../data/sets.js';
-import { setsWorn } from '../js/sets.js';
+import { setsCarried } from '../js/sets.js';
 import { ARENA, TYPICAL_GEAR } from '../data/arena.js';
 import { arenaOdds, typicalArena, goldCapOf } from '../js/arena.js';
 import { bestZone as heroBestZone, healPrice, REST_ONE, clearWoundChance, stirring, ladderOf, clearChance, bossNow as bossNowOf, renownRate } from '../js/runs.js';
@@ -471,6 +471,9 @@ export function playRuns(gear, d, times = 2000, { race = 'dwarf', cls = 'squire'
 
 const BOND_MARKS = [10, 20, 30, 40, 50, 60];
 // Every race and starting class, SEEDS careers each.
+// The collectors (the Sigils): two of each race and starting class, the same seeds as the first two runners of each, so each is
+// held against the runner it would have been.
+export const allCollectors = () => RACE_IDS.flatMap((race) => CLASS_IDS.flatMap((cls) => Array.from({ length: 2 }, (_, i) => runnerCareer(race, cls, i + 1, { collect: true }))));
 export const allRunners = () => RACE_IDS.flatMap((race) => CLASS_IDS.flatMap((cls) => Array.from({ length: SEEDS }, (_, i) => runnerCareer(race, cls, i + 1))));
 // The hours in runs together each bond rank takes (BOND_HOURS in data/companions.js; Rob's Phase 4 choice 11): rank 3 the
 // middle bond of the companion used most as the runners reach level 30, rank 5 as they reach 60, rank 2 two fifths of rank
@@ -485,12 +488,14 @@ export function tuneBond(careers = allRunners()) {
 // run open to them, dungeon or raid (the run first, then questing for the rest of the eight hours), unless badly hurt,
 // else quests. With `campaign`, the player who follows the story: the next chapter whenever it is open, else the
 // newest dungeon or raid, until the campaign is told (or the days run out). Each chapter's tries are counted.
-export function runnerCareer(race, cls, s, { days = CAREER_DAYS, onVisit, campaign = false } = {}) {
+// With `collect`, the player draws every sigil found and carries the best sets for each run (the Sigils; play.mjs `collector`).
+export function runnerCareer(race, cls, s, { days = CAREER_DAYS, onVisit, campaign = false, collect = false } = {}) {
   const seed = (campaign ? 8000 : 7000) + 100 * RACE_IDS.indexOf(race) + 10 * CLASS_IDS.indexOf(cls) + s;
   const visits = schedule('twice', NIGHT_MONDAY, days + 7, seed);
   const start = visits[0];
   const save = fresh(race, cls, seed, start);
   save.tz = 0; // the Daily Decree read (Phase 6, step 2)
+  if (collect) collector(save);
   const out = { race, cls, seed, day: {}, runs: 0, clears: 0, hurt: 0, restHours: 0, tries: {}, firstClear: {}, told: {}, level: {}, bond: {}, setFound: 0 };
   for (const t of visits.slice(1).filter((x) => x <= start + days * DAY)) {
     if (campaign ? campaignDone(save.hero) : save.hero.level >= 60) break;
@@ -514,6 +519,7 @@ export function runnerCareer(race, cls, s, { days = CAREER_DAYS, onVisit, campai
       : RUNS.filter((d) => (d.type === 'dungeon' || d.type === 'raid') && !runBlocked(save, d)).sort((a, b) => a.level - b.level).at(-1);
     if (open?.type === 'chapter' && save.activity.kind !== 'run' && out.level[open.id] == null) out.level[open.id] = h.level;
     if (open && save.activity.kind !== 'run') {
+      carryBest(save, open); // a collector's sets (the Sigils), before the companion its card then suggests
       act(save, readyFor(save, open));
       const ev = startRun(save, open.id);
       const w = act(save, ev);
@@ -521,7 +527,8 @@ export function runnerCareer(race, cls, s, { days = CAREER_DAYS, onVisit, campai
     }
   }
   const h = save.hero;
-  Object.assign(out, { sets: setsWorn(h), runs: h.stats.runs, clears: h.stats.clears, hurt: h.stats.hurt, restHours: h.stats.restSeconds / 3600, runHours: h.stats.runSeconds / 3600, renown: h.renown, reached: h.level, chapters: h.chapters, save });
+  const full = Object.values(h.sigils).filter((x) => x.length === 4).length, drawn = Object.values(h.sigils).reduce((n, x) => n + x.length, 0);
+  Object.assign(out, { sets: setsCarried(h), sigils: drawn, full, sigilDust: h.stats.sigils, dustAll: h.stats.dust, runs: h.stats.runs, clears: h.stats.clears, hurt: h.stats.hurt, restHours: h.stats.restSeconds / 3600, runHours: h.stats.runSeconds / 3600, renown: h.renown, reached: h.level, chapters: h.chapters, save });
   return out;
 }
 
@@ -677,20 +684,18 @@ export function setOdds(gear, set, pieces, home = 1 + SET_HOME_POWER) {
   if (pieces >= SET_ROLE_AT) raw *= home;
   return skilledOdds(d, L, raw, ans);
 }
-// Pieces found until `k` of the four slots are filled, on average (each piece a slot at random).
-const piecesFor = (k) => Array.from({ length: k }, (_, i) => 4 / (4 - i)).reduce((a, b) => a + b, 0);
-function setSection(gear, say, table, check, runners) {
+function setSection(gear, say, table, check, runners, collectors) {
   const pct = (x) => `${Math.round(x * 100)}%`;
   const pts = (x) => `${x >= 0 ? '+' : ''}${(x * 100).toFixed(1)}`;
   say('## The sets (Worked out, and Real game code)', '',
-    "Phase 5, step 5 (Rob's choices 11 and 13). Each dungeon and raid drops its own set: when a run is cleared, its boss's first find is one",
+    "Phase 5, step 5 (Rob's choices 11 and 13), and the Sigils (tools/sigils-plan.md). Each dungeon and raid drops its own set: when a run is cleared, its boss's first find is one",
     "of the set's four pieces (helm, armour, gloves, boots), 1 in 4 from a dungeon and 1 in 2 from a raid; Epic at least, Legendary at an",
-    "Ascended tier; none from a failed run. Two pieces worn answer the set's trait everywhere; four add its role at a rank-1 companion's",
-    `strength and, Rob's option C after Phase 5, +${Math.round(SET_HOME_POWER * 100)}% power in the set's own run and its Ascended tiers. Sets sit above the baseline: every run is set for the typical hero without one. The columns are the typical hero at the run's`,
-    "level in the set's own run (worked out): as the run is set, with two pieces (the set answers its trait and the companion along answers",
+    "Ascended tier; none from a failed run; always a slot whose sigil the hero has not drawn. The enchanter draws a piece's sigil for dust (10 + 2 x the run's level, less the",
+    "Runeworks' share) and the hero carries up to four, one a slot. Two carried answer the set's trait everywhere; four add its role at a rank-1 companion's",
+    `strength and, Rob's option C after Phase 5, +${Math.round(SET_HOME_POWER * 100)}% power in the set's own run and its Ascended tiers. Sets sit above the baseline: every run is set for the typical hero without one (Rob's choice with the Sigils). The columns are the typical hero at the run's`,
+    "level in the set's own run (worked out): as the run is set, with two sigils (the set answers its trait and the companion along answers",
     "the other, as the run card then suggests), and with four (the power at home on top, and a Striker set's; the other roles change injuries, rests or",
-    "finds, not the odds). The pieces' own power is left out (a set piece is judged by power like any piece). \"Clears\" is the clears it",
-    "takes on average for two and for all four slots, each piece a slot at random.", '');
+    "finds, not the odds). \"Clears\" is the clears it takes on average to draw two and all four sigils, no slot dropping twice; \"Dust\" is the four sigils' price.", '');
   const rows = [], lifts = [];
   for (const set of SETS) {
     const d = RUN_BY_ID[set.run];
@@ -698,20 +703,26 @@ function setSection(gear, say, table, check, runners) {
     lifts.push({ set, d, lift: four - base });
     const p = SET_CHANCE[d.type];
     rows.push([set.word, d.name, d.level, `${set.trait}, ${ROLES[set.role].name}`, d.traits.join(', '), pct(base), `${pct(two)} (${pts(two - base)})`, `${pct(four)} (${pts(four - base)})`,
-      `${one(piecesFor(2) / p)}, ${one(piecesFor(4) / p)}`]);
+      `${one(2 / p)}, ${one(4 / p)}`, fmt(4 * (10 + 2 * d.level))]);
   }
-  table(['Set', 'Run', 'Level', 'Answers, role', "Run's traits", 'As set', 'Two pieces', 'Four pieces', 'Clears for 2, 4'], rows);
+  table(['Set', 'Run', 'Level', 'Answers, role', "Run's traits", 'As set', 'Two sigils', 'Four sigils', 'Clears for 2, 4', 'Dust'], rows);
   const two = lifts.filter((x) => x.d.traits.length > 1).map((x) => x.lift);
   const lone = lifts.filter((x) => x.d.traits.length === 1).map((x) => x.set.word);
   say(`A full set lifts its own run by ${pts(median(two))} points in the middle (${pts(Math.min(...two))} to ${pts(Math.max(...two))}) over the runs with two traits. Answering both`,
     "traits alone was worth about 2 points (the skills' moves, since Phase 4, roll a failed room again and carry much of what an answered trait",
-    `carried), so Rob chose option C: four pieces add +${Math.round(SET_HOME_POWER * 100)}% power in their own run, set for about 4 points there, the plan's 3 to 5.`,
-    `The set's answer also works in every other run with its trait. ${lone.length ? `${lone.join(', ')} drops from a run with one trait, which the companion answers already: its pieces lift it at an Ascended tier, where a second trait comes in, and in every other run with its trait.` : ''}`, '');
+    `carried), so Rob chose option C: four sigils add +${Math.round(SET_HOME_POWER * 100)}% power in their own run, set for about 4 points there, the plan's 3 to 5.`,
+    `The set's answer also works in every other run with its trait. ${lone.length ? `${lone.join(', ')} drops from a run with one trait, which the companion answers already: its sigils lift it at an Ascended tier, where a second trait comes in, and in every other run with its trait.` : ''}`, '');
   const found = runners.map((c) => c.setFound);
-  const wornTwo = runners.filter((c) => Object.values(c.sets ?? {}).some((n) => n >= SET_ANSWER_AT)).length;
-  say(`Careers that run the newest dungeon or raid on every look (${runners.length}, morning and evening, to level 60, wearing what has the most power): ` +
-    `${fmt(median(found))} set pieces found by level 60 in the middle (${fmt(quantile(found, 0.1))} to ${fmt(quantile(found, 0.9))}), and ` +
-    `${wornTwo} of them (${pct(wornTwo / runners.length)}) wear two or more of one set at 60 without choosing to. A player who goes back for a set clears its run more often than the tables above.`, '');
+  say(`Careers that run the newest dungeon or raid on every look (${runners.length}, morning and evening, to level 60): ${fmt(median(found))} set pieces found by level 60 in the middle (${fmt(quantile(found, 0.1))} to ${fmt(quantile(found, 0.9))}). The typical player draws no sigil.`, '');
+  // the collectors against the runners they would have been (the same seeds)
+  const twin = collectors.map((c) => runners.find((r) => r.race === c.race && r.cls === c.cls && r.seed === c.seed)).filter(Boolean);
+  const rate = (cs) => cs.reduce((n, c) => n + c.clears, 0) / cs.reduce((n, c) => n + c.runs, 0);
+  const share = collectors.map((c) => (c.dustAll ? c.sigilDust / c.dustAll : 0));
+  say(`Collectors (${collectors.length}, the same careers drawing every sigil they find, the dust first to sigils, and carrying the sets that give the best chance in each run): ` +
+    `${fmt(median(collectors.map((c) => c.sigils)))} sigils drawn by level 60 in the middle (${fmt(quantile(collectors.map((c) => c.sigils), 0.1))} to ${fmt(quantile(collectors.map((c) => c.sigils), 0.9))}), ` +
+    `${fmt(median(collectors.map((c) => c.full)))} full sets (${fmt(Math.min(...collectors.map((c) => c.full)))} to ${fmt(Math.max(...collectors.map((c) => c.full)))}), ` +
+    `${fmt(median(collectors.map((c) => c.sigilDust)))} dust on sigils (${pct(median(share))} of the dust gathered). They clear ${pct(rate(collectors))} of their runs against ` +
+    `${pct(rate(twin))} for the same careers drawing none (${pts(rate(collectors) - rate(twin))} points), and reach level 60 on day ${one(median(collectors.map((c) => c.day[60])))} against ${one(median(twin.map((c) => c.day[60])))}.`, '');
 }
 
 function report() {
@@ -1060,7 +1071,7 @@ function report() {
     `${fmt(median(story.map((c) => c.renown)))} (middle).`, '');
 
   // ----- the sets (Phase 5, step 5)
-  setSection(gear, say, table, check, runners);
+  setSection(gear, say, table, check, runners, allCollectors());
 
   // ----- class forks
   forkSection(wide, say, table, check);

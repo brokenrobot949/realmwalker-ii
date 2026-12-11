@@ -221,6 +221,7 @@ function lineFor(save, e) {
       ? fill(LINES.salvage, { item: aPiece(e.salvaged[0]), dust: num(e.dust) })
       : fill(LINES.salvageMany, { count: e.salvaged.length, dust: num(e.dust) }));
     case 'enchant': return line('trade', fill(LINES.enchant, { prop: propWords(e.item), item: itemName(e.item).replace(/^The /, ''), dust: num(e.dust) }));
+    case 'sigil': return line('trade', fill(LINES.sigil, { piece: thePiece(e.item), set: SET_BY_ID[e.set].word, slot: e.slot, count: e.count }), { r: e.item.rarity });
     case 'buy': return line('trade', fill(LINES.buy, { item: itemName(e.item), gold: num(e.gold) }), { r: e.item.rarity });
     case 'upgrade': return line('trade', fill(LINES.upgrade, { item: itemName(e.item).replace(/^The /, ''), up: e.item.up, gold: num(e.gold) }), { r: e.item.rarity });
     case 'reforge': return line('trade', fill(LINES.reforge, { piece: e.item.name.replace(/^The /, ''), rarity: RARITIES[e.item.rarity].name, gold: num(e.gold) }), { r: e.item.rarity, hl: true });
@@ -231,7 +232,7 @@ function lineFor(save, e) {
       return { ...line('trade', fill(LINES.drink, { drink: a(k.name), does: k.does })), drink: true }; // joined with the drinks before it in record
     }
     case 'open': {
-      const words = e.item.set ? fill(LINES.unwrapSet, { set: SET_BY_ID[e.item.set].word, count: e.count ?? 1 }) : e.item.rarity >= 3 ? LINES.unwrapBright : LINES.unwrap;
+      const words = e.item.set ? fill(e.drawn ? LINES.unwrapSetDrawn : LINES.unwrapSet, { set: SET_BY_ID[e.item.set].word }) : e.item.rarity >= 3 ? LINES.unwrapBright : LINES.unwrap;
       return line('find', fill(words, { item: itemName(e.item) }), { r: e.item.rarity, ...(e.item.rarity >= 3 ? { hl: true } : {}) });
     }
     case 'wear': return line('trade', fill(LINES.wear, { item: aPiece(e.item) }), { r: e.item.rarity });

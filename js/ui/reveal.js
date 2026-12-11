@@ -77,7 +77,7 @@ export function showReveal(root, { save, app, first = null }) {
     text.replaceChildren(
       el('p', { className: 'reveal-line', textContent: fill(bright ? LINES.unwrapBright : LINES.unwrap, { name: hero.name, item: itemName(item) }) }),
       el('p', { className: 'sub', textContent: `${SLOT_NAME[slot]}, power ${item.power}${item.prop ? `, ${propWords(item)}` : ''}.` }),
-      item.set ? el('p', { className: 'gear-set', textContent: `A set piece: ${setWords(hero, item.set)}.` }) : null);
+      item.set ? el('p', { className: 'gear-set', textContent: `${setWords(hero, item)}.` }) : null);
     const next = sealedSlots(hero);
     const more = next.length ? btn(`Open the next (${next.length} left)`, () => { title.style.color = ''; sealed(next[0]); }, 'btn primary wide') : null;
     acts.replaceChildren(...[more, btn('Done', close, more ? 'btn small wide' : 'btn primary wide')].filter(Boolean));

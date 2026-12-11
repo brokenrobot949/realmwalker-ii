@@ -130,7 +130,7 @@ import { heroRunSeconds } from '../js/runs.js';
 import { career as playCareer, IDLE_GOLD_HOURS, PACING_MARKS, pacing, gearSurvey, typicalOdds, runTarget, RUN_SLACK, runnerCareer, typicalHourly, tunePays, forkPlayed, playedAgrees, FORK_PLAYS, middleGear } from './simulate.mjs';
 import { forkTable, FORKS, FORK_SLACK, GOLD_WEIGHTS } from './forks.mjs';
 import { SETS, SET_BY_ID, SET_BY_RUN, SET_SLOTS, SET_CHANCE, SET_RARITIES, SET_HOME_POWER, setPieceName } from '../data/sets.js';
-import { setsWorn, setAnswers, setLine, setRole } from '../js/sets.js';
+import { setsCarried, setAnswers, setLine, setRole } from '../js/sets.js';
 import { outclassed } from '../js/loot.js';
 import { keepLooks } from '../js/looks.js';
 import { enterArena, openFind as openFound, meet } from '../js/actions.js';
@@ -2272,6 +2272,8 @@ console.log('\n19. Phase 5, step 5: the sets');
     return { id: ++h.nextItem, slot, rarity, power, name: setPieceName(SET_BY_ID[set], slot, kind), kind, zone: null, at: NIGHT, prop: null, base: power, up: 0, reforged: false, sealed: null, veil: null, set, trophy: false, ...more };
   };
   const wear = (h, set, slots, more = {}) => { for (const slot of slots) h.gear[slot] = setItem(h, set, slot, 3, 60, more); };
+  // the Sigils: what counts is the sigils carried, not the pieces worn
+  const carry = (h, set, slots) => { for (const slot of slots) { if (!h.sigils[set].includes(slot)) h.sigils[set].push(slot); h.carry[slot] = set; } };
 
   // Nineteen sets, one for each dungeon and raid, each answering one of its run's traits (the Ashen Crypt's its one).
   {
@@ -2339,15 +2341,15 @@ console.log('\n19. Phase 5, step 5: the sets');
     const vault = RUN_BY_ID.frostbound_vault; // Armoured, Warded
     h.gear.weapon = { ...h.gear.weapon, power: Math.round(vault.difficulty * 1.15) - 160, base: 1 };
     const before = clearChance(h, vault);
-    wear(h, 'rimelock', ['helm']);
+    carry(h, 'rimelock', ['helm']);
     const one = answers(h, vault);
-    wear(h, 'rimelock', ['boots']);
+    carry(h, 'rimelock', ['boots']);
     const two = answers(h, vault);
     const kingsbarrow = RUN_BY_ID.kingsbarrow; // Undead, Armoured: the set answers there too
     const chapter = CHAPTERS.find((d) => d.traits.includes('Armoured'));
     check(!one.Armoured && two.Armoured === 'set' && answers(h, kingsbarrow).Armoured === 'set' && answers(h, chapter).Armoured === 'set' &&
       setAnswers(h).join() === 'Armoured' && clearChance(h, vault) > before,
-      `two Rimelock pieces answer Armoured in the Frostbound Vault, in Kingsbarrow and in ${chapter.title} (one piece does not); the chance goes from ${(before * 100).toFixed(1)}% to ${(clearChance(h, vault) * 100).toFixed(1)}%`);
+      `two Rimelock sigils carried answer Armoured in the Frostbound Vault, in Kingsbarrow and in ${chapter.title} (one does not); the chance goes from ${(before * 100).toFixed(1)}% to ${(clearChance(h, vault) * 100).toFixed(1)}%`);
     // never twice: a Knight answers Armoured himself; the run card then suggests the companion for Warded
     act(save, hire(save, 'durra'));
     act(save, takeAlong(save, 'durra'));
@@ -2355,7 +2357,7 @@ console.log('\n19. Phase 5, step 5: the sets');
     check(answers(knight, vault).Armoured === 'class' && suggestFor(h, vault) === 'liesl' && answers(h, vault).Armoured === 'companion' && !answers(h, vault).Warded,
       'the same trait never counts twice (a Knight answers Armoured himself; Durra along answers it before the set), and with the set on, the run card suggests the companion who answers Warded');
     // four pieces: the role
-    wear(h, 'rimelock', SET_SLOTS);
+    carry(h, 'rimelock', SET_SLOTS);
     const guard = roleOf(h, vault).injury;
     act(save, hire(save, 'garrick'));
     act(save, takeAlong(save, 'garrick'));
@@ -2366,34 +2368,41 @@ console.log('\n19. Phase 5, step 5: the sets');
     const h2 = fresh('elf', 'scout', 19301).hero;
     Object.assign(h2, { level: 30 });
     const restBefore = restSeconds(h2, 1);
-    wear(h2, 'tidebell', SET_SLOTS);
+    carry(h2, 'tidebell', SET_SLOTS);
     const h3 = fresh('elf', 'scout', 19302).hero;
-    wear(h3, 'silt' + 'court', SET_SLOTS);
+    carry(h3, 'silt' + 'court', SET_SLOTS);
     const h4 = fresh('elf', 'scout', 19303).hero;
-    wear(h4, 'mawfire', SET_SLOTS);
+    carry(h4, 'mawfire', SET_SLOTS);
     check(guard === 0.85 && strongerGarrick === 0.75 && withStriker.injury === 0.85 && withStriker.power === 1.02 &&
       Math.abs(restSeconds(h2, 1) / restBefore - 0.85) < 0.01 && setRole(h3).treasure === 1 && setRole(h4).power === 1.02 && roleOf(h4).power === 1.02,
-      'four pieces add the role at a rank-1 companion\'s strength: a Guard set 15% fewer injuries (Garrick at rank 3 counts instead, 25%; with another companion both work), a Mender set rests 15% shorter, a Delver set Treasure-room finds a rarity better, a Striker set +2% power');
+      'four sigils add the role at a rank-1 companion\'s strength: a Guard set 15% fewer injuries (Garrick at rank 3 counts instead, 25%; with another companion both work), a Mender set rests 15% shorter, a Delver set Treasure-room finds a rarity better, a Striker set +2% power');
     // and power in the set's own run, any tier of it, nowhere else (Rob's option C after Phase 5)
     {
-      const p4 = (d) => runPower(h, d), three = { ...h, gear: { ...h.gear, boots: { ...h.gear.boots, set: null } } };
+      const p4 = (d) => runPower(h, d), three = { ...h, carry: { ...h.carry, boots: '' } };
       const v1 = ascend(vault, 1);
       check(Math.abs(p4(vault) / runPower(three, vault) - (1 + SET_HOME_POWER)) < 0.01 &&
         Math.abs(p4(v1) / runPower(three, v1) - (1 + SET_HOME_POWER)) < 0.01 &&
         Math.abs(p4(kingsbarrow) / runPower(three, kingsbarrow) - 1) < 0.01,
-        `four Rimelock pieces add +${Math.round(SET_HOME_POWER * 100)}% power in the Frostbound Vault and its Ascended tiers (power ${p4(vault)}), none in Kingsbarrow; three pieces add none`);
+        `four Rimelock sigils add +${Math.round(SET_HOME_POWER * 100)}% power in the Frostbound Vault and its Ascended tiers (power ${p4(vault)}), none in Kingsbarrow; three add none`);
     }
-    check(setLine(h, SET_BY_ID.rimelock) === 'Your Rimelock set: 4 of 4, answers Armoured; Guard, 15% fewer injuries, and +2% power in the Frostbound Vault.' &&
-      setLine(h2, SET_BY_ID.rimelock) === 'Your Rimelock set: 0 of 4. Two answer Armoured; four add Guard, 15% fewer injuries, and +2% power in the Frostbound Vault.',
+    const h6 = fresh('human', 'squire', 19306).hero;
+    carry(h6, 'rimelock', ['helm', 'boots']);
+    h6.sigils.rimelock.push('gloves');
+    check(setLine(h, SET_BY_ID.rimelock) === 'Rimelock sigils: 4 drawn, 4 carried. Answers Armoured; Guard, 15% fewer injuries, and +2% power in the Frostbound Vault.' &&
+      setLine(h6, SET_BY_ID.rimelock) === 'Rimelock sigils: 3 drawn, 2 carried. Two carried answer Armoured.' &&
+      setLine(h2, SET_BY_ID.rimelock) === 'No Rimelock sigils drawn yet. Two carried answer Armoured; four add Guard, 15% fewer injuries, and +2% power in the Frostbound Vault.',
       `the run card's line: "${setLine(h, SET_BY_ID.rimelock)}"`);
-    // a sealed set piece counts at once, as its power does
+    // pieces worn count for nothing now; only carried sigils do, and a sigil carried but not drawn counts for nothing either
     const h5 = fresh('human', 'squire', 19304).hero;
-    wear(h5, 'rimelock', ['helm', 'boots'], { sealed: 'coffer', veil: null });
-    check(setAnswers(h5).join() === 'Armoured', 'a set piece still sealed counts toward its set at once, as its power does');
+    wear(h5, 'rimelock', SET_SLOTS);
+    const h7 = fresh('human', 'squire', 19307).hero;
+    h7.carry = { helm: 'rimelock', armour: 'rimelock', gloves: 'rimelock', boots: 'rimelock' };
+    check(!setAnswers(h5).length && !setRole(h5).set && !setAnswers(h7).length && !Object.keys(setsCarried(h7)).length,
+      'four Rimelock pieces worn with no sigil drawn answer nothing and add no role; a sigil carried that was never drawn counts for nothing');
     // the floors hold with a Guard and a Mender set and everything else
     const low = fresh('dwarf', 'squire', 19305).hero;
     Object.assign(low, { level: 60, cls: 'cleric' });
-    wear(low, 'rimelock', SET_SLOTS);
+    carry(low, 'rimelock', SET_SLOTS);
     check(injuryMult(low, ascend(RUN_BY_ID.frostbound_vault, 0), 1e6, 'mending', 'cautious') >= FLOOR, 'injuries never below half with a Guard set on top of everything else');
   }
 
@@ -2404,8 +2413,12 @@ console.log('\n19. Phase 5, step 5: the sets');
     const weak = setItem(h, 'ashwarden', 'helm', 3, 5);
     for (let i = 0; i < BAG_SIZE; i++) h.bag.push({ ...setItem(h, 'rimelock', 'helm', 1, 1 + i), set: null, name: 'Plain Coif' });
     const r = takeDrop(h, weak, 3, 'boss');
-    check(!r.salvaged && !r.worn && h.bag.some((i) => i.id === weak.id) && h.bag.length === BAG_SIZE && !outclassed(h).some((i) => i.id === weak.id),
-      'a set piece that does not beat what is worn goes to the bag even with auto-salvage up to Epic, a full bag salvages something else first, and "salvage all no better than worn" leaves it out');
+    const kept = !r.salvaged && !r.worn && h.bag.some((i) => i.id === weak.id) && h.bag.length === BAG_SIZE && !outclassed(h).some((i) => i.id === weak.id);
+    // once its sigil is drawn it is ordinary gear: "salvage all" takes it, and so does auto-salvage up to Epic
+    h.sigils.ashwarden = ['helm'];
+    const again = takeDrop(h, setItem(h, 'ashwarden', 'helm', 3, 5), 3, 'boss');
+    check(kept && outclassed(h).some((i) => i.id === weak.id) && again.salvaged,
+      'a set piece whose sigil is not drawn goes to the bag even with auto-salvage up to Epic, a full bag salvages something else first, and "salvage all no better than worn" leaves it out; once its sigil is drawn it is salvaged like any piece');
   }
 
   // The smith works on set pieces; reforging an Epic one makes it Legendary and keeps the set; evolving refits it.
@@ -2473,7 +2486,7 @@ console.log('\n19. Phase 5, step 5: the sets');
     for (const slot of sealedSlots(jump.hero)) written(openFind(jump, slot), jump);
   }
 
-  // The Chronicle: a set piece kept in the bag is named from the boss's hoard; opened, it says how much of the set is worn.
+  // The Chronicle: a set piece kept in the bag is named from the boss's hoard; opened, it says the enchanter can draw its sigil.
   {
     const save = fresh('human', 'squire', 19800), h = save.hero;
     h.gear.helm = setItem(h, 'rimelock', 'helm', 4, 900);
@@ -2487,7 +2500,7 @@ console.log('\n19. Phase 5, step 5: the sets');
     written(openFind(save, 'boots'), save);
     check(told.some((l) => l.text === `From the Rime Gaoler's hoard: a Rimelock Coif (Epic, set piece). ${h.name.split(' ')[0]} kept it in the bag.`) &&
       told.some((l) => l.text === `From the Rime Gaoler's hoard: Rimelock Grips (Epic, set piece). ${h.name.split(' ')[0]} kept them in the bag.`) &&
-      told.some((l) => l.text === 'Light spills out of it: Epic Rimelock Boots, a piece of the Rimelock set (3 of 4 worn).'),
+      told.some((l) => l.text === 'Light spills out of it: Epic Rimelock Boots, a piece of the Rimelock set. The enchanter can draw its sigil.'),
       `the Chronicle's lines: "${told.filter((l) => /hoard/.test(l.text)).map((l) => l.text).join(" / ")}" and "${told.find((l) => /piece of the/.test(l.text))?.text}"`);
   }
 
@@ -3763,8 +3776,8 @@ console.log('\n30. A use for late gold (Phase 8, step 6): the Hall\'s plinths');
   const { PLINTHS } = await import('../data/legacy.js');
   const v19 = JSON.parse(readFileSync(new URL('./fixtures/save-v19.json', import.meta.url), 'utf8'));
   const s = migrate(v19), h = s.hero, l = s.hall[0];
-  check(v19.version === 19 && SAVE_VERSION === 20 && s.version === 20 && s.hall.length > 0 && s.hall.every((x) => x.plinth === 0) && h.stats.plinths === 0,
-    `a version-19 save (a reborn level-${h.level} hero in chapter 7, ${s.hall.length} legend in the Hall) loads as version 20, every legend on plain stone; plinths are raised in a run too`);
+  check(v19.version === 19 && s.version === SAVE_VERSION && s.hall.length > 0 && s.hall.every((x) => x.plinth === 0) && h.stats.plinths === 0,
+    `a version-19 save (a reborn level-${h.level} hero in chapter 7, ${s.hall.length} legend in the Hall) loads as version ${SAVE_VERSION}, every legend on plain stone; plinths are raised in a run too`);
   check(PLINTHS.map((p) => `${p.id}:${p.price}`).join() === 'stone:0,marble:100000,bronze:250000,silver:500000,gold:1000000',
     'five plinths: plain stone, then marble 100,000, bronze 250,000, silver 500,000 and gold 1,000,000 gold a step');
   h.gold = 99_999;
@@ -3784,6 +3797,161 @@ console.log('\n30. A use for late gold (Phase 8, step 6): the Hall\'s plinths');
   catchUp(before, before.clock + 24 * HOUR);
   check(sameOdds && s.rng === before.rng && s.hero.level === before.hero.level && s.hero.xp === before.hero.xp && s.hero.gold === before.hero.gold,
     'a gold plinth changes no power or chance in any run, World Boss or the Arena, and the day after it is the same, dice and all');
+}
+
+console.log('\n31. The Sigils: set bonuses drawn at the enchanter into the hero\'s Sigil Book');
+{
+  const { drawSigil, carrySigil, carrySet, openRite: rite, rebirth: reborn } = await import('../js/actions.js');
+  const { sigilPrice, drawBlocked, setsCarried: carriedOf, piecesToDraw } = await import('../js/sets.js');
+  const { setPiece } = await import('../js/loot.js');
+  const { progressOf } = await import('../js/honours.js');
+  const told = [];
+  const piece = (h, set, slot, rarity = 3, power = 60, more = {}) => {
+    const kind = CLASSES[h.cls].style;
+    return { id: ++h.nextItem, slot, rarity, power, name: setPieceName(SET_BY_ID[set], slot, kind), kind, zone: null, at: NIGHT, prop: null, base: power, up: 0, reforged: false, sealed: null, veil: null, set, trophy: false, ...more };
+  };
+
+  // The price: 10 + 2 x the level of the set's run a sigil, less with the Runeworks.
+  {
+    const h = fresh('human', 'squire', 31000).hero;
+    const plain = [sigilPrice(h, 'ashwarden'), sigilPrice(h, 'thornwall'), sigilPrice(h, 'rimelock'), sigilPrice(h, 'watchfire')];
+    h.keep.runeworks = 10;
+    check(plain.join() === '12,30,70,130' && sigilPrice(h, 'rimelock') === 49,
+      `a sigil costs 10 + 2 x its run's level in dust (Ashwarden ${plain[0]}, Thornwall ${plain[1]}, Rimelock ${plain[2]}, Watchfire ${plain[3]}), the Runeworks at 10 taking 30% off (Rimelock ${sigilPrice(h, 'rimelock')})`);
+  }
+
+  // Drawing: the dust paid, the slot recorded, carried at once if its place is empty, the piece untouched; refused when it cannot be.
+  {
+    const save = fresh('human', 'squire', 31100), h = save.hero;
+    Object.assign(h, { level: 30, dust: 200 });
+    h.gear.helm = piece(h, 'rimelock', 'helm', 4, 300);
+    const bagged = piece(h, 'rimelock', 'boots');
+    const sealed = piece(h, 'rimelock', 'gloves', 3, 400, { sealed: 'coffer', veil: null });
+    h.gear.gloves = sealed;
+    h.bag.push(bagged, piece(h, 'rimelock', 'boots'));
+    const wornBefore = JSON.stringify(h.gear.helm);
+    const listed = piecesToDraw(h).map((i) => i.slot).join();
+    const ev = drawSigil(save, h.gear.helm.id);
+    told.push(...act(save, ev).map((w) => w.line ?? w));
+    const ev2 = drawSigil(save, bagged.id);
+    told.push(...act(save, ev2).map((w) => w.line ?? w));
+    const twice = drawSigil(save, h.bag[1].id), shut = drawSigil(save, sealed.id);
+    check(ev[0]?.type === 'sigil' && ev[0].dust === 70 && h.dust === 60 && h.stats.sigils === 140 && h.sigils.rimelock.join() === 'helm,boots' &&
+      h.carry.helm === 'rimelock' && h.carry.boots === 'rimelock' && JSON.stringify(h.gear.helm) === wornBefore && h.bag.some((i) => i.id === bagged.id) &&
+      !twice.length && drawBlocked(h, h.bag[1]) === 'Its sigil is drawn already.' && !shut.length && drawBlocked(h, sealed) === 'Open it first.' && listed === 'helm,gloves,boots' &&
+      setAnswers(h).join() === 'Armoured',
+      `drawing a sigil: 70 dust each for the Rimelock helm and boots, recorded and carried at once, the pieces left as they were; the second boots and the sealed gloves refused ("${drawBlocked(h, sealed)}"); two carried answer Armoured`);
+    const poor = fresh('human', 'squire', 31101), p = poor.hero;
+    p.dust = 11;
+    p.bag.push(piece(p, 'ashwarden', 'helm'));
+    p.bag.push({ ...piece(p, 'ashwarden', 'boots'), set: null, name: 'Plain Boots' });
+    const inRun = fresh('human', 'squire', 31102), r = inRun.hero;
+    Object.assign(r, { dust: 500, level: 30 });
+    r.bag.push(piece(r, 'rimelock', 'helm'));
+    act(inRun, startRun(inRun, 'ashen_crypt', 'steady'));
+    check(!drawSigil(poor, p.bag[0].id).length && drawBlocked(p, p.bag[0]) === 'Not enough dust.' && !drawSigil(poor, p.bag[1].id).length && drawBlocked(p, p.bag[1]) === 'Not a set piece.' &&
+      inRun.activity.kind === 'run' && !drawSigil(inRun, r.bag[0].id).length,
+      'refused: short of dust (11 for a 12-dust sigil), a piece of no set, and in a run (the enchanter is in town)');
+  }
+
+  // Carrying: one sigil a slot, only one drawn, never in a run; a whole set at once; nothing.
+  {
+    const save = fresh('human', 'squire', 31200), h = save.hero;
+    Object.assign(h, { level: 30 });
+    h.sigils.rimelock = ['helm', 'armour', 'gloves', 'boots'];
+    h.sigils.tidebell = ['helm', 'gloves'];
+    act(save, carrySet(save, 'rimelock'));
+    const four = carriedOf(h).rimelock;
+    act(save, carrySigil(save, 'helm', 'tidebell'));
+    act(save, carrySigil(save, 'armour', 'tidebell')); // not drawn: refused
+    const mix = JSON.stringify(carriedOf(h));
+    act(save, carrySigil(save, 'gloves', 'tidebell'));
+    const pairs = setAnswers(h).sort().join();
+    act(save, carrySigil(save, 'boots', ''));
+    act(save, startRun(save, 'ashen_crypt', 'steady'));
+    act(save, carrySet(save, 'rimelock'));
+    act(save, carrySigil(save, 'boots', 'rimelock'));
+    check(four === 4 && mix === '{"tidebell":1,"rimelock":3}' && pairs === 'Armoured,Undead' && h.carry.boots === '' && h.carry.armour === 'rimelock' && save.activity.kind === 'run',
+      'carrying: all four Rimelock sigils at once; a Tidebell helm in place of the Rimelock one, never an armour sigil not drawn; two sets of two answer both their traits; nothing in a place; no change in a run');
+  }
+
+  // No repeated drops: a set's drop is a slot whose sigil is not drawn, any slot once all four are.
+  {
+    const save = fresh('human', 'squire', 31300), h = save.hero;
+    Object.assign(h, { level: 30 });
+    const d = RUN_BY_ID.frostbound_vault, set = SET_BY_ID.rimelock;
+    h.sigils.rimelock = ['helm', 'armour', 'gloves'];
+    const one = new Set(Array.from({ length: 60 }, () => setPiece(save, d, set).slot));
+    h.sigils.rimelock = ['helm', 'gloves'];
+    const two = new Set(Array.from({ length: 80 }, () => setPiece(save, d, set).slot));
+    h.sigils.rimelock = [...SET_SLOTS];
+    const all = new Set(Array.from({ length: 80 }, () => setPiece(save, d, set).slot));
+    check([...one].join() === 'boots' && [...two].sort().join() === 'armour,boots' && all.size === 4,
+      'with three Rimelock sigils drawn every drop is the boots; with two, the other two slots; with all four, any slot again');
+  }
+
+  // A run with four sigils carried: one call equals a second at a time and the save string half way.
+  {
+    const save = fresh('dwarf', 'squire', 31400), h = save.hero;
+    Object.assign(h, { level: 30 });
+    h.gear.weapon = { ...h.gear.weapon, power: 120, base: 120 };
+    h.sigils.rimelock = [...SET_SLOTS];
+    act(save, carrySet(save, 'rimelock'));
+    act(save, startRun(save, 'frostbound_vault', 'bold'));
+    const jump = structuredClone(save), ticks = structuredClone(save), half = importSave(exportSave(structuredClone(save)));
+    catchUp(jump, save.clock + 9 * HOUR);
+    for (let t = save.clock; t < save.clock + 9 * HOUR;) { t += 1000; catchUp(ticks, t); }
+    catchUp(half, save.clock + 4 * HOUR);
+    const mid = importSave(exportSave(half));
+    catchUp(mid, save.clock + 9 * HOUR);
+    check(same(jump, ticks) && same(jump, mid) && carriedOf(mid.hero).rimelock === 4 && jump.hero.stats.runs === 1,
+      'a Frostbound Vault run with four Rimelock sigils carried: one call equals a second at a time and the save string half way, the sigils kept');
+  }
+
+  // The book is the hero's own: it empties at the rite, and no power crosses to the next hero.
+  {
+    const save = fresh('human', 'squire', 31500), h = save.hero;
+    Object.assign(h, { level: 62, chapters: CHAPTERS.length });
+    h.sigils.rimelock = [...SET_SLOTS];
+    act(save, carrySet(save, 'rimelock'));
+    act(save, rite(save));
+    act(save, reborn(save, { boon: h.offer[0], name: 'Wren Ashby', cls: 'squire', look: { race: 'human', build: 'male', skin: 'light', hairStyle: 'plain', hairColor: 'chestnut', beard: null, tail: false } }));
+    const n = save.hero;
+    check(n !== h && n.level === 1 && Object.values(n.sigils).every((x) => !x.length) && Object.values(n.carry).every((x) => x === '') && !setAnswers(n).length && n.stats.sigils === 0,
+      'a reborn hero starts with an empty Sigil Book and nothing carried: no set crosses to the next hero');
+  }
+
+  // The achievement Matched: all four sigils of one set carried.
+  {
+    const save = fresh('human', 'squire', 31600), h = save.hero;
+    h.sigils.tidebell = [...SET_SLOTS];
+    const before = progressOf(save, ACHIEVEMENT_BY_ID.matched);
+    act(save, carrySet(save, 'tidebell'));
+    check(before === 0 && progressOf(save, ACHIEVEMENT_BY_ID.matched) === 4 && ACHIEVEMENT_BY_ID.matched.takes === 'Carry all four sigils of one set',
+      `Matched counts the sigils carried of one set (${before}, then ${progressOf(save, ACHIEVEMENT_BY_ID.matched)}): "${ACHIEVEMENT_BY_ID.matched.takes}"`);
+  }
+
+  // A version-20 save loads as version 21: every set piece worn, in the bag or in the wardrobe drawn free, the worn ones carried.
+  {
+    const v20 = JSON.parse(readFileSync(new URL('./fixtures/save-v20.json', import.meta.url), 'utf8'));
+    const up = migrate(v20), h = up.hero;
+    const later = structuredClone(up);
+    const r = catchUp(later, later.clock + 7 * 24 * HOUR);
+    check(v20.version === 20 && up.version === SAVE_VERSION && h.sigils.rimelock.join() === 'helm,boots' && h.sigils.tidebell.join() === 'gloves' && h.sigils.auroral.join() === 'armour' &&
+      h.carry.helm === 'rimelock' && h.carry.boots === 'rimelock' && h.carry.gloves === '' && h.carry.armour === '' && h.stats.sigils === 0 && setAnswers(h).join() === 'Armoured' &&
+      up.activity.run === v20.activity.run && r.events.some((e) => e.type === 'runEnd') && unlisted(toStored(later)).length === 0,
+      `a version-20 save (a level-${v20.hero.level} ${v20.hero.race} ${v20.hero.cls} in ${RUN_BY_ID[v20.activity.run].name}, two Rimelock pieces worn, one sealed) loads as version ${SAVE_VERSION}: the Rimelock helm and boots, the Tidebell gloves in the bag and the Auroral look in the wardrobe drawn free, the Rimelock pair carried; it plays a week on`);
+    // a damaged book loads tidied: a sigil carried that is not drawn, a slot twice
+    const bad = structuredClone(toStored(up));
+    bad.hero.carry.armour = 'watchfire';
+    bad.hero.sigils.rimelock = ['boots', 'helm', 'helm', 'relic'];
+    const fixed = migrate(bad);
+    check(fixed.hero.carry.armour === '' && fixed.hero.sigils.rimelock.join() === 'helm,boots', 'a damaged Sigil Book loads tidied: nothing carried that was never drawn, each slot once, in order');
+  }
+
+  const bad = told.filter((l) => !l || /[{}]|undefined|NaN/.test(l.text));
+  check(told.some((l) => /^\S+ had the enchanter draw the sigil from the Legendary Rimelock Coif: the Rimelock helm sigil \(1 of 4 drawn\)\.$/.test(l.text)) && told.every((l) => l.k === 'trade') && !bad.length,
+    `the Chronicle's line: "${told[0]?.text}"`);
 }
 
 console.log(failures ? `\n${failures} check(s) failed.` : '\nAll checks passed.');

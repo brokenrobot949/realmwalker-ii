@@ -414,43 +414,45 @@ try, the tenth chapter told on day 7.7 (middle; 6.7 to 9.1 for the 10th to 90th 
 
 ## The sets (Worked out, and Real game code)
 
-Phase 5, step 5 (Rob's choices 11 and 13). Each dungeon and raid drops its own set: when a run is cleared, its boss's first find is one
+Phase 5, step 5 (Rob's choices 11 and 13), and the Sigils (tools/sigils-plan.md). Each dungeon and raid drops its own set: when a run is cleared, its boss's first find is one
 of the set's four pieces (helm, armour, gloves, boots), 1 in 4 from a dungeon and 1 in 2 from a raid; Epic at least, Legendary at an
-Ascended tier; none from a failed run. Two pieces worn answer the set's trait everywhere; four add its role at a rank-1 companion's
-strength and, Rob's option C after Phase 5, +2% power in the set's own run and its Ascended tiers. Sets sit above the baseline: every run is set for the typical hero without one. The columns are the typical hero at the run's
-level in the set's own run (worked out): as the run is set, with two pieces (the set answers its trait and the companion along answers
+Ascended tier; none from a failed run; always a slot whose sigil the hero has not drawn. The enchanter draws a piece's sigil for dust (10 + 2 x the run's level, less the
+Runeworks' share) and the hero carries up to four, one a slot. Two carried answer the set's trait everywhere; four add its role at a rank-1 companion's
+strength and, Rob's option C after Phase 5, +2% power in the set's own run and its Ascended tiers. Sets sit above the baseline: every run is set for the typical hero without one (Rob's choice with the Sigils). The columns are the typical hero at the run's
+level in the set's own run (worked out): as the run is set, with two sigils (the set answers its trait and the companion along answers
 the other, as the run card then suggests), and with four (the power at home on top, and a Striker set's; the other roles change injuries, rests or
-finds, not the odds). The pieces' own power is left out (a set piece is judged by power like any piece). "Clears" is the clears it
-takes on average for two and for all four slots, each piece a slot at random.
+finds, not the odds). "Clears" is the clears it takes on average to draw two and all four sigils, no slot dropping twice; "Dust" is the four sigils' price.
 
-| Set | Run | Level | Answers, role | Run's traits | As set | Two pieces | Four pieces | Clears for 2, 4 |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Ashwarden | The Ashen Crypt | 1 | Undead, Guard | Undead | 95% | 96% (+0.9) | 96% (+1.2) | 9.3, 33.3 |
-| Nightshade | Wolfsbane Hollow | 6 | Venomous, Delver | Beasts, Venomous | 74% | 76% (+1.5) | 78% (+3.4) | 9.3, 33.3 |
-| Hangman's | Gallows Hill | 12 | Elusive, Striker | Undead, Elusive | 74% | 75% (+1.4) | 79% (+4.8) | 9.3, 33.3 |
-| Tidebell | The Drowned Chapel | 18 | Undead, Mender | Undead, Venomous | 76% | 77% (+1.3) | 79% (+3.1) | 9.3, 33.3 |
-| Cinderseal | Emberfall Catacombs | 24 | Warded, Guard | Armoured, Warded | 75% | 77% (+1.4) | 78% (+3.3) | 9.3, 33.3 |
-| Mawfire | The Cinder Maw | 28 | Infernal, Striker | Infernal, Swarm | 72% | 74% (+1.4) | 77% (+4.9) | 9.3, 33.3 |
-| Thornwall | The Siege of Thornwood Keep | 10 | Swarm, Guard | Armoured, Swarm | 68% | 70% (+2.0) | 72% (+4.2) | 4.7, 16.7 |
-| Silt Court | The Sunken Court | 20 | Warded, Delver | Undead, Warded | 67% | 69% (+1.9) | 71% (+4.3) | 4.7, 16.7 |
-| Cantor's | The Ember Conclave | 26 | Infernal, Striker | Infernal, Warded | 65% | 67% (+2.0) | 71% (+6.3) | 4.7, 16.7 |
-| Rimelock | The Frostbound Vault | 30 | Armoured, Guard | Armoured, Warded | 75% | 77% (+1.4) | 79% (+3.3) | 9.3, 33.3 |
-| Amberheart | The Resin Halls | 35 | Venomous, Mender | Venomous, Swarm | 77% | 78% (+1.2) | 80% (+3.0) | 9.3, 33.3 |
-| Barrowgold | Kingsbarrow | 39 | Undead, Delver | Undead, Armoured | 74% | 76% (+1.4) | 78% (+3.3) | 9.3, 33.3 |
-| Auroral | The Frozen Host | 40 | Swarm, Striker | Undead, Swarm | 66% | 68% (+2.1) | 73% (+6.1) | 4.7, 16.7 |
-| Inkbound | The Inkwell | 43 | Warded, Delver | Elusive, Warded | 74% | 75% (+1.4) | 77% (+3.4) | 9.3, 33.3 |
-| Mirrorscale | The Mirror Grotto | 48 | Beasts, Mender | Beasts, Warded | 75% | 77% (+1.5) | 79% (+3.3) | 9.3, 33.3 |
-| Starless | The Sunless Observatory | 50 | Elusive, Mender | Undead, Elusive | 68% | 70% (+2.1) | 72% (+4.5) | 4.7, 16.7 |
-| Wyvernstep | The Split Stair | 53 | Beasts, Striker | Beasts, Elusive | 75% | 76% (+1.5) | 79% (+4.8) | 9.3, 33.3 |
-| Brokencrown | The Shattered Throne | 60 | Infernal, Guard | Armoured, Infernal | 60% | 62% (+2.3) | 65% (+5.3) | 9.3, 33.3 |
-| Watchfire | The Shattered Vigil | 60 | Armoured, Mender | Undead, Armoured | 52% | 55% (+2.4) | 58% (+5.8) | 4.7, 16.7 |
+| Set | Run | Level | Answers, role | Run's traits | As set | Two sigils | Four sigils | Clears for 2, 4 | Dust |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Ashwarden | The Ashen Crypt | 1 | Undead, Guard | Undead | 95% | 96% (+0.9) | 96% (+1.2) | 8.0, 16.0 | 48 |
+| Nightshade | Wolfsbane Hollow | 6 | Venomous, Delver | Beasts, Venomous | 74% | 76% (+1.5) | 78% (+3.4) | 8.0, 16.0 | 88 |
+| Hangman's | Gallows Hill | 12 | Elusive, Striker | Undead, Elusive | 74% | 75% (+1.4) | 79% (+4.8) | 8.0, 16.0 | 136 |
+| Tidebell | The Drowned Chapel | 18 | Undead, Mender | Undead, Venomous | 76% | 77% (+1.3) | 79% (+3.1) | 8.0, 16.0 | 184 |
+| Cinderseal | Emberfall Catacombs | 24 | Warded, Guard | Armoured, Warded | 75% | 77% (+1.4) | 78% (+3.3) | 8.0, 16.0 | 232 |
+| Mawfire | The Cinder Maw | 28 | Infernal, Striker | Infernal, Swarm | 72% | 74% (+1.4) | 77% (+4.9) | 8.0, 16.0 | 264 |
+| Thornwall | The Siege of Thornwood Keep | 10 | Swarm, Guard | Armoured, Swarm | 68% | 70% (+2.0) | 72% (+4.2) | 4.0, 8.0 | 120 |
+| Silt Court | The Sunken Court | 20 | Warded, Delver | Undead, Warded | 67% | 69% (+1.9) | 71% (+4.3) | 4.0, 8.0 | 200 |
+| Cantor's | The Ember Conclave | 26 | Infernal, Striker | Infernal, Warded | 65% | 67% (+2.0) | 71% (+6.3) | 4.0, 8.0 | 248 |
+| Rimelock | The Frostbound Vault | 30 | Armoured, Guard | Armoured, Warded | 75% | 77% (+1.4) | 79% (+3.3) | 8.0, 16.0 | 280 |
+| Amberheart | The Resin Halls | 35 | Venomous, Mender | Venomous, Swarm | 77% | 78% (+1.2) | 80% (+3.0) | 8.0, 16.0 | 320 |
+| Barrowgold | Kingsbarrow | 39 | Undead, Delver | Undead, Armoured | 74% | 76% (+1.4) | 78% (+3.3) | 8.0, 16.0 | 352 |
+| Auroral | The Frozen Host | 40 | Swarm, Striker | Undead, Swarm | 66% | 68% (+2.1) | 73% (+6.1) | 4.0, 8.0 | 360 |
+| Inkbound | The Inkwell | 43 | Warded, Delver | Elusive, Warded | 74% | 75% (+1.4) | 77% (+3.4) | 8.0, 16.0 | 384 |
+| Mirrorscale | The Mirror Grotto | 48 | Beasts, Mender | Beasts, Warded | 75% | 77% (+1.5) | 79% (+3.3) | 8.0, 16.0 | 424 |
+| Starless | The Sunless Observatory | 50 | Elusive, Mender | Undead, Elusive | 68% | 70% (+2.1) | 72% (+4.5) | 4.0, 8.0 | 440 |
+| Wyvernstep | The Split Stair | 53 | Beasts, Striker | Beasts, Elusive | 75% | 76% (+1.5) | 79% (+4.8) | 8.0, 16.0 | 464 |
+| Brokencrown | The Shattered Throne | 60 | Infernal, Guard | Armoured, Infernal | 60% | 62% (+2.3) | 65% (+5.3) | 8.0, 16.0 | 520 |
+| Watchfire | The Shattered Vigil | 60 | Armoured, Mender | Undead, Armoured | 52% | 55% (+2.4) | 58% (+5.8) | 4.0, 8.0 | 520 |
 
 A full set lifts its own run by +4.3 points in the middle (+3.0 to +6.3) over the runs with two traits. Answering both
 traits alone was worth about 2 points (the skills' moves, since Phase 4, roll a failed room again and carry much of what an answered trait
-carried), so Rob chose option C: four pieces add +2% power in their own run, set for about 4 points there, the plan's 3 to 5.
-The set's answer also works in every other run with its trait. Ashwarden drops from a run with one trait, which the companion answers already: its pieces lift it at an Ascended tier, where a second trait comes in, and in every other run with its trait.
+carried), so Rob chose option C: four sigils add +2% power in their own run, set for about 4 points there, the plan's 3 to 5.
+The set's answer also works in every other run with its trait. Ashwarden drops from a run with one trait, which the companion answers already: its sigils lift it at an Ascended tier, where a second trait comes in, and in every other run with its trait.
 
-Careers that run the newest dungeon or raid on every look (90, morning and evening, to level 60, wearing what has the most power): 3 set pieces found by level 60 in the middle (1 to 5), and 0 of them (0%) wear two or more of one set at 60 without choosing to. A player who goes back for a set clears its run more often than the tables above.
+Careers that run the newest dungeon or raid on every look (90, morning and evening, to level 60): 3 set pieces found by level 60 in the middle (1 to 5). The typical player draws no sigil.
+
+Collectors (36, the same careers drawing every sigil they find, the dust first to sigils, and carrying the sets that give the best chance in each run): 3 sigils drawn by level 60 in the middle (1 to 5), 0 full sets (0 to 0), 235 dust on sigils (9% of the dust gathered). They clear 74% of their runs against 75% for the same careers drawing none (-0.9 points), and reach level 60 on day 7.2 against 7.2.
 
 ## Class forks (Worked out)
 
@@ -897,4 +899,4 @@ The late runs at their Ascended tiers: the typical hero's chance at levels 60, 8
 | met | the Cleric–Necromancer fork for a reborn hero, levels 40 to 59: within 3% (widest -2.6%) |
 | met | the Cleric–Necromancer fork for a reborn hero, levels 60 to 72: within 3% (widest -1.7%) |
 
-Took 432.7 seconds.
+Took 443.2 seconds.

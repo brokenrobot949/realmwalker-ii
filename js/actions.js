@@ -6,7 +6,8 @@
 // the page. The game runs the simulation up to the present before any action.
 
 import { buildBlocked, nextCost } from './stronghold.js';
-import { setCount } from './sets.js';
+import { hasSigil, sigilsDrawn, drawBlocked, sigilPrice } from './sets.js';
+import { SET_BY_ID, SET_SLOTS } from '../data/sets.js';
 import { ZONE_BY_ID, START_ZONE } from '../data/zones.js';
 import { RUN_BY_ID } from '../data/dungeons.js';
 import { COMPANIONS } from '../data/companions.js';
@@ -285,6 +286,37 @@ export function enchant(save, slot, way, key = null) {
   return [{ type: 'enchant', ...enchantPiece(save, slot, way, key), at: save.clock }];
 }
 
+// ----- the Sigils (tools/sigils-plan.md): set bonuses kept in the hero's Sigil Book, not in what is worn -----
+// The enchanter draws the sigil of the set piece `id` (worn or in the bag) into the Sigil Book, for dust; the piece is left as it
+// was. Not in a run (the hero is away from town). The new sigil is carried at once if nothing is carried in its slot.
+export function drawSigil(save, id) {
+  const hero = save.hero;
+  if (!hero || save.activity.kind === 'run') return [];
+  const item = [...Object.values(hero.gear), ...hero.bag].find((i) => i?.id === id);
+  if (!item || drawBlocked(hero, item)) return [];
+  const dust = sigilPrice(hero, item.set);
+  hero.dust -= dust;
+  hero.stats.sigils += dust;
+  hero.sigils[item.set] = SET_SLOTS.filter((s) => s === item.slot || hero.sigils[item.set].includes(s));
+  const carried = !hero.carry[item.slot];
+  if (carried) hero.carry[item.slot] = item.set;
+  return [{ type: 'sigil', item, set: item.set, slot: item.slot, count: sigilsDrawn(hero, item.set), carried, dust, at: save.clock }];
+}
+// Carry a drawn sigil in its slot (`set` '' carries none there). Free, but not in a run: it plays out with the sigils it began with.
+export function carrySigil(save, slot, set) {
+  const hero = save.hero;
+  if (!hero || save.activity.kind === 'run' || !SET_SLOTS.includes(slot) || (set && !hasSigil(hero, set, slot)) || hero.carry[slot] === set) return [];
+  hero.carry[slot] = set;
+  return [];
+}
+// Carry every drawn sigil of a set at once.
+export function carrySet(save, set) {
+  const hero = save.hero;
+  if (!hero || save.activity.kind === 'run' || !SET_BY_ID[set]) return [];
+  for (const slot of hero.sigils[set]) hero.carry[slot] = set;
+  return [];
+}
+
 // ----- the town (Phase 5, step 3): the shop, the blacksmith and the tavern; none while in a run -----
 const spend = (hero, where, gold) => {
   hero.gold -= gold;
@@ -366,7 +398,7 @@ export function openFind(save, slot) {
   const wrap = item.sealed;
   hero.gear[slot] = { ...item, sealed: null, veil: null };
   keepLooks(hero);
-  return [{ type: 'open', item: hero.gear[slot], wrap, ...(item.set ? { count: setCount(hero, item.set) } : {}), at: save.clock }];
+  return [{ type: 'open', item: hero.gear[slot], wrap, ...(item.set ? { drawn: hasSigil(hero, item.set, slot) } : {}), at: save.clock }];
 }
 // Show a look from the wardrobe over `slot` (or what is worn: null), for its dust.
 export function show(save, slot, id) {

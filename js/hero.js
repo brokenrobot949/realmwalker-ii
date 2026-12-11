@@ -14,6 +14,7 @@ import { COMPANIONS } from '../data/companions.js';
 import { SKILL_IDS, BRANCH_IDS } from './skills.js';
 import { BOON_IDS } from '../data/legacy.js';
 import { CAMPAIGN } from '../data/campaign.js';
+import { SETS, SET_SLOTS } from '../data/sets.js';
 
 // The look a race starts from in creation: its first build, first skin, its own hair style.
 export function defaultLook(race) {
@@ -67,11 +68,13 @@ export function createHero({ name, cls, look, now }) {
     ladder: 0,
     endless: 0,
     rival: { given: -1, family: 0, epithet: 0, story: 0, zone: START_ZONE, defeats: 0, back: 0, told: false, fate: '', haul: { xp: 0, gold: 0 } },
-    stats: { xp: 0, gold: 0, found: 0, sold: 0, sessions: 0, questSeconds: 0, runs: 0, clears: 0, hurt: 0, runSeconds: 0, restSeconds: 0, renown: 0, temple: 0, guild: 0, respec: 0, dust: 0, salvaged: 0, enchant: 0, shop: 0, smith: 0, tavern: 0, wardrobe: 0, arenaRuns: 0, arenaWins: 0, arenaGold: 0, arenaBest: 0, road: 0, tolls: 0, dares: 0, duels: 0, duelWins: 0, duelGold: 0, bossFights: 0, felled: 0, dungeons: 0, raids: 0, beyond: 0, longest: 0, keep: 0, plinths: 0, rests: 0 },
+    stats: { xp: 0, gold: 0, found: 0, sold: 0, sessions: 0, questSeconds: 0, runs: 0, clears: 0, hurt: 0, runSeconds: 0, restSeconds: 0, renown: 0, temple: 0, guild: 0, respec: 0, dust: 0, salvaged: 0, enchant: 0, shop: 0, smith: 0, tavern: 0, wardrobe: 0, arenaRuns: 0, arenaWins: 0, arenaGold: 0, arenaBest: 0, road: 0, tolls: 0, dares: 0, duels: 0, duelWins: 0, duelGold: 0, bossFights: 0, felled: 0, dungeons: 0, raids: 0, beyond: 0, longest: 0, keep: 0, plinths: 0, rests: 0, sigils: 0 },
     // rebirth (Phase 7, step 2): the boons left by heroes before (times each was taken), the look one of them left (shown free),
     // and the three boons offered at this hero's own rite, with the story the next will tell, once they are rolled
     boons: Object.fromEntries(BOON_IDS.map((id) => [id, 0])), kept: null, offer: [], nextArc: '', keep: Object.fromEntries(BUILDINGS.map((b) => [b.id, 0])),
     title: '', // the title shown: the one renown brings, until another is picked (Phase 7, step 4)
+    // the Sigil Book (tools/sigils-plan.md): no sigil drawn, none carried
+    sigils: Object.fromEntries(SETS.map((x) => [x.id, []])), carry: Object.fromEntries(SET_SLOTS.map((slot) => [slot, ''])),
   };
   hero.gear = startingGear(hero);
   keepLooks(hero); // the starting kit is the wardrobe's first look

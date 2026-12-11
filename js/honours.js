@@ -21,7 +21,7 @@ import { SET_SLOTS } from '../data/sets.js';
 import { ACHIEVEMENTS } from '../data/achievements.js';
 import { BOOK_ZONES, BOOK_RUNS, BOOK_FOES, BOOK_BOSSES, BOOK_ENCOUNTERS, BOOK_SETS, BOOK_PIECES, foeId } from '../data/bestiary.js';
 import { COMPANION_IDS, rankOf } from './guild.js';
-import { setsWorn } from './sets.js';
+import { setsCarried } from './sets.js';
 import { lookFrom } from './looks.js';
 import { lineOf } from './rules.js';
 import { campaignDone } from './runs.js';
@@ -105,7 +105,7 @@ export const COUNTS = {
   arcs: (save) => different([...save.hall.map((l) => l.arc), ...(save.hero && campaignDone(save.hero) ? [save.hero.arc] : [])]),
   finished: (save) => save.hall.filter((l) => l.rival.fate === 'finished').length + (save.hero?.rival.fate === 'finished' ? 1 : 0),
   spared: (save) => save.hall.filter((l) => l.rival.fate === 'spared').length + (save.hero?.rival.fate === 'spared' ? 1 : 0),
-  matched: most((h) => Math.max(0, ...Object.values(setsWorn(h)))),
+  matched: most((h) => Math.max(0, ...Object.values(setsCarried(h)))), // sigils carried of one set (the Sigils)
   ascended: most((h) => Math.max(0, ...Object.values(h.ascents)) - 1),
   friend: most((h) => Math.max(0, ...COMPANION_IDS.filter((id) => h.hired.includes(id)).map((id) => rankOf(h, id))), (l) => l.rank),
   hired: most((h) => h.hired.length),

@@ -6,7 +6,8 @@
 
 import { keepWords } from '../stronghold.js';
 import { KEEP_TEXT } from '../../data/stronghold.js';
-import { setsWorn } from '../sets.js';
+import { setsCarried } from '../sets.js';
+import { sigilBook, bookKey, carriedWords } from './sigils.js';
 import { RACES } from '../../data/races.js';
 import { CLASSES } from '../../data/classes.js';
 import { SLOTS } from '../../data/items.js';
@@ -17,7 +18,7 @@ import { propWords } from '../loot.js';
 import { runPower, restSeconds, nextChapter, storyOf } from '../runs.js';
 import { templeCard } from './temple.js';
 import { pointsToSpend } from '../skills.js';
-import { dollTile, gearRow, setWords } from './gear.js';
+import { dollTile, gearRow } from './gear.js';
 import { el, put, btn, num, duration, lookOf, gearKey, PET_REACH } from './dom.js';
 import { drinksOn } from '../town.js';
 import { sealedSlots } from '../looks.js';
@@ -64,9 +65,10 @@ export function mountHero(section, app) {
   const bonusCard = el('div', { className: 'card' });
   const gearHead = el('div', { className: 'split gear-head' });
   const slots = el('div', { className: 'gear-list' });
+  const book = sigilBook(app); // the Sigil Book (the Sigils)
   // the sub-tabs, held at the top of the screen while their page scrolls
   const panes = {
-    gear: el('div', { className: 'pane' }, gearHead, slots, el('p', { className: 'sub gear-note', textContent: 'A better find is put on at once; the piece it replaces goes to the Bag.' })),
+    gear: el('div', { className: 'pane' }, gearHead, slots, el('p', { className: 'sub gear-note', textContent: 'A better find is put on at once; the piece it replaces goes to the Bag.' }), book.node),
     skills: el('div', { className: 'pane' }, skillCard),
     companion: el('div', { className: 'pane' }, compCard),
     record: el('div', { className: 'pane' }, storyCard, facts, bonusCard),
@@ -100,11 +102,12 @@ export function mountHero(section, app) {
   let hurtKey = ''; // the hurt card is redrawn only when it changes, so its button stays put under a finger
   let compKey = '';
   let skillKey = ''; // the skill card is redrawn only when it changes, so a tree left open stays open
+  let sigilKey = ''; // the Sigil Book too, so a place left open stays open
   return {
     update(save) {
       const hero = save.hero;
       // (the pieces' ids and properties too: a find of the same rarity, or the enchanter's work, redraws the rows)
-      const key = `${gearKey(hero)}|${Object.values(hero.gear).map((i) => (i ? `${i.id}.${i.rarity}.${i.up}${i.prop ?? ''}${i.sealed ?? ''}` : '-')).join()}`;
+      const key = `${gearKey(hero)}|${Object.values(hero.gear).map((i) => (i ? `${i.id}.${i.rarity}.${i.up}${i.prop ?? ''}${i.sealed ?? ''}` : '-')).join()}|${JSON.stringify(hero.sigils)}`;
       if (key !== lookKey) {
         lookKey = key;
         const look = lookOf(hero);
@@ -124,11 +127,13 @@ export function mountHero(section, app) {
         const total = SLOTS.reduce((n, slot) => n + (hero.gear[slot.id]?.power ?? 0), 0);
         put(gearHead, el('span', { textContent: `${SLOTS.filter((slot) => hero.gear[slot.id]).length} of ${SLOTS.length} slots filled` }), el('span', {}, 'Gear power ', el('b', { textContent: num(total) })));
       }
+      const bk = bookKey(save);
+      if (bk !== sigilKey) { sigilKey = bk; book.draw(save); }
       // a dot on Skills while points wait to be spent
       tabs.skills.classList.toggle('dot', !!pointsToSpend(hero) && !evolveOptions(hero).length);
       // the rest changes slowly: redraw it only when something shown has changed
       const a = save.activity;
-      const shown = `${key}|${hero.name}|${hero.title}|${save.earned.length}|${hero.level}|${hero.xp}|${hero.gold}|${Math.floor(hero.stats.questSeconds / 60)}|${hero.stats.found}|${hero.injuries}|${hero.renown}|${a.kind}|${hero.stats.runs}|${hero.chapters}|${hero.cls}|${JSON.stringify(hero.skills)}|${JSON.stringify(hero.forks)}|${hero.gear.weapon?.prop}|${hero.gear.relic?.prop}|${Object.values(hero.drinks).map((n) => n > 0).join()}|${Object.values(hero.gear).map((i) => i?.set ?? '').join()}`;
+      const shown = `${key}|${hero.name}|${hero.title}|${save.earned.length}|${hero.level}|${hero.xp}|${hero.gold}|${Math.floor(hero.stats.questSeconds / 60)}|${hero.stats.found}|${hero.injuries}|${hero.renown}|${a.kind}|${hero.stats.runs}|${hero.chapters}|${hero.cls}|${JSON.stringify(hero.skills)}|${JSON.stringify(hero.forks)}|${hero.gear.weapon?.prop}|${hero.gear.relic?.prop}|${Object.values(hero.drinks).map((n) => n > 0).join()}|${Object.values(hero.gear).map((i) => i?.set ?? '').join()}|${Object.values(hero.carry).join()}|${JSON.stringify(hero.sigils)}`;
       if (shown === shownKey) return;
       shownKey = shown;
       const chip = (value, label) => el('span', { className: 'chip' }, el('b', { textContent: value }), el('small', { textContent: label }));
@@ -232,8 +237,8 @@ export function mountHero(section, app) {
         // the boons left by the heroes before (Phase 7, step 2)
         boonList(hero).length ? el('p', { className: 'bonus' }, el('b', { textContent: 'Boons: ' }), boonList(hero).join(', ')) : null,
         keepWords(hero).length ? el('p', { className: 'bonus' }, el('b', { textContent: KEEP_TEXT.record }), keepWords(hero).join(', ')) : null,
-        // the sets worn (Phase 5, step 5): two pieces answer the set's trait, four add its role
-        ...Object.keys(setsWorn(hero)).map((id) => el('p', { className: 'bonus' }, el('b', { textContent: 'Set: ' }), setWords(hero, id))),
+        // the sets carried (the Sigils): two sigils answer the set's trait, four add its role
+        ...Object.keys(setsCarried(hero)).map((id) => el('p', { className: 'bonus' }, el('b', { textContent: 'Set: ' }), carriedWords(hero, id))),
         // the tavern's drinks still working (Phase 5, step 3)
         drinksOn(hero).length ? el('p', { className: 'bonus' }, el('b', { textContent: 'Drinks: ' }),
           drinksOn(hero).map((d) => `${d.name}, ${d.does} (${duration(hero.drinks[d.id], 1)} left)`).join('; ')) : null,

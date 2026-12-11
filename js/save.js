@@ -22,7 +22,7 @@ import { newSeed } from './rng.js';
 import { COMPANIONS } from '../data/companions.js';
 import { PROP_IDS, AUTO_SALVAGE, AUTO_SALVAGE_START } from '../data/loot.js';
 import { SHOP, SMITH, DRINK_IDS, DRINK_HOURS } from '../data/town.js';
-import { WRAPS, isLook, keepLooks, tidyShow } from './looks.js';
+import { WRAPS, isLook, keepLooks, tidyShow, lookFrom } from './looks.js';
 import { SETS, SET_SLOTS, SET_RARITIES } from '../data/sets.js';
 import { DECREE_IDS } from '../data/decrees.js';
 import { ENCOUNTER, ENCOUNTER_IDS } from '../data/encounters.js';
@@ -35,7 +35,7 @@ import { CAMPAIGN } from '../data/campaign.js';
 import { STORY_IDS } from '../data/stories.js';
 import { SKILL_IDS, BRANCH_IDS, SKILLS, treesOf, spentIn, pointsEarned, tierOf as treeTier, treeSize, maxRank, FORK_AT, MOVE_POINTS, CAPSTONE_POINTS } from './skills.js';
 
-export const SAVE_VERSION = 20;
+export const SAVE_VERSION = 21;
 const SAVE_KEY = 'realmwalker2.save';
 const EXPORT_PREFIX = 'RW2.';
 
@@ -142,6 +142,7 @@ const STATS = record({
   keep: whole(0, Number.MAX_SAFE_INTEGER, 0), // gold paid to raise the keep's buildings (Phase 7, step 3)
   plinths: whole(0, Number.MAX_SAFE_INTEGER, 0), // gold paid to raise legends' plinths in the Hall (Phase 8, step 6)
   rests: whole(0, BIG, 0), // rests slept to their end (Phase 7, step 4)
+  sigils: whole(0, BIG, 0), // dust paid to draw sigils (the Sigils)
 });
 // A legend in the Hall (Phase 7, step 2; js/legacy.js legendOf): who they were, their final look (what they wore, opened, and the
 // looks shown), how far they went, who went with them, the boon they left, how their rivalry ended, their record, up to 30 of
@@ -270,6 +271,10 @@ export const FIELDS = record({
     nextArc: oneOf(['', ...STORY_IDS], ''), // the story the next hero will tell, drawn with them (step 5)
     keep: record(Object.fromEntries(BUILDINGS.map((b) => [b.id, whole(0, MAX_LEVEL, 0)]))), // the Stronghold's levels (Phase 7, step 3), carried hero to hero
     title: oneOf(['', ...ACHIEVEMENT_IDS], ''), // the title shown (Phase 7, step 4): an achievement's, or '' the one renown brings
+    // the Sigil Book (the Sigils, tools/sigils-plan.md): the slots whose sigil is drawn, for each set, and the set whose sigil is
+    // carried in each set slot ('' none)
+    sigils: record(Object.fromEntries(SET_IDS.map((id) => [id, listOf(oneOf(SET_SLOTS, null), SET_SLOTS.length)]))),
+    carry: record(Object.fromEntries(SET_SLOTS.map((slot) => [slot, oneOf(['', ...SET_IDS], '')]))),
   })),
   // the Hall of Legends (Phase 7, step 2): every hero who retired, oldest first, as they were at the end
   hall: rows(LEGEND, (l) => l.name.length > 0, HALL_MAX),
@@ -513,6 +518,20 @@ export const UPGRADES = {
     }
     if (save.hero?.stats) save.hero.stats.plinths = 0;
   },
+  // Version 21 (the Sigils): nobody loses a set. Every set piece the hero wears, carries in the bag or keeps in the wardrobe has its
+  // sigil drawn free, and the sigils of the pieces worn now are carried (sealed ones too: they counted toward their set before).
+  20(save) {
+    const h = save.hero;
+    if (!h) return;
+    const sigils = Object.fromEntries(SET_IDS.map((id) => [id, []]));
+    const carry = Object.fromEntries(SET_SLOTS.map((slot) => [slot, '']));
+    const add = (set, slot) => { if (SET_IDS.includes(set) && SET_SLOTS.includes(slot) && !sigils[set].includes(slot)) sigils[set].push(slot); };
+    for (const i of [...Object.values(h.gear ?? {}), ...(h.bag ?? [])]) if (i?.set) add(i.set, i.slot);
+    for (const id of h.wardrobe ?? []) { const l = lookFrom(id); if (l?.set) add(l.set, l.slot); }
+    for (const slot of SET_SLOTS) { const i = h.gear?.[slot]; if (i?.set && sigils[i.set]?.includes(slot)) carry[slot] = i.set; }
+    Object.assign(h, { sigils, carry });
+    if (h.stats) h.stats.sigils = 0;
+  },
 };
 
 export function newSave(now = Date.now(), seed = newSeed()) {
@@ -600,6 +619,9 @@ function tidyHero(save) {
   if (!campaignDone(h)) h.nextArc = ''; // drawn only once this hero's own story is told
   if (h.kept && !h.wardrobe.includes(h.kept)) h.wardrobe.push(h.kept);
   tidyShow(h);
+  // the Sigil Book: each slot once, in order; a sigil carried only if it is drawn
+  for (const id of SET_IDS) h.sigils[id] = SET_SLOTS.filter((slot) => h.sigils[id].includes(slot));
+  for (const slot of SET_SLOTS) if (h.carry[slot] && !h.sigils[h.carry[slot]].includes(slot)) h.carry[slot] = '';
   // ids stay unique and below the counter
   const ids = new Set();
   const all = [...Object.values(h.gear).filter(Boolean), ...h.bag];

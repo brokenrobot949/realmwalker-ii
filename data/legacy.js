@@ -44,7 +44,7 @@ export const RITE = {
   title: 'Retire {name}',
   intro: '{name} hangs up their {weapon} and takes a place in the Hall of Legends. A new hero sets out from Millbrook at level 1, and {name} leaves them a boon, a little gold and one look.',
   stays: 'What stays: the Hall, every boon, the keep and all it holds, the Bestiary, achievements, the stories told, the bosses beaten (their names stay known), and the companions hired.',
-  over: 'What starts over: level, class, skills, gear, the bag, gold, dust, renown, the story, the Ascended tiers, the World Boss ladder and the rival.',
+  over: 'What starts over: level, class, skills, gear, the bag, gold, dust, the Sigil Book, renown, the story, the Ascended tiers, the World Boss ladder and the rival.',
   final: 'This cannot be undone.',
   boonTitle: "Choose {name}'s boon",
   boonIntro: '{name} leaves one of these to every hero after them. Taken again, a boon is worth half the last.',

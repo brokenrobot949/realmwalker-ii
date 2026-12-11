@@ -152,7 +152,9 @@ node tools/simulate.mjs tune
   `fixtures/save-v8.json` one made by version 8 (a level-36 Dwarf Knight in the Frostbound Vault, with dust),
   `fixtures/save-v9.json` one made by version 9 (a level-68 Elf Beastmaster in the Mirror Grotto, its gear at +4 and +5) and
   `fixtures/save-v10.json` one made by version 10 (a level-44 Orc Paladin in the Frozen Host, six finds sealed), and so on to
-  `fixtures/save-v18.json` (a level-44 Dwarf Berserker, reborn once, in chapter 7);
+  `fixtures/save-v18.json` (a level-44 Dwarf Berserker, reborn once, in chapter 7), `fixtures/save-v19.json` (the same Berserker
+  with one legend in the Hall) and `fixtures/save-v20.json` (a level-42 Elf Ranger in the Frostbound Vault, two Rimelock pieces worn,
+  one sealed, a Tidebell piece in the bag and an Auroral look in the wardrobe: made by the version-20 code for the Sigils);
   `check.mjs` loads each to prove every upgrade step still brings an old hero across.
 
 ## phase8-words.md and make-icons.html (Phase 8)

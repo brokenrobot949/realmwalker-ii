@@ -57,7 +57,7 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   step 4 `learn`, a skill point, and `respec`, the temple unbinding every skill, neither in a run; from Phase 5, step 2
   `salvage` from the bag for dust, `setSalvage` (auto-salvage) and `enchant`, the worn weapon or relic, never in a run; from
   step 3 the town, none in a run: `lookInShop` (rolls the shop's stock the first time it is looked at in a six-hour window),
-  `buy`, `upgrade` and `reforge` at the smith, `drink` at the tavern),
+  `buy`, `upgrade` and `reforge` at the smith, `drink` at the tavern; from the Sigils `drawSigil` at the enchanter, `carrySigil` and `carrySet`, none in a run),
   returning events like `advance`; `runBlocked` says why a run cannot start.
 - `js/guild.js` the Adventurers' Guild and the companion slot (Phase 4, step 3), shared by the simulation, the screens, the
   checks and the simulator: the Guild open from level 5 (`guildOpen`), the next fee (`hireFee`), bond and its rank
@@ -130,8 +130,9 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   (`stats.rests`, about one for every five hours rested) and a legend's rival's defeats; `UPGRADES[18]` a version-18 save, step 5: the
   story each hero tells (`hero.arc`: the Footprints North, but a reborn hero who had not begun it again takes a later story picked from
   their id, no dice), the story drawn for the next hero (`hero.nextArc` ''), the later stories' climaxes beaten (`book.tales`); `UPGRADES[19]` a version-19 save, Phase 8 step 6: every legend on plain stone (`plinth` 0 on each in `save.hall`), no
-  gold paid for plinths (`stats.plinths`);
-  `tools/fixtures/save-v1.json` to `save-v19.json` are real saves of each that the checks load);
+  gold paid for plinths (`stats.plinths`); `UPGRADES[20]` a version-20 save, the Sigils: every set piece worn, in the bag or in the
+  wardrobe has its sigil drawn free (`hero.sigils`), the worn ones carried (`hero.carry`), no dust spent on sigils (`stats.sigils`);
+  `tools/fixtures/save-v1.json` to `save-v20.json` are real saves of each that the checks load);
   `migrate` cleans any loaded save;
   `exportSave`/`importSave` the save string (`RW2.` + base64 JSON). Stored in localStorage under `realmwalker2.save`.
 - `js/rng.js` the seeded dice (mulberry32), state in `save.rng`. `js/rules.js` the numbers (XP curve
@@ -156,8 +157,9 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   replaces into the bag; `js/sim.js` says where each find came from; the actions `openFind` and `show` (allowed in a run: they
   change nothing but the look); the smith and the enchanter refuse a sealed piece ("Open it first."). No dice are rolled for
   any of it, so the simulation's results are unchanged.
-- `js/sets.js` the sets in play (Phase 5, step 5), shared by the simulation, the screens, the checks and the simulator: the pieces
-  worn of each set (`setsWorn`, `setCount`, a sealed piece counting at once), the traits answered by two (`setAnswers`,
+- `js/sets.js` the sets in play (Phase 5, step 5), shared by the simulation, the screens, the checks and the simulator. Since the
+  Sigils (after Phase 8) what is worn no longer counts: the Sigil Book (`hasSigil`, `sigilsDrawn`, `undrawn`, `sigilPrice`, `drawBlocked`,
+  `piecesToDraw`, `setsDrawn`, `carriedOf`, `allCarried`) and the sigils carried of each set (`setsCarried`, `setCount`), the traits answered by two (`setAnswers`,
   `setAnswering`), the role of four at a rank-1 companion's strength (`setRole`; `roleOf` in `js/guild.js` takes the stronger of it
   and the companion's), the words (`setName`, `setRoleWords`, `setLine`). `answers` in `js/runs.js` counts a set's answer after the
   companion's ('set'; in a chapter before the escort's), never twice; `suggestFor` counts it as answered. Four pieces also add
@@ -366,6 +368,12 @@ and veil), Credits.
   1.55 to the level; `stageOf`, `STAGES` 1, 4, 7, 10), `data/arcs.js` (`ARCS`: the five arcs, each its people, `cast`, drawn as
   CAST is, and ten chapters with title, escort, outline and climax, `boss`, its veil and its foe look; their words are in `data/arc-words.js`).
   `tools/phase7-words.md` part one holds every name and line of the phase.
+- The Sigils (after Phase 8; `tools/sigils-plan.md`): `js/ui/sigils.js` the Sigil Book on the Hero tab's Gear (`sigilBook`: the four
+  places, each tapped open to pick a drawn sigil or none, a row a set with "Carry the {Set} sigils", what the sets carried do;
+  `carriedWords`, the Record's "Set:" line; `bookKey`); the enchanter's Sigils section (`js/ui/enchanter.js`); the Map's tile "{n} set
+  pieces to draw" opening the town's card on the Enchanter (`toEnchanter` in `js/ui/map.js`, `app.enchanter`); the run card's set part
+  with "Carry them". `tools/play.mjs` `collector(save)`, `drawAll`, `carryBest`: a player who draws every sigil found and carries the sets
+  best for each run (the report's collectors; the typical player draws none).
 - `js/sprite.js` LPC compositing and animation (from Tavernborn): `heroLook`, `companionLook` (a companion at a bond rank), `foeLook`, `animFor` (the
   animation really played, so a weapon never vanishes), `SpriteView` (one animated figure on a stage),
   `SpriteGroup` (several figures in columns on one ground line; `lineupColumns` its column widths), `drawStill`, and
@@ -1703,7 +1711,29 @@ the licence links inside the credits' text (links in running text, left as they 
 site (111 files, no console errors). `node tools/check.mjs` and `node tools/sprites.mjs check` pass (0 failing); the 163 art sheets the
 game draws each have their credits record; the balance report meets every target.
 
+## After Phase 8: the Sigils
+Asked by Rob (11 December 2026): set pieces were replaced by better finds before a set could be finished, and old pieces were a burden
+to carry. Rob read and approved `tools/sigils-plan.md` (Rob's own idea: the enchanter captures a piece's essence for dust), with its
+recommendation to leave every run's target alone. Built (save version 21, within the plan; the lines not in the plan were Claude's):
+- The enchanter draws a set piece's sigil (worn or in the bag, opened, not in a run) into the hero's Sigil Book for 10 + 2 x the set's
+  run level in dust (12 for Ashwarden to 130 for Watchfire; the Runeworks takes its share). The piece is left as it was. The hero carries up
+  to four sigils, one a set slot; carried sigils do what worn pieces did (two answer the trait, four the role and +2% at home), worn pieces
+  count for nothing. Free to change outside a run; a new sigil is carried at once if its place is empty.
+- A set drop is always a slot whose sigil the hero has not drawn (any slot once all four are). A piece whose sigil is not drawn is kept
+  from salvage as set pieces were; once drawn it is ordinary gear.
+- The book is the hero's own and empties at the rite (the fifth hard rule holds); the Bestiary is unchanged. Matched is "Carry all four
+  sigils of one set". Old saves draw every set piece worn, in the bag or in the wardrobe free and carry the worn ones.
+- Written by Claude, not in the plan: the opened set piece's Chronicle line is now "Light spills out of it: {piece}, a piece of the {set}
+  set. The enchanter can draw its sigil." (without the last sentence once drawn), the reveal's line is the Gear row's, and the picker's
+  "Carry nothing".
+- Nothing retuned: the typical player draws no sigil and set drops pick from all four slots for them, so every simulated career,
+  run, fork and the gold rule are as before. `check.mjs` section 31; section 19 rewritten for carried sigils.
+
 ## Status
+- The Sigils (save version 21) built and pushed (11 December 2026), waiting for Rob's phone test. Tested at 375 x 812 in the browser: the
+  version-20 save upgraded (its set pieces drawn free, the worn pair carried), the Map's "3 set pieces to draw" tile opening the
+  Enchanter, drawing a sigil, the Sigil Book (carrying a whole set, the Gloves place picking Tidebell), the Frostbound Vault's card with
+  "Carry them", the Bag's rows, the Chronicle's line; no console errors.
 - Phase 8 (Polish) passed Rob's final phone test (10 December 2026), its done-when: every phase of the build is done and passed. Any
   later work is new, outside the phases; it keeps the working rules (the checks before every push, Rob reads new words first, the
   credits exact, no balance or save change he has not approved).

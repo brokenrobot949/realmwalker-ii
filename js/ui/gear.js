@@ -8,15 +8,14 @@ import { drawStill, heroLook } from '../sprite.js';
 import { itemName, propWords, upMark } from '../loot.js';
 import { el, btn } from './dom.js';
 import { icon } from './icons.js';
-import { SET_BY_ID, SET_ANSWER_AT, SET_ROLE_AT } from '../../data/sets.js';
-import { setCount, setRoleWords } from '../sets.js';
-import { ROLES } from '../../data/companions.js';
+import { SET_BY_ID } from '../../data/sets.js';
+import { hasSigil } from '../sets.js';
 
-// A set piece's line in Gear and the Bag (Phase 5, step 5): "Rimelock set, 2 of 4 worn: answers Armoured".
-export function setWords(hero, id) {
-  const set = SET_BY_ID[id], n = setCount(hero, id);
-  const does = n >= SET_ROLE_AT ? `: answers ${set.trait}; ${ROLES[set.role].name}, ${setRoleWords(set)}` : n >= SET_ANSWER_AT ? `: answers ${set.trait}` : '';
-  return `${set.word} set, ${n} of 4 worn${does}`;
+// A set piece's line in Gear, the Bag and the reveal (the Sigils): "Rimelock set piece, sigil drawn" or "Rimelock set piece: the
+// enchanter can draw its sigil".
+export function setWords(hero, item) {
+  const set = SET_BY_ID[item.set];
+  return hasSigil(hero, item.set, item.slot) ? `${set.word} set piece, sigil drawn` : `${set.word} set piece: the enchanter can draw its sigil`;
 }
 
 export const SLOT_NAME = Object.fromEntries(SLOTS.map((s) => [s.id, s.name]));
@@ -135,6 +134,6 @@ export function gearRow(hero, slot, onOpen = null) {
       el('span', { className: 'gear-name', textContent: item ? `${itemName(item)}${upMark(item)}` : 'Nothing yet' }),
       el('span', { className: 'gear-kind', textContent: item ? [SLOT_NAME[slot], rarityOf(item).name, kindName(item)].filter(Boolean).join(' · ') : SLOT_NAME[slot] }),
       item?.prop ? el('span', { className: 'gear-prop', textContent: propWords(item) }) : null,
-      item?.set ? el('span', { className: 'gear-set', textContent: setWords(hero, item.set) }) : null),
+      item?.set ? el('span', { className: 'gear-set', textContent: setWords(hero, item) }) : null),
     item ? el('span', { className: 'gear-power' }, el('b', { textContent: String(item.power) }), el('small', { textContent: 'power' })) : null), item);
 }

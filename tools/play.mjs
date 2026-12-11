@@ -11,6 +11,8 @@
 //   nextSkill(hero, rand)          the skill a player spends their next point on (`spend` spends them all on a visit)
 //   shopping(save)                 gold spent on a visit (Phase 5, step 3); `reserveOf` the gold kept for the next hire
 //   meetAll(save)                  every encounter on the road dealt with (Phase 6, step 3): lore read, boons taken, the safe door
+//   collector(save)                a player who draws every sigil found (the Sigils) and carries the best sets for each run
+//                                  (`carryBest`); the typical player never draws one, so difficulty is set without sets
 
 import { newSave } from '../js/save.js';
 import { beginHero, startQuest, wear, salvage, enchant, evolve, hire, takeAlong, learn, tithe, lookInShop, buy, upgrade, reforge, drink, openFind, meet } from '../js/actions.js';
@@ -24,7 +26,9 @@ import { suggestFor, guildOpen, isHired, hireFee } from '../js/guild.js';
 import { catchUp, act } from '../js/game.js';
 import { defaultLook } from '../js/hero.js';
 import { enchantBlocked, MYTHIC } from '../js/loot.js';
-import { build, raisePlinth } from '../js/actions.js';
+import { build, raisePlinth, drawSigil, carrySigil } from '../js/actions.js';
+import { piecesToDraw, setsDrawn } from '../js/sets.js';
+import { clearChance } from '../js/runs.js';
 import { nextPlinth } from '../js/legacy.js';
 import { BUILDING_IDS, nextCost } from '../js/stronghold.js';
 import { SMITH } from '../data/town.js';
@@ -51,6 +55,7 @@ export function visit(save, at, next = null, step = (s, t) => catchUp(s, t), cho
   const out = step(save, at);
   meetAll(save);
   openAll(save);
+  drawAll(save);
   const options = evolveOptions(save.hero);
   if (options.length) act(save, evolve(save, choose(options, save)));
   spend(save);
@@ -66,6 +71,31 @@ export function visit(save, at, next = null, step = (s, t) => catchUp(s, t), cho
   // dust (Phase 5, step 2): a weapon with no property is inscribed as soon as the dust is there
   if (!enchantBlocked(h, 'weapon', 'inscribe')) act(save, enchant(save, 'weapon', 'inscribe'));
   return out;
+}
+
+// The Sigils (tools/sigils-plan.md): a collector draws every sigil it can on each visit, before the enchanter's other work, and
+// before a run carries the sets that give it the best chance there (each set's sigils tried on top of the best so far, twice
+// over, so two sets of two can come together). The typical player never draws a sigil.
+const COLLECT = new WeakSet();
+export const collector = (save) => { COLLECT.add(save); return save; };
+export function drawAll(save) {
+  if (!COLLECT.has(save) || save.activity.kind === 'run') return;
+  for (const i of piecesToDraw(save.hero)) act(save, drawSigil(save, i.id));
+}
+export function carryBest(save, d) {
+  const h = save.hero;
+  if (!COLLECT.has(save) || save.activity.kind === 'run') return;
+  let best = { ...h.carry }, top = clearChance(h, d);
+  for (let pass = 0; pass < 2; pass++) {
+    for (const s of setsDrawn(h)) {
+      h.carry = { ...best };
+      for (const slot of h.sigils[s.id]) h.carry[slot] = s.id;
+      const c = clearChance(h, d);
+      if (c > top + 1e-9) { top = c; best = { ...h.carry }; }
+    }
+  }
+  h.carry = Object.fromEntries(Object.keys(best).map((slot) => [slot, '']));
+  for (const [slot, set] of Object.entries(best)) act(save, carrySigil(save, slot, set));
 }
 
 // Every sealed find opened (Phase 5, step 4): the player opens them on each visit, so the smith and enchanter can work.

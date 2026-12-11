@@ -37,7 +37,7 @@ export const ACHIEVEMENTS = [
   a('every_tale', 'Every Tale', 'Tell every story arc', 'the Keeper of Tales', 'arcs', 6, 'stories'),
   a('last_word', 'The Last Word', 'Finish a rival', 'the Last Word', 'finished', 1, 'rivals'),
   a('open_hand', 'The Open Hand', 'Spare a rival', 'the Open Hand', 'spared', 1, 'rivals'),
-  a('matched', 'Matched', 'Wear all four pieces of one set', 'the Matched', 'matched', 4, 'pieces worn'),
+  a('matched', 'Matched', 'Carry all four sigils of one set', 'the Matched', 'matched', 4, 'sigils carried'),
   a('thrice_ascended', 'Thrice Ascended', 'Clear an Ascended III', 'the Thrice-Ascended', 'ascended', 3, 'tiers'),
   a('true_friend', 'True Friend', 'Bring a companion to bond rank 5', 'the True Friend', 'friend', 5, 'bond ranks'),
   a('full_guild', 'The Full Guild', 'Hire all eight companions', 'the Guildmaster', 'hired', 8, 'companions'),

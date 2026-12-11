@@ -9,7 +9,7 @@ import { BAG_SIZE } from './rules.js';
 import { random, randInt, pick, pickWeighted } from './rng.js';
 import { wrapFor, wornLook } from './looks.js';
 import { SET_SLOTS, SET_RARITIES } from '../data/sets.js';
-import { setName } from './sets.js';
+import { setName, hasSigil, undrawn } from './sets.js';
 import { keepFx } from './stronghold.js';
 
 export const SLOT_IDS = SLOTS.map((s) => s.id);
@@ -95,10 +95,12 @@ export function rollDrop(save, zone, better = 0, rolls = 1) {
 
 // A piece of a run's set (Phase 5, step 5): the helm, armour, gloves or boots, in the hero's own armour style; its rarity
 // rolled at the run's tier as any find's, then at least Epic (Legendary at an Ascended tier) and `better` (a Delver's) on
-// top, never past Legendary; its power in that rarity's range at the run's tier.
+// top, never past Legendary; its power in that rarity's range at the run's tier. Its slot is one whose sigil the hero has not
+// drawn (the Sigils), or any once all four are drawn.
 export function setPiece(save, d, set, ascended = 0, better = 0) {
   const hero = save.hero;
-  const slot = pick(save, SET_SLOTS);
+  const open = SET_SLOTS.filter((s) => !hasSigil(hero, set.id, s));
+  const slot = pick(save, open.length ? open : SET_SLOTS);
   const rolled = pickWeighted(save, RARITIES.map((_, i) => i), RARITY_WEIGHTS(d.tier));
   const rarity = Math.min(SET_RARITIES[1], Math.max(rolled, SET_RARITIES[0] + (ascended ? 1 : 0)) + better);
   const [lo, hi] = POWER_RANGES[rarity];
@@ -141,7 +143,7 @@ export function takeDrop(hero, item, autoUpTo = -1, from = null) {
     out.worn = true;
     out.sealed = item.sealed ?? null;
     if (worn) { out.replaced = opened(worn); putInBag(hero, out.replaced, out); }
-  } else if (item.rarity <= autoUpTo && !item.set) { // a set piece is never salvaged as it is found
+  } else if (item.rarity <= autoUpTo && !undrawn(hero, item)) { // a set piece is never salvaged as it is found until its sigil is drawn
     out.salvaged = true;
     out.dust = salvaged(hero, [item]);
   } else putInBag(hero, item, out);
@@ -151,9 +153,10 @@ export function takeDrop(hero, item, autoUpTo = -1, from = null) {
 function putInBag(hero, item, out) {
   hero.bag.push(item);
   if (hero.bag.length <= BAG_SIZE) return;
-  // the weakest piece (lowest power, then the oldest) is salvaged to make room; a set piece only when the bag holds nothing else
+  // the weakest piece (lowest power, then the oldest) is salvaged to make room; a set piece whose sigil is not drawn only when
+  // the bag holds nothing else
   let weakest = 0;
-  const worse = (a, b) => (!!a.set !== !!b.set ? !a.set : a.power < b.power);
+  const worse = (a, b) => (undrawn(hero, a) !== undrawn(hero, b) ? !undrawn(hero, a) : a.power < b.power);
   for (let i = 1; i < hero.bag.length; i++) if (worse(hero.bag[i], hero.bag[weakest])) weakest = i;
   const [gone] = hero.bag.splice(weakest, 1);
   out.scrapped = gone;
@@ -228,5 +231,5 @@ export function enchantPiece(save, slot, way, key = null) {
 }
 
 // Pieces in the bag weaker than (or as strong as) what is worn in their slot: the "sell what you won't wear" button. Set
-// pieces are left out (worth keeping for the set); each has its own Salvage and Sell.
-export const outclassed = (hero) => hero.bag.filter((i) => !i.set && hero.gear[i.slot] && i.power <= hero.gear[i.slot].power);
+// pieces whose sigil is not drawn are left out (worth keeping for the enchanter); each has its own Salvage and Sell.
+export const outclassed = (hero) => hero.bag.filter((i) => !undrawn(hero, i) && hero.gear[i.slot] && i.power <= hero.gear[i.slot].power);
