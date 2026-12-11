@@ -887,7 +887,7 @@ export function mountMap(section, app) {
       ? ` Here ${by === 'class' ? `the ${CLASSES[hero.cls].name}` : (hero.companion ? companionNames(hero, hero.companion).short : 'another')} answers it already.` : '';
     const carry = sigilsDrawn(hero, set.id) && !allCarried(hero, set.id) && save.activity.kind !== 'run'
       ? btn('Carry them', () => app.carrySet(set.id), 'btn small') : null;
-    return el('div', { className: 'card-part set-part' }, el('h3', {}, icon('hanger', 'icon'), el('span', { textContent: `The ${set.word} set` })),
+    return el('div', { className: 'card-part set-part' }, el('h3', {}, icon('sigil', 'icon'), el('span', { textContent: `The ${set.word} set` })),
       el('p', { className: 'sub', textContent: setLine(hero, set) + already }), carry,
       el('p', { className: 'sub', textContent: `${odds} brings one of its pieces (a helm, armour, gloves or boots whose sigil ${firstName(hero)} lacks, in their own style): Epic, or Legendary at an Ascended tier. A failed run brings none.` }));
   }
@@ -1372,7 +1372,7 @@ export function mountMap(section, app) {
         options.length ? tile('signfork', 'Choose a class', running ? 'once the run is over' : options.map((id) => CLASSES[id].name).join(' or '), running ? null : () => app.choose()) : null,
         points ? tile('spark', `${points} skill point${points === 1 ? '' : 's'}`, 'to spend', () => app.skills()) : null,
         sealed ? tile('coffer', `${sealed} find${sealed === 1 ? '' : 's'}`, 'to open', () => app.reveal()) : null,
-        toDraw ? tile('hanger', `${toDraw} set piece${toDraw === 1 ? '' : 's'}`, 'to draw', () => toEnchanter()) : null,
+        toDraw ? tile('sigil', `${toDraw} set piece${toDraw === 1 ? '' : 's'}`, 'to draw', () => toEnchanter()) : null,
         road ? tile('signpost', 'On the road', road === 1 ? 'something happened' : `${road} things happened`, () => app.road()) : null,
         retire ? tile('laurel', 'Retire', 'the story is told', () => app.retire()) : null,
       ].filter(Boolean);

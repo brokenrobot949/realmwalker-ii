@@ -48,7 +48,7 @@ export function sigilBook(app) {
     };
     const carried = Object.keys(setsCarried(hero));
     put(box,
-      el('h3', {}, icon('hanger', 'icon'), el('span', { textContent: 'Sigil Book' })),
+      el('h3', {}, icon('sigil', 'icon'), el('span', { textContent: 'Sigil Book' })),
       el('p', { className: 'sub', textContent: `${firstName(hero)} carries up to four sigils, one each for helm, armour, gloves and boots. Two of one set answer its trait in every run; four add its role, and +2% power in its own run.` }),
       running ? el('p', { className: 'hint', textContent: 'Sigils are changed once the run is over.' }) : null,
       el('div', { className: 'sigil-places' }, SET_SLOTS.map(place)),
