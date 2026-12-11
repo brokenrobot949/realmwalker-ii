@@ -33,11 +33,15 @@ export function shopCard(save, app) {
       const worn = hero.gear[item.slot];
       const gain = item.power - (worn?.power ?? 0);
       const price = shopPrice(hero, item);
-      const vs = !worn ? 'nothing worn there' : gain > 0 ? `+${num(gain)} over ${itemName(worn)}${upMark(worn)}` : `weaker than ${itemName(worn)}${upMark(worn)}`;
+      const name = worn && `${itemName(worn)}${upMark(worn)} (${num(worn.power)})`;
+      const share = worn?.power > 0 ? Math.max(1, Math.round(Math.abs(gain) / worn.power * 100)) : 0;
+      const pct = share && share <= 100 ? ` (${gain > 0 ? '+' : '−'}${share}%)` : share ? ': more than double' : '';
+      const vs = !worn ? 'Nothing worn there' : gain > 0 ? `+${num(gain)} power over ${name}${pct}`
+        : gain < 0 ? `−${num(-gain)} power against ${name}${pct}` : `The same power as ${name}`;
       return tinted(el('div', { className: 'town-row' },
         el('div', { className: 'town-head' }, el('span', { className: 'n rarity', textContent: itemName(item) }), el('span', { className: 'town-power', textContent: `${num(item.power)} power` })),
         el('span', { className: 'hint', textContent: [SLOT_NAME[item.slot], RARITIES[item.rarity].name, kindName(item), propWords(item)].filter(Boolean).join(' · ') }),
-        el('span', { className: gain > 0 ? 'town-vs up' : 'town-vs', textContent: vs }),
+        el('span', { className: `town-vs${gain > 0 || !worn ? ' up' : gain < 0 ? ' down' : ''}`, textContent: vs }),
         el('div', { className: 'town-ways' }, btn(priced(hero, 'Buy', price), () => app.buy(item.id), 'btn small town-btn', { disabled: hero.gold < price }))), item);
     }) : el('p', { className: 'hint', textContent: 'Sold out until the fresh stock comes in.' }));
 }

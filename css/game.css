@@ -576,6 +576,7 @@ select.pick:focus, input.text-input:focus { outline: none; border-color: var(--s
 .town-does { color: var(--gold); }
 .town-vs { font-size: 0.8rem; color: var(--muted); }
 .town-vs.up { color: var(--green); }
+.town-vs.down { color: var(--red-text); }
 .town-ways { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
 .town-btn { border-color: color-mix(in srgb, var(--gold) 50%, var(--line)); }
 .town-btn.reforge { border-color: var(--gold); }
