@@ -27,21 +27,25 @@ export function shopCard(save, app) {
   const items = save.shop?.items ?? [];
   const hours = Math.max(1, Math.ceil(restockIn(save) / 3600e3));
   return el('div', { className: 'town-part' },
-    el('p', { className: 'sub' }, `Pieces in ${hero.name}'s own kind, never better than a find in their best zone. `, el('b', { textContent: `Fresh stock in ${hours} hour${hours === 1 ? '' : 's'}.` })),
+    el('p', { className: 'sub' }, `Pieces in ${hero.name}'s own kind, never better than a find in their best zone. Each is held up against what is worn by base power, before the smith's upgrades. `, el('b', { textContent: `Fresh stock in ${hours} hour${hours === 1 ? '' : 's'}.` })),
     discountLine(hero),
     items.length ? items.map((item) => {
       const worn = hero.gear[item.slot];
-      const gain = item.power - (worn?.power ?? 0);
+      // held up by base power, the power each piece was found with, before the smith's upgrades (Rob, after the Sigils), so
+      // the player sees what each can become: the smith adds a tenth of a piece's base for each upgrade
+      const gain = item.base - (worn?.base ?? 0);
       const price = shopPrice(hero, item);
-      const name = worn && `${itemName(worn)}${upMark(worn)} (${num(worn.power)})`;
-      const share = worn?.power > 0 ? Math.max(1, Math.round(Math.abs(gain) / worn.power * 100)) : 0;
+      const name = worn && `${itemName(worn)}${upMark(worn)} (base ${num(worn.base)})`;
+      const share = worn?.base > 0 ? Math.max(1, Math.round(Math.abs(gain) / worn.base * 100)) : 0;
       const pct = share && share <= 100 ? ` (${gain > 0 ? '+' : '−'}${share}%)` : share ? ': more than double' : '';
-      const vs = !worn ? 'Nothing worn there' : gain > 0 ? `+${num(gain)} power over ${name}${pct}`
-        : gain < 0 ? `−${num(-gain)} power against ${name}${pct}` : `The same power as ${name}`;
+      const vs = !worn ? 'Nothing worn there' : gain > 0 ? `+${num(gain)} base power over ${name}${pct}`
+        : gain < 0 ? `−${num(-gain)} base power against ${name}${pct}` : `The same base power as ${name}`;
+      const now = worn?.up ? `With the smith's${upMark(worn)}, the worn piece has ${num(worn.power)} power now.` : null;
       return tinted(el('div', { className: 'town-row' },
         el('div', { className: 'town-head' }, el('span', { className: 'n rarity', textContent: itemName(item) }), el('span', { className: 'town-power', textContent: `${num(item.power)} power` })),
         el('span', { className: 'hint', textContent: [SLOT_NAME[item.slot], RARITIES[item.rarity].name, kindName(item), propWords(item)].filter(Boolean).join(' · ') }),
         el('span', { className: `town-vs${gain > 0 || !worn ? ' up' : gain < 0 ? ' down' : ''}`, textContent: vs }),
+        now ? el('span', { className: 'hint', textContent: now }) : null,
         el('div', { className: 'town-ways' }, btn(priced(hero, 'Buy', price), () => app.buy(item.id), 'btn small town-btn', { disabled: hero.gold < price }))), item);
     }) : el('p', { className: 'hint', textContent: 'Sold out until the fresh stock comes in.' }));
 }

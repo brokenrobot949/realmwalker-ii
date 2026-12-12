@@ -1729,6 +1729,12 @@ recommendation to leave every run's target alone. Built (save version 21, within
 - Nothing retuned: the typical player draws no sigil and set drops pick from all four slots for them, so every simulated career,
   run, fork and the gold rule are as before. `check.mjs` section 31; section 19 rewritten for carried sigils.
 
+## After the Sigils
+Asked by Rob (12 December 2026), no save version change, no balance change:
+- The shop and the Bag hold a piece up against what is worn by base power (`base`, the power it was found with, before the
+  smith's upgrades), so the player sees what each piece can become; the shop adds the worn piece's power now when it is upgraded,
+  and a Bag row its base when upgraded. What goes on by itself (finds, a piece bought) and the salvage buttons still go by power.
+
 ## Status
 - The Sigils (save version 21) built and pushed (11 December 2026), waiting for Rob's phone test. Tested at 375 x 812 in the browser: the
   version-20 save upgraded (its set pieces drawn free, the worn pair carried), the Map's "3 set pieces to draw" tile opening the

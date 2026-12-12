@@ -44,11 +44,11 @@ export function mountBag(section, app) {
       const sorted = [...hero.bag].sort((a, b) => SLOT_ORDER[a.slot] - SLOT_ORDER[b.slot] || b.power - a.power);
       put(list, sorted.length ? sorted.map((item) => {
         const worn = hero.gear[item.slot];
-        const diff = worn ? item.power - worn.power : item.power;
+        const diff = worn ? item.base - worn.base : item.base; // by base power, before the smith's upgrades, as the shop
         const row = el('div', { className: 'piece' },
           el('span', { className: 'n rarity', textContent: `${itemName(item)}${upMark(item)}` }),
-          el('span', { className: 'd' }, `${SLOT_NAME[item.slot]}, ${RARITIES[item.rarity].name}, power ${item.power} `,
-            el('span', { className: diff > 0 ? 'up' : diff < 0 ? 'down' : '', textContent: worn ? `(${diff > 0 ? '+' : ''}${diff} on worn)` : '(slot empty)' })),
+          el('span', { className: 'd' }, `${SLOT_NAME[item.slot]}, ${RARITIES[item.rarity].name}, power ${item.power}${item.up ? `, base ${item.base}` : ''} `,
+            el('span', { className: diff > 0 ? 'up' : diff < 0 ? 'down' : '', textContent: worn ? `(${diff > 0 ? '+' : ''}${diff} base on worn)` : '(slot empty)' })),
           item.prop ? el('span', { className: 'd prop', textContent: propWords(item) }) : null,
           item.set ? el('span', { className: 'd set', textContent: setWords(hero, item) }) : null,
           el('span', { className: 'acts' },
