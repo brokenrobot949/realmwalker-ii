@@ -157,6 +157,10 @@ import { boonSize, boonEffect } from '../js/boons.js';
 import { BOONS, BOON_IDS, BOON_BY_ID } from '../data/legacy.js';
 import { defaultLook } from '../js/hero.js';
 import { mythicWeapon, trophyWeapon } from '../js/loot.js';
+import { itemName as nameOf, isMythic, mythicName, refit as refitPiece } from '../js/loot.js';
+import { MYTHIC_NAMES, NAMES as GEAR_NAMES } from '../data/loot.js';
+import { aPiece } from '../js/chronicle.js';
+import { random as roll1, randInt as rollInt } from '../js/rng.js';
 import { duelPower } from '../js/duel.js';
 import { rankOf as bondRank } from '../js/guild.js';
 import { BUILDINGS as KEEP_BUILDINGS, buildCost } from '../data/stronghold.js';
@@ -3952,6 +3956,35 @@ console.log('\n31. The Sigils: set bonuses drawn at the enchanter into the hero\
   const bad = told.filter((l) => !l || /[{}]|undefined|NaN/.test(l.text));
   check(told.some((l) => /^\S+ had the enchanter draw the sigil from the Legendary Rimelock Coif: the Rimelock helm sigil \(1 of 4 drawn\)\.$/.test(l.text)) && told.every((l) => l.k === 'trade') && !bad.length,
     `the Chronicle's line: "${told[0]?.text}"`);
+}
+
+console.log('\n32. Named Mythic weapons: one name for each class');
+{
+  const names = Object.values(MYTHIC_NAMES);
+  check(Object.keys(CLASSES).every((c) => MYTHIC_NAMES[c]) && Object.keys(MYTHIC_NAMES).length === Object.keys(CLASSES).length && new Set(names).size === names.length &&
+    names.every((n) => !Object.values(GEAR_NAMES.weapon).flat().includes(n)),
+    `all ${names.length} classes have a Mythic name of their own, none an ordinary weapon's`);
+  // made with the class's name, and the dice after it as they were (the old name roll is still made)
+  const s = fresh('human', 'scout', 32100), h = s.hero;
+  Object.assign(h, { level: 62, cls: 'assassin' });
+  const twin = structuredClone(s);
+  const m = mythicWeapon(s, BEYOND);
+  roll1(twin); rollInt(twin, 0, GEAR_NAMES.weapon.dagger.length - 1);
+  check(m.name === MYTHIC_NAMES.assassin && nameOf(m) === 'The Quiet Hour' && aPiece(m) === 'the Quiet Hour' && s.rng === twin.rng,
+    `an Assassin's Mythic weapon is "${nameOf(m)}" ("carrying ${aPiece(m)}"), and the dice after it are unchanged`);
+  // evolving keeps the name within a family and gives the new class's across one
+  const sq = { ...m, kind: 'sword', name: MYTHIC_NAMES.squire };
+  check(refitPiece(sq, 'knight').name === MYTHIC_NAMES.squire && refitPiece(sq, 'berserker').name === MYTHIC_NAMES.berserker && refitPiece(sq, 'berserker').kind === 'axe',
+    `a Squire's ${MYTHIC_NAMES.squire} stays ${MYTHIC_NAMES.squire} on a Knight, and becomes ${refitPiece(sq, 'berserker').name} refitted for a Berserker`);
+  // an older save's Mythic weapons take their names: worn, in the bag (another family: the nearest class of the line with it) and in the Hall
+  const old = structuredClone(toStored(s));
+  old.hero.gear.weapon = { ...m, name: 'Stiletto' };
+  old.hero.bag.push({ ...m, id: 99, kind: 'bow', name: 'Longbow' });
+  const up = migrate(old);
+  const kept = migrate(structuredClone(toStored(up)));
+  check(isMythic(up.hero.gear.weapon) && up.hero.gear.weapon.name === MYTHIC_NAMES.assassin && up.hero.bag.at(-1).name === MYTHIC_NAMES.scout &&
+    mythicName('necromancer', 'sword') === MYTHIC_NAMES.squire && same(up, kept),
+    `an older save's unnamed Mythic weapons are named as it loads (${up.hero.gear.weapon.name}; a bow in an Assassin's bag ${up.hero.bag.at(-1).name}), and stay so`);
 }
 
 console.log(failures ? `\n${failures} check(s) failed.` : '\nAll checks passed.');

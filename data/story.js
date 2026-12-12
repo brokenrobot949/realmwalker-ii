@@ -36,7 +36,7 @@ export const LINES = {
   enchant: "The enchanter bound {prop} into {name}'s {item} ({dust} dust).",
   // the town (Phase 5, step 3)
   buy: 'Bought: {item} ({gold} gold).',
-  upgrade: 'The smith took the {item} to +{up} ({gold} gold).',
+  upgrade: 'The smith took {item} to +{up} ({gold} gold).',
   reforge: 'Reforged: the {piece} is {rarity} now ({gold} gold).',
   drink: 'Before setting out, {name} drank {drink} ({does}).',
   // sealed finds (Phase 5, step 4): a find better than what is worn goes on sealed, and opening it is how you see it

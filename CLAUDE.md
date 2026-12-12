@@ -1734,6 +1734,13 @@ Asked by Rob (12 December 2026), no save version change, no balance change:
 - The shop and the Bag hold a piece up against what is worn by base power (`base`, the power it was found with, before the
   smith's upgrades), so the player sees what each piece can become; the shop adds the worn piece's power now when it is upgraded,
   and a Bag row its base when upgraded. What goes on by itself (finds, a piece bought) and the salvage buttons still go by power.
+- Every Mythic weapon is named for its class (`MYTHIC_NAMES` in `data/loot.js`, one for each of the 21, Claude's names; `mythicName`,
+  `isMythic` in `js/loot.js`), its name standing alone as a relic's ("Dawnbreaker", "the Quiet Hour" in a line). It keeps its name
+  when its hero evolves within a family; refitted to another family it takes the new class's. The roll that once picked an ordinary
+  name is still made, so no dice moved. An older save's Mythic weapons (worn, in the bag, in the Hall's glass case) are named as it
+  loads (`nameMythics` in `js/save.js`): a weapon of another family than the class's takes the nearest class of the line back that
+  fights with it, else the first that does. The smith's Chronicle line takes the piece with its article ("The smith took
+  Dawnbreaker to +3"). `check.mjs` section 32.
 
 ## Status
 - The Sigils (save version 21) built and pushed (11 December 2026), waiting for Rob's phone test. Tested at 375 x 812 in the browser: the

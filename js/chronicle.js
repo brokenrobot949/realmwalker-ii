@@ -13,7 +13,7 @@ import { SKILLS } from './skills.js';
 import { COMPANIONS, STRONGER_AT, MOVE_AT } from '../data/companions.js';
 import { roleText } from './guild.js';
 import { roomsOf, runFor, playing, isEndless, isWorldBoss, ASCENDED, walkersNorth } from './runs.js';
-import { itemName, propWords } from './loot.js';
+import { itemName, propWords, isMythic } from './loot.js';
 import { CHRONICLE_MAX, HIGHLIGHTS_KEPT, nextClasses, classAnswers } from './rules.js';
 import { CLASSES } from '../data/classes.js';
 import { RARITIES } from '../data/items.js';
@@ -41,9 +41,10 @@ const plural = (name) => { const head = name.split(/ of | from /)[0]; return /[^
 export const aPiece = (item) => {
   const name = itemName(item);
   if (/^The /.test(name)) return inLine(name);
-  return plural(name) || BARE.has(item.name) ? name : a(name);
+  return plural(name) || BARE.has(item.name) || isMythic(item) ? name : a(name);
 };
-export const thePiece = (item) => `the ${itemName(item).replace(/^The /, '')}`;
+// A Mythic weapon is named: "Dawnbreaker", "the Quiet Hour".
+export const thePiece = (item) => (isMythic(item) ? inLine(itemName(item)) : `the ${itemName(item).replace(/^The /, '')}`);
 const itOf = (item) => (plural(itemName(item)) ? 'them' : 'it');
 const ordinal = (n) => `${n}${[11, 12, 13].includes(n % 100) ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
 const hours = (secs) => { const h = Math.round((secs / 3600) * 10) / 10; return `${h} hour${h === 1 ? '' : 's'}`; };
@@ -223,7 +224,7 @@ function lineFor(save, e) {
     case 'enchant': return line('trade', fill(LINES.enchant, { prop: propWords(e.item), item: itemName(e.item).replace(/^The /, ''), dust: num(e.dust) }));
     case 'sigil': return line('trade', fill(LINES.sigil, { piece: thePiece(e.item), set: SET_BY_ID[e.set].word, slot: e.slot, count: e.count }), { r: e.item.rarity });
     case 'buy': return line('trade', fill(LINES.buy, { item: itemName(e.item), gold: num(e.gold) }), { r: e.item.rarity });
-    case 'upgrade': return line('trade', fill(LINES.upgrade, { item: itemName(e.item).replace(/^The /, ''), up: e.item.up, gold: num(e.gold) }), { r: e.item.rarity });
+    case 'upgrade': return line('trade', fill(LINES.upgrade, { item: thePiece(e.item), up: e.item.up, gold: num(e.gold) }), { r: e.item.rarity });
     case 'reforge': return line('trade', fill(LINES.reforge, { piece: e.item.name.replace(/^The /, ''), rarity: RARITIES[e.item.rarity].name, gold: num(e.gold) }), { r: e.item.rarity, hl: true });
     case 'plinth': return line('legacy', fill(HALL_TEXT.plinthLine, { gold: num(e.gold), legend: e.legend, plinth: PLINTHS[e.plinth].lower }));
     case 'build': return line('keep', fill(KEEP_TEXT.chronicle, { gold: num(e.gold), building: BUILDING_BY_ID[e.building].name.replace(/^The /, ''), n: e.level }));

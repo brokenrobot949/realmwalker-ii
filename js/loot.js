@@ -3,7 +3,7 @@
 
 import { SLOTS, RARITIES } from '../data/items.js';
 import { CLASSES } from '../data/classes.js';
-import { POWER_RANGES, TIER_STEP, RARITY_WEIGHTS, SELL_VALUE, NAMES, STARTING_NAMES, STARTING_POWER, SALVAGE_DUST, PROP_IDS, PROP_SLOTS,
+import { POWER_RANGES, TIER_STEP, RARITY_WEIGHTS, SELL_VALUE, NAMES, MYTHIC_NAMES, STARTING_NAMES, STARTING_POWER, SALVAGE_DUST, PROP_IDS, PROP_SLOTS,
   ENCHANT_COST, ENCHANT_WAYS, propSize, propText } from '../data/loot.js';
 import { BAG_SIZE } from './rules.js';
 import { random, randInt, pick, pickWeighted } from './rng.js';
@@ -35,6 +35,7 @@ export function refit(piece, cls) {
   const item = veil === (piece.veil ?? null) ? piece : { ...piece, veil };
   if (!item.kind || !kind || item.kind === kind) return item;
   if (item.set) return { ...item, kind, name: setName(item, kind) };
+  if (isMythic(item)) return { ...item, kind, name: mythicName(cls, kind) };
   if (STARTING_NAMES[item.slot]?.[item.kind] === item.name) return { ...item, kind, name: STARTING_NAMES[item.slot][kind] };
   const from = NAMES[item.slot][item.kind] ?? [], to = NAMES[item.slot][kind];
   return { ...item, kind, name: to[Math.max(0, from.indexOf(item.name)) % to.length] };
@@ -42,8 +43,17 @@ export function refit(piece, cls) {
 // Every worn slot, refitted for `cls` (a slot's piece is the same object when nothing changes).
 export const refitGear = (gear, cls) => Object.fromEntries(Object.entries(gear).map(([slot, item]) => [slot, item ? refit(item, cls) : null]));
 
-// "Rare Riveted Coif"; a relic's name stands alone.
-export const itemName = (item) => (item.slot === 'relic' ? item.name : `${RARITIES[item.rarity].name} ${item.name}`);
+// "Rare Riveted Coif"; a relic's name and a Mythic weapon's stand alone.
+export const itemName = (item) => (item.slot === 'relic' || isMythic(item) ? item.name : `${RARITIES[item.rarity].name} ${item.name}`);
+
+// A Mythic weapon's name (`MYTHIC_NAMES`): the class's own, or, for a weapon of another family than the class's (one in the
+// bag of an older save), the nearest class of the hero's line back that fights with that family, else the first that does.
+export const isMythic = (item) => item?.slot === 'weapon' && item.rarity === RARITIES.length - 1;
+export const MYTHIC_NAME_SET = new Set(Object.values(MYTHIC_NAMES));
+export function mythicName(cls, kind) {
+  for (let c = cls; c; c = CLASSES[c]?.from) if (CLASSES[c]?.weapon === kind) return MYTHIC_NAMES[c];
+  return MYTHIC_NAMES[Object.keys(CLASSES).find((c) => CLASSES[c].weapon === kind) ?? cls];
+}
 export const sellValue = (item) => SELL_VALUE[item.rarity] ?? 1;
 // Salvaging pays enchanter's dust by rarity (Phase 5, step 2).
 // Each smith's upgrade on a piece adds a quarter (Phase 5, step 3).
@@ -110,15 +120,16 @@ export function setPiece(save, d, set, ascended = 0, better = 0) {
 }
 
 // A Mythic weapon, the only way one is ever made (doc: "Mythic is still weapons only, from the Forgotten Beyond alone"):
-// the hero's own weapon family, Mythic's power range raised by the Beyond's tier, a weapon's name.
+// the hero's own weapon family, Mythic's power range raised by the Beyond's tier, the class's Mythic name. The roll that
+// once picked an ordinary weapon's name is still made, so the dice after it are as they were.
 export const MYTHIC = RARITIES.length - 1;
 export function mythicWeapon(save, d) {
   const hero = save.hero;
   const [lo, hi] = POWER_RANGES[MYTHIC];
   const power = Math.max(1, Math.round((lo + random(save) * (hi - lo)) * (1 + TIER_STEP * (d.tier - 1))));
   const kind = kindFor(hero.cls, 'weapon');
-  const list = NAMES.weapon[kind];
-  return { id: nextId(hero), slot: 'weapon', rarity: MYTHIC, power, name: list[randInt(save, 0, list.length - 1)], kind, zone: d.zone, at: save.clock, prop: null, ...FRESH(power) };
+  randInt(save, 0, NAMES.weapon[kind].length - 1);
+  return { id: nextId(hero), slot: 'weapon', rarity: MYTHIC, power, name: mythicName(hero.cls, kind), kind, zone: d.zone, at: save.clock, prop: null, ...FRESH(power) };
 }
 
 // The Nemesis's weapon, the trophy of finishing it (Phase 6, step 4): a Legendary weapon in the hero's own family, named for

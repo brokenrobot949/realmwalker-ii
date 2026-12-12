@@ -61,8 +61,21 @@ export const STARTING_NAMES = {
   armour: { mail: 'Threadbare Mail', leather: 'Threadbare Leathers', cloth: 'Threadbare Robes', plate: 'Threadbare Plate' },
 };
 
+// The Mythic weapons' names (Rob, after the Sigils): one for each class, given to every Mythic weapon a hero of that class
+// brings back from the Forgotten Beyond. A Mythic weapon's name stands alone, as a relic's does ("Dawnbreaker", not
+// "Mythic Longsword"). It keeps its name when its hero evolves, unless the weapon is refitted to another family: then it takes
+// the new class's.
+export const MYTHIC_NAMES = {
+  squire: 'Firstvow', knight: 'Dawnbreaker', paladin: 'Mercy\'s Edge', dragoon: 'Wyrmfall',
+  berserker: 'Splitwinter', warlord: 'The Iron Mandate', raider: 'Saltreaver',
+  scout: 'Northwind', ranger: 'Farwhisper', beastmaster: 'Packsong', sharpshooter: 'The Long Silence',
+  thief: 'Lightfinger', assassin: 'The Quiet Hour', shadowdancer: 'Duskwaltz',
+  apprentice: 'First Spark', mage: 'Starwright', archmage: 'Prism of the Unmade', warlock: 'The Ninth Clause',
+  acolyte: 'Hearthward', cleric: 'The Last Benediction', necromancer: 'Gravesong',
+};
+
 // Names, from Realmwalker: weapons by family, armour by style and slot, relics on their own. A shown name is the
-// rarity and the name ("Rare Riveted Coif"), except relics, whose names stand alone. Cloaks are new in II.
+// rarity and the name ("Rare Riveted Coif"), except relics and Mythic weapons, whose names stand alone. Cloaks are new in II.
 export const NAMES = {
   weapon: {
     sword: ['Longsword', 'Broadsword', 'Falchion', 'Cutlass', 'Bastard Sword', 'Executioner\'s Blade', 'Duellist\'s Rapier', 'Zweihander', 'Hookfang Sabre', 'Widow-Edge'],

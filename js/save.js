@@ -31,6 +31,7 @@ import { BOON_IDS, BOON_OFFER, DEEDS, HALL_MAX, PLINTHS } from '../data/legacy.j
 import { ACHIEVEMENT_IDS } from '../data/achievements.js';
 import { BOOK_ZONES, BOOK_RUNS, BOOK_FOES, BOOK_BOSSES, BOOK_TALES, BOOK_ENCOUNTERS, BOOK_SETS } from '../data/bestiary.js';
 import { recall, isEarned } from './honours.js';
+import { isMythic, mythicName, MYTHIC_NAME_SET } from './loot.js';
 import { CAMPAIGN } from '../data/campaign.js';
 import { STORY_IDS } from '../data/stories.js';
 import { SKILL_IDS, BRANCH_IDS, SKILLS, treesOf, spentIn, pointsEarned, tierOf as treeTier, treeSize, maxRank, FORK_AT, MOVE_POINTS, CAPSTONE_POINTS } from './skills.js';
@@ -553,9 +554,18 @@ export function migrate(raw) {
   if (out.hero) tidyHero(out);
   else out.activity = FIELDS.fields.activity.make();
   tidyHonours(out);
+  nameMythics(out);
   if (raw.version < 18) recall(out);
   out.chronicle = out.chronicle.map((l) => trimLine(l));
   return out;
+}
+
+// Every Mythic weapon carries its class's name (Rob, after the Sigils): one found before then, with an ordinary weapon's name,
+// takes the name of the class of its hero's line that fights with its family, the living hero's and every legend's in the Hall.
+function nameMythics(save) {
+  const name = (cls, items) => { for (const i of items) if (i && isMythic(i) && !MYTHIC_NAME_SET.has(i.name)) i.name = mythicName(cls, i.kind); };
+  if (save.hero) name(save.hero.cls, [...Object.values(save.hero.gear), ...save.hero.bag]);
+  for (const l of save.hall) name(l.cls, l.case);
 }
 
 // Each achievement earned once, and only an earned one's title shown; the Bestiary's lists in the book's order, each entry once.
