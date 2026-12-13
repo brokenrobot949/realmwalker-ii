@@ -1741,6 +1741,10 @@ Asked by Rob (12 December 2026), no save version change, no balance change:
   loads (`nameMythics` in `js/save.js`): a weapon of another family than the class's takes the nearest class of the line back that
   fights with it, else the first that does. The smith's Chronicle line takes the piece with its article ("The smith took
   Dawnbreaker to +3"). `check.mjs` section 32.
+- The Hero tab's Record has a Renown card (`renownCard` in `js/ui/hero-tab.js`): the renown, the title it brings, a bar to the
+  next title with how much more it takes, the nine titles of `RENOWN_TITLES` (earned ticked, the one held lit, the next dashed,
+  the later dimmed) and where renown is won. In the Sigil Book a set whose sigils carried are working (two or more) shows green
+  with a soft glow (its places and its line, `active`); a set carried alone stays gold.
 
 ## Status
 - The Sigils (save version 21) built and pushed (11 December 2026), waiting for Rob's phone test. Tested at 375 x 812 in the browser: the

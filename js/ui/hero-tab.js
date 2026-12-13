@@ -32,6 +32,8 @@ import { skillsCard } from './skills.js';
 import { riteNote, riteLater, willTell } from './rite.js';
 import { boonList } from '../boons.js';
 import { titleOf } from '../legacy.js';
+import { RENOWN_TITLES } from '../../data/legacy.js';
+import { firstName } from '../chronicle.js';
 import { crestSvg } from './crest.js';
 import { campaignDone } from '../runs.js';
 
@@ -63,6 +65,7 @@ export function mountHero(section, app) {
   const skillCard = el('div', { className: 'card skill-card', id: 'skills' });
   const facts = el('div', { className: 'facts' });
   const bonusCard = el('div', { className: 'card' });
+  const renownCard = el('div', { className: 'card renown-card' });
   const gearHead = el('div', { className: 'split gear-head' });
   const slots = el('div', { className: 'gear-list' });
   const book = sigilBook(app); // the Sigil Book (the Sigils)
@@ -71,7 +74,7 @@ export function mountHero(section, app) {
     gear: el('div', { className: 'pane' }, gearHead, slots, el('p', { className: 'sub gear-note', textContent: 'A better find is put on at once; the piece it replaces goes to the Bag.' }), book.node),
     skills: el('div', { className: 'pane' }, skillCard),
     companion: el('div', { className: 'pane' }, compCard),
-    record: el('div', { className: 'pane' }, storyCard, facts, bonusCard),
+    record: el('div', { className: 'pane' }, storyCard, facts, renownCard, bonusCard),
   };
   const tabs = Object.fromEntries(PANES.map(([id, label]) => [id, el('button', { type: 'button', attrs: { role: 'tab', 'aria-selected': 'false' }, onclick: () => show(id) }, el('span', { textContent: label }))]));
   const tabBar = el('div', { className: 'subtabs', attrs: { role: 'tablist', 'aria-label': 'About the hero' } }, Object.values(tabs));
@@ -223,6 +226,17 @@ export function mountHero(section, app) {
         fact(num(hero.stats.found), 'Pieces found'),
         fact(`${num(hero.stats.clears)} of ${num(hero.stats.runs)}`, 'Runs cleared'),
         fact(num(hero.stats.gold), 'Gold earned in all'));
+      // renown's titles (Realmwalker's thresholds): the one held, the next and how far off, and the whole ladder
+      const ladder = RENOWN_TITLES, held = ladder.filter(([at]) => hero.renown >= at).length - 1, upNext = ladder[held + 1];
+      const from = ladder[held][0], share = upNext ? Math.min(1, (hero.renown - from) / (upNext[0] - from)) : 1;
+      put(renownCard, el('h2', { textContent: 'Renown' }),
+        el('p', { className: 'renown-now' }, el('b', { textContent: num(hero.renown) }), el('span', { textContent: ` renown: ${firstName(hero)} ${ladder[held][1]}` })),
+        el('div', { className: 'bar xp', attrs: { role: 'progressbar', 'aria-valuemin': String(from), 'aria-valuemax': String(upNext?.[0] ?? from), 'aria-valuenow': String(hero.renown) } },
+          el('span', { className: 'fill', attrs: { style: `width: ${Math.round(share * 100)}%` } })),
+        el('p', { className: 'sub', textContent: upNext ? `${num(upNext[0] - hero.renown)} more to be ${upNext[1]} (at ${num(upNext[0])}).` : 'The last title renown brings. Nothing is told of anyone more.' }),
+        el('ol', { className: 'renown-ladder' }, ladder.map(([at, title], i) => el('li', { className: i < held ? 'won' : i === held ? 'held' : i === held + 1 ? 'next' : 'later' },
+          el('span', { className: 'rmark', textContent: i <= held ? '✓' : '' }), el('span', { className: 'rtitle', textContent: title }), el('span', { className: 'rat', textContent: num(at) })))),
+        el('p', { className: 'hint', textContent: 'Renown is won by clearing dungeons, raids and chapters, felling World Bosses, coming back whole from the Forgotten Beyond, and winning in the Arena. Each hero earns their own.' }));
       const race = RACE_BONUS[hero.race], c = CLASSES[hero.cls];
       // the properties on the worn weapon and relic (Phase 5, step 2)
       const gearProps = ['weapon', 'relic'].filter((slot) => hero.gear[slot]?.prop).map((slot) => `${propWords(hero.gear[slot])} (${slot})`);

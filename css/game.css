@@ -194,6 +194,19 @@
 .rarity { color: var(--r); }
 .bonus { font-size: 0.88rem; color: var(--green); }
 .bonus .later { color: var(--muted); font-size: 0.8rem; }
+/* renown's titles on the Record: the one held, the next, and the ladder */
+.renown-card { display: grid; gap: 8px; }
+.renown-card h2, .renown-card p { margin: 0; }
+.renown-now b { color: var(--gold-bright); font-family: var(--display); font-size: 1.3rem; font-weight: 400; }
+.renown-ladder { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.renown-ladder li { display: grid; grid-template-columns: 1.4em 1fr auto; gap: 6px; align-items: baseline; padding: 3px 8px; border-radius: 6px; font-size: 0.88rem; }
+.renown-ladder .rmark { color: var(--green); }
+.renown-ladder .rat { color: var(--steel); font-variant-numeric: tabular-nums; }
+.renown-ladder .won { color: var(--text); }
+.renown-ladder .held { color: var(--gold-bright); background: color-mix(in srgb, var(--gold) 14%, transparent); }
+.renown-ladder .held .rmark { color: var(--gold-bright); }
+.renown-ladder .next { color: var(--text); border: 1px dashed color-mix(in srgb, var(--gold) 50%, var(--line)); }
+.renown-ladder .later { color: var(--muted); opacity: 0.7; }
 
 /* ----- the Bag tab ----- */
 .piece {
@@ -561,6 +574,9 @@ select.pick:focus, input.text-input:focus { outline: none; border-color: var(--s
 .sigil-place:disabled { cursor: default; opacity: 0.8; }
 .sigil-pick { display: flex; flex-wrap: wrap; gap: 6px; padding-left: 10px; }
 .sigil-pick .btn.on { border-color: var(--gold); color: var(--gold-bright); }
+.sigil-book > .gear-set.active { color: #7fdc8c; text-shadow: 0 0 6px rgba(79, 158, 92, 0.75); }
+.sigil-place.on.active { color: #7fdc8c; border-color: var(--green); box-shadow: 0 0 8px rgba(79, 158, 92, 0.45); }
+.sigil-place.on.active b { color: #a8e6b0; }
 .sigil-set { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
 .sigil-name { font-family: var(--display); }
 

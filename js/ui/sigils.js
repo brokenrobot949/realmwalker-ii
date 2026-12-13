@@ -31,7 +31,8 @@ export function sigilBook(app) {
     const place = (slot) => {
       const id = hero.carry[slot], any = setsDrawn(hero).some((s) => hasSigil(hero, s.id, slot));
       const now = id ? `${SET_BY_ID[id].word} sigil` : any ? 'Nothing carried.' : `No ${slot} sigil drawn yet.`;
-      const row = el('button', { type: 'button', className: `sigil-place${id ? ' on' : ''}${open === slot ? ' open' : ''}`, disabled: running || !any,
+      const live = id && (setsCarried(hero)[id] ?? 0) >= SET_ANSWER_AT; // its set's bonus is working
+      const row = el('button', { type: 'button', className: `sigil-place${id ? ' on' : ''}${live ? ' active' : ''}${open === slot ? ' open' : ''}`, disabled: running || !any,
         attrs: { 'aria-expanded': String(open === slot) }, onclick: () => { open = open === slot ? null : slot; draw(); } },
       el('b', { textContent: PLACE[slot] }), el('span', { textContent: now }));
       if (open !== slot || running) return row;
@@ -52,7 +53,7 @@ export function sigilBook(app) {
       el('p', { className: 'sub', textContent: `${firstName(hero)} carries up to four sigils, one each for helm, armour, gloves and boots. Two of one set answer its trait in every run; four add its role, and +2% power in its own run.` }),
       running ? el('p', { className: 'hint', textContent: 'Sigils are changed once the run is over.' }) : null,
       el('div', { className: 'sigil-places' }, SET_SLOTS.map(place)),
-      ...carried.map((id) => el('p', { className: 'gear-set', textContent: carriedWords(hero, id) })),
+      ...carried.map((id) => el('p', { className: `gear-set${setsCarried(hero)[id] >= SET_ANSWER_AT ? ' active' : ''}`, textContent: carriedWords(hero, id) })),
       ...setsDrawn(hero).map(setRow));
   };
   return { node: box, draw };
