@@ -145,13 +145,13 @@ again at half its chance), an Elf or Orc (10% more power), unlucky to lucky gear
 | The Inkwell | 43 | 4 rooms and a boss | Elusive, Warded | 75% | 74% | 75% | 70% | 75% | 84% | 83% | 61% to 85% | 87% | 94% |
 | The Mirror Grotto | 48 | 4 rooms and a boss | Beasts, Warded | 75% | 75% | 75% | 72% | 77% | 85% | 84% | 63% to 85% | 87% | 93% |
 | The Split Stair | 53 | 4 rooms and a boss | Beasts, Elusive | 75% | 75% | 75% | 71% | 76% | 84% | 83% | 61% to 82% | 85% | 88% |
-| The Shattered Throne | 60 | 4 rooms and a boss | Armoured, Infernal | 60% | 60% | 62% | 54% | 62% | 72% | 74% | 45% to 71% | 65% | 71% |
+| The Shattered Throne | 60 | 4 rooms and a boss | Armoured, Infernal | 60% | 60% | 62% | 54% | 62% | 72% | 74% | 45% to 71% | 64% | 71% |
 | The Siege of Thornwood Keep | 10 | 5 rooms and a boss | Armoured, Swarm | 66% | 68% | 69% | 64% | 70% | 80% | 78% | 52% to 80% | 94% | 95% |
 | The Sunken Court | 20 | 6 rooms and a boss | Undead, Warded | 66% | 67% | 67% | 63% | 69% | 80% | 78% | 54% to 79% | 90% | 95% |
 | The Ember Conclave | 26 | 6 rooms and a boss | Infernal, Warded | 66% | 65% | 66% | 61% | 67% | 78% | 76% | 48% to 83% | 90% | 95% |
 | The Frozen Host | 40 | 6 rooms and a boss | Undead, Swarm | 66% | 66% | 66% | 62% | 68% | 79% | 77% | 49% to 78% | 81% | 93% |
 | The Sunless Observatory | 50 | 6 rooms and a boss | Undead, Elusive | 66% | 68% | 69% | 64% | 70% | 79% | 79% | 48% to 77% | 81% | 88% |
-| The Shattered Vigil | 60 | 6 rooms and a boss | Undead, Armoured | 52% | 52% | 50% | 46% | 55% | 65% | 67% | 36% to 65% | 57% | 64% |
+| The Shattered Vigil | 60 | 6 rooms and a boss | Undead, Armoured | 52% | 52% | 50% | 46% | 55% | 65% | 67% | 36% to 65% | 56% | 63% |
 
 The Ashen Crypt opens at level 1, before the Guild opens at 5, so its 95% is set with no trait answered. The Shattered Throne and
 the Shattered Vigil are the Threshold's level-60 finale, set harder: 60% and 52%.
@@ -290,7 +290,7 @@ Worked out, over every length: back whole 75%, a Mythic weapon from 28% of exped
 2,000 expeditions through `catchUp` (Dwarves of every level-40 class in turn, with those builds): back whole 75%, 10.5 places crossed on average, 12% hurt, a Mythic
 weapon from 27%, 2.7 hours out on average, 1.35 times The Unmade Country's questing XP an hour while out. Other heroes:
 no trait answered 74%, a Halfling 85%, an Elf or Orc 83%, unlucky to lucky gear
-66% to 82%, 10 levels on 81%, 40 levels on (level 100) 88%.
+66% to 82%, 10 levels on 81%, 40 levels on (level 100) 87%.
 
 ### Ascended tiers (Real game code, reported)
 
@@ -328,20 +328,20 @@ questing in the best zone open at that level and against the newest run of its k
 | The Frostbound Vault | Ascended III | 62 | 60 | 178,750 | 76% | 1.1 times | 1.1 times (The Shattered Throne) |
 | The Resin Halls | Ascended I | 44 | 44 | 77,333 | 76% | 1.1 times | 1.0 times (The Inkwell) |
 | The Resin Halls | Ascended II | 56 | 56 | 137,350 | 76% | 1.1 times | 1.0 times (The Split Stair) |
-| The Resin Halls | Ascended III | 79 | 60 | 178,750 | 76% | 1.1 times | 0.7 times (The Shattered Throne) |
+| The Resin Halls | Ascended III | 80 | 60 | 178,750 | 75% | 1.1 times | 0.7 times (The Shattered Throne) |
 | Kingsbarrow | Ascended I | 48 | 48 | 99,200 | 76% | 1.1 times | 1.0 times (The Mirror Grotto) |
 | Kingsbarrow | Ascended II | 62 | 60 | 173,983 | 75% | 1.1 times | 1.2 times (The Shattered Throne) |
-| Kingsbarrow | Ascended III | past 100 | 60 | 197,817 | 70% | 1.0 times | 0.6 times (The Shattered Throne) |
+| Kingsbarrow | Ascended III | past 100 | 60 | 197,817 | 69% | 1.0 times | 0.6 times (The Shattered Throne) |
 | The Inkwell | Ascended I | 55 | 55 | 114,133 | 75% | 1.1 times | 0.9 times (The Split Stair) |
-| The Inkwell | Ascended II | 80 | 60 | 173,983 | 75% | 1.1 times | 0.7 times (The Shattered Throne) |
-| The Inkwell | Ascended III | past 100 | 60 | 197,817 | 29% | 0.4 times | 0.2 times (The Shattered Throne) |
+| The Inkwell | Ascended II | 81 | 60 | 173,983 | 75% | 1.1 times | 0.7 times (The Shattered Throne) |
+| The Inkwell | Ascended III | past 100 | 60 | 197,817 | 27% | 0.4 times | 0.2 times (The Shattered Throne) |
 | The Mirror Grotto | Ascended I | 64 | 60 | 166,833 | 77% | 1.2 times | 1.1 times (The Shattered Throne) |
-| The Mirror Grotto | Ascended II | past 100 | 60 | 190,667 | 65% | 0.9 times | 0.6 times (The Shattered Throne) |
-| The Mirror Grotto | Ascended III | past 100 | 60 | 214,500 | 8% | 0.2 times | 0.1 times (The Shattered Throne) |
+| The Mirror Grotto | Ascended II | past 100 | 60 | 190,667 | 64% | 0.9 times | 0.5 times (The Shattered Throne) |
+| The Mirror Grotto | Ascended III | past 100 | 60 | 214,500 | 7% | 0.2 times | 0.1 times (The Shattered Throne) |
 | The Split Stair | Ascended I | 74 | 60 | 166,833 | 76% | 1.2 times | 0.8 times (The Shattered Throne) |
-| The Split Stair | Ascended II | past 100 | 60 | 190,667 | 37% | 0.5 times | 0.3 times (The Shattered Throne) |
-| The Split Stair | Ascended III | past 100 | 60 | 214,500 | 0% | 0.1 times | 0.0 times (The Shattered Throne) |
-| The Shattered Throne | Ascended I | past 100 | 60 | 166,833 | 59% | 0.8 times | 0.5 times (The Shattered Throne) |
+| The Split Stair | Ascended II | past 100 | 60 | 190,667 | 35% | 0.5 times | 0.3 times (The Shattered Throne) |
+| The Split Stair | Ascended III | past 100 | 60 | 214,500 | 0% | 0.0 times | 0.0 times (The Shattered Throne) |
+| The Shattered Throne | Ascended I | past 100 | 60 | 166,833 | 57% | 0.8 times | 0.5 times (The Shattered Throne) |
 | The Shattered Throne | Ascended II | past 100 | 60 | 190,667 | 2% | 0.1 times | 0.1 times (The Shattered Throne) |
 | The Shattered Throne | Ascended III | past 100 | 60 | 214,500 | 0% | 0.0 times | 0.0 times (The Shattered Throne) |
 | The Siege of Thornwood Keep | Ascended I | 15 | 15 | 79,917 | 70% | 1.6 times | 1.8 times (The Siege of Thornwood Keep) |
@@ -356,10 +356,10 @@ questing in the best zone open at that level and against the newest run of its k
 | The Frozen Host | Ascended I | 52 | 52 | 526,083 | 71% | 1.9 times | 1.1 times (The Sunless Observatory) |
 | The Frozen Host | Ascended II | 70 | 60 | 783,521 | 68% | 1.8 times | 0.9 times (The Shattered Vigil) |
 | The Frozen Host | Ascended III | past 100 | 60 | 860,979 | 38% | 1.2 times | 0.5 times (The Shattered Vigil) |
-| The Sunless Observatory | Ascended I | 68 | 60 | 753,729 | 68% | 1.8 times | 0.9 times (The Shattered Vigil) |
-| The Sunless Observatory | Ascended II | past 100 | 60 | 837,146 | 43% | 1.3 times | 0.6 times (The Shattered Vigil) |
-| The Sunless Observatory | Ascended III | past 100 | 60 | 920,563 | 1% | 0.2 times | 0.1 times (The Shattered Vigil) |
-| The Shattered Vigil | Ascended I | past 100 | 60 | 804,375 | 52% | 1.5 times | 0.7 times (The Shattered Vigil) |
+| The Sunless Observatory | Ascended I | 68 | 60 | 753,729 | 67% | 1.8 times | 0.9 times (The Shattered Vigil) |
+| The Sunless Observatory | Ascended II | past 100 | 60 | 837,146 | 41% | 1.2 times | 0.5 times (The Shattered Vigil) |
+| The Sunless Observatory | Ascended III | past 100 | 60 | 920,563 | 0% | 0.2 times | 0.1 times (The Shattered Vigil) |
+| The Shattered Vigil | Ascended I | past 100 | 60 | 804,375 | 50% | 1.5 times | 0.6 times (The Shattered Vigil) |
 | The Shattered Vigil | Ascended II | past 100 | 60 | 893,750 | 1% | 0.3 times | 0.1 times (The Shattered Vigil) |
 | The Shattered Vigil | Ascended III | past 100 | 60 | 983,125 | 0% | 0.0 times | 0.0 times (The Shattered Vigil) |
 
@@ -387,7 +387,7 @@ of a starting class that answers none of the chapter's traits.
 | 7. The Land That Moves | 42 | The Margins | 60 | 3 and the climax | Elusive, Warded | 82% | 81% | 81% | 78% | 82% | 89% | 88% | 72% to 89% | 91% |
 | 8. What the Water Shows | 47 | Stillwater Hollow | 70 | 4 and the climax | Elusive, Venomous | 82% | 83% | 83% | 80% | 84% | 90% | 88% | 70% to 89% | 93% |
 | 9. Past the Seal | 56 | The Threshold Watch | 80 | 4 and the climax | Armoured, Infernal | 82% | 81% | 80% | 78% | 82% | 89% | 87% | 73% to 87% | 88% |
-| 10. The Unmade Country | 60 | The Unmade Country | 90 | 4 and the climax | Swarm, Warded | 82% | 82% | 83% | 79% | 83% | 89% | 88% | 75% to 87% | 85% |
+| 10. The Unmade Country | 60 | The Unmade Country | 90 | 4 and the climax | Swarm, Warded | 82% | 82% | 83% | 79% | 83% | 89% | 88% | 75% to 87% | 84% |
 
 Careers that follow the story (the morning-and-evening player): on each look the hero sets out on the next chapter if it is open,
 else goes into the newest dungeon or raid open to them, then quests for the rest of the eight hours (a hero with two injuries rests
@@ -406,9 +406,9 @@ the chapter at the first attempt.
 | 7. The Land That Moves | 42 | 82% | 93% | 1, 3 | 44 | 5.0 |
 | 8. What the Water Shows | 47 | 82% | 89% | 1, 3 | 49 | 5.7 |
 | 9. Past the Seal | 56 | 82% | 74% | 1, 3 | 57 | 7.1 |
-| 10. The Unmade Country | 60 | 82% | 86% | 1, 3 | 62 | 7.7 |
+| 10. The Unmade Country | 60 | 82% | 84% | 1, 4 | 62 | 7.7 |
 
-The whole campaign: told in 11 tries (middle; 10 to 14), 90% of chapters finished at the first
+The whole campaign: told in 11 tries (middle; 10 to 15), 90% of chapters finished at the first
 try, the tenth chapter told on day 7.7 (middle; 6.7 to 9.1 for the 10th to 90th percentile). Renown at the end:
 200 (middle).
 
@@ -469,19 +469,19 @@ chain over the injury carried into a run), not rolled, so a 3% gap is not lost i
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Knight / Berserker | 20 to 39 | 97,520 | 98,862 | -1.5% | -1.4% | -1.4% | -1.3% | -1.0% | -0.9% | -0.9% | -0.9% | within 3% |
 | Paladin / Dragoon | 40 to 59 | 187,622 | 182,827 | +2.7% | +2.7% | +2.6% | +2.6% | +1.8% | +1.7% | +1.7% | +1.7% | within 3% |
-| Paladin / Dragoon | 60 to 72 | 272,633 | 265,311 | +2.8% | +2.8% | +2.8% | +2.8% | +1.8% | +1.8% | +1.8% | +1.8% | within 3% |
+| Paladin / Dragoon | 60 to 72 | 273,068 | 265,618 | +2.8% | +2.8% | +2.8% | +2.8% | +1.8% | +1.8% | +1.8% | +1.8% | within 3% |
 | Warlord / Raider | 40 to 59 | 211,018 | 205,354 | +2.9% | +2.8% | +2.8% | +2.7% | +1.9% | +1.9% | +1.8% | +1.8% | within 3% |
-| Warlord / Raider | 60 to 72 | 313,174 | 313,419 | -0.1% | -0.1% | -0.1% | -0.1% | -0.1% | -0.1% | -0.1% | -0.0% | within 3% |
+| Warlord / Raider | 60 to 72 | 313,654 | 313,994 | -0.1% | -0.1% | -0.1% | -0.1% | -0.1% | -0.1% | -0.1% | -0.1% | within 3% |
 | Ranger / Thief | 20 to 39 | 103,173 | 104,845 | -1.6% | -1.6% | -1.6% | -1.6% | -1.1% | -1.1% | -1.1% | -1.0% | within 3% |
 | Beastmaster / Sharpshooter | 40 to 59 | 206,919 | 209,861 | -1.5% | -1.4% | -1.4% | -1.4% | -1.0% | -1.0% | -0.9% | -0.9% | within 3% |
-| Beastmaster / Sharpshooter | 60 to 72 | 279,751 | 277,011 | +0.8% | +0.9% | +1.0% | +1.0% | +0.5% | +0.6% | +0.6% | +0.7% | within 3% |
+| Beastmaster / Sharpshooter | 60 to 72 | 280,530 | 280,124 | -0.0% | +0.1% | +0.1% | +0.2% | -0.0% | +0.1% | +0.1% | +0.1% | within 3% |
 | Assassin / Shadowdancer | 40 to 59 | 198,533 | 202,263 | -1.8% | -1.8% | -1.8% | -1.9% | -1.2% | -1.2% | -1.2% | -1.2% | within 3% |
-| Assassin / Shadowdancer | 60 to 72 | 288,606 | 288,040 | +0.2% | +0.2% | +0.2% | +0.2% | +0.1% | +0.1% | +0.1% | +0.1% | within 3% |
+| Assassin / Shadowdancer | 60 to 72 | 289,636 | 290,623 | -0.3% | -0.3% | -0.3% | -0.3% | -0.2% | -0.2% | -0.2% | -0.2% | within 3% |
 | Mage / Acolyte | 20 to 39 | 99,495 | 98,827 | +0.7% | +0.7% | +0.7% | +0.7% | +0.4% | +0.4% | +0.4% | +0.4% | within 3% |
 | Archmage / Warlock | 40 to 59 | 201,339 | 197,073 | +2.2% | +2.2% | +2.2% | +2.2% | +1.4% | +1.4% | +1.4% | +1.4% | within 3% |
-| Archmage / Warlock | 60 to 72 | 282,837 | 289,238 | -2.2% | -2.2% | -2.2% | -2.2% | -1.5% | -1.5% | -1.5% | -1.5% | within 3% |
+| Archmage / Warlock | 60 to 72 | 284,071 | 290,240 | -2.1% | -2.1% | -2.1% | -2.1% | -1.4% | -1.4% | -1.4% | -1.4% | within 3% |
 | Cleric / Necromancer | 40 to 59 | 180,855 | 182,545 | -0.9% | -0.9% | -0.9% | -0.9% | -0.6% | -0.6% | -0.6% | -0.6% | within 3% |
-| Cleric / Necromancer | 60 to 72 | 266,902 | 265,499 | +0.5% | +0.5% | +0.5% | +0.5% | +0.3% | +0.3% | +0.3% | +0.3% | within 3% |
+| Cleric / Necromancer | 60 to 72 | 268,692 | 263,607 | +1.9% | +1.9% | +1.9% | +1.9% | +1.2% | +1.2% | +1.2% | +1.2% | within 3% |
 
 The class bonuses that do it (data/heroes.js; they work only in runs). The level-20 forks came out within 2% with the bonuses of step 2;
 the level-40 classes were set again here, with four skills (see CLAUDE.md, Phase 4 step 5), and once more after Phase 7, for the gear really worn past 60 and for reborn heroes:
@@ -514,8 +514,8 @@ Worked out against played: each hero sent into the run 6,000 times through `catc
 | Knight, level 25 | Emberfall Catacombs | 31,667 / 31,629 | 1,439 / 1,438 | 24 / 25 | 36.3 / 36.3 | 9.2% / 9.5% | 83.7% / 83.5% | agree |
 | Raider, level 45 | The Frozen Host | 380,511 / 382,273 | 17,296 / 17,377 | 47 / 47 | 199.2 / 200.2 | 8.9% / 8.9% | 87.9% / 88.2% | agree |
 | Warlock, level 50 | The Mirror Grotto | 119,344 / 118,766 | 5,425 / 5,399 | 46 / 47 | 59.7 / 59.6 | 3.2% / 3.6% | 95.5% / 95.0% | agree |
-| Necromancer, level 66 | The Sunken Court, Ascended III | 358,729 / 358,994 | 16,306 / 16,317 | 189 / 189 | 199.7 / 199.6 | 3.0% / 3.1% | 94.1% / 93.6% | agree |
-| Cleric, level 64 | The Forgotten Beyond | 262,657 / 261,739 | 11,936 / 11,894 | 76 / 76 | 159.0 / 158.4 | 10.7% / 10.6% | 70.4% / 71.0% | agree |
+| Necromancer, level 66 | The Sunken Court, Ascended III | 358,729 / 358,752 | 16,306 / 16,307 | 189 / 188 | 199.7 / 199.5 | 2.9% / 3.1% | 94.1% / 93.6% | agree |
+| Cleric, level 64 | The Forgotten Beyond | 267,522 / 266,587 | 12,162 / 12,120 | 76 / 76 | 159.0 / 158.4 | 10.7% / 10.6% | 70.4% / 71.0% | agree |
 
 ## The Arena (Worked out)
 
@@ -603,15 +603,15 @@ skills spent as the simulated player spends them):
 | Rung | Boss | Phases | Length | XP | Renown | Level 60 | Level 70 | Level 80 | Level 90 | Level 100 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Old Hob, the Harvest King | 3 | 2h 30 | 381,200 | 40 | 26% | 62% | 74% | 80% | 82% |
-| 2 | Nauris, Whom the Marsh Kept | 3 | 2h 47 | 495,560 | 52 | 13% | 52% | 70% | 75% | 78% |
-| 3 | Grathmaw, the Stone That Eats | 3 | 3h 05 | 644,228 | 68 | 9% | 45% | 64% | 71% | 75% |
-| 4 | Cindrach, the Ash-Crowned | 4 | 3h 25 | 837,687 | 88 | 1% | 23% | 42% | 53% | 58% |
-| 5 | Hesketh, Who Was Frozen Standing | 4 | 3h 48 | 1,089,279 | 114 | 0% | 13% | 35% | 46% | 52% |
-| 6 | Velka, Who Spins the Pines | 4 | 4h 13 | 1,416,158 | 149 | 0% | 8% | 23% | 33% | 39% |
-| 7 | Threnn, First Voice of the Hollow Choir | 4 | 4h 41 | 1,840,243 | 193 | 0% | 3% | 14% | 24% | 31% |
-| 8 | Quill, the Unfinished | 5 | 5h 12 | 2,392,983 | 251 | 0% | 0% | 4% | 8% | 14% |
-| 9 | Vespera, Queen of the Eternal Night | 5 | 5h 46 | 3,110,592 | 327 | 0% | 1% | 3% | 5% | 9% |
-| 10 | Ballaster, the Watchman Who Answered | 5 | 6h 24 | 4,043,579 | 425 | 0% | 0% | 0% | 1% | 3% |
+| 2 | Nauris, Whom the Marsh Kept | 3 | 2h 47 | 495,560 | 52 | 13% | 52% | 68% | 75% | 77% |
+| 3 | Grathmaw, the Stone That Eats | 3 | 3h 05 | 644,228 | 68 | 9% | 45% | 64% | 71% | 74% |
+| 4 | Cindrach, the Ash-Crowned | 4 | 3h 25 | 837,687 | 88 | 1% | 22% | 42% | 51% | 57% |
+| 5 | Hesketh, Who Was Frozen Standing | 4 | 3h 48 | 1,089,279 | 114 | 0% | 14% | 34% | 45% | 50% |
+| 6 | Velka, Who Spins the Pines | 4 | 4h 13 | 1,416,158 | 149 | 0% | 9% | 21% | 33% | 38% |
+| 7 | Threnn, First Voice of the Hollow Choir | 4 | 4h 41 | 1,840,243 | 193 | 0% | 3% | 13% | 24% | 29% |
+| 8 | Quill, the Unfinished | 5 | 5h 12 | 2,392,983 | 251 | 0% | 1% | 3% | 9% | 12% |
+| 9 | Vespera, Queen of the Eternal Night | 5 | 5h 46 | 3,110,592 | 327 | 0% | 1% | 3% | 6% | 8% |
+| 10 | Ballaster, the Watchman Who Answered | 5 | 6h 24 | 4,043,579 | 425 | 0% | 0% | 0% | 1% | 2% |
 | 11 (endless) | Aeverin, Who Is Never Finished | 5 | 7h 00 | 4,852,295 | 510 | 0% | 0% | 0% | 0% | 1% |
 
 Rung 1 played 2,000 times through catchUp by a typical level-60 hero: felled 25% (worked out 26%); hurt after 59% of fights;
@@ -624,8 +624,8 @@ never fights one.
 
 The campaign told on day 7.7 (level 65.0). Rung 1 felled by 18 of 18, in the middle on day 8.7
 (level 70.0); rungs felled by day 40: 8 in the middle (6 to 11, the tenths);
-level 135 at day 40. Fights: 15 a career, the middle chance going in 52%;
-World Bosses paid 16% of the XP earned and wounded 5 times a career.
+level 134 at day 40. Fights: 16 a career, the middle chance going in 52%;
+World Bosses paid 15% of the XP earned and wounded 6 times a career.
 
 ## Lives after the first (Real game code)
 
@@ -637,19 +637,19 @@ Retiring as soon as the story is told:
 
 | Life | Day level 60 is reached | Against the first | Story told on day | Chapters at the first try | Retired at level | Training Yard at the start | Most gold held to 60 (hours) | Most held past 60 (hours) | Gold on plinths | Rungs felled |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 7.1 | - | 7.7 | 90% | 65.5 | 0.0 | 1.0 | 0.6 | 0 | 0.0 |
-| 2 | 7.1 | -0.0% | 7.9 | 86% | 66.0 | 0.0 | 0.9 | 0.7 | 0 | 0.0 |
-| 3 | 7.0 | -1.0% | 7.7 | 87% | 66.0 | 0.0 | 0.9 | 0.6 | 0 | 0.0 |
-| 4 | 7.0 | -2.2% | 7.7 | 88% | 65.5 | 0.0 | 0.9 | 0.6 | 0 | 0.0 |
+| 1 | 7.1 | - | 7.7 | 90% | 65.5 | 0.0 | 1.0 | 0.7 | 0 | 0.0 |
+| 2 | 7.1 | -0.3% | 7.9 | 86% | 66.0 | 0.0 | 0.9 | 0.6 | 0 | 0.0 |
+| 3 | 7.1 | -0.5% | 7.7 | 86% | 66.0 | 0.0 | 0.9 | 0.6 | 0 | 0.0 |
+| 4 | 7.0 | -1.8% | 7.7 | 89% | 65.0 | 0.0 | 0.9 | 0.7 | 0 | 0.0 |
 
 Staying a month in each life:
 
 | Life | Day level 60 is reached | Against the first | Story told on day | Chapters at the first try | Retired at level | Training Yard at the start | Most gold held to 60 (hours) | Most held past 60 (hours) | Gold on plinths | Rungs felled |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 7.1 | - | 7.7 | 90% | 123.0 | 0.0 | 1.0 | 21.5 | 0 | 7.0 |
-| 2 | 6.5 | -7.9% | 7.1 | 86% | 126.0 | 9.0 | 0.8 | 68.8 | 350,000 | 7.0 |
-| 3 | 6.1 | -14.6% | 6.6 | 89% | 128.0 | 10.0 | 0.9 | 139.3 | 1,350,000 | 7.0 |
-| 4 | 6.4 | -10.0% | 7.0 | 87% | 127.0 | 10.0 | 0.9 | 218.5 | 850,000 | 7.0 |
+| 1 | 7.1 | - | 7.7 | 90% | 123.0 | 0.0 | 1.0 | 20.1 | 0 | 7.0 |
+| 2 | 6.3 | -11.1% | 7.1 | 87% | 125.0 | 9.0 | 0.8 | 76.8 | 350,000 | 7.0 |
+| 3 | 6.0 | -15.1% | 6.7 | 86% | 128.0 | 10.0 | 1.0 | 137.3 | 1,350,000 | 7.0 |
+| 4 | 6.5 | -8.7% | 7.0 | 89% | 126.0 | 10.0 | 0.9 | 237.5 | 1,350,000 | 7.0 |
 
 A hero who retires as soon as the story is told has built nothing in the keep (gold goes to power first), so only the boons carry over.
 Once all seven buildings stand at 10 the simulated player raises the Hall's plinths (Phase 8, step 6), the cheapest next step first: marble 100,000,
@@ -665,19 +665,19 @@ the four gold worths. Until after Phase 7 the forks from 60 were judged in level
 | --- | --- | --- | --- |
 | Knight / Berserker | 20 to 39 | -1.5% | -1.1% |
 | Paladin / Dragoon | 40 to 59 | +2.7% | -2.2% |
-| Paladin / Dragoon | 60 to 72 | +2.8% | +0.3% |
+| Paladin / Dragoon | 60 to 72 | +2.8% | +0.4% |
 | Warlord / Raider | 40 to 59 | +2.9% | +0.5% |
-| Warlord / Raider | 60 to 72 | -0.1% | -2.4% |
+| Warlord / Raider | 60 to 72 | -0.1% | -2.3% |
 | Ranger / Thief | 20 to 39 | -1.6% | -1.4% |
 | Beastmaster / Sharpshooter | 40 to 59 | -1.5% | -1.0% |
-| Beastmaster / Sharpshooter | 60 to 72 | +1.0% | +1.0% |
+| Beastmaster / Sharpshooter | 60 to 72 | +0.2% | +0.2% |
 | Assassin / Shadowdancer | 40 to 59 | -1.9% | +1.1% |
-| Assassin / Shadowdancer | 60 to 72 | +0.2% | +2.8% |
+| Assassin / Shadowdancer | 60 to 72 | -0.3% | +2.2% |
 | Mage / Acolyte | 20 to 39 | +0.7% | +0.6% |
 | Archmage / Warlock | 40 to 59 | +2.2% | +2.4% |
-| Archmage / Warlock | 60 to 72 | -2.2% | -1.9% |
+| Archmage / Warlock | 60 to 72 | -2.1% | -1.7% |
 | Cleric / Necromancer | 40 to 59 | -0.9% | -2.6% |
-| Cleric / Necromancer | 60 to 72 | +0.5% | -1.7% |
+| Cleric / Necromancer | 60 to 72 | +1.9% | -0.3% |
 
 ## The ladder at other steps (Real game code)
 
@@ -687,43 +687,43 @@ rungs felled by each day: the middle career, and in brackets the slowest and qui
 
 | Rung | 5% a rung | 10% a rung | 12% a rung | 20% a rung |
 | --- | --- | --- | --- | --- |
-| 1 | 82% (86%) | 82% (86%) | 82% (86%) | 82% (86%) |
-| 2 | 78% (82%) | 73% (78%) | 71% (76%) | 61% (68%) |
-| 3 | 75% (79%) | 63% (69%) | 56% (64%) | 28% (37%) |
-| 4 | 58% (65%) | 32% (41%) | 20% (29%) | 1% (2%) |
-| 5 | 52% (59%) | 14% (22%) | 5% (9%) | 0% (0%) |
-| 6 | 39% (48%) | 4% (7%) | 1% (2%) | 0% (0%) |
-| 7 | 31% (40%) | 0% (1%) | 0% (0%) | 0% (0%) |
-| 8 | 14% (22%) | 0% (0%) | 0% (0%) | 0% (0%) |
-| 9 | 9% (14%) | 0% (0%) | 0% (0%) | 0% (0%) |
-| 10 | 3% (6%) | 0% (0%) | 0% (0%) | 0% (0%) |
+| 1 | 82% (85%) | 82% (85%) | 82% (85%) | 82% (85%) |
+| 2 | 77% (81%) | 72% (77%) | 70% (75%) | 60% (67%) |
+| 3 | 74% (79%) | 61% (68%) | 55% (63%) | 26% (36%) |
+| 4 | 57% (64%) | 30% (39%) | 19% (28%) | 0% (1%) |
+| 5 | 50% (58%) | 12% (20%) | 4% (8%) | 0% (0%) |
+| 6 | 38% (46%) | 4% (6%) | 1% (2%) | 0% (0%) |
+| 7 | 29% (38%) | 0% (1%) | 0% (0%) | 0% (0%) |
+| 8 | 12% (20%) | 0% (0%) | 0% (0%) | 0% (0%) |
+| 9 | 8% (13%) | 0% (0%) | 0% (0%) | 0% (0%) |
+| 10 | 2% (5%) | 0% (0%) | 0% (0%) | 0% (0%) |
 | 11 | 1% (2%) | 0% (0%) | 0% (0%) | 0% (0%) |
 
 | Step | Day 14 | Day 30 | Day 60 | Day 90 | Felled the top rung | Level at day 90 | XP from World Bosses |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 5% a rung | 4 (3 to 7) | 7 (5 to 11) | 9 (7 to 11) | 11 (8 to 11) | 9 of 18 | 166 | 16% |
-| 10% a rung | 3 (2 to 5) | 5 (4 to 6) | 5 (4 to 7) | 5 (5 to 7) | 0 of 18 | 164 | 3% |
+| 5% a rung | 4 (3 to 7) | 7 (5 to 10) | 8 (7 to 11) | 11 (8 to 11) | 9 of 18 | 166 | 13% |
+| 10% a rung | 3 (2 to 4) | 5 (4 to 6) | 5 (4 to 7) | 5 (5 to 7) | 0 of 18 | 164 | 3% |
 | 12% a rung | 3 (2 to 4) | 4 (3 to 6) | 5 (4 to 6) | 5 (4 to 6) | 0 of 18 | 164 | 3% |
-| 20% a rung | 2 (1 to 3) | 3 (2 to 3) | 3 (3 to 4) | 4 (3 to 4) | 0 of 18 | 164 | 1% |
+| 20% a rung | 2 (2 to 3) | 3 (2 to 4) | 3 (3 to 4) | 3 (3 to 4) | 0 of 18 | 164 | 1% |
 
 The late runs at their Ascended tiers: the typical hero's chance at levels 60, 80 and 100, and in brackets the reborn hero's.
 
 | Run | Tier | Level 60 | Level 80 | Level 100 |
 | --- | --- | --- | --- | --- |
-| The Mirror Grotto | Ascended I | 68% (73%) | 91% (92%) | 93% (95%) |
-| The Mirror Grotto | Ascended II | 3% (7%) | 52% (60%) | 65% (71%) |
-| The Mirror Grotto | Ascended III | 0% (0%) | 0% (2%) | 5% (9%) |
-| The Split Stair | Ascended I | 40% (49%) | 81% (84%) | 87% (89%) |
-| The Split Stair | Ascended II | 0% (0%) | 23% (31%) | 37% (46%) |
-| The Split Stair | Ascended III | 0% (0%) | 0% (0%) | 0% (1%) |
-| The Shattered Throne | Ascended I | 1% (3%) | 42% (51%) | 59% (65%) |
+| The Mirror Grotto | Ascended I | 68% (73%) | 90% (92%) | 93% (94%) |
+| The Mirror Grotto | Ascended II | 3% (7%) | 51% (59%) | 64% (69%) |
+| The Mirror Grotto | Ascended III | 0% (0%) | 1% (2%) | 3% (8%) |
+| The Split Stair | Ascended I | 40% (49%) | 80% (84%) | 86% (88%) |
+| The Split Stair | Ascended II | 0% (0%) | 20% (29%) | 35% (44%) |
+| The Split Stair | Ascended III | 0% (0%) | 0% (0%) | 0% (0%) |
+| The Shattered Throne | Ascended I | 1% (3%) | 43% (51%) | 57% (64%) |
 | The Shattered Throne | Ascended II | 0% (0%) | 0% (0%) | 1% (2%) |
 | The Shattered Throne | Ascended III | 0% (0%) | 0% (0%) | 0% (0%) |
-| The Sunless Observatory | Ascended I | 46% (54%) | 83% (86%) | 88% (90%) |
-| The Sunless Observatory | Ascended II | 0% (1%) | 26% (35%) | 43% (51%) |
-| The Sunless Observatory | Ascended III | 0% (0%) | 0% (0%) | 1% (1%) |
-| The Shattered Vigil | Ascended I | 1% (3%) | 35% (44%) | 52% (59%) |
-| The Shattered Vigil | Ascended II | 0% (0%) | 0% (0%) | 1% (3%) |
+| The Sunless Observatory | Ascended I | 46% (54%) | 82% (85%) | 87% (90%) |
+| The Sunless Observatory | Ascended II | 0% (1%) | 25% (34%) | 41% (49%) |
+| The Sunless Observatory | Ascended III | 0% (0%) | 0% (0%) | 0% (1%) |
+| The Shattered Vigil | Ascended I | 1% (3%) | 35% (44%) | 50% (58%) |
+| The Shattered Vigil | Ascended II | 0% (0%) | 0% (0%) | 1% (2%) |
 | The Shattered Vigil | Ascended III | 0% (0%) | 0% (0%) | 0% (0%) |
 
 ## Summary
@@ -863,19 +863,19 @@ The late runs at their Ascended tiers: the typical hero's chance at levels 60, 8
 | met | the Warlord–Raider fork, levels 60 to 72: within 3% in every play and gold worth (widest -0.1%, runs, gold 0) |
 | met | the Ranger–Thief fork, levels 20 to 39: within 3% in every play and gold worth (widest -1.6%, runs, gold 0) |
 | met | the Beastmaster–Sharpshooter fork, levels 40 to 59: within 3% in every play and gold worth (widest -1.5%, runs, gold 0) |
-| met | the Beastmaster–Sharpshooter fork, levels 60 to 72: within 3% in every play and gold worth (widest +1.0%, runs, gold 2) |
+| met | the Beastmaster–Sharpshooter fork, levels 60 to 72: within 3% in every play and gold worth (widest +0.2%, runs, gold 2) |
 | met | the Assassin–Shadowdancer fork, levels 40 to 59: within 3% in every play and gold worth (widest -1.9%, runs, gold 2) |
-| met | the Assassin–Shadowdancer fork, levels 60 to 72: within 3% in every play and gold worth (widest +0.2%, runs, gold 2) |
+| met | the Assassin–Shadowdancer fork, levels 60 to 72: within 3% in every play and gold worth (widest -0.3%, runs, gold 0) |
 | met | the Mage–Acolyte fork, levels 20 to 39: within 3% in every play and gold worth (widest +0.7%, runs, gold 0) |
 | met | the Archmage–Warlock fork, levels 40 to 59: within 3% in every play and gold worth (widest +2.2%, runs, gold 0) |
-| met | the Archmage–Warlock fork, levels 60 to 72: within 3% in every play and gold worth (widest -2.2%, runs, gold 2) |
+| met | the Archmage–Warlock fork, levels 60 to 72: within 3% in every play and gold worth (widest -2.1%, runs, gold 2) |
 | met | the Cleric–Necromancer fork, levels 40 to 59: within 3% in every play and gold worth (widest -0.9%, runs, gold 0) |
-| met | the Cleric–Necromancer fork, levels 60 to 72: within 3% in every play and gold worth (widest +0.5%, runs, gold 0) |
+| met | the Cleric–Necromancer fork, levels 60 to 72: within 3% in every play and gold worth (widest +1.9%, runs, gold 0) |
 | met | forks: a level-25 Knight's Emberfall Catacombs worked out as played (XP 31,667 / 31,629, cleared 83.7% / 83.5%) |
 | met | forks: a level-45 Raider's The Frozen Host worked out as played (XP 380,511 / 382,273, cleared 87.9% / 88.2%) |
 | met | forks: a level-50 Warlock's The Mirror Grotto worked out as played (XP 119,344 / 118,766, cleared 95.5% / 95.0%) |
-| met | forks: a level-66 Necromancer's The Sunken Court, Ascended III worked out as played (XP 358,729 / 358,994, cleared 94.1% / 93.6%) |
-| met | forks: a level-64 Cleric's The Forgotten Beyond worked out as played (XP 262,657 / 261,739, cleared 70.4% / 71.0%) |
+| met | forks: a level-66 Necromancer's The Sunken Court, Ascended III worked out as played (XP 358,729 / 358,752, cleared 94.1% / 93.6%) |
+| met | forks: a level-64 Cleric's The Forgotten Beyond worked out as played (XP 267,522 / 266,587, cleared 70.4% / 71.0%) |
 | met | the Arena: the middle hero's run worth 0.40 times questing's XP, the rest counted (target about 0.4) |
 | met | the Arena: the middle hero's run worth 2.00 times a cleared run's renown an hour, the rest counted (target about 2) |
 | met | hard rule: Arena gold never pays for healing (a run's gold at most 6% of healing its wound) |
@@ -885,18 +885,18 @@ The late runs at their Ascended tiers: the typical hero's chance at levels 60, 8
 | met | gold in every life, staying a month: at most 3 hours of income held to level 60 (the middle line's most is 1.0) |
 | met | the Knight–Berserker fork for a reborn hero, levels 20 to 39: within 3% (widest -1.1%) |
 | met | the Paladin–Dragoon fork for a reborn hero, levels 40 to 59: within 3% (widest -2.2%) |
-| met | the Paladin–Dragoon fork for a reborn hero, levels 60 to 72: within 3% (widest +0.3%) |
+| met | the Paladin–Dragoon fork for a reborn hero, levels 60 to 72: within 3% (widest +0.4%) |
 | met | the Warlord–Raider fork for a reborn hero, levels 40 to 59: within 3% (widest +0.5%) |
-| met | the Warlord–Raider fork for a reborn hero, levels 60 to 72: within 3% (widest -2.4%) |
+| met | the Warlord–Raider fork for a reborn hero, levels 60 to 72: within 3% (widest -2.3%) |
 | met | the Ranger–Thief fork for a reborn hero, levels 20 to 39: within 3% (widest -1.4%) |
 | met | the Beastmaster–Sharpshooter fork for a reborn hero, levels 40 to 59: within 3% (widest -1.0%) |
-| met | the Beastmaster–Sharpshooter fork for a reborn hero, levels 60 to 72: within 3% (widest +1.0%) |
+| met | the Beastmaster–Sharpshooter fork for a reborn hero, levels 60 to 72: within 3% (widest +0.2%) |
 | met | the Assassin–Shadowdancer fork for a reborn hero, levels 40 to 59: within 3% (widest +1.1%) |
-| met | the Assassin–Shadowdancer fork for a reborn hero, levels 60 to 72: within 3% (widest +2.8%) |
+| met | the Assassin–Shadowdancer fork for a reborn hero, levels 60 to 72: within 3% (widest +2.2%) |
 | met | the Mage–Acolyte fork for a reborn hero, levels 20 to 39: within 3% (widest +0.6%) |
 | met | the Archmage–Warlock fork for a reborn hero, levels 40 to 59: within 3% (widest +2.4%) |
-| met | the Archmage–Warlock fork for a reborn hero, levels 60 to 72: within 3% (widest -1.9%) |
+| met | the Archmage–Warlock fork for a reborn hero, levels 60 to 72: within 3% (widest -1.7%) |
 | met | the Cleric–Necromancer fork for a reborn hero, levels 40 to 59: within 3% (widest -2.6%) |
-| met | the Cleric–Necromancer fork for a reborn hero, levels 60 to 72: within 3% (widest -1.7%) |
+| met | the Cleric–Necromancer fork for a reborn hero, levels 60 to 72: within 3% (widest -0.3%) |
 
-Took 443.2 seconds.
+Took 446.4 seconds.

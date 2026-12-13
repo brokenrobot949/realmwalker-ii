@@ -1,13 +1,14 @@
 // The skill trees on the Hero tab (Phase 4, step 4): a tree for each class of the hero's line, newest first. Each has
 // three branches of five ranks (at rank 3 the player picks one of two versions), the class's signature move (at 5 points
 // in the tree) and, in a level-40 tree, its capstone (at 10). Points are spent one at a time, never in a run; the temple
-// in Millbrook unbinds them all. The rules are in js/skills.js, the trees in data/skills.js.
+// in Millbrook unbinds them all. The free points of levels 62 to 72 are said once, above the trees, and take any +1. The rules are in js/skills.js, the trees in data/skills.js.
 
 import { CLASSES } from '../../data/classes.js';
 import { TREES } from '../../data/skills.js';
 import { SKILLS, MAX_RANK, FORK_AT, MOVE_POINTS, CAPSTONE_POINTS, treesOf, tierOf, treeSize, rankOf, forkOf, spentIn, pointsLeft,
-  pointsEarned, pointsToSpend, pointsWaiting, learnBlocked, fxWords, branchNow } from '../skills.js';
+  pointsEarned, pointsToSpend, pointsWaiting, learnBlocked, fxWords, branchNow, ownLeft, freeLeft, FREE_FROM } from '../skills.js';
 import { el, btn } from './dom.js';
+import { firstName } from '../chronicle.js';
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
@@ -60,6 +61,10 @@ export function skillsCard(save, app) {
   const left = pointsToSpend(hero), waiting = pointsWaiting(hero);
   const head = el('p', { className: 'sk-head' }, el('b', { textContent: 'Skills' }),
     el('span', { textContent: left ? `: ${plural(left, 'point')} to spend` : '' }));
+  // the free points past level 60 (Rob's option A): any tree of the line takes them
+  const free = freeLeft(hero) && left ? Math.min(freeLeft(hero), left) : 0;
+  const freeNote = free ? `${plural(free, 'free point')}, earned past level 60, can go into any of ${firstName(hero)}'s trees.`
+    : tierOf(hero.cls) === 2 && hero.level < 72 ? `From level ${FREE_FROM} to 72, each point is free: it can go into any of ${firstName(hero)}'s trees, so no hero fills them all.` : '';
   const note = busy && left ? `${hero.name} is in a run: points can be spent once it is over.`
     : !treesOf(hero).some((t) => pointsEarned(hero.level, tierOf(t))) ? `The first skill point comes at level 2, then one every two levels. Skills work only in runs.`
       : 'Skills work only in runs. The temple in Millbrook can unbind them all, to spend again.';
@@ -69,7 +74,7 @@ export function skillsCard(save, app) {
     const open = earned > 0 || spent > 0;
     const part = el('details', { className: 'sk-tree', attrs: tree === hero.cls || pointsLeft(hero, tree) ? { open: '' } : {} },
       el('summary', {}, el('b', { textContent: `${CLASSES[tree].name}` }),
-        el('span', { textContent: ` · ${spent} of ${treeSize(tree)}${pointsLeft(hero, tree) ? ` · ${pointsLeft(hero, tree)} to spend` : ''}` })));
+        el('span', { textContent: ` · ${spent} of ${treeSize(tree)}${ownLeft(hero, tree) ? ` · ${ownLeft(hero, tree)} to spend` : free && pointsLeft(hero, tree) ? ' · free points' : ''}` })));
     if (!open) {
       part.append(el('p', { className: 'sk-hint', textContent: `Points for this tree come from level ${CLASSES[tree].level + (tierOf(tree) ? 0 : 2)}.` }));
     }
@@ -79,5 +84,6 @@ export function skillsCard(save, app) {
   });
   const fork = CLASSES[hero.cls].level < 40 && waiting
     ? el('p', { className: 'sk-hint', textContent: `${plural(waiting, 'point')} earned for the next class's tree wait until ${hero.name} evolves.` }) : null;
-  return el('div', { className: 'sk-card' }, head, el('p', { className: 'sub', textContent: note }), fork, ...trees);
+  return el('div', { className: 'sk-card' }, head, el('p', { className: 'sub', textContent: note }), fork,
+    freeNote ? el('p', { className: free ? 'sk-free' : 'sk-hint', textContent: freeNote }) : null, ...trees);
 }

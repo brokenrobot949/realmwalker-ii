@@ -3,10 +3,12 @@
 // data/skills.js.
 //
 // A skill point every two levels, for the tree of the class tier it was earned at: the starting class's tree gets the
-// points of levels 2 to 18 (9), the level-20 class's those of 20 to 38 (10), the level-40 class's those of 40 on, until
-// it is full at level 72 (17). Points wait for the player: until they are spent, and until the hero has evolved into the
-// class whose tree they belong to. A tree's skills keep working after the hero evolves. No suggested build (Rob, after
-// reading the list): the player spends every point.
+// points of levels 2 to 18 (9), the level-20 class's those of 20 to 38 (10), the level-40 class's those of 40 to 60 (11).
+// The six of levels 62 to 72 are free (Rob's option A, 12 December 2026): each goes into any tree of the hero's line, so no
+// hero can fill every tree and builds stay apart (36 points in all, 49 places). Points wait for the player: until they are
+// spent, and until the hero has evolved into the class whose tree they belong to (the free ones into a level-40 class).
+// A tree's skills keep working after the hero evolves. No suggested build (Rob, after reading the list): the player
+// spends every point.
 //
 // Skills work only in runs (the rests they shorten too, as class bonuses do). Not changed in a run: the run plays out as
 // it began, with the odds its card showed.
@@ -19,6 +21,7 @@ export const FORK_AT = 3; // the rank at which a branch forks: ranks 1 and 2 sha
 export const MOVE_POINTS = 5; // points in a tree before its signature move opens
 export const CAPSTONE_POINTS = 10; // points in a level-40 tree before its capstone opens
 export const POINT_LEVELS = [[2, 18], [20, 38], [40, 72]]; // the levels whose points go to each tier's tree
+export const FREE_FROM = 62; // the level-40 tier's points from here on are free: any tree of the line
 export const TIER_LEVELS = [1, 20, 40];
 
 // Every skill by id: its tree, what kind it is (branch, move, capstone) and, for a branch, its place in the tree.
@@ -46,6 +49,10 @@ export function pointsEarned(level, tier) {
   const top = Math.min(level, hi);
   return top < lo ? 0 : Math.floor((top - lo) / 2) + 1;
 }
+// Points earned by `level` for a tree of tier `tier` that only that tree may take (the level-40 tier's stop before the free ones).
+export const ownPoints = (level, tier) => pointsEarned(tier === 2 ? Math.min(level, FREE_FROM - 2) : level, tier);
+// The free points earned by `level` (levels 62 to 72), for any tree of the line.
+export const freeEarned = (level) => pointsEarned(level, 2) - ownPoints(level, 2);
 // The most a tree can take: three branches of five, the move, and a level-40 tree's capstone.
 export const treeSize = (tree) => TREES[tree].branches.length * MAX_RANK + 1 + (TREES[tree].capstone ? 1 : 0);
 export const rankOf = (hero, id) => hero.skills?.[id] ?? 0;
@@ -54,12 +61,27 @@ export function spentIn(hero, tree) {
   const t = TREES[tree];
   return [...t.branches.map((b) => b.id), t.move.id, ...(t.capstone ? [t.capstone.id] : [])].reduce((s, id) => s + rankOf(hero, id), 0);
 }
-// Points this hero has to spend in a tree now (none in a tree of a class they have not become).
+// A tree's own points not spent yet (none in a tree of a class the hero has not become).
+export function ownLeft(hero, tree) {
+  if (!treesOf(hero).includes(tree)) return 0;
+  return Math.max(0, Math.min(ownPoints(hero.level, tierOf(tree)), treeSize(tree)) - spentIn(hero, tree));
+}
+// The free points not spent yet: what the trees hold past their own points uses them up. None until the hero is a level-40 class.
+export function freeLeft(hero) {
+  if (tierOf(hero.cls) !== 2) return 0;
+  const used = treesOf(hero).reduce((n, tree) => n + Math.max(0, spentIn(hero, tree) - ownPoints(hero.level, tierOf(tree))), 0);
+  return Math.max(0, freeEarned(hero.level) - used);
+}
+// Points this hero can spend in a tree now: its own, and the free ones while it has room.
 export function pointsLeft(hero, tree) {
   if (!treesOf(hero).includes(tree)) return 0;
-  return Math.max(0, Math.min(pointsEarned(hero.level, tierOf(tree)), treeSize(tree)) - spentIn(hero, tree));
+  return Math.min(treeSize(tree) - spentIn(hero, tree), ownLeft(hero, tree) + freeLeft(hero));
 }
-export const pointsToSpend = (hero) => treesOf(hero).reduce((s, tree) => s + pointsLeft(hero, tree), 0);
+export function pointsToSpend(hero) {
+  const trees = treesOf(hero), own = trees.reduce((n, tree) => n + ownLeft(hero, tree), 0);
+  const room = trees.reduce((n, tree) => n + treeSize(tree) - spentIn(hero, tree), 0) - own;
+  return own + Math.min(freeLeft(hero), room);
+}
 // Points earned for a tier the hero has not evolved into yet: they wait for the choice.
 export function pointsWaiting(hero) {
   const tier = tierOf(hero.cls);

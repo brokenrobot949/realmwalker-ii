@@ -104,7 +104,7 @@ import { SHOP, SMITH, DRINKS, DRINK_IDS, DRINK_HOURS, DISCOUNT } from '../data/t
 import { goldHour, townPrice, shopPrice, shopWindow, upPower, upgradePrice, reforgePrice, reforgeBase, drinkPrice, DRINK_SECONDS } from '../js/town.js';
 import { POWER_RANGES, TIER_STEP } from '../data/loot.js';
 import { TREES } from '../data/skills.js';
-import { SKILLS, SKILL_IDS, BRANCH_IDS, treeSize, pointsEarned, pointsToSpend, pointsWaiting, pointsLeft, learnBlocked, fxOf, fxWords, rankOf } from '../js/skills.js';
+import { SKILLS, SKILL_IDS, BRANCH_IDS, treeSize, pointsEarned, pointsToSpend, pointsWaiting, pointsLeft, learnBlocked, fxOf, fxWords, rankOf, freeLeft, ownLeft, spentIn, treesOf } from '../js/skills.js';
 import { catchUp, act } from '../js/game.js';
 import { xpToNext, CHRONICLE_MAX, BAG_SIZE, SESSION, bonuses, evolveOptions, classAnswers, nextClasses, xpRate, goldRate, dropChance, propsOf } from '../js/rules.js';
 import { awayStory } from '../js/chronicle.js';
@@ -3985,6 +3985,59 @@ console.log('\n32. Named Mythic weapons: one name for each class');
   check(isMythic(up.hero.gear.weapon) && up.hero.gear.weapon.name === MYTHIC_NAMES.assassin && up.hero.bag.at(-1).name === MYTHIC_NAMES.scout &&
     mythicName('necromancer', 'sword') === MYTHIC_NAMES.squire && same(up, kept),
     `an older save's unnamed Mythic weapons are named as it loads (${up.hero.gear.weapon.name}; a bow in an Assassin's bag ${up.hero.bag.at(-1).name}), and stay so`);
+}
+
+console.log('\n33. Free skill points: the six of levels 62 to 72 go into any tree of the line (Rob\'s option A)');
+{
+  // a hero of a level-40 class at `level`, its trees filled in order up to `n` points each (as many as the rules let)
+  const hero40 = (cls, level, seed) => {
+    let start = cls;
+    while (CLASSES[start].from) start = CLASSES[start].from;
+    const s = fresh('human', start, seed);
+    Object.assign(s.hero, { level, cls });
+    return s;
+  };
+  const fill = (s, tree, n) => {
+    const t = TREES[tree], ids = [...t.branches.map((b) => b.id), t.move.id, ...(t.capstone ? [t.capstone.id] : [])];
+    for (let moved = true; moved && spentIn(s.hero, tree) < n;) {
+      moved = false;
+      for (const id of ids) if (spentIn(s.hero, tree) < n && !learnBlocked(s.hero, id, 'a')) { learn(s, id, 'a'); moved = true; }
+    }
+    return spentIn(s.hero, tree);
+  };
+  // by 60 every point has its own tree: 9, 10 and 11, nothing free
+  const s = hero40('paladin', 60, 3301), h = s.hero;
+  fill(s, 'squire', 9); fill(s, 'knight', 10); fill(s, 'paladin', 11);
+  const at60 = pointsToSpend(h) === 0 && freeLeft(h) === 0 && learnBlocked(h, TREES.squire.branches[0].id, 'a') !== null;
+  // at 62 one free point, which the starting class's tree can take
+  h.level = 62;
+  const one = freeLeft(h) === 1 && pointsToSpend(h) === 1 && pointsLeft(h, 'squire') === 1 && pointsLeft(h, 'knight') === 1 && pointsLeft(h, 'paladin') === 1 && ownLeft(h, 'squire') === 0;
+  const took = fill(s, 'squire', 10) === 10 && pointsToSpend(h) === 0 && pointsLeft(h, 'paladin') === 0;
+  check(at60 && one && took, `by level 60 each point is its tree's own (9, 10, 11); at 62 one free point, which the Squire's tree can take, and then nothing is left`);
+  // at 72 six free in all: 36 points for 49 places, so no hero fills every tree
+  h.level = 72;
+  fill(s, 'knight', 16);
+  const left = pointsToSpend(h);
+  fill(s, 'paladin', 17);
+  const total = treesOf(h).reduce((n, t) => n + spentIn(h, t), 0);
+  check(left === 0 && spentIn(h, 'knight') === 15 && spentIn(h, 'paladin') === 11 && total === 36 && treesOf(h).some((t) => spentIn(h, t) < treeSize(t)) && pointsToSpend(h) === 0,
+    `at 72, 36 points in all (the free six went to the Squire's tree and the Knight's), and the Paladin's tree waits at 11 of 17: no tree takes a point more`);
+  // the simulated player's spend leaves no point unspent and fills no hero's every tree
+  const p = hero40('warlock', 80, 3302); spend(p);
+  check(pointsToSpend(p.hero) === 0 && treesOf(p.hero).reduce((n, t) => n + spentIn(p.hero, t), 0) === 36, `a level-80 Warlock spends all 36 points, the free six where the dice put them`);
+  // the free points wait for the level-40 class; a hero who has not chosen spends none in the old trees
+  const q = hero40('knight', 70, 3303);
+  check(freeLeft(q.hero) === 0 && pointsWaiting(q.hero) === 16 && pointsLeft(q.hero, 'squire') === 9, `a level-70 Knight who has not chosen at 40 has no free point; all 16 of the level-40 tier's points so far wait`);
+  // the save: the free points used across the trees load as they are; more than were earned unlearns the trees past their own
+  const kept = migrate(structuredClone(toStored(s)));
+  const over = structuredClone(toStored(s)); over.hero.level = 64; // 2 free earned, 6 used: 1 in the Squire's tree, 5 in the Knight's
+  const up = migrate(over);
+  check(same(s, kept) && spentIn(up.hero, 'squire') === 10 && spentIn(up.hero, 'knight') === 0 && spentIn(up.hero, 'paladin') === 11 && pointsToSpend(up.hero) === 10 + 1,
+    `a save with the free points in the old trees loads unchanged; at level 64 (2 free) with 6 used, the Knight's tree (5 past its own) is unlearned and the Squire's 1 kept, 11 points waiting again`);
+  // the temple unbinds them all, the free ones too
+  const r = hero40('paladin', 72, 3304); r.hero.gold = 10 ** 7; spend(r);
+  act(r, respec(r));
+  check(pointsToSpend(r.hero) === 36 && treesOf(r.hero).every((t) => spentIn(r.hero, t) === 0), `unbinding at the temple gives back all 36, the free six included`);
 }
 
 console.log(failures ? `\n${failures} check(s) failed.` : '\nAll checks passed.');

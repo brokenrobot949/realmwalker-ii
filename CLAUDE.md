@@ -69,7 +69,8 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   and the eight moves of bond rank 5 each fire at most once a run (`ready`, `moved`, a `move` event), none changing a roll.
 - `js/skills.js` the skill trees (Phase 4, step 4), shared by the simulation, the screens, the checks and the simulator: the
   points (`pointsEarned`: a point every two levels for the tree of the class tier it was earned at, 9, 10, then 11 by 60 and
-  on to 17 at 72; `pointsLeft`, `pointsToSpend`, `pointsWaiting` for a class not chosen yet), `learnBlocked` (the fork at rank
+  on to 17 at 72; `ownPoints`, a tree's own, and `freeEarned`, the six of levels 62 to 72 that go into any tree of the line
+  (`FREE_FROM`, Rob's option A); `ownLeft`, `freeLeft`, `pointsLeft`, `pointsToSpend`, `pointsWaiting` for a class not chosen yet), `learnBlocked` (the fork at rank
   3, the move at 5 points in its tree, the capstone at 10), `fxOf` (what a hero's skills add up to, over every tree of their
   line: passives, flags, the moves that roll again, `rerolls`, each with its tree's tier) and the words (`fxWords`,
   `branchNow`). Passives fold into `bonuses` (js/rules.js) and `skillRoom` (js/runs.js, power in a kind of room, a trait, the
@@ -1745,6 +1746,16 @@ Asked by Rob (12 December 2026), no save version change, no balance change:
   next title with how much more it takes, the nine titles of `RENOWN_TITLES` (earned ticked, the one held lit, the next dashed,
   the later dimmed) and where renown is won. In the Sigil Book a set whose sigils carried are working (two or more) shows green
   with a soft glow (its places and its line, `active`); a set carried alone stays gold.
+- Free skill points (Rob's option A, 12 December 2026; no save version change): he found that every hero of a level-40 class
+  filled its whole tree by level 72, so builds came out the same. The points of levels 62 to 72 (six) now go into any tree of
+  the hero's line, not only the level-40 one: 36 points for 49 places, so no hero fills every tree. Points to 60 are as before
+  (9, 10, 11, each its own tree's); the free ones wait for the level-40 class. The skill card says them once above the trees
+  ("4 free points, earned past level 60, can go into any of {name}'s trees."; before 62 a level-40 hero reads when they come),
+  and each tree's line says "free points" where only they can go. A save that has used more free points than it has earned
+  unlearns the trees past their own points (`tidySkills` in `js/save.js`); no save made before this can have. The simulated
+  player spends them where its dice fall, as any point. Every class fork still within 3% (first hero widest 2.9%, the
+  Warlord and Raider at 40 to 59, as before; reborn widest 2.6%, was 2.8%). Nothing below level 62 changes, so no run was
+  retuned. `check.mjs` section 33.
 
 ## Status
 - The Sigils (save version 21) built and pushed (11 December 2026), waiting for Rob's phone test. Tested at 375 x 812 in the browser: the

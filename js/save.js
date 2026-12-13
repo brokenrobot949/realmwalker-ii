@@ -34,7 +34,7 @@ import { recall, isEarned } from './honours.js';
 import { isMythic, mythicName, MYTHIC_NAME_SET } from './loot.js';
 import { CAMPAIGN } from '../data/campaign.js';
 import { STORY_IDS } from '../data/stories.js';
-import { SKILL_IDS, BRANCH_IDS, SKILLS, treesOf, spentIn, pointsEarned, tierOf as treeTier, treeSize, maxRank, FORK_AT, MOVE_POINTS, CAPSTONE_POINTS } from './skills.js';
+import { SKILL_IDS, BRANCH_IDS, SKILLS, treesOf, spentIn, ownPoints, freeEarned, tierOf as treeTier, treeSize, maxRank, FORK_AT, MOVE_POINTS, CAPSTONE_POINTS } from './skills.js';
 
 export const SAVE_VERSION = 21;
 const SAVE_KEY = 'realmwalker2.save';
@@ -577,8 +577,8 @@ function tidyHonours(save) {
 }
 
 // Skills only in the trees of the hero's line; a fork picked only from rank 3 (a rank 3 or more with none picked goes back
-// to 2); and a tree with more spent in it than it has earned, or a move or capstone taken before its tree had the points
-// to open it, is unlearned (its points wait to be spent again).
+// to 2); and a tree with more spent in it than it has earned (its own points and the free ones past level 60), or a move
+// or capstone taken before its tree had the points to open it, is unlearned (its points wait to be spent again).
 function tidySkills(h) {
   const trees = treesOf(h);
   for (const id of SKILL_IDS) {
@@ -588,14 +588,19 @@ function tidySkills(h) {
     if (h.skills[id] >= FORK_AT && !h.forks[id]) h.skills[id] = FORK_AT - 1;
     if (h.skills[id] < FORK_AT) h.forks[id] = '';
   }
+  const free = treeTier(h.cls) === 2 ? freeEarned(h.level) : 0; // the free points past level 60, for any tree
+  const unlearn = (tree) => { for (const id of SKILL_IDS.filter((x) => SKILLS[x].tree === tree)) { h.skills[id] = 0; if (SKILLS[id].kind === 'branch') h.forks[id] = ''; } };
   for (const tree of trees) {
     const ids = SKILL_IDS.filter((id) => SKILLS[id].tree === tree);
     const branches = ids.filter((id) => SKILLS[id].kind === 'branch').reduce((n, id) => n + h.skills[id], 0);
-    const bad = spentIn(h, tree) > Math.min(pointsEarned(h.level, treeTier(tree)), treeSize(tree))
+    const bad = spentIn(h, tree) > Math.min(ownPoints(h.level, treeTier(tree)) + free, treeSize(tree))
       || ids.some((id) => SKILLS[id].kind === 'move' && h.skills[id] && branches < MOVE_POINTS)
       || ids.some((id) => SKILLS[id].kind === 'capstone' && h.skills[id] && spentIn(h, tree) - 1 < CAPSTONE_POINTS);
-    if (bad) for (const id of ids) { h.skills[id] = 0; if (SKILLS[id].kind === 'branch') h.forks[id] = ''; }
+    if (bad) unlearn(tree);
   }
+  // more free points used across the trees than were earned: the trees over their own points are unlearned
+  const over = (tree) => spentIn(h, tree) > ownPoints(h.level, treeTier(tree));
+  if (trees.reduce((n, tree) => n + Math.max(0, spentIn(h, tree) - ownPoints(h.level, treeTier(tree))), 0) > free) trees.filter(over).forEach(unlearn);
 }
 
 // What the field kinds cannot check alone.

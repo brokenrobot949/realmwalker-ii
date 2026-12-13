@@ -523,6 +523,7 @@ select.pick:focus, input.text-input:focus { outline: none; border-color: var(--s
 .sk-pips i.fork { margin-right: 4px; }
 .sk-now { font-size: 0.84rem; color: var(--text-dim); }
 .sk-hint { font-size: 0.8rem; color: var(--muted); }
+.sk-free { font-size: 0.85rem; color: var(--gold-bright); margin: 0; padding: 6px 10px; border-radius: 8px; border: 1px dashed color-mix(in srgb, var(--gold) 55%, var(--line)); }
 .sk-next { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
 .sk-up { flex: none; min-width: var(--tap); min-height: var(--tap); }
 .sk-fork { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
