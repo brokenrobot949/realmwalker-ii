@@ -3,7 +3,8 @@
 // LPC looks can be judged on a phone before they go in the game (design doc, Build phases: Phase 0; Phase 4, step 1
 // added the twelve classes not drawn before, the axe, the Beastmaster's wolf and the eight companions; Phase 5, step 1 the
 // nineteen sets; Phase 7, step 1 the Legacy page: the crests, the keep growing, the Hall of Legends and its glass case; and
-// the Stories page: the five story arcs' people and climaxes).
+// the Stories page: the five story arcs' people and climaxes; after Phase 8, the Dragons page: the dragons redrawn at the
+// heroes' scale, each in its run beside the hero, for Rob to judge against the first drawing).
 
 import { creditsBody } from './credits.js';
 import { RACES, HAIR_STYLES, HAIR_COLORS, BEARDS } from '../../data/races.js';
@@ -21,6 +22,10 @@ import { SpriteView, SpriteGroup, heroLook, foeLook, companionLook, lineupColumn
 import { nemesisLook, nemesisOf, nemesisClass, nemesisRarity, RECKONING_AT, CLASS_STEPS } from '../nemesis.js';
 import { BOSSES } from '../../data/bosses.js';
 import { foeCanvas } from './foes.js';
+import { dragonCanvas } from './dragon-px.js';
+import { stillRun } from './run-scene.js';
+import { RUN_BY_ID } from '../../data/dungeons.js';
+import { STORY_RUNS } from '../../data/stories.js';
 import { layerKey } from '../layer-key.js';
 import { crestSvg, RACE_COLORS } from './crest.js';
 import { buildingCanvas, PX_BUILDINGS, keepSceneCanvas, keepMarkCanvas, keepStageOf } from './keep-px.js';
@@ -43,7 +48,7 @@ const FAMILIES = [
 
 const TABS = [
   ['hero', 'Hero'], ['gear', 'Gear'], ['rarities', 'Rarities'], ['races', 'Races'],
-  ['halfling', 'Halfling'], ['evolution', 'Evolution'], ['companions', 'Companions'], ['sets', 'Sets'], ['foes', 'Foes'],
+  ['halfling', 'Halfling'], ['evolution', 'Evolution'], ['companions', 'Companions'], ['sets', 'Sets'], ['foes', 'Foes'], ['dragons', 'Dragons'],
   ['legacy', 'Legacy'], ['stories', 'Stories'], ['credits', 'Credits'],
 ];
 
@@ -62,7 +67,7 @@ const DEFAULTS = {
   gear: Object.fromEntries(SLOTS.map((s) => [s.id, 0])),
   lineupBuild: 'male', evoAnim: 'shared', evoTree: null, nemesis: NEMESIS_NAMES[0], stage: 2, champion: false,
   set: SETS[0].id, setView: 'one', setStyle: 'plate', setRarity: 4,
-  crestRace: 'human', keep: Object.fromEntries(BUILDINGS.map((b) => [b.id, 4])), arc: ARCS[0].id,
+  crestRace: 'human', keep: Object.fromEntries(BUILDINGS.map((b) => [b.id, 4])), arc: ARCS[0].id, dragonOld: false,
 };
 
 // The stages' sizes in sprite pixels: the main stage, and each row of a line-up.
@@ -123,6 +128,23 @@ const nameOf = (def) => LABELS[def] ?? BAKED.NAMES?.[def] ?? def.replaceAll('_',
 const pretty = (id) => id.replaceAll('_', ' ');
 
 // The sets' pages: each set's run and region, and the weapon a hero of each armour style is shown with.
+// The dragons, each in the run where it is met: its drawing, and the run whose scene it stands in.
+const chapterWith = (boss) => STORY_RUNS.find((d) => d.boss.name === boss);
+const DRAGONS = [
+  { name: 'The Breath Below', run: RUN_BY_ID.cinder_maw, spec: RUN_BY_ID.cinder_maw.boss.foe, boss: true,
+    where: 'The Cinder Maw\'s boss (Emberfall Ruins, level 28). A dragon on four legs, its wings raised; its mouth glows, and smoke curls from its nostril.' },
+  { name: 'The Old Wyvern of the Split', run: RUN_BY_ID.split_stair, spec: RUN_BY_ID.split_stair.boss.foe, boss: true,
+    where: 'The Split Stair\'s boss (the Shattered Peaks, level 53). A wyvern: two legs, its wings its arms, held up and spread, a barb at its tail\'s end. Old: its wing torn, pale scars on its hide.' },
+  { name: 'A wyvern of the Split Stair', run: RUN_BY_ID.split_stair, spec: RUN_BY_ID.split_stair.foes.Beasts,
+    where: 'Met in the Split Stair\'s Beasts rooms. The same beast, younger, four fifths the size.' },
+  { name: 'Grathmaw, the Stone That Eats', run: RUN_BY_ID.wb_grathmaw, spec: RUN_BY_ID.wb_grathmaw.boss.foe, boss: true,
+    where: 'The third World Boss (Cragside Quarry). A drake: no wings, four thick legs, boulders and moss along its back, a great maw.' },
+  { name: 'The Rope-Wyrm', run: chapterWith('the Rope-Wyrm'), spec: chapterWith('the Rope-Wyrm').boss.foe, boss: true,
+    where: 'The climax of chapter 5 of the Second Bell (Hollowpine Reach). A wyrm lying along the ground in a hump, bound in the hauliers' rope, the end of it in its jaws.' },
+  { name: 'The Charcoal Wyrm', run: chapterWith('the Charcoal Wyrm'), spec: chapterWith('the Charcoal Wyrm').boss.foe, boss: true,
+    where: 'The climax of chapter 5 of Eleven Blades (Hollowpine Reach). A wyrm that smoulders: embers between its scales, smoke at its nostril.' },
+];
+
 const RUN_OF = Object.fromEntries([...DUNGEONS, ...RAIDS].map((r) => [r.id, r]));
 const regionOf = (set) => ZONE_BY_ID[RUN_OF[set.run].zone].region;
 const SETS_BY_LEVEL = [...SETS].sort((a, b) => RUN_OF[a.run].level - RUN_OF[b.run].level);
@@ -598,6 +620,42 @@ export function mountSpriteLab(root) {
           }
           townRow.set(Object.values(FOES).filter((f) => f.npc).map((f) => member(f)));
           runRow.set(Object.values(FOES).filter((f) => !f.arena && !f.boss && !f.npc).map((f) => member(f)));
+        },
+      };
+    },
+
+    dragons() {
+      const controls = el('div');
+      const list = el('div', { className: 'dragon-list' });
+      panel.append(
+        el('h2', { textContent: 'Dragons' }),
+        help('The six dragons the game draws in code, redrawn as pixel art at the heroes\' scale, as the keep was: one pixel of the drawing is one of the hero\'s, three times over in a run, shaded by a light from the upper left, with scales, belly plates, spines, horns, claws and teeth, and the heroes\' dark outline. Each has a body to suit its name: a dragon, wyverns, a drake, wyrms. Each stands where it is met, facing the hero you made on the Hero page. <b>As first drawn</b> shows the drawing the game uses now. Nothing in the game has changed yet.'),
+        controls, list);
+      const views = [];
+      const rows = DRAGONS.map((g) => {
+        const scene = stillRun(g.run);
+        scene.style.height = '280px';
+        const heroCanvas = el('canvas', { className: 'rs-hero', attrs: { 'aria-hidden': 'true' } });
+        heroCanvas.style.left = `calc(30% - ${(192 * 3) / 2}px)`;
+        const view = new SpriteView(heroCanvas, { stageW: 192, stageH: 93, ground: 11, shadow: true, scale: 3 });
+        views.push(view);
+        const slot = el('div', { className: 'rs-foe' + (g.boss ? ' boss' : '') });
+        scene.append(slot, heroCanvas);
+        list.append(el('div', { className: 'dragon-row' },
+          el('b', { textContent: g.name }), el('p', { className: 'help', textContent: g.where }), scene));
+        return { g, slot, view };
+      });
+      return {
+        destroy: () => views.forEach((v) => v.destroy()),
+        update() {
+          put(controls, field('Drawing',
+            btn('New', !state.dragonOld, () => { state.dragonOld = false; refresh(); }),
+            btn('As first drawn', state.dragonOld, () => { state.dragonOld = true; refresh(); })));
+          const look = heroOf(), anim = CLASSES[state.cls].attack;
+          for (const { g, slot, view } of rows) {
+            view.set({ look, anim, facing: 'right' });
+            put(slot, state.dragonOld ? foeCanvas(g.spec) : dragonCanvas(g.spec));
+          }
         },
       };
     },

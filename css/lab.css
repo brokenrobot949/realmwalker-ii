@@ -200,3 +200,11 @@ details[open] { padding-bottom: 10px; }
 .plinth-cell figcaption { display: grid; gap: 2px; text-align: center; }
 .plinth-cell b { font-family: Georgia, serif; color: #e8c86a; }
 .plinth-cell small { color: #b8ad98; }
+
+/* The dragons, redrawn (after Phase 8): each in its run's scene, beside the hero, as a run draws it */
+.dragon-list { display: grid; gap: 18px; }
+.dragon-row { display: grid; gap: 4px; }
+.dragon-row b { font-family: var(--display); }
+.dragon-row .help { margin: 0; }
+/* edge to edge, as the game's scene runs on a phone, so a wide foe is cut where the game would cut it */
+.dragon-row .run-scene { margin-inline: -14px; border-block: 2px solid var(--edge, #6b5330); }

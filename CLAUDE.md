@@ -292,7 +292,11 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   scene's height so no swing is cut off at its edge; a trap, a chest or a shrine in rooms without one; a
   chapter and the Forgotten Beyond are played outdoors, in their zone's own backdrop; `stillRun` for the run card's
   strip), `foes.js` (Tavernborn's twelve pixel-art foe shapes, in any colours and
-  size; `foeBitmap` the same drawing for an animal beside an LPC figure, the Beastmaster's wolf), `dom.js` (also `gearKey`; `attackOf`, the attack the weapon held plays, the class's own with its signature weapon;
+  size; `foeBitmap` the same drawing for an animal beside an LPC figure, the Beastmaster's wolf),
+  `dragon-px.js` (after the Sigils, in the sprite lab only until Rob passes it: the dragons redrawn in the keep's pixel-art manner
+  at the heroes' scale, `dragonPixels(spec)`, `dragonCanvas(spec, scale)`, each by its body, `form`: dragon, wyvern, drake or wyrm,
+  its `detail`: fire, scars, rope or embers, and its `size`; the dragon foes in `data/` carry these, which `foes.js` ignores),
+  `dom.js` (also `gearKey`; `attackOf`, the attack the weapon held plays, the class's own with its signature weapon;
   `noPet`, a look without the wolf, for the map's walker; `PET_REACH`, the stage the wolf needs: the Hero tab and a run widen theirs;
   `partnerOf`, who walks beside the hero: a chapter's story companion, else the companion along at their bond rank; `castLook`), `icons.js` (also each kind's mark: `markOf`, `KMARK`, the chapter's scroll, the Beyond's rift).
 - `css/runs.css` the run interiors (six templates: crypt, cave, fortress, chapel, fire and, from step 5, the ice vault;
@@ -316,7 +320,8 @@ kept in localStorage under `realmwalker2.spriteLab.v1`. Settings links to it. Pa
 by tree), Gear, Rarities, Races, Halfling, Evolution (a tree at a time: the starting class and its two level-20 classes,
 each level-20 class's two level-40 classes side by side), Companions (the
 eight at bond ranks 1, 3 and 5), Sets (Phase 5: one set in all four styles, Epic beside Legendary, or every set in one
-style), Foes, Legacy (Phase 7, step 1: the crests of the 21 classes in any race and every race in one class; the keep in
+style), Foes, Dragons (after the Sigils: the six dragons the game draws in code, redrawn in pixel art at the heroes' scale, each in
+its run's scene facing the hero, with "As first drawn" for the drawing the game uses now), Legacy (Phase 7, step 1: the crests of the 21 classes in any race and every race in one class; the keep in
 pixel art, with each building's level picked and every building at once, the map's keep at its four stages, and each building
 at its four stages; the Hall of Legends, four example legends alone on plinths with a plaque with the crest; the glass case),
 Stories (Phase 7, step 1: an arc at a time, its people drawn as heroes and each chapter's climax with its place, escort, outline
@@ -1757,7 +1762,26 @@ Asked by Rob (12 December 2026), no save version change, no balance change:
   Warlord and Raider at 40 to 59, as before; reborn widest 2.6%, was 2.8%). Nothing below level 62 changes, so no run was
   retuned. `check.mjs` section 33.
 
+## The dragons redrawn
+Asked by Rob (14 December 2026): the dragon foes in the keep's pixel-art style. Built in the sprite lab only, as the keep was, for
+Rob to judge before any goes in the game; nothing in the game changed (no save or balance change):
+- `js/ui/dragon-px.js` draws them in code at the heroes' scale (one pixel of the drawing is one of the hero's, three times over in
+  a run; the first drawings were four to six), lit from the upper left, with scales, belly plates, spines, horns, claws and teeth,
+  in the heroes' dark outline: the Breath Below (the Cinder Maw) a winged dragon on four legs, its mouth glowing and smoking; the
+  Old Wyvern of the Split, its wing torn and its hide scarred, and the Split Stair's young wyverns at four fifths its size;
+  Grathmaw a wingless drake with boulders and moss on its back; the Rope-Wyrm bound in the hauliers' rope, the end of it in its
+  jaws; the Charcoal Wyrm smouldering. Each keeps its first drawing's colours (`pal`).
+- The foes in `data/dungeons.js`, `data/bosses.js` and `data/arcs.js` carry `form`, `detail` and `size`; `js/ui/foes.js` ignores them.
+- The lab's Dragons page shows each in its run's scene facing the hero, edge to edge as the game's scene runs on a phone (the lab
+  loads `css/backdrops.css` and `css/runs.css` for it). At 375 wide Grathmaw's tail tip goes past the right edge, less than the
+  first drawing's did.
+- To put them in the game: `foeCanvas` and `foeBitmap` (js/ui/foes.js) draw a foe with a `form` by `dragonCanvas` and
+  `dragonPixels`, the Bestiary's box fitted to them, and `check.mjs` taught.
+
 ## Status
+- The dragons redrawn in pixel art (14 December 2026), in the sprite lab only, pushed, waiting for Rob's look. Tested at 375 x 812
+  in the browser: the Dragons page (all six in their scenes, "New" and "As first drawn"), the Foes, Legacy and Hero pages as
+  before; no console errors.
 - The Sigils (save version 21) built and pushed (11 December 2026), waiting for Rob's phone test. Tested at 375 x 812 in the browser: the
   version-20 save upgraded (its set pieces drawn free, the worn pair carried), the Map's "3 set pieces to draw" tile opening the
   Enchanter, drawing a sigil, the Sigil Book (carrying a whole set, the Gloves place picking Tidebell), the Frostbound Vault's card with

@@ -14,7 +14,8 @@
 //   phases    each phase's name, in order (3 to 5; each is rolled like a run's boss room)
 //   veil      the line its card gives until it is felled
 //   felled    its story, told once it is felled (`again` for the endless rung's later kills)
-//   look      { lpc: id in data/foes.js } or { shape, px, pal }, drawn in code (js/ui/foes.js)
+//   look      { lpc: id in data/foes.js } or { shape, px, pal }, drawn in code (js/ui/foes.js; a dragon's `form` in
+//             js/ui/dragon-px.js)
 //   endless   the last rung: felled again and again, stronger each time
 //   minutes, xp, renown   Realmwalker's rung of the same height (its XP before II's 0.953)
 
@@ -43,7 +44,7 @@ export const BOSSES = [
     veil: 'Something stirs under Cragside Quarry. The new cuts close overnight, as if the hill were healing, and the quarrymen hear chewing in the rock.',
     felled: 'The quarry went too deep fifteen years ago and woke something angry about the noise. Grathmaw was what it woke: a drake that eats stone the way a fire eats wood, grown fat on the very seams the quarrymen were cutting. Cragside is quiet now. The quarrymen are not sure they prefer it.',
     minutes: 185, xp: 676000, renown: 68,
-    look: { shape: 'dragon', px: 6, pal: { a: '#7a7468', b: '#4e4a42', c: '#5e7a4a', d: '#a49c8c', e: '#ffcf4a', k: '#2e2a26', w: '#d8d0c0' } },
+    look: { shape: 'dragon', form: 'drake', px: 6, pal: { a: '#7a7468', b: '#4e4a42', c: '#5e7a4a', d: '#a49c8c', e: '#ffcf4a', k: '#2e2a26', w: '#d8d0c0' } },
   },
   {
     id: 'cindrach', name: 'Cindrach, the Ash-Crowned', zone: 'emberfall', traits: ['Infernal', 'Armoured'],

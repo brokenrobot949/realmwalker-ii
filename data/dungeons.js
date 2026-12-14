@@ -36,7 +36,8 @@
 //   boss        its name, its room, and the veil used until it is beaten once on this save ("fell to whatever waits
 //               in the bell tower"): an unbeaten boss is never named (Realmwalker's hard rule, checked)
 //   foes        who is met in a room of each trait: an LPC foe (`lpc`, data/foes.js) or a pixel-art shape
-//               (`shape`, js/ui/foes.js) in its own colours (`pal`)
+//               (`shape`, js/ui/foes.js) in its own colours (`pal`). A dragon also has its body (`form`: dragon, wyvern,
+//               drake or wyrm), its `detail` and its `size`, for its drawing at the heroes' scale (js/ui/dragon-px.js)
 
 import { CHAPTERS } from './campaign.js';
 import { STORY_RUNS } from './stories.js';
@@ -154,7 +155,7 @@ const DUNGEON_LIST = [
       { kind: 'fight', name: 'the cinder bridge' },
     ],
     boss: { name: 'the Breath Below', room: 'the bottom of the fissure', veil: 'whatever breathes at the bottom of the fissure',
-      foe: { shape: 'dragon', px: 5, pal: { a: '#8a2a1a', b: '#5a1a10', c: '#c0502a', d: '#ffb040', e: '#ffcf4a' } } },
+      foe: { shape: 'dragon', form: 'dragon', detail: 'fire', px: 5, pal: { a: '#8a2a1a', b: '#5a1a10', c: '#c0502a', d: '#ffb040', e: '#ffcf4a' } } },
     foes: {
       Infernal: { shape: 'flame', px: 5, pal: {} },
       Swarm: { shape: 'small', pal: { a: '#b03a2a', b: '#7a2418', c: '#d0603a' } },
@@ -278,9 +279,9 @@ const DUNGEON_LIST = [
       { kind: 'treasure', name: 'the climbers\' cache' },
     ],
     boss: { name: 'the Old Wyvern of the Split', room: 'the summit nest', veil: 'whatever nests at the top of the split',
-      foe: { shape: 'dragon', px: 5, pal: { a: '#4a5a3a', b: '#2e3a22', c: '#6a7a5a', d: '#d8b850', e: '#ffcf4a' } } },
+      foe: { shape: 'dragon', form: 'wyvern', detail: 'scars', px: 5, pal: { a: '#4a5a3a', b: '#2e3a22', c: '#6a7a5a', d: '#d8b850', e: '#ffcf4a' } } },
     foes: {
-      Beasts: { shape: 'dragon', pal: { a: '#5a6a4a', b: '#3a4a2e', c: '#7a8a6a', d: '#c8b060' } },
+      Beasts: { shape: 'dragon', form: 'wyvern', size: 0.8, pal: { a: '#5a6a4a', b: '#3a4a2e', c: '#7a8a6a', d: '#c8b060' } },
       Elusive: { shape: 'bird', pal: { a: '#8a8a92', b: '#5a5a62', c: '#b8b8c0' } },
     },
   },
