@@ -3,9 +3,12 @@
 // Tavernborn's (js/ui/foes.js there): each is a small hand-drawn map facing left toward the hero, outlined in code
 // round every filled pixel as LPC outlines its own, and drawn on a canvas with smoothing off at the size of the hero's
 // pixels. A run's data gives each foe its shape and colours (data/dungeons.js); a boss has gold eyes and may be
-// drawn larger (`px`).
+// drawn larger (`px`). A dragon with a body of its own (`form`: dragon, wyvern, drake or wyrm) is drawn instead by
+// js/ui/dragon-px.js, in pixel art at the heroes' own scale (after the Sigils; every dragon in the game has one).
 //
 // Map letters: a main, b shade, c light, d second colour, e eyes, f skin, k dark, w bone, teeth, or metal. '.' empty.
+
+import { dragonCanvas, paintDragon } from './dragon-px.js';
 
 const OUTLINE = '#1c1418';
 
@@ -231,8 +234,10 @@ const MAPS = {
 export const FOE_SHAPES = Object.keys(MAPS);
 
 // A canvas with one foe drawn on it: `spec` is { shape, pal, px } from data/dungeons.js. One canvas pixel per map
-// pixel, plus a pixel of outline all round; shown at `px` screen pixels to a map pixel (the shape's own, 4 or 5).
+// pixel, plus a pixel of outline all round; shown at `px` screen pixels to a map pixel (the shape's own, 4 or 5). A dragon
+// with a `form` is shown three times over, as a run's scene draws the heroes, with its shadow on the ground.
 export function foeCanvas(spec) {
+  if (spec.form) return dragonCanvas(spec, 3);
   const m = MAPS[spec.shape] ?? MAPS.humanoid;
   const c = document.createElement('canvas');
   const { w, h } = paint(c, spec);
@@ -244,13 +249,15 @@ export function foeCanvas(spec) {
 }
 
 // The same drawing on a canvas of its own, made once for each shape and colours: an animal drawn beside an LPC figure
-// (the Beastmaster's wolf at heel, js/sprite.js), one canvas pixel to one sprite pixel.
+// (the Beastmaster's wolf at heel, js/sprite.js), one canvas pixel to one sprite pixel; the Bestiary's figures (a dragon
+// without its shadow on the ground).
 const bitmaps = new Map();
 export function foeBitmap(spec) {
-  const key = JSON.stringify([spec.shape, spec.pal]);
+  const key = JSON.stringify([spec.shape, spec.form, spec.detail, spec.size, spec.pal]);
   if (!bitmaps.has(key)) {
     const c = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(1, 1) : document.createElement('canvas');
-    paint(c, spec);
+    if (spec.form) paintDragon(c, spec, false);
+    else paint(c, spec);
     bitmaps.set(key, c);
   }
   return bitmaps.get(key);

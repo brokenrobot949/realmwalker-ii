@@ -1,10 +1,11 @@
 // The dragons as pixel art, drawn in code at the heroes' scale (as js/ui/keep-px.js draws the keep): one grid square to a
 // sprite pixel, shown three times over in a run with smoothing off, as the heroes are. The first drawings were one small map
-// recoloured (js/ui/foes.js, `dragon`), drawn at four to six screen pixels to its pixel. Here each beast is built from round
+// recoloured (js/ui/foes.js, `dragon`), drawn at four to six screen pixels to its pixel; js/ui/foes.js now hands every foe with
+// a body of its own (`form`) here, for a run's scene and the Bestiary (Rob, 14 December 2026). Here each beast is built from round
 // shapes (a body that bends along a curve, ellipses, wings of bone and skin), shaded by a light from the upper left as the
 // keep is lit, with scales, belly plates, spines, horns, claws and teeth, and the sprites' dark outline round the whole.
 // Each has a body to suit its name (`form`): a winged dragon, a wyvern on two legs, a heavy wingless drake, and a wyrm
-// that lies along the ground in coils; colours come from the foe's own palette (`pal`, as the first drawings used it).
+// that lies along the ground in a hump; colours come from the foe's own palette (`pal`, as the first drawings used it).
 
 const INK = '#1c1418';
 const SHADOW = [20, 12, 6, 0.28]; // the ground shadow, as a hero's (js/sprite.js)
@@ -572,17 +573,26 @@ function draw(spec) {
   return { w, h, col: lined, shadow };
 }
 
-// The beast on a canvas, one canvas pixel to a sprite pixel, shown `scale` times over.
-export function dragonCanvas(spec, scale = 3) {
+// Paints the beast on canvas `c` (a page's or an offscreen one), sized to it, one canvas pixel to a sprite pixel; `ground`
+// its shadow on the ground under it (a run's scene has it; the Bestiary's box does not).
+export function paintDragon(c, spec, ground = true) {
   const { w, h, col, shadow } = dragonPixels(spec);
-  const c = document.createElement('canvas');
-  c.className = 'foe-px';
   c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  if (ground) {
+    g.fillStyle = `rgba(${SHADOW.join(',')})`;
+    for (let i = 0; i < w * h; i++) if (shadow[i] && !col[i]) g.fillRect(i % w, Math.floor(i / w), 1, 1);
+  }
+  for (let i = 0; i < w * h; i++) if (col[i]) { g.fillStyle = col[i]; g.fillRect(i % w, Math.floor(i / w), 1, 1); }
+  return { w, h };
+}
+
+// The beast on a canvas of the page, shown `scale` times over (a run's scene draws the heroes 3 times over).
+export function dragonCanvas(spec, scale = 3) {
+  const c = document.createElement('canvas');
+  const { w, h } = paintDragon(c, spec);
+  c.className = 'foe-px';
   c.style.width = `${w * scale}px`; c.style.height = `${h * scale}px`;
   c.style.imageRendering = 'pixelated';
-  const g = c.getContext('2d');
-  g.fillStyle = `rgba(${SHADOW.join(',')})`;
-  for (let i = 0; i < w * h; i++) if (shadow[i] && !col[i]) g.fillRect(i % w, Math.floor(i / w), 1, 1);
-  for (let i = 0; i < w * h; i++) if (col[i]) { g.fillStyle = col[i]; g.fillRect(i % w, Math.floor(i / w), 1, 1); }
   return c;
 }

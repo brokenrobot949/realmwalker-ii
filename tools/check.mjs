@@ -87,10 +87,12 @@
 //      nothing away; questing is silent but for a find going on or a level; the settings stay out of the save).
 //  30. Phase 8, step 6: the Hall's plinths (save version 20; looks only, raised with late gold).
 //  29. Phase 8, step 5: weather (each zone's from its own list, by the phone's clock, never in the save or the dice).
+//  34. After the Sigils: the dragons redrawn (every dragon drawn in the new pixel art, in a run's scene and the Bestiary, fitting both;
+//      the other foes as before).  35. Every script of the game and the lab parses (the lab's page loads none of the checks' own).
 // Prints what it found and exits with an error if any check fails. The careers, gold, gear, dungeons and the class forks
 // are in tools/simulate.mjs; both use the same player (tools/play.mjs).
 
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { exportSave, importSave, migrate, unlisted, toStored, SAVE_VERSION } from '../js/save.js';
@@ -179,6 +181,8 @@ import { RENOWN_TITLES } from '../data/legacy.js';
 import { ARCS } from '../data/arcs.js';
 import { STORIES as TALES } from '../data/stories.js';
 import { FOES } from '../data/foes.js';
+import { DRAGON_FORMS, dragonPixels } from '../js/ui/dragon-px.js';
+import { foeCanvas, foeBitmap } from '../js/ui/foes.js';
 
 let failures = 0;
 function check(ok, what) {
@@ -4038,6 +4042,87 @@ console.log('\n33. Free skill points: the six of levels 62 to 72 go into any tre
   const r = hero40('paladin', 72, 3304); r.hero.gold = 10 ** 7; spend(r);
   act(r, respec(r));
   check(pointsToSpend(r.hero) === 36 && treesOf(r.hero).every((t) => spentIn(r.hero, t) === 0), `unbinding at the temple gives back all 36, the free six included`);
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+console.log('\n34. The dragons redrawn: pixel art at the heroes\' scale, in every run and the Bestiary (Rob, 14 December 2026)');
+{
+  // every foe the game draws: each run's boss and the foe of each trait (dungeons, raids, chapters, the later stories, the
+  // Forgotten Beyond, the World Bosses), and the World Bosses' looks
+  const specs = [];
+  for (const d of Object.values(RUN_BY_ID)) {
+    if (d.boss?.foe) specs.push([d.boss.name, d.boss.foe]);
+    for (const [trait, f] of Object.entries(d.foes ?? {})) specs.push([`${d.name.replace(/^The /, 'the ')}'s ${trait} foe`, f]);
+  }
+  for (const b of BOSSES) specs.push([b.name, b.look]);
+  const dragons = [...new Map(specs.filter(([, f]) => f.shape === 'dragon').map(([n, f]) => [JSON.stringify(f), [n, f]])).values()];
+  check(dragons.length >= 6 && dragons.every(([, f]) => DRAGON_FORMS.includes(f.form)),
+    `every dragon the game draws has a body of its own (${dragons.length}: ${dragons.map(([n, f]) => `${n.replace(/,.*/, '')}, a ${f.form}`).join('; ')}), so none is drawn in the first drawing's style`);
+  const own = dragons.every(([, f]) => { const cols = new Set(dragonPixels(f).col); return cols.has(f.pal.a) && cols.has(f.pal.b); });
+  check(own, 'each keeps its first drawing\'s colours: its own main colour and shade are in its drawing');
+
+  // where they are drawn: a run's scene (280 px tall, the foe standing 36 px up, three times over, centred 37.5 + 60 px from the
+  // right on a 375-px phone) and the Bestiary (js/ui/bestiary.js), twice over as its LPC figures are, the canvas 3 px off the foot
+  // of its box (css/game.css): a boss in its row's box (`.book-art.dragon`), a foe in its tile (`.book-entry.tile .book-art`, as
+  // wide as the narrowest tile: a column of `.book-grid` less the tile's padding and border)
+  const SCENE = 280, STAND = 36, SCALE = 3, PHONE = 375, CENTRE = PHONE - (0.26 * PHONE - 60) - 60, BOOK = 2;
+  const gameCss = readFileSync(new URL('../css/game.css', import.meta.url), 'utf8');
+  const rule = (sel) => gameCss.match(new RegExp(`^${sel.replace(/\./g, '\\.')} \\{([^}]*)\\}`, 'm'))?.[1] ?? '';
+  const length = (sel, prop) => Number(rule(sel).match(new RegExp(`(?:^|[;\\s])${prop}: (\\d+)px`))?.[1]);
+  const ROW = { w: length('.book-art.dragon', 'width'), h: length('.book-art.dragon', 'height') - 3 };
+  const TILE = { w: Number(rule('.book-grid').match(/minmax\((\d+)px/)?.[1]) - 2 * length('.book-entry.tile', 'padding') - 2, h: length('.book-entry.tile .book-art', 'height') - 3 };
+  const onPage = (list) => [...new Map(list.filter((f) => f?.shape === 'dragon').map((f) => [JSON.stringify(f), dragonPixels(f)])).values()];
+  const tiles = onPage(BOOK_FOES.map((id) => { const [run, trait] = id.split(':'); return RUN_BY_ID[run].foes[trait]; }));
+  const rows = onPage([...BOOK_BOSSES.map((id) => RUN_BY_ID[id]), ...TALES.slice(1).flatMap((st) => st.chapters)].map((d) => d.boss.foe ?? d.foes[d.traits[0]]));
+  const fitsIn = (box, ps) => ps.length > 0 && box.w > 0 && box.h > 0 && ps.every((p) => p.w * BOOK <= box.w && p.h * BOOK <= box.h);
+  const most = (ps) => `${Math.max(...ps.map((p) => p.w * BOOK))} by ${Math.max(...ps.map((p) => p.h * BOOK))}`;
+  const sized = dragons.map(([n, f]) => [n, f, dragonPixels(f)]);
+  const tallest = Math.max(...sized.map(([, , p]) => p.h)), widest = Math.max(...sized.map(([, , p]) => p.w));
+  const past = (w) => Math.max(0, CENTRE + w / 2 - PHONE);
+  class Paper { // a stand-in canvas, since there is no page here: what was painted where
+    constructor() { this.width = 1; this.height = 1; this.style = {}; this.ink = new Map(); }
+    getContext() { const paper = this; return { fillStyle: '', imageSmoothingEnabled: true, fillRect(x, y) { paper.ink.set(y * 4096 + x, this.fillStyle); }, drawImage() {} }; }
+  }
+  globalThis.OffscreenCanvas = Paper;
+  globalThis.document = { createElement: () => new Paper() };
+  const first = sized.map(([, f]) => parseFloat(foeCanvas({ ...f, form: null }).style.width));
+  check(STAND + tallest * SCALE <= SCENE && past(widest * SCALE) <= Math.max(...first.map(past)) && fitsIn(ROW, rows) && fitsIn(TILE, tiles),
+    `each fits: in a run's scene its top inside the scene (the tallest ${tallest * SCALE} of ${SCENE - STAND} px) and its tail at most ${past(widest * SCALE)} px past a phone's right edge (the first drawings ${Math.max(...first.map(past))}); in the Bestiary twice over, ${rows.length} bosses in their rows' box (at most ${most(rows)} of ${ROW.w} by ${ROW.h}) and ${tiles.length} foe in its tile (${most(tiles)} of ${TILE.w} by ${TILE.h})`);
+
+  // the game's two drawings of a foe hand a dragon to the new art: a run's scene with its shadow on the ground, the Bestiary without
+  const runs = sized.every(([, f, p]) => {
+    const c = foeCanvas(f);
+    const shade = [...Array(p.w * p.h).keys()].filter((i) => p.shadow[i] && !p.col[i]);
+    return c.className === 'foe-px' && c.width === p.w && c.height === p.h && c.style.width === `${p.w * SCALE}px` && c.style.height === `${p.h * SCALE}px` &&
+      p.col.every((col, i) => (col ? c.ink.get(Math.floor(i / p.w) * 4096 + (i % p.w)) === col : true)) &&
+      c.ink.size === p.col.filter(Boolean).length + shade.length;
+  });
+  const book = sized.every(([, f, p]) => {
+    const c = foeBitmap(f);
+    return c.width === p.w && c.height === p.h && c.ink.size === p.col.filter(Boolean).length &&
+      p.col.every((col, i) => (col ? c.ink.get(Math.floor(i / p.w) * 4096 + (i % p.w)) === col : true));
+  });
+  const others = specs.filter(([, f]) => f.shape && f.shape !== 'dragon' && !f.form).slice(0, 12).every(([, f]) => {
+    const c = foeCanvas(f), k = parseFloat(c.style.width) / c.width;
+    return c.className === 'foe-px' && Number.isInteger(k) && k >= 4 && k <= 6;
+  });
+  delete globalThis.OffscreenCanvas;
+  delete globalThis.document;
+  check(runs && book && others, 'a run\'s scene draws each dragon three times over with its shadow on the ground, the Bestiary\'s bitmap one to one without it; the other foes as before (their maps at 4 to 6 screen pixels to theirs)');
+}
+
+console.log('\n35. Every script of the game and the sprite lab parses (14 December 2026: the lab went live broken by an apostrophe in its words)');
+{
+  // The checks import the rules and the content, never the screens, so a slip in a screen's script (js/ui/) reached the live site:
+  // each script is parsed as a module here, without running it (a separate Node, since parsing a module alone needs its flag).
+  const files = ['js', 'js/ui', 'data'].flatMap((dir) => readdirSync(new URL(`../${dir}`, import.meta.url)).filter((f) => f.endsWith('.js')).map((f) => `${dir}/${f}`));
+  const parse = "const fs = require('node:fs'), vm = require('node:vm'), bad = [];" +
+    "for (const f of JSON.parse(process.env.RW2_FILES)) { try { new vm.SourceTextModule(fs.readFileSync(f, 'utf8'), { identifier: f }); } catch (e) { bad.push(`${f}: ${e.message}`); } }" +
+    "process.stdout.write(JSON.stringify(bad));";
+  const ran = spawnSync(process.execPath, ['--experimental-vm-modules', '--no-warnings', '-e', parse],
+    { cwd: fileURLToPath(new URL('..', import.meta.url)), encoding: 'utf8', env: { ...process.env, RW2_FILES: JSON.stringify(files) } });
+  const bad = ran.status === 0 ? JSON.parse(ran.stdout) : [`the parser did not run (${(ran.stderr || String(ran.error)).trim().slice(0, 200)})`];
+  check(files.length > 90 && bad.length === 0, `every script parses as a module (${files.length} in js/, js/ui/ and data/)${bad.length ? `: ${bad.join('; ')}` : ''}`);
 }
 
 console.log(failures ? `\n${failures} check(s) failed.` : '\nAll checks passed.');

@@ -4,7 +4,7 @@
 // added the twelve classes not drawn before, the axe, the Beastmaster's wolf and the eight companions; Phase 5, step 1 the
 // nineteen sets; Phase 7, step 1 the Legacy page: the crests, the keep growing, the Hall of Legends and its glass case; and
 // the Stories page: the five story arcs' people and climaxes; after Phase 8, the Dragons page: the dragons redrawn at the
-// heroes' scale, each in its run beside the hero, for Rob to judge against the first drawing).
+// heroes' scale, each in its run beside the hero, beside the first drawing; the game's since Rob passed them).
 
 import { creditsBody } from './credits.js';
 import { RACES, HAIR_STYLES, HAIR_COLORS, BEARDS } from '../../data/races.js';
@@ -140,7 +140,7 @@ const DRAGONS = [
   { name: 'Grathmaw, the Stone That Eats', run: RUN_BY_ID.wb_grathmaw, spec: RUN_BY_ID.wb_grathmaw.boss.foe, boss: true,
     where: 'The third World Boss (Cragside Quarry). A drake: no wings, four thick legs, boulders and moss along its back, a great maw.' },
   { name: 'The Rope-Wyrm', run: chapterWith('the Rope-Wyrm'), spec: chapterWith('the Rope-Wyrm').boss.foe, boss: true,
-    where: 'The climax of chapter 5 of the Second Bell (Hollowpine Reach). A wyrm lying along the ground in a hump, bound in the hauliers' rope, the end of it in its jaws.' },
+    where: 'The climax of chapter 5 of the Second Bell (Hollowpine Reach). A wyrm lying along the ground in a hump, bound in the hauliers\' rope, the end of it in its jaws.' },
   { name: 'The Charcoal Wyrm', run: chapterWith('the Charcoal Wyrm'), spec: chapterWith('the Charcoal Wyrm').boss.foe, boss: true,
     where: 'The climax of chapter 5 of Eleven Blades (Hollowpine Reach). A wyrm that smoulders: embers between its scales, smoke at its nostril.' },
 ];
@@ -629,7 +629,7 @@ export function mountSpriteLab(root) {
       const list = el('div', { className: 'dragon-list' });
       panel.append(
         el('h2', { textContent: 'Dragons' }),
-        help('The six dragons the game draws in code, redrawn as pixel art at the heroes\' scale, as the keep was: one pixel of the drawing is one of the hero\'s, three times over in a run, shaded by a light from the upper left, with scales, belly plates, spines, horns, claws and teeth, and the heroes\' dark outline. Each has a body to suit its name: a dragon, wyverns, a drake, wyrms. Each stands where it is met, facing the hero you made on the Hero page. <b>As first drawn</b> shows the drawing the game uses now. Nothing in the game has changed yet.'),
+        help('The six dragons the game draws in code, redrawn as pixel art at the heroes\' scale, as the keep was: one pixel of the drawing is one of the hero\'s, three times over in a run, shaded by a light from the upper left, with scales, belly plates, spines, horns, claws and teeth, and the heroes\' dark outline. Each has a body to suit its name: a dragon, wyverns, a drake, wyrms. Each stands where it is met, facing the hero you made on the Hero page. The game draws them so in its runs and the Bestiary; <b>As first drawn</b> shows the drawing it used before.'),
         controls, list);
       const views = [];
       const rows = DRAGONS.map((g) => {
@@ -654,7 +654,7 @@ export function mountSpriteLab(root) {
           const look = heroOf(), anim = CLASSES[state.cls].attack;
           for (const { g, slot, view } of rows) {
             view.set({ look, anim, facing: 'right' });
-            put(slot, state.dragonOld ? foeCanvas(g.spec) : dragonCanvas(g.spec));
+            put(slot, state.dragonOld ? foeCanvas({ ...g.spec, form: null }) : dragonCanvas(g.spec));
           }
         },
       };

@@ -858,6 +858,8 @@ select.pick:focus, input.text-input:focus { outline: none; border-color: var(--s
 .book-art canvas { display: block; flex: none; image-rendering: pixelated; margin-bottom: 3px; }
 .book-art.dark { background: #39332a; }
 .book-art.lpc { height: 124px; }
+/* a dragon, drawn twice over at the heroes' scale (js/ui/dragon-px.js): its own box, wide enough for the widest */
+.book-art.dragon { width: 148px; height: 122px; }
 .book-entry.tile .book-art.lpc { height: 124px; }
 .book-art.dark canvas { filter: brightness(0); opacity: 0.75; }
 .book-art.veiled { align-items: center; background: repeating-linear-gradient(100deg, #2a2430 0 9px, #342c3c 9px 18px); color: #5e5268; }
