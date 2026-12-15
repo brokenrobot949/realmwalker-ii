@@ -55,8 +55,9 @@ export const CLASSES = {
   beastmaster: {
     name: 'Beastmaster', level: 40, from: 'ranger', style: 'leather', weapon: 'bow', attack: 'shoot', emblem: clip('forest', 'bronze'),
     signature: { cloak: [L('cape_tattered', 'forest', DRAPE)] },
-    // a grey wolf at heel: Tavernborn's beast shape (js/ui/foes.js)
-    pet: { shape: 'beast', pal: { a: '#7c7c84', b: '#55555e', c: '#a6a6ae', e: '#ffcc40', k: '#26262c', w: '#f0ead0' } },
+    // a grey wolf at heel: the runs' wolf (js/ui/monster-px.js, from a beast shape) at a little over half its size, so it
+    // reaches no further from the hero's middle than PET_REACH (js/ui/dom.js)
+    pet: { shape: 'beast', size: 0.55, pal: { a: '#7c7c84', b: '#55555e', c: '#a6a6ae', e: '#ffcc40', k: '#26262c', w: '#f0ead0' } },
     glow: [90, 200, 100],
   },
   sharpshooter: {

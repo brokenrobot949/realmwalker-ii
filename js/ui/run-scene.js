@@ -8,7 +8,9 @@
 // Country's half-drawn land.
 // The companion along (Phase 4, step 3) fights a step behind the hero, in a chapter its story companion.
 // Sealed finds (Phase 5, step 4; doc: "a chest appears by the fallen foe"): each one made in the run appears where the
-// foe stood and joins the pile the hero carries out unopened.
+// foe stood and joins the pile the hero carries out unopened, a small chest or a boss's coffer.
+// The foes drawn in code, the things in a Trap, Treasure or Shrine room and the wrappings are pixel art at the heroes' scale
+// (js/ui/foes.js, js/ui/prop-px.js; Rob passed them, 14 December 2026).
 // The Arena (Phase 6, step 2) is played here too, as a run of fights on its sand (js/ui/arena.js, ARENA_RUN), and a duel with the
 // Nemesis (step 4) as a run of one foe out in their zone (js/ui/rival.js, duelRun): the rival is drawn as a hero is (`look`).
 // Moments (Phase 8, step 5): a move's name rises over the hero (or the companion) as it fires (`say`), and a room lost ends with the
@@ -20,7 +22,7 @@ import { FOES } from '../../data/foes.js';
 import { foeCanvas } from './foes.js';
 import { stillScene } from './scene.js';
 import { el, put, attackOf } from './dom.js';
-import { icon } from './icons.js';
+import { propCanvas } from './prop-px.js';
 
 const STAGE_H = 70; // the interior is as tall as the questing scene (js/ui/scene.js): 70 x 4 pixels
 const GROUND = 11;
@@ -31,6 +33,16 @@ const REACH = 192;
 const TALL = 93; // 93 x 3 = 279 pixels, the scene's height
 const centreAt = (canvas, percent) => { canvas.style.left = `calc(${percent}% - ${(REACH * FIGURE) / 2}px)`; };
 const ATTACKS = ['slash', 'thrust', 'shoot', 'spellcast'];
+// What stands in a room with no foe, three times over as the figures are: a Treasure room's chest, a Trap's spikes and the
+// stone that falls on them, a Shrine's pedestal with the run's own light burning in its bowl (css/runs.css).
+const art = (id, cls, scale = FIGURE) => Object.assign(propCanvas(id, scale), { className: cls });
+const PROPS = {
+  treasure: () => [art('treasure', 'chest')],
+  trap: () => [art('spikes', 'spikes'), art('stone', 'stone')],
+  shrine: () => [art('pedestal', 'pedestal'), el('i', { className: 'orb' })],
+};
+// a sealed find carried out of the run, in its wrapping, twice over: the pile is the hero's load, not the room's
+const wrapArt = (w, fresh = false) => art(w === 'coffer' ? 'coffer' : 'chest', 'rs-chest' + (fresh ? ' rs-chest-new' : ''), 2);
 
 function interior(d) {
   if (d.type === 'chapter' || d.type === 'beyond' || d.type === 'duel' || d.type === 'worldboss') {
@@ -51,7 +63,7 @@ export function makeRunScene() {
   const partnerCanvas = el('canvas', { className: 'rs-partner', attrs: { 'aria-hidden': 'true' } });
   const foeCanvasLpc = el('canvas', { className: 'rs-foe-lpc' });
   const foeSlot = el('div', { className: 'rs-foe' });
-  const prop = el('div', { className: 'rs-prop' }, el('i'), el('i'));
+  const prop = el('div', { className: 'rs-prop' });
   const pile = el('div', { className: 'rs-pile' });
   const heroView = new SpriteView(heroCanvas, { stageW: REACH, stageH: TALL, ground: GROUND, shadow: true, scale: FIGURE });
   const foeView = new SpriteView(foeCanvasLpc, { stageW: REACH, stageH: TALL, ground: GROUND, shadow: true, scale: FIGURE });
@@ -59,7 +71,7 @@ export function makeRunScene() {
   centreAt(heroCanvas, 30);
   centreAt(partnerCanvas, 11);
   let heroAt = 30;
-  let runId = '', node = null, heroKey = '', foeKey = '', partnerKey = '', petKey = null, carriedKey = -1;
+  let runId = '', node = null, heroKey = '', foeKey = '', partnerKey = '', petKey = null, carriedKey = null, propKey = null;
 
   return {
     node: holder,
@@ -73,9 +85,9 @@ export function makeRunScene() {
     },
     // d: the run; room: the room under way ({ kind, name }); trait: its trait; look and key: the hero's look; partner: who
     // goes along ({ look, attack, key }, js/ui/dom.js partnerOf) or null
-    // carried: the sealed finds the hero wears that came from a run (chests and coffers), drawn as the pile
+    // carried: the wrappings of the sealed finds the hero wears that came from a run ('chest', 'coffer'), drawn as the pile
     // fall: the room was lost, and the hero falls (Phase 8, step 5)
-    update({ d, room, trait, hero, look, key, partner = null, carried = 0, fall = false }) {
+    update({ d, room, trait, hero, look, key, partner = null, carried = [], fall = false }) {
       if (d.id !== runId) {
         runId = d.id;
         node = interior(d);
@@ -83,21 +95,27 @@ export function makeRunScene() {
         node.append(prop, foeSlot, pile, partnerCanvas, heroCanvas);
         put(holder, node);
         heroKey = foeKey = partnerKey = '';
-        carriedKey = -1;
+        carriedKey = propKey = null;
       }
-      // the pile of chests the hero carries; a new one appears by the foe and slides over to it
-      if (carried !== carriedKey) {
-        const more = carriedKey >= 0 && carried > carriedKey;
-        carriedKey = carried;
-        put(pile, Array.from({ length: Math.min(carried, 4) }, () => icon('chest', 'icon rs-chest')));
-        if (more) {
-          const fly = icon('chest', 'icon rs-chest rs-chest-new');
+      // the pile of chests and coffers the hero carries; a new one appears by the foe and slides over to it
+      const ck = carried.join();
+      if (ck !== carriedKey) {
+        const before = carriedKey === null ? null : carriedKey.split(',').filter(Boolean);
+        carriedKey = ck;
+        put(pile, carried.slice(0, 4).map((w) => wrapArt(w)));
+        if (before && carried.length > before.length) {
+          const coffers = (l) => l.filter((w) => w === 'coffer').length;
+          const fly = wrapArt(coffers(carried) > coffers(before) ? 'coffer' : 'chest', true);
           node.append(fly);
           setTimeout(() => fly.remove(), 1600);
         }
       }
       node.dataset.room = room.kind;
-      prop.dataset.prop = ['trap', 'treasure', 'shrine'].includes(room.kind) ? room.kind : '';
+      if (room.kind !== propKey) {
+        propKey = room.kind;
+        prop.dataset.prop = PROPS[room.kind] ? room.kind : '';
+        put(prop, PROPS[room.kind]?.() ?? []);
+      }
       // the hero, a little further in when an animal walks at their heel (it trails behind them, on the left)
       const pet = !!look.fx?.pet;
       if (pet !== petKey) { petKey = pet; heroAt = pet ? 35 : 30; centreAt(heroCanvas, heroAt); }

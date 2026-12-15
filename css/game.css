@@ -606,11 +606,9 @@ select.pick:focus, input.text-input:focus { outline: none; border-color: var(--s
 /* a find worn but not opened: its wrapping in the slot, in parchment and twine, keeping its rarity to itself */
 .doll-tile.sealed, .gear-row.sealed { --r: #c9a86a; }
 .doll-tile.sealed { background: radial-gradient(ellipse at 50% 40%, #4a3a22, #16110c 85%); border-style: dashed; animation: sealed-glint 3s ease-in-out infinite; }
-.gear-sealed { display: grid; place-items: center; color: #e6cf98; }
-.gear-sealed .icon svg { width: 30px; height: 30px; stroke-width: 1.6; }
-.doll-tile .gear-sealed .icon svg { width: 26px; height: 26px; }
-.gear-sealed.w-chest { color: #d9b26a; }
-.gear-sealed.w-coffer { color: var(--gold-bright); }
+/* its wrapping in pixel art, twice over (js/ui/prop-px.js): a bundle, a small chest or a coffer */
+.gear-sealed { display: grid; place-items: center; }
+.gear-sealed canvas { display: block; image-rendering: pixelated; }
 .gear-row.sealed { background: linear-gradient(90deg, #2a2114, var(--bg-1) 60%); }
 .gear-row.sealed .gear-frame { border-style: dashed; }
 .gear-row.sealed .gear-name { color: #e6cf98; }
@@ -629,10 +627,8 @@ select.pick:focus, input.text-input:focus { outline: none; border-color: var(--s
 }
 .reveal-hero { position: relative; }
 .reveal-hero canvas { display: block; image-rendering: pixelated; position: relative; }
-.reveal-wrap { align-self: flex-end; margin-bottom: 10px; color: #6b4a22; animation: wrap-wobble 1.6s ease-in-out infinite; }
-.reveal-wrap .icon svg { width: 64px; height: 64px; stroke-width: 1.5; fill: #e6cf98; }
-.reveal-wrap.w-chest .icon svg { fill: #b07a3c; }
-.reveal-wrap.w-coffer .icon svg { fill: #c9a23a; }
+.reveal-wrap { align-self: flex-end; margin-bottom: 6px; animation: wrap-wobble 1.6s ease-in-out infinite; transform-origin: 50% 100%; }
+.reveal-wrap canvas { display: block; image-rendering: pixelated; }
 @keyframes wrap-wobble { 0%, 70%, 100% { transform: rotate(0); } 78% { transform: rotate(-6deg); } 86% { transform: rotate(5deg); } 94% { transform: rotate(-2deg); } }
 .reveal-piece {
   position: absolute; left: calc(50% - 110px); bottom: 20px; width: 64px; height: 64px; image-rendering: pixelated; z-index: 2;
@@ -858,9 +854,11 @@ select.pick:focus, input.text-input:focus { outline: none; border-color: var(--s
 .book-art canvas { display: block; flex: none; image-rendering: pixelated; margin-bottom: 3px; }
 .book-art.dark { background: #39332a; }
 .book-art.lpc { height: 124px; }
-/* a dragon, drawn twice over at the heroes' scale (js/ui/dragon-px.js): its own box, wide enough for the widest */
-.book-art.dragon { width: 148px; height: 122px; }
+/* a dragon or another monster, drawn twice over at the heroes' scale (js/ui/dragon-px.js, js/ui/monster-px.js): its own box, wide
+   enough for the widest, taller for the tallest (a walking tree, Cindrach); in a tile as tall as an LPC figure's */
+.book-art.px { width: 148px; height: auto; min-height: 122px; }
 .book-entry.tile .book-art.lpc { height: 124px; }
+.book-entry.tile .book-art.px { height: 124px; min-height: 0; }
 .book-art.dark canvas { filter: brightness(0); opacity: 0.75; }
 .book-art.veiled { align-items: center; background: repeating-linear-gradient(100deg, #2a2430 0 9px, #342c3c 9px 18px); color: #5e5268; }
 .book-art.veiled svg { width: 46px; height: 46px; filter: blur(2px); }

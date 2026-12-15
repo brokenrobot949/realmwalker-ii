@@ -89,8 +89,9 @@
 //  29. Phase 8, step 5: weather (each zone's from its own list, by the phone's clock, never in the save or the dice).
 //  34. After the Sigils: the dragons redrawn (every dragon drawn in the new pixel art, in a run's scene and the Bestiary, fitting both;
 //      the other foes as before).  35. Every script of the game and the lab parses (the lab's page loads none of the checks' own).
-//  36. After the dragons: the other monsters redrawn, in the sprite lab for Rob to judge (each kind a body of its own in its own
-//      colours, a boss as much larger as before, fitting a run's scene; the rooms' things and the wrappings; the game as before).
+//  36. After the dragons: the other monsters redrawn, in the game since Rob passed them (each kind a body of its own in its own
+//      colours, a boss as much larger as before, fitting a run's scene and the Bestiary; the rooms' things, the wrappings and the
+//      Beastmaster's wolf in pixel art; the people as before).
 // Prints what it found and exits with an error if any check fails. The careers, gold, gear, dungeons and the class forks
 // are in tools/simulate.mjs; both use the same player (tools/play.mjs).
 
@@ -102,7 +103,7 @@ import { startQuest, startRun, startRest, tithe, halveRest, runBlocked, seenEndi
   lookInShop, buy, upgrade, reforge, drink, openFind, show } from '../js/actions.js';
 import { wrapFor, lookId, lookFrom, wornId, drawnGear, sealedSlots, showCost, canShow } from '../js/looks.js';
 import { heroLook } from '../js/sprite.js';
-import { attackOf } from '../js/ui/dom.js';
+import { attackOf, PET_REACH } from '../js/ui/dom.js';
 import { STYLES } from '../data/items.js';
 import { SHOP, SMITH, DRINKS, DRINK_IDS, DRINK_HOURS, DISCOUNT } from '../data/town.js';
 import { goldHour, townPrice, shopPrice, shopWindow, upPower, upgradePrice, reforgePrice, reforgeBase, drinkPrice, DRINK_SECONDS } from '../js/town.js';
@@ -184,7 +185,7 @@ import { ARCS } from '../data/arcs.js';
 import { STORIES as TALES } from '../data/stories.js';
 import { FOES } from '../data/foes.js';
 import { DRAGON_FORMS, dragonPixels } from '../js/ui/dragon-px.js';
-import { foeCanvas, foeBitmap } from '../js/ui/foes.js';
+import { foeCanvas, foeBitmap, firstCanvas } from '../js/ui/foes.js';
 import { MONSTER_FORMS, KINDS as MONSTER_KINDS, formOf, sizeOf, monsterPixels } from '../js/ui/monster-px.js';
 import { PROP_LOOKS, propPixels } from '../js/ui/prop-px.js';
 
@@ -4067,14 +4068,14 @@ console.log('\n34. The dragons redrawn: pixel art at the heroes\' scale, in ever
 
   // where they are drawn: a run's scene (280 px tall, the foe standing 36 px up, three times over, centred 37.5 + 60 px from the
   // right on a 375-px phone) and the Bestiary (js/ui/bestiary.js), twice over as its LPC figures are, the canvas 3 px off the foot
-  // of its box (css/game.css): a boss in its row's box (`.book-art.dragon`), a foe in its tile (`.book-entry.tile .book-art`, as
-  // wide as the narrowest tile: a column of `.book-grid` less the tile's padding and border)
+  // of its box (css/game.css): a boss in its row's box (`.book-art.px`, as tall as it needs from its least), a foe in its tile
+  // (`.book-entry.tile .book-art.px`, as wide as the narrowest tile: a column of `.book-grid` less the tile's padding and border)
   const SCENE = 280, STAND = 36, SCALE = 3, PHONE = 375, CENTRE = PHONE - (0.26 * PHONE - 60) - 60, BOOK = 2;
   const gameCss = readFileSync(new URL('../css/game.css', import.meta.url), 'utf8');
   const rule = (sel) => gameCss.match(new RegExp(`^${sel.replace(/\./g, '\\.')} \\{([^}]*)\\}`, 'm'))?.[1] ?? '';
   const length = (sel, prop) => Number(rule(sel).match(new RegExp(`(?:^|[;\\s])${prop}: (\\d+)px`))?.[1]);
-  const ROW = { w: length('.book-art.dragon', 'width'), h: length('.book-art.dragon', 'height') - 3 };
-  const TILE = { w: Number(rule('.book-grid').match(/minmax\((\d+)px/)?.[1]) - 2 * length('.book-entry.tile', 'padding') - 2, h: length('.book-entry.tile .book-art', 'height') - 3 };
+  const ROW = { w: length('.book-art.px', 'width'), h: length('.book-art.px', 'min-height') - 3 };
+  const TILE = { w: Number(rule('.book-grid').match(/minmax\((\d+)px/)?.[1]) - 2 * length('.book-entry.tile', 'padding') - 2, h: length('.book-entry.tile .book-art.px', 'height') - 3 };
   const onPage = (list) => [...new Map(list.filter((f) => f?.shape === 'dragon').map((f) => [JSON.stringify(f), dragonPixels(f)])).values()];
   const tiles = onPage(BOOK_FOES.map((id) => { const [run, trait] = id.split(':'); return RUN_BY_ID[run].foes[trait]; }));
   const rows = onPage([...BOOK_BOSSES.map((id) => RUN_BY_ID[id]), ...TALES.slice(1).flatMap((st) => st.chapters)].map((d) => d.boss.foe ?? d.foes[d.traits[0]]));
@@ -4089,7 +4090,7 @@ console.log('\n34. The dragons redrawn: pixel art at the heroes\' scale, in ever
   }
   globalThis.OffscreenCanvas = Paper;
   globalThis.document = { createElement: () => new Paper() };
-  const first = sized.map(([, f]) => parseFloat(foeCanvas({ ...f, form: null }).style.width));
+  const first = sized.map(([, f]) => parseFloat(firstCanvas(f).style.width));
   check(STAND + tallest * SCALE <= SCENE && past(widest * SCALE) <= Math.max(...first.map(past)) && fitsIn(ROW, rows) && fitsIn(TILE, tiles),
     `each fits: in a run's scene its top inside the scene (the tallest ${tallest * SCALE} of ${SCENE - STAND} px) and its tail at most ${past(widest * SCALE)} px past a phone's right edge (the first drawings ${Math.max(...first.map(past))}); in the Bestiary twice over, ${rows.length} bosses in their rows' box (at most ${most(rows)} of ${ROW.w} by ${ROW.h}) and ${tiles.length} foe in its tile (${most(tiles)} of ${TILE.w} by ${TILE.h})`);
 
@@ -4106,13 +4107,13 @@ console.log('\n34. The dragons redrawn: pixel art at the heroes\' scale, in ever
     return c.width === p.w && c.height === p.h && c.ink.size === p.col.filter(Boolean).length &&
       p.col.every((col, i) => (col ? c.ink.get(Math.floor(i / p.w) * 4096 + (i % p.w)) === col : true));
   });
-  const others = specs.filter(([, f]) => f.shape && f.shape !== 'dragon' && !f.form).slice(0, 12).every(([, f]) => {
+  const people = specs.filter(([, f]) => f.shape === 'humanoid' && !f.lpc).slice(0, 12).every(([, f]) => {
     const c = foeCanvas(f), k = parseFloat(c.style.width) / c.width;
     return c.className === 'foe-px' && Number.isInteger(k) && k >= 4 && k <= 6;
   });
   delete globalThis.OffscreenCanvas;
   delete globalThis.document;
-  check(runs && book && others, 'a run\'s scene draws each dragon three times over with its shadow on the ground, the Bestiary\'s bitmap one to one without it; the other foes as before (their maps at 4 to 6 screen pixels to theirs)');
+  check(runs && book && people, 'a run\'s scene draws each dragon three times over with its shadow on the ground, the Bestiary\'s bitmap one to one without it; the people as before (their maps at 4 to 6 screen pixels to theirs)');
 }
 
 console.log('\n35. Every script of the game and the sprite lab parses (14 December 2026: the lab went live broken by an apostrophe in its words)');
@@ -4129,7 +4130,7 @@ console.log('\n35. Every script of the game and the sprite lab parses (14 Decemb
   check(files.length > 90 && bad.length === 0, `every script parses as a module (${files.length} in js/, js/ui/ and data/)${bad.length ? `: ${bad.join('; ')}` : ''}`);
 }
 
-console.log('\n36. The other monsters redrawn: pixel art at the heroes\' scale, in the sprite lab for Rob to judge (14 December 2026)');
+console.log('\n36. The other monsters redrawn: pixel art at the heroes\' scale, in every run, the Bestiary and the Hero tab (Rob, 14 December 2026)');
 {
   // every foe the game draws in code but the dragons and the people: each run's boss and the foe of each trait (dungeons, raids,
   // chapters, the later stories, the Forgotten Beyond, the World Bosses), and the World Bosses' looks
@@ -4164,21 +4165,52 @@ console.log('\n36. The other monsters redrawn: pixel art at the heroes\' scale, 
   const dragonPast = Math.max(...specs.filter(([, f]) => f.form).map(([, f]) => past(dragonPixels(f).w)));
   check(grown && STAND + tallest[1].h * SCALE <= SCENE && past(widest[1].w) <= dragonPast,
     `a boss as much larger than its kind as before (Velka ${velka ? sizeOf(velka) : '?'} times a spider); each fits a run's scene: the tallest, ${tallest[0]}, ${tallest[1].h * SCALE} of ${SCENE - STAND} px, the widest, ${widest[0]}, ${past(widest[1].w)} px past a phone's right edge (the dragons up to ${dragonPast})`);
+  // in the Bestiary twice over, as the dragons are (the boxes as in section 34): a foe in its tile, a boss in its row's box, as wide
+  // as the box and as tall as it needs (a walking tree, Cindrach)
+  const gameCss = readFileSync(new URL('../css/game.css', import.meta.url), 'utf8');
+  const rule = (sel) => gameCss.match(new RegExp(`^${sel.replace(/\./g, '\\.')} \\{([^}]*)\\}`, 'm'))?.[1] ?? '';
+  const length = (sel, prop) => Number(rule(sel).match(new RegExp(`(?:^|[;\\s])${prop}: (\\d+)px`))?.[1]);
+  const ROW = { w: length('.book-art.px', 'width'), h: length('.book-art.px', 'min-height') - 3 };
+  const TILE = { w: Number(rule('.book-grid').match(/minmax\((\d+)px/)?.[1]) - 2 * length('.book-entry.tile', 'padding') - 2, h: length('.book-entry.tile .book-art.px', 'height') - 3 };
+  const isMonster = (f) => f && !f.lpc && !f.form && f.shape !== 'humanoid' && MONSTER_FORMS.includes(formOf(f));
+  const onPage = (list) => [...new Map(list.filter(isMonster).map((f) => [JSON.stringify(f), monsterPixels(f)])).values()];
+  const tiles = onPage(BOOK_FOES.map((id) => { const [run, trait] = id.split(':'); return RUN_BY_ID[run].foes[trait]; }));
+  const rows = onPage([...BOOK_BOSSES.map((id) => RUN_BY_ID[id]), ...TALES.slice(1).flatMap((st) => st.chapters)].map((d) => d.boss.foe ?? d.foes[d.traits[0]]));
+  const most = (ps) => `${Math.max(...ps.map((p) => p.w * 2))} by ${Math.max(...ps.map((p) => p.h * 2))}`;
+  const grows = rows.filter((p) => p.h * 2 > ROW.h).length;
+  check(tiles.length > 15 && rows.length > 30 && ROW.w > 0 && TILE.w > 0 && tiles.every((p) => p.w * 2 <= TILE.w && p.h * 2 <= TILE.h) && rows.every((p) => p.w * 2 <= ROW.w),
+    `in the Bestiary twice over: ${tiles.length} foes in their tiles (at most ${most(tiles)} of ${TILE.w} by ${TILE.h}), ${rows.length} bosses in their rows' box (at most ${most(rows)}, ${ROW.w} wide; ${grows} taller than its least, ${ROW.h})`);
   // the rooms' things and the finds' wrappings
   const props = PROP_LOOKS.map((id) => [id, propPixels(id)]);
   check(props.length === 7 && props.every(([, p]) => p.w >= 10 && p.h >= 9 && p.col.filter(Boolean).length >= 60),
     `the rooms' things and the wrappings drawn: ${props.map(([id, p]) => `${id} ${p.w - 2} by ${p.h - 2}`).join(', ')}`);
-  // the game as before until Rob passes them: it draws each in its first drawing, its map at 4 to 7 screen pixels to its pixel
-  class Paper {
-    constructor() { this.width = 1; this.height = 1; this.style = {}; }
-    getContext() { return { fillStyle: '', imageSmoothingEnabled: true, fillRect() {}, drawImage() {} }; }
+  // the game's two drawings of a foe hand each to the new art: a run's scene three times over with its shadow on the ground, the
+  // Bestiary's bitmap (and the wolf at heel) one to one without it
+  class Paper { // a stand-in canvas, since there is no page here: what was painted where
+    constructor() { this.width = 1; this.height = 1; this.style = {}; this.ink = new Map(); }
+    getContext() { const paper = this; return { fillStyle: '', imageSmoothingEnabled: true, fillRect(x, y) { paper.ink.set(y * 4096 + x, this.fillStyle); }, drawImage() {} }; }
   }
   globalThis.OffscreenCanvas = Paper;
   globalThis.document = { createElement: () => new Paper() };
-  const before = monsters.every(([, f]) => { const c = foeCanvas(f), k = parseFloat(c.style.width) / c.width; return Number.isInteger(k) && k >= 4 && k <= 7; });
+  const same = (c, p) => c.width === p.w && c.height === p.h && p.col.every((col, i) => (col ? c.ink.get(Math.floor(i / p.w) * 4096 + (i % p.w)) === col : true));
+  const runs = sized.every(([, p], i) => {
+    const c = foeCanvas(monsters[i][1]), shade = [...Array(p.w * p.h).keys()].filter((j) => p.shadow[j] && !p.col[j]);
+    return c.className === 'foe-px' && same(c, p) && c.style.width === `${p.w * SCALE}px` && c.ink.size === p.col.filter(Boolean).length + shade.length;
+  });
+  const book = sized.every(([, p], i) => { const c = foeBitmap(monsters[i][1]); return same(c, p) && c.ink.size === p.col.filter(Boolean).length; });
+  const pet = CLASSES.beastmaster.pet, wolf = foeBitmap(pet), PET_GAP = 10; // js/sprite.js: from the hero's middle to the wolf
+  const atHeel = formOf(pet) === 'wolf' && same(wolf, monsterPixels(pet)) && PET_GAP + wolf.width <= PET_REACH;
   delete globalThis.OffscreenCanvas;
   delete globalThis.document;
-  check(before, 'the game draws every one of them as before, until Rob passes the new drawings');
+  check(runs && book, 'a run\'s scene draws each three times over with its shadow on the ground, the Bestiary\'s bitmap one to one without it');
+  check(atHeel, `the Beastmaster's wolf at heel is the runs' wolf, ${wolf.width} by ${wolf.height}: from the hero's middle it reaches ${PET_GAP + wolf.width} sprite pixels, within the ${PET_REACH} the stages leave it`);
+  // the screens draw the rooms' things, the chests carried in a run, the reveal's wrapping and a sealed slot's in pixel art, not the
+  // CSS boxes and line icons they used before (the lab keeps those, for "As first drawn")
+  const text = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+  const scene = text('js/ui/run-scene.js'), reveal = text('js/ui/reveal.js'), gear = text('js/ui/gear.js'), runsCss = text('css/runs.css');
+  const usesArt = [scene, reveal, gear].every((t) => t.includes("from './prop-px.js'") && /propCanvas\(/.test(t));
+  const oldGone = !/icon\('chest'/.test(scene) && !/icon\(item\.sealed/.test(reveal + gear) && !/\.rs-prop\[data-prop='\w+'\] i:nth-child/.test(runsCss);
+  check(usesArt && oldGone, 'the rooms\' things, the chests carried in a run, the reveal\'s wrapping and a sealed slot\'s are drawn in pixel art (js/ui/prop-px.js), the old CSS boxes and icons gone from the game');
 }
 
 console.log(failures ? `\n${failures} check(s) failed.` : '\nAll checks passed.');

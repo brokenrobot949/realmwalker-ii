@@ -5,7 +5,8 @@
 // nineteen sets; Phase 7, step 1 the Legacy page: the crests, the keep growing, the Hall of Legends and its glass case; and
 // the Stories page: the five story arcs' people and climaxes; after Phase 8, the Dragons page: the dragons redrawn at the
 // heroes' scale, each in its run beside the hero, beside the first drawing; the game's since Rob passed them; then the
-// Monsters page: every other monster drawn in code, redrawn the same way, the rooms' things and the finds' wrappings).
+// Monsters page: every other monster drawn in code, redrawn the same way, the rooms' things and the finds' wrappings, the
+// game's too since Rob passed them).
 
 import { creditsBody } from './credits.js';
 import { RACES, HAIR_STYLES, HAIR_COLORS, BEARDS } from '../../data/races.js';
@@ -22,7 +23,7 @@ import * as BAKED from '../../data/sprite-layers.js';
 import { SpriteView, SpriteGroup, heroLook, foeLook, companionLook, lineupColumns, animFor, ANIMS, FACINGS, SCALE } from '../sprite.js';
 import { nemesisLook, nemesisOf, nemesisClass, nemesisRarity, RECKONING_AT, CLASS_STEPS } from '../nemesis.js';
 import { BOSSES } from '../../data/bosses.js';
-import { foeCanvas } from './foes.js';
+import { foeCanvas, firstCanvas } from './foes.js';
 import { dragonCanvas } from './dragon-px.js';
 import { monsterCanvas, formOf } from './monster-px.js';
 import { propCanvas } from './prop-px.js';
@@ -681,7 +682,7 @@ export function mountSpriteLab(root) {
           const look = heroOf(), anim = CLASSES[state.cls].attack;
           for (const { g, slot, view } of rows) {
             view.set({ look, anim, facing: 'right' });
-            put(slot, state.dragonOld ? foeCanvas({ ...g.spec, form: null }) : dragonCanvas(g.spec));
+            put(slot, state.dragonOld ? firstCanvas(g.spec) : dragonCanvas(g.spec));
           }
         },
       };
@@ -692,7 +693,7 @@ export function mountSpriteLab(root) {
       const body = el('div');
       panel.append(
         el('h2', { textContent: 'Monsters' }),
-        help('Every other monster the game draws in code, redrawn as the dragons were: pixel art at the heroes\' scale, shaded by a light from the upper left, in the heroes\' dark outline, each kind with a body of its own and in its own colours, a boss as much larger as before. Pick a kind; the first of it stands in its run facing the hero you made on the Hero page, and every look of that kind the game draws is below it: tap one to stand it in the scene. <b>Rooms and finds</b> has the things in a run\'s rooms, the wrappings a find comes in and the Beastmaster\'s wolf. <b>As first drawn</b> shows what the game draws now. The people the game draws in code are not here yet.'),
+        help('Every other monster the game draws in code, redrawn as the dragons were: pixel art at the heroes\' scale, shaded by a light from the upper left, in the heroes\' dark outline, each kind with a body of its own and in its own colours, a boss as much larger as before. Pick a kind; the first of it stands in its run facing the hero you made on the Hero page, and every look of that kind the game draws is below it: tap one to stand it in the scene. <b>Rooms and finds</b> has the things in a run\'s rooms, the wrappings a find comes in and the Beastmaster\'s wolf. The game draws them so in its runs, the Bestiary and the Hero tab; <b>As first drawn</b> shows the drawings it used before. The people the game draws in code are drawn as before.'),
         controls, body);
       const views = [];
       const stage = (run) => {
@@ -706,7 +707,7 @@ export function mountSpriteLab(root) {
         return { scene, view };
       };
       const clear = () => { views.splice(0).forEach((v) => v.destroy()); };
-      const drawn = (spec, scale = 3) => (state.monsterOld ? foeCanvas(spec) : monsterCanvas(spec, scale));
+      const drawn = (spec, scale = 3) => (state.monsterOld ? firstCanvas(spec) : monsterCanvas(spec, scale));
       let shown = null;
       return {
         destroy: clear,
@@ -726,13 +727,14 @@ export function mountSpriteLab(root) {
               const rooms = PROP_ROOMS.map(([prop, name, run]) => {
                 const { scene, view } = stage(RUN_BY_ID[run]);
                 view.set({ look, anim: 'walk', facing: 'right' });
-                let thing;
-                if (state.monsterOld) {
-                  thing = el('div', { className: 'rs-prop' }, el('i'), el('i'));
-                  thing.dataset.prop = prop;
-                } else if (prop === 'treasure') thing = el('div', { className: 'rs-prop px' }, Object.assign(propCanvas('treasure'), { className: 'foe-px chest' }));
-                else if (prop === 'trap') thing = el('div', { className: 'rs-prop px' }, Object.assign(propCanvas('spikes'), { className: 'foe-px spikes' }), Object.assign(propCanvas('stone'), { className: 'foe-px stone' }));
-                else thing = el('div', { className: 'rs-prop px' }, Object.assign(propCanvas('pedestal'), { className: 'foe-px pedestal' }), el('i', { className: 'orb' }));
+                // as a run's scene draws them (js/ui/run-scene.js, css/runs.css), or as the CSS drew them before (css/lab.css)
+                const thing = el('div', { className: 'rs-prop' + (state.monsterOld ? ' first' : '') });
+                thing.dataset.prop = prop;
+                const art = (id, cls) => Object.assign(propCanvas(id), { className: cls });
+                if (state.monsterOld) thing.append(el('i'), el('i'));
+                else if (prop === 'treasure') thing.append(art('treasure', 'chest'));
+                else if (prop === 'trap') thing.append(art('spikes', 'spikes'), art('stone', 'stone'));
+                else thing.append(art('pedestal', 'pedestal'), el('i', { className: 'orb' }));
                 scene.append(thing);
                 return el('div', { className: 'dragon-row' }, el('b', { textContent: name }), scene);
               });
@@ -746,7 +748,7 @@ export function mountSpriteLab(root) {
                 return el('div', { className: 'monster-wrap' }, art, el('span', { textContent: name }));
               });
               const pet = CLASSES.beastmaster.pet;
-              const wolf = state.monsterOld ? foeCanvas(pet) : monsterCanvas({ ...pet, size: 0.6 }, 3);
+              const wolf = state.monsterOld ? firstCanvas(pet) : monsterCanvas(pet, 3);
               if (state.monsterOld) { wolf.style.width = `${wolf.width * 3}px`; wolf.style.height = `${wolf.height * 3}px`; }
               const heroCanvas = el('canvas', { attrs: { 'aria-hidden': 'true' } });
               const heel = new SpriteView(heroCanvas, { stageW: 64, stageH: 64, ground: 2, shadow: true, scale: 3 });

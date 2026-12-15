@@ -8,6 +8,7 @@ import { drawStill, heroLook } from '../sprite.js';
 import { itemName, propWords, upMark } from '../loot.js';
 import { el, btn } from './dom.js';
 import { icon } from './icons.js';
+import { propCanvas } from './prop-px.js';
 import { SET_BY_ID } from '../../data/sets.js';
 import { hasSigil } from '../sets.js';
 
@@ -88,7 +89,7 @@ function paint(canvas, art) {
 function artBox(hero, slot, w, h) {
   const item = hero.gear[slot];
   if (!item) return el('span', { className: 'gear-empty' }, icon(`slot_${slot}`, 'icon'));
-  if (item.sealed) return el('span', { className: `gear-sealed w-${item.sealed}` }, icon(item.sealed, 'icon')); // a parcel until opened
+  if (item.sealed) return el('span', { className: `gear-sealed w-${item.sealed}` }, propCanvas(item.sealed, 2)); // its wrapping until opened
   const canvas = el('canvas', { className: 'gear-art', attrs: { width: w, height: h, 'aria-hidden': 'true' } });
   pieceArt(hero, slot).then((art) => paint(canvas, art));
   return canvas;

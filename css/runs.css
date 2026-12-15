@@ -295,19 +295,15 @@
 
 /* ----- what stands in a room with no foe: a Trap's spikes, a Treasure room's chest, a Shrine ----- */
 .rs-prop { right: calc(26% - 50px); bottom: 34px; width: 100px; height: 80px; z-index: 2; display: none; }
-.rs-prop i { position: absolute; display: block; }
 .rs-prop[data-prop='trap'], .rs-prop[data-prop='treasure'], .rs-prop[data-prop='shrine'] { display: block; }
-.rs-prop[data-prop='trap'] i:nth-child(1) { left: -20px; right: 0; bottom: 0; height: 26px;
-  background: linear-gradient(#d8d8e0, #7a7a88); clip-path: polygon(0 100%, 6% 0, 12% 100%, 18% 10%, 24% 100%, 30% 0, 36% 100%, 42% 15%, 48% 100%, 54% 0, 60% 100%, 66% 10%, 72% 100%, 78% 0, 84% 100%, 90% 15%, 96% 100%); }
-.rs-prop[data-prop='trap'] i:nth-child(2) { left: 30px; top: 0; width: 26px; height: 22px; background: #6a625a; border-radius: 4px; animation: fall 1.4s ease-in infinite; }
+/* pixel art three times over (js/ui/prop-px.js, Rob passed them 14 December 2026); the shrine's light is the run's own */
+.rs-prop canvas { position: absolute; image-rendering: pixelated; }
+.rs-prop .chest { left: 17px; bottom: 0; }
+.rs-prop .spikes { left: -13px; bottom: 0; }
+.rs-prop .stone { left: 32px; top: 0; animation: fall 1.4s ease-in infinite; }
 @keyframes fall { 0% { transform: translateY(-60px); opacity: 0; } 20% { opacity: 1; } 80% { transform: translateY(34px); opacity: 1; } 100% { transform: translateY(34px); opacity: 0; } }
-.rs-prop[data-prop='treasure'] i:nth-child(1) { left: 26px; bottom: 0; width: 52px; height: 30px; background: linear-gradient(#8a5a2a, #5a3a1a);
-  border: 3px solid #c9962c; border-radius: 3px; box-shadow: 0 0 22px 4px rgba(255, 210, 100, 0.35); }
-.rs-prop[data-prop='treasure'] i:nth-child(2) { left: 26px; bottom: 30px; width: 52px; height: 18px; background: linear-gradient(#a06a32, #6a4420);
-  border: 3px solid #c9962c; border-bottom: 0; border-radius: 26px 26px 0 0 / 18px 18px 0 0; }
-.rs-prop[data-prop='shrine'] i:nth-child(1) { left: 36px; bottom: 0; width: 30px; height: 56px; background: linear-gradient(90deg, #8a8278, #6a625a);
-  border-radius: 4px 4px 0 0; }
-.rs-prop[data-prop='shrine'] i:nth-child(2) { left: 39px; bottom: 58px; width: 24px; height: 24px; border-radius: 50%;
+.rs-prop .pedestal { left: 23px; bottom: 0; }
+.rs-prop .orb { position: absolute; left: 38px; bottom: 62px; width: 24px; height: 24px; border-radius: 50%;
   background: radial-gradient(circle, #fffbe0, var(--glow) 55%, transparent 72%); box-shadow: 0 0 30px 10px color-mix(in srgb, var(--glow) 45%, transparent);
   animation: flicker 1.6s ease-in-out infinite alternate; }
 
@@ -416,11 +412,12 @@
 .rooms.beyond .pip { flex: none; width: 26px; }
 .rooms .pip.unknown { border-style: dashed; font: 700 0.85rem var(--body); }
 
-/* sealed finds (Phase 5, step 4): the chests the hero carries out unopened, and a new one appearing by the fallen foe */
-.rs-pile { position: absolute; left: 3%; bottom: 46px; display: flex; gap: 0; z-index: 4; padding-left: 6px; }
-.rs-chest .icon, .rs-chest svg { display: block; }
-.rs-chest svg { width: 26px; height: 26px; fill: #c08a46; stroke: #4a3218; stroke-width: 1.8; margin-left: -6px; }
-.rs-chest-new { position: absolute; bottom: 46px; left: 70%; z-index: 4; animation: chest-in 1.5s ease-in-out both; filter: drop-shadow(0 0 6px rgba(255, 220, 130, 0.9)); }
+/* sealed finds (Phase 5, step 4): the chests and coffers the hero carries out unopened, twice over in pixel art, each half over the
+   one before, and a new one appearing by the fallen foe */
+.rs-pile { position: absolute; left: 3%; bottom: 46px; display: flex; align-items: flex-end; gap: 0; z-index: 4; }
+.rs-chest { display: block; flex: none; image-rendering: pixelated; margin-left: -20px; }
+.rs-chest:first-child { margin-left: 0; }
+.rs-chest-new { position: absolute; bottom: 46px; left: 70%; margin-left: 0; z-index: 4; animation: chest-in 1.5s ease-in-out both; filter: drop-shadow(0 0 6px rgba(255, 220, 130, 0.9)); }
 @keyframes chest-in {
   0% { transform: translateY(-30px) scale(0.4); opacity: 0; left: 70%; }
   20% { transform: translateY(0) scale(1.2); opacity: 1; left: 70%; }

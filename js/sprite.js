@@ -249,9 +249,9 @@ function drawGlow(ctx, fx, cx, cy, unit, t = 0) {
   ctx.fillRect(cx - rad, cy + unit * 6 - rad, 2 * rad, 2 * rad);
 }
 
-// The Beastmaster's animal at heel (from level 40), drawn in code from a foe shape (js/ui/foes.js), one sprite pixel to
-// a pixel of the shape, standing on the hero's ground line just beside them and drawn behind them. The shapes face
-// left: walking right the animal trails on the hero's left, turned to face right; every other way it stands on the
+// The Beastmaster's animal at heel (from level 40), drawn in code as a foe is (js/ui/foes.js: the runs' wolf, small), one
+// sprite pixel to a pixel of the drawing, standing on the hero's ground line just beside them and drawn behind them. It
+// faces left: walking right the animal trails on the hero's left, turned to face right; every other way it stands on the
 // hero's right, facing left. `lift` raises it a pixel, a trot while the hero walks.
 const PET_GAP = 10; // sprite pixels from the hero's middle to the near edge of the animal, clear of their feet
 const PET_FEET = 2; // LPC's feet stop two pixels above the frame's bottom

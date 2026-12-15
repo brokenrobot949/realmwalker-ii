@@ -10,7 +10,7 @@ import { itemName, propWords } from '../loot.js';
 import { sealedSlots } from '../looks.js';
 import { setWords, lookArt, SLOT_NAME, WRAP_NAME } from './gear.js';
 import { el, btn, lookOf, PET_REACH } from './dom.js';
-import { icon } from './icons.js';
+import { propCanvas } from './prop-px.js';
 
 const EPIC = 3;
 const fill = (text, vals) => text.replace(/\{(\w+)\}/g, (m, k) => vals[k] ?? m);
@@ -43,7 +43,7 @@ export function showReveal(root, { save, app, first = null }) {
     kicker.textContent = left > 1 ? `${left} finds to open` : 'A find to open';
     title.textContent = WRAP_NAME[item.sealed];
     drawHero();
-    stage.replaceChildren(el('div', { className: `reveal-wrap w-${item.sealed}` }, icon(item.sealed, 'icon')), el('div', { className: 'reveal-hero' }, canvas));
+    stage.replaceChildren(el('div', { className: `reveal-wrap w-${item.sealed}` }, propCanvas(item.sealed, 3)), el('div', { className: 'reveal-hero' }, canvas));
     text.replaceChildren(el('p', { className: 'sub', textContent: `For the ${SLOT_NAME[slot].toLowerCase()}. ${hero.name} is already wearing it; opening it is how you see it.` }));
     const open = btn('Open', () => opened(slot), 'btn primary wide');
     acts.replaceChildren(open, btn('Later', close, 'btn small wide'));
@@ -74,10 +74,10 @@ export function showReveal(root, { save, app, first = null }) {
     kicker.textContent = RARITIES[item.rarity].name;
     title.textContent = `${itemName(item)}`;
     title.style.color = color;
-    text.replaceChildren(
+    text.replaceChildren(...[ // (a null left in would be written out as the word "null")
       el('p', { className: 'reveal-line', textContent: fill(bright ? LINES.unwrapBright : LINES.unwrap, { name: hero.name, item: itemName(item) }) }),
       el('p', { className: 'sub', textContent: `${SLOT_NAME[slot]}, power ${item.power}${item.prop ? `, ${propWords(item)}` : ''}.` }),
-      item.set ? el('p', { className: 'gear-set', textContent: `${setWords(hero, item)}.` }) : null);
+      item.set ? el('p', { className: 'gear-set', textContent: `${setWords(hero, item)}.` }) : null].filter(Boolean));
     const next = sealedSlots(hero);
     const more = next.length ? btn(`Open the next (${next.length} left)`, () => { title.style.color = ''; sealed(next[0]); }, 'btn primary wide') : null;
     acts.replaceChildren(...[more, btn('Done', close, more ? 'btn small wide' : 'btn primary wide')].filter(Boolean));

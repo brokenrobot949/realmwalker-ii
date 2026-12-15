@@ -1411,7 +1411,7 @@ export function mountMap(section, app) {
     } else if (dueling) {
       // the duel: the hero alone against the rival, out in their zone (no companion: it is one on one)
       const { room: dr, trait } = duelRoom(hero);
-      showRun({ d: duelRun(hero), room: dr, trait, hero, look: lookOf(hero), key: gearKey(hero), partner: null, carried: 0 });
+      showRun({ d: duelRun(hero), room: dr, trait, hero, look: lookOf(hero), key: gearKey(hero), partner: null, carried: [] });
       setText(where, ZONE_BY_ID[hero.rival.zone].name);
       setText(task, `Dueling ${rivalName(hero.rival)}`);
       beatBar.hidden = false;
@@ -1420,7 +1420,7 @@ export function mountMap(section, app) {
     } else if (fighting) {
       // the Arena: the hero alone on the sand against the fighter of the moment (no companion: it is one on one)
       const { room: fr, trait } = arenaRoom(a);
-      showRun({ d: ARENA_RUN, room: fr, trait, hero, look: lookOf(hero), key: gearKey(hero), partner: null, carried: 0 });
+      showRun({ d: ARENA_RUN, room: fr, trait, hero, look: lookOf(hero), key: gearKey(hero), partner: null, carried: [] });
       setText(where, 'The Arena');
       setText(task, `Fight ${a.fight}: ${isChampion(a.fight) ? foeName(a) : `the ${foeName(a).replace(/^./, (c) => c.toLowerCase())}`}`);
       beatBar.hidden = false;
@@ -1428,7 +1428,7 @@ export function mountMap(section, app) {
       roomLeft(ARENA.fightSeconds - a.elapsed);
     } else if (running) {
       showRun({ d, room, trait: a.traits[a.room], hero, look: lookOf(hero), key: gearKey(hero), partner: partnerOf(save),
-        carried: Object.values(hero.gear).filter((i) => i?.sealed === 'chest' || i?.sealed === 'coffer').length });
+        carried: Object.values(hero.gear).filter((i) => i?.sealed === 'chest' || i?.sealed === 'coffer').map((i) => i.sealed) });
       setText(where, `${room.name[0].toUpperCase()}${room.name.slice(1)}`); // the boss's room is named, never the boss
       const boss = bossLabel(save, d);
       setText(task, endless ? `Crossing ${room.name}` : { fight: `Fighting through ${room.name}`, trap: `Getting past ${room.name}`, treasure: `Searching ${room.name}`,

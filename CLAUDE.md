@@ -289,24 +289,26 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   weather's kinds drawn as tiles of drops in SVG, `KINDS`, `WEATHER_KINDS`; `weatherNow` picks a zone's from its list, `weather` in
   `data/zones.js`, by the phone's clock in three-hour windows, no dice; `setWeather`), `run-scene.js` (a run's interior
   with the hero facing the room's foe, both drawn 3 times over, each figure's canvas 192 sprite pixels wide and the
-  scene's height so no swing is cut off at its edge; a trap, a chest or a shrine in rooms without one; a
+  scene's height so no swing is cut off at its edge; a trap, a chest or a shrine in rooms without one, and the chests and coffers
+  carried, in `prop-px.js`'s pixel art; a
   chapter and the Forgotten Beyond are played outdoors, in their zone's own backdrop; `stillRun` for the run card's
-  strip), `foes.js` (Tavernborn's twelve pixel-art foe shapes, in any colours and
-  size; `foeBitmap` the same drawing for an animal beside an LPC figure, the Beastmaster's wolf; a foe with a body of its own,
-  `form`, the dragons, is drawn by `dragon-px.js`: `foeCanvas` three times over with its shadow on the ground, `foeBitmap` one to
-  one without it),
+  strip), `foes.js` (every foe the game draws in code: a dragon, `form`, by `dragon-px.js`, every other but the people by
+  `monster-px.js`, `drawnAs` says which; `foeCanvas` three times over with its shadow on the ground, `foeBitmap` one to one
+  without it, for the Bestiary and an animal beside an LPC figure, the Beastmaster's wolf; the people still in Tavernborn's
+  pixel-art maps, in any colours and size, and `firstCanvas` any foe in its map, the lab's "As first drawn"),
   `dragon-px.js` (after the Sigils, in the game since Rob passed them: the dragons redrawn in the keep's pixel-art manner at the
   heroes' scale, `dragonPixels(spec)`, `paintDragon(canvas, spec, ground)`, `dragonCanvas(spec, scale)`, each by its body, `form`:
   dragon, wyvern, drake or wyrm, its `detail`: fire, scars, rope or embers, and its `size`; the dragon foes in `data/` carry these),
   `px-kit.js` (the pixel-art kit the dragons and the other monsters share, moved out of `dragon-px.js` with every dragon the same
   pixel for pixel: curves, tubes, ellipses and lumps lit from the upper left; `Drawing`, parts laid one over another with a line
   and a cast shadow where they overlap; `pixelsOf`, the dark outline and the ground shadow; `paintPixels`, `pixelCanvas`),
-  `monster-px.js` (after the dragons, in the sprite lab only until Rob passes them: every other non-human foe the game draws in
+  `monster-px.js` (after the dragons, in the game since Rob passed them: every other non-human foe the game draws in
   code, redrawn the same way, `monsterPixels(spec)`, `paintMonster`, `monsterCanvas(spec, scale)`; each first drawing's `shape` a
   body of its own, `formOf`: beast a wolf, critter rats, bird a crow, spider, flame, eye, small goblins, big a giant, tree a
   walking tree, blob an ooze; in the foe's own colours, a boss as much larger as its first drawing was, `sizeOf`),
   `prop-px.js` (with them: a Treasure room's chest, a Trap room's spikes and stone, a Shrine room's pedestal, and the finds'
-  wrappings, the bundle, the small chest and the coffer; `propPixels(id)`, `propCanvas(id, scale)`, `PROP_LOOKS`),
+  wrappings, the bundle, the small chest and the coffer, drawn by `run-scene.js`, `reveal.js` and a sealed slot in `gear.js`;
+  `propPixels(id)`, `propCanvas(id, scale)`, `PROP_LOOKS`),
   `dom.js` (also `gearKey`; `attackOf`, the attack the weapon held plays, the class's own with its signature weapon;
   `noPet`, a look without the wolf, for the map's walker; `PET_REACH`, the stage the wolf needs: the Hero tab and a run widen theirs;
   `partnerOf`, who walks beside the hero: a chapter's story companion, else the companion along at their bond rank; `castLook`), `icons.js` (also each kind's mark: `markOf`, `KMARK`, the chapter's scroll, the Beyond's rift).
@@ -335,7 +337,7 @@ style), Foes, Dragons (after the Sigils: the six dragons the game draws in code,
 its run's scene facing the hero, with "As first drawn" for the drawing the game used before), Monsters (after the dragons:
 every other monster the game draws in code redrawn the same way, a kind at a time, the first in its run facing the hero and every
 look of the kind as a tile to pick; Rooms and finds: the things in a Treasure, Trap and Shrine room, the finds' wrappings and the
-Beastmaster's wolf at heel; "As first drawn" what the game draws now), Legacy (Phase 7, step 1: the crests of the 21 classes in any race and every race in one class; the keep in
+Beastmaster's wolf at heel; "As first drawn" the drawings the game used before), Legacy (Phase 7, step 1: the crests of the 21 classes in any race and every race in one class; the keep in
 pixel art, with each building's level picked and every building at once, the map's keep at its four stages, and each building
 at its four stages; the Hall of Legends, four example legends alone on plinths with a plaque with the crest; the glass case),
 Stories (Phase 7, step 1: an arc at a time, its people drawn as heroes and each chapter's climax with its place, escort, outline
@@ -397,8 +399,8 @@ and veil), Credits.
 - `js/sprite.js` LPC compositing and animation (from Tavernborn): `heroLook`, `companionLook` (a companion at a bond rank), `foeLook`, `animFor` (the
   animation really played, so a weapon never vanishes), `SpriteView` (one animated figure on a stage),
   `SpriteGroup` (several figures in columns on one ground line; `lineupColumns` its column widths), `drawStill`, and
-  the effects drawn in code: the level-40 glow, the mythic shimmer, and the Beastmaster's wolf at heel (`drawPet`: a
-  foe shape one sprite pixel to a pixel, on the hero's ground line beside them, behind them, trotting while they walk;
+  the effects drawn in code: the level-40 glow, the mythic shimmer, and the Beastmaster's wolf at heel (`drawPet`: the
+  runs' wolf at 0.55 of its size, one sprite pixel to a pixel, on the hero's ground line beside them, behind them, trotting while they walk;
   a figure with one gets a wider line-up column). A hero's gear slot is a rarity number (the lab) or `{ rarity, kind }`
   (the game: the piece's own weapon family or armour style, else the class's).
 - `js/arena.js` the Arena's rules (Phase 6, step 2), shared by the simulation, the town's card, the checks and the simulator: Arena
@@ -554,7 +556,7 @@ and veil), Credits.
   empty-handed like the other staves; the war axe, mace, scythe, katana and halberd come in one fixed look each (the
   axe's rarities are recoloured); the dragon spear and katana have no hurt art and vanish in a fall; the round
   shield has no hurt or shoot art; the apron has no sit art. LPC has no animal companion, so the Beastmaster's wolf is
-  drawn in code from Tavernborn's beast shape.
+  drawn in code (Tavernborn's beast shape at first, the runs' pixel-art wolf from 14 December 2026).
 
 ## Working rules
 - Build phase by phase. Finish a phase's "done when" before starting the next. A phase starts once
@@ -1790,7 +1792,8 @@ for Rob to judge; then put in the game at his word the same day ("Yeah update al
   times over with its shadow on the ground: the Cinder Maw, the Split Stair, the Grathmaw fight at Cragside Quarry, and the
   climaxes of the Second Bell's and Eleven Blades' chapter 5), the Bestiary (`foeBitmap`, one to one without the shadow, which
   `js/ui/bestiary.js` draws twice over as it does its LPC figures: a boss in a box of its own, `.book-art.dragon`, 148 by 122 in
-  `css/game.css`, a foe in its tile) and the lab's Foes and Stories pages. Every other foe is drawn as before.
+  `css/game.css` (`.book-art.px` since the other monsters, as tall as it needs), a foe in its tile) and the lab's Foes and Stories
+  pages. Every other foe is drawn as before.
 - The lab's Dragons page shows each in its run's scene facing the hero, edge to edge as the game's scene runs on a phone (the lab
   loads `css/backdrops.css` and `css/runs.css` for it), and "As first drawn" the drawing the game used before. At 375 wide
   Grathmaw's tail tip goes 10.5 px past the right edge (the first drawing's 16.5).
@@ -1798,10 +1801,10 @@ for Rob to judge; then put in the game at his word the same day ("Yeah update al
   sizes read from `css/game.css`), and is drawn by the new art in both. Section 35 parses every script of the game and the lab:
   the first push sent the lab out broken by an apostrophe in a line of its words, since the checks never load the screens' scripts.
 
-## The other monsters redrawn (in the lab)
+## The other monsters redrawn
 Asked by Rob (14 December 2026): "Yes, please work on the other code drawn monsters or other code drawn assets that could be
-improved." Built in the sprite lab only, as the keep and the dragons were at first, for Rob to judge; nothing in the game changed,
-no save or balance change:
+improved." Built in the sprite lab first, as the keep and the dragons were, for Rob to judge; then put in the game at his word the
+same day ("Yeah put the new art in place."). No save or balance change:
 - `js/ui/px-kit.js`: the dragons' kit moved into a file of its own for every monster to share; the dragons came out the same pixel for
   pixel.
 - `js/ui/monster-px.js`: every other foe the game draws in code but the people, 76 looks over the runs, the chapters, the later
@@ -1815,19 +1818,33 @@ no save or balance change:
   run's scene: the tallest, Cindrach, 228 of 244 px; the widest, Velka, 4.5 px past a phone's right edge (the dragons up to 10.5).
 - `js/ui/prop-px.js`: a Treasure room's chest, a Trap room's spikes and the stone that falls on them, a Shrine room's pedestal (its
   light still the run's own, in CSS), and the wrappings a sealed find comes in: a bundle tied with twine, a small chest, a coffer with a
-  red seal. The Beastmaster's wolf at heel is the new wolf at 0.6 of a wolf's size, drawn without the fur's strokes and tufts, which
-  muddy so small a beast.
+  red seal. The Beastmaster's wolf at heel is the new wolf, small, drawn without the fur's strokes and tufts, which muddy so small a
+  beast: 0.55 of a wolf's size in the game (`pet.size` in `data/classes.js`; the lab first showed 0.6), so it reaches 39 sprite
+  pixels from the hero's middle, within the 40 every stage leaves it (`PET_REACH`).
 - The lab's Monsters page: a kind at a time, the first of it in its run facing the hero, every look of the kind a tile to tap into the
-  scene; Rooms and finds; "As first drawn" what the game draws now.
+  scene; Rooms and finds; "As first drawn" the drawings the game used before (`firstCanvas`, and the rooms' CSS boxes kept in
+  `css/lab.css` as `.rs-prop.first`).
+- In the game: `js/ui/foes.js` hands every such foe to `js/ui/monster-px.js` as it does a dragon to `js/ui/dragon-px.js`, so a run's
+  scene, the World Bosses' fights and the Bestiary draw the new monsters. The Bestiary draws them twice over in the dragons' box,
+  `.book-art.px`, 148 wide and as tall as it needs (the walking trees and Cindrach make their rows taller), a foe's tile 124 tall as
+  an LPC figure's is. A run's Treasure, Trap and Shrine rooms draw the chest, the spikes and the falling stone, and the pedestal under
+  the run's own light (`js/ui/run-scene.js`, `css/runs.css`); the finds carried in a run are a pile of chests and coffers, each as it
+  is wrapped (`carried` from `js/ui/map.js`; a coffer was drawn as a chest before); the reveal (`js/ui/reveal.js`) and a sealed slot on
+  the Hero tab (`js/ui/gear.js`) draw the bundle, the chest or the coffer.
+- Fixed on the way: the reveal wrote the word "null" under every find opened that was not a set piece, since Phase 5, step 5.
 - The 49 looks of people the game draws in code (soldiers, cultists, the undead, named bosses; 79 uses) are not redrawn: drawn from
   LPC's layers, as the heroes and the Arena's fighters are, they would match the heroes best (Rob's call).
 - `check.mjs` section 36: every other monster has a body of its own and keeps its colours, a boss as much larger as before, each fits a
-  run's scene; the rooms' things and the wrappings draw; the game draws every one as before.
+  run's scene and the Bestiary's boxes; the rooms' things and the wrappings draw; a run's scene and the Bestiary draw each in the new
+  art; the wolf at heel is the runs' wolf and fits its stages; the screens draw the rooms' things and the wrappings in pixel art.
 
 ## Status
-- The other monsters, the rooms' things and the finds' wrappings redrawn in pixel art, in the sprite lab only (14 December 2026);
-  pushed, waiting for Rob to judge them. Tested at 375 x 812 in the browser: the lab's Monsters page, every kind in its scene and its
-  tiles, Rooms and finds, "New" and "As first drawn"; no console errors.
+- The other monsters, the rooms' things, the finds' wrappings and the Beastmaster's wolf redrawn in pixel art (14 December 2026),
+  passed by Rob from the lab and put in the game; pushed, waiting for his phone test. Tested at 375 x 812 in the browser with a
+  level-45 Elf Beastmaster: Emberfall Catacombs' Trap, Fight (the floating eye) and Shrine rooms, the Cinder Maw's Treasure room and
+  fire spirit, Wolfsbane Hollow's great wolf, the coffer carried, the wolf at heel in the run and on the Hero tab, the bundle and coffer
+  in Gear and the reveal, the Bestiary's Foes and Bosses pages with everything met and beaten; the lab's Monsters page "New" and "As
+  first drawn" and the Dragons page's first drawings; no console errors.
 - The dragons redrawn in pixel art (14 December 2026), passed by Rob from the lab and put in the game: every run, the Grathmaw
   fight and the Bestiary; pushed, waiting for his phone test. Tested at 375 x 812 in the browser: the Cinder Maw's boss room, the
   Grathmaw fight at Cragside Quarry, the Bestiary's Foes and Bosses pages with the dragons met and beaten (the two wyrms under their

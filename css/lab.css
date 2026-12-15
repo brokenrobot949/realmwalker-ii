@@ -220,13 +220,17 @@ details[open] { padding-bottom: 10px; }
 .monster-wrap canvas { image-rendering: pixelated; }
 .monster-heel { display: flex; align-items: flex-end; gap: 0; padding: 8px 12px; border-radius: 8px; background: #5a6a4a; width: max-content; }
 .monster-heel canvas { image-rendering: pixelated; }
-/* the rooms' things in pixel art (js/ui/prop-px.js), where the CSS drew them */
-.rs-prop.px { display: block; }
-.rs-prop.px canvas { position: absolute; image-rendering: pixelated; }
-.rs-prop.px .chest { left: 17px; bottom: 0; }
-.rs-prop.px .spikes { left: -13px; bottom: 0; }
-.rs-prop.px .stone { left: 32px; top: 0; animation: fall 1.4s ease-in infinite; }
-.rs-prop.px .pedestal { left: 23px; bottom: 0; }
-.rs-prop.px .orb { position: absolute; left: 38px; bottom: 62px; width: 24px; height: 24px; border-radius: 50%;
+/* "As first drawn": the rooms' things as the CSS drew them before the pixel art (css/runs.css draws the game's) */
+.rs-prop.first i { position: absolute; display: block; }
+.rs-prop.first[data-prop='trap'] i:nth-child(1) { left: -20px; right: 0; bottom: 0; height: 26px;
+  background: linear-gradient(#d8d8e0, #7a7a88); clip-path: polygon(0 100%, 6% 0, 12% 100%, 18% 10%, 24% 100%, 30% 0, 36% 100%, 42% 15%, 48% 100%, 54% 0, 60% 100%, 66% 10%, 72% 100%, 78% 0, 84% 100%, 90% 15%, 96% 100%); }
+.rs-prop.first[data-prop='trap'] i:nth-child(2) { left: 30px; top: 0; width: 26px; height: 22px; background: #6a625a; border-radius: 4px; animation: fall 1.4s ease-in infinite; }
+.rs-prop.first[data-prop='treasure'] i:nth-child(1) { left: 26px; bottom: 0; width: 52px; height: 30px; background: linear-gradient(#8a5a2a, #5a3a1a);
+  border: 3px solid #c9962c; border-radius: 3px; box-shadow: 0 0 22px 4px rgba(255, 210, 100, 0.35); }
+.rs-prop.first[data-prop='treasure'] i:nth-child(2) { left: 26px; bottom: 30px; width: 52px; height: 18px; background: linear-gradient(#a06a32, #6a4420);
+  border: 3px solid #c9962c; border-bottom: 0; border-radius: 26px 26px 0 0 / 18px 18px 0 0; }
+.rs-prop.first[data-prop='shrine'] i:nth-child(1) { left: 36px; bottom: 0; width: 30px; height: 56px; background: linear-gradient(90deg, #8a8278, #6a625a);
+  border-radius: 4px 4px 0 0; }
+.rs-prop.first[data-prop='shrine'] i:nth-child(2) { left: 39px; bottom: 58px; width: 24px; height: 24px; border-radius: 50%;
   background: radial-gradient(circle, #fffbe0, var(--glow) 55%, transparent 72%); box-shadow: 0 0 30px 10px color-mix(in srgb, var(--glow) 45%, transparent);
   animation: flicker 1.6s ease-in-out infinite alternate; }

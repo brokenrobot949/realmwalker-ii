@@ -14,7 +14,7 @@ import { BOOK_PAGES, BOOK_TEXT, BOOK_RUNS, BOOK_FOES, BOOK_BOSSES, BOOK_ENCOUNTE
 import { bookCounts, bookPercent, rivalsMet } from '../honours.js';
 import { rivalName, rivalKey, nemesisLook } from '../nemesis.js';
 import { drawStill, foeLook } from '../sprite.js';
-import { foeBitmap } from './foes.js';
+import { foeBitmap, drawnAs } from './foes.js';
 import { stillScene } from './scene.js';
 import { stillRun } from './run-scene.js';
 import { lookArt } from './gear.js';
@@ -27,15 +27,17 @@ const times = (n) => (n === 1 ? 'once' : `${num(n)} times`);
 const regionOf = (zone) => lc(REGIONS.find((r) => r.id === ZONE_BY_ID[zone].region).name);
 const ART = 96; // the side of a figure's box, in pixels
 
-// A foe on its own, fitted to the box in whole pixels: an LPC figure standing, or a shape drawn in code. A dragon is drawn at the
-// heroes' scale (js/ui/dragon-px.js), so twice over as the LPC figures are here, in a box wide enough for it (css/game.css).
+// A foe on its own: an LPC figure standing, or one drawn in code. A dragon or another monster is drawn at the heroes' scale
+// (js/ui/dragon-px.js, js/ui/monster-px.js), so twice over as the LPC figures are here, in a box as wide as the widest and as
+// tall as it needs (css/game.css); one of the people, drawn by its map, fitted to the box in whole pixels.
 function foeArt(spec, hidden = false) {
-  const box = el('div', { className: 'book-art' + (spec.lpc ? ' lpc' : spec.form ? ' dragon' : '') + (hidden ? ' dark' : '') });
+  const px = !spec.lpc && drawnAs(spec) !== 'map';
+  const box = el('div', { className: 'book-art' + (spec.lpc ? ' lpc' : px ? ' px' : '') + (hidden ? ' dark' : '') });
   const c = el('canvas', { attrs: { 'aria-hidden': 'true' } });
   box.append(c);
   if (spec.lpc) drawStill(c, foeLook(FOES[spec.lpc]), { anim: 'walk', facing: 'down', scale: 2 }).catch(() => {});
   else {
-    const art = foeBitmap(spec), k = spec.form ? 2 : Math.max(1, Math.floor(Math.min((ART - 8) / art.width, (ART - 8) / art.height)));
+    const art = foeBitmap(spec), k = px ? 2 : Math.max(1, Math.floor(Math.min((ART - 8) / art.width, (ART - 8) / art.height)));
     c.width = art.width * k;
     c.height = art.height * k;
     const g = c.getContext('2d');
