@@ -4,7 +4,8 @@
 // added the twelve classes not drawn before, the axe, the Beastmaster's wolf and the eight companions; Phase 5, step 1 the
 // nineteen sets; Phase 7, step 1 the Legacy page: the crests, the keep growing, the Hall of Legends and its glass case; and
 // the Stories page: the five story arcs' people and climaxes; after Phase 8, the Dragons page: the dragons redrawn at the
-// heroes' scale, each in its run beside the hero, beside the first drawing; the game's since Rob passed them).
+// heroes' scale, each in its run beside the hero, beside the first drawing; the game's since Rob passed them; then the
+// Monsters page: every other monster drawn in code, redrawn the same way, the rooms' things and the finds' wrappings).
 
 import { creditsBody } from './credits.js';
 import { RACES, HAIR_STYLES, HAIR_COLORS, BEARDS } from '../../data/races.js';
@@ -23,6 +24,10 @@ import { nemesisLook, nemesisOf, nemesisClass, nemesisRarity, RECKONING_AT, CLAS
 import { BOSSES } from '../../data/bosses.js';
 import { foeCanvas } from './foes.js';
 import { dragonCanvas } from './dragon-px.js';
+import { monsterCanvas, formOf } from './monster-px.js';
+import { propCanvas } from './prop-px.js';
+import { icon } from './icons.js';
+import { noPet } from './dom.js';
 import { stillRun } from './run-scene.js';
 import { RUN_BY_ID } from '../../data/dungeons.js';
 import { STORY_RUNS } from '../../data/stories.js';
@@ -48,7 +53,7 @@ const FAMILIES = [
 
 const TABS = [
   ['hero', 'Hero'], ['gear', 'Gear'], ['rarities', 'Rarities'], ['races', 'Races'],
-  ['halfling', 'Halfling'], ['evolution', 'Evolution'], ['companions', 'Companions'], ['sets', 'Sets'], ['foes', 'Foes'], ['dragons', 'Dragons'],
+  ['halfling', 'Halfling'], ['evolution', 'Evolution'], ['companions', 'Companions'], ['sets', 'Sets'], ['foes', 'Foes'], ['dragons', 'Dragons'], ['monsters', 'Monsters'],
   ['legacy', 'Legacy'], ['stories', 'Stories'], ['credits', 'Credits'],
 ];
 
@@ -144,6 +149,28 @@ const DRAGONS = [
   { name: 'The Charcoal Wyrm', run: chapterWith('the Charcoal Wyrm'), spec: chapterWith('the Charcoal Wyrm').boss.foe, boss: true,
     where: 'The climax of chapter 5 of Eleven Blades (Hollowpine Reach). A wyrm that smoulders: embers between its scales, smoke at its nostril.' },
 ];
+
+// The other monsters drawn in code, by kind: each look the game draws, where it is first met (a boss by its name).
+const MONSTER_KINDS = [['wolf', 'Wolves'], ['rats', 'Rats'], ['crow', 'Birds'], ['spider', 'Spiders'], ['flame', 'Fire'], ['eye', 'Eyes'],
+  ['goblins', 'Goblins'], ['giant', 'Giants'], ['treant', 'Trees'], ['ooze', 'Oozes'], ['props', 'Rooms and finds']];
+const arcName = (d) => (d.arc ? ` (${ARCS.find((a) => a.id === d.arc)?.name ?? ''})` : '');
+const MONSTERS = (() => {
+  const seen = new Map();
+  const add = (spec, name, d) => {
+    const form = spec && !spec.lpc && !spec.form && formOf(spec);
+    const k = JSON.stringify(spec);
+    if (form && !seen.has(k)) seen.set(k, { spec, form, name, where: `${d.name}${arcName(d)}`, run: d });
+  };
+  for (const d of Object.values(RUN_BY_ID)) {
+    if (d.boss?.foe) add(d.boss.foe, d.boss.name.replace(/^the /, 'The '), d);
+    for (const [trait, f] of Object.entries(d.foes ?? {})) add(f, `A foe of its ${trait} rooms`, d);
+  }
+  return [...seen.values()];
+})();
+// the rooms whose things are drawn: a Treasure room, a Trap room and a Shrine room, each in a run that has one
+const PROP_ROOMS = [['treasure', 'A Treasure room\'s chest', 'drowned_chapel'], ['trap', 'A Trap room\'s spikes, and the stone that falls', 'gallows_hill'],
+  ['shrine', 'A Shrine room\'s pedestal, its light the run\'s own', 'drowned_chapel']];
+const WRAPS = [['bundle', 'A bundle, from questing', '#e6cf98'], ['chest', 'A small chest, from a run\'s rooms', '#b07a3c'], ['coffer', 'A coffer, from a boss', '#c9a23a']];
 
 const RUN_OF = Object.fromEntries([...DUNGEONS, ...RAIDS].map((r) => [r.id, r]));
 const regionOf = (set) => ZONE_BY_ID[RUN_OF[set.run].zone].region;
@@ -656,6 +683,96 @@ export function mountSpriteLab(root) {
             view.set({ look, anim, facing: 'right' });
             put(slot, state.dragonOld ? foeCanvas({ ...g.spec, form: null }) : dragonCanvas(g.spec));
           }
+        },
+      };
+    },
+
+    monsters() {
+      const controls = el('div');
+      const body = el('div');
+      panel.append(
+        el('h2', { textContent: 'Monsters' }),
+        help('Every other monster the game draws in code, redrawn as the dragons were: pixel art at the heroes\' scale, shaded by a light from the upper left, in the heroes\' dark outline, each kind with a body of its own and in its own colours, a boss as much larger as before. Pick a kind; the first of it stands in its run facing the hero you made on the Hero page, and every look of that kind the game draws is below it: tap one to stand it in the scene. <b>Rooms and finds</b> has the things in a run\'s rooms, the wrappings a find comes in and the Beastmaster\'s wolf. <b>As first drawn</b> shows what the game draws now. The people the game draws in code are not here yet.'),
+        controls, body);
+      const views = [];
+      const stage = (run) => {
+        const scene = stillRun(run);
+        scene.style.height = '280px';
+        const heroCanvas = el('canvas', { className: 'rs-hero', attrs: { 'aria-hidden': 'true' } });
+        heroCanvas.style.left = `calc(30% - ${(192 * 3) / 2}px)`;
+        const view = new SpriteView(heroCanvas, { stageW: 192, stageH: 93, ground: 11, shadow: true, scale: 3 });
+        views.push(view);
+        scene.append(heroCanvas);
+        return { scene, view };
+      };
+      const clear = () => { views.splice(0).forEach((v) => v.destroy()); };
+      const drawn = (spec, scale = 3) => (state.monsterOld ? foeCanvas(spec) : monsterCanvas(spec, scale));
+      let shown = null;
+      return {
+        destroy: clear,
+        update() {
+          const k = MONSTER_KINDS.some(([id]) => id === state.monsterKind) ? state.monsterKind : 'wolf';
+          put(controls,
+            field('Drawing',
+              btn('New', !state.monsterOld, () => { state.monsterOld = false; refresh(); }),
+              btn('As first drawn', state.monsterOld, () => { state.monsterOld = true; refresh(); })),
+            field('Kind', MONSTER_KINDS.map(([id, name]) => btn(name, k === id, () => { state.monsterKind = id; state.monsterPick = 0; refresh(); }))));
+          const look = heroOf(), anim = CLASSES[state.cls].attack;
+          const key = `${k}|${state.monsterOld}|${state.monsterPick}`;
+          if (key !== shown) {
+            shown = key;
+            clear();
+            if (k === 'props') {
+              const rooms = PROP_ROOMS.map(([prop, name, run]) => {
+                const { scene, view } = stage(RUN_BY_ID[run]);
+                view.set({ look, anim: 'walk', facing: 'right' });
+                let thing;
+                if (state.monsterOld) {
+                  thing = el('div', { className: 'rs-prop' }, el('i'), el('i'));
+                  thing.dataset.prop = prop;
+                } else if (prop === 'treasure') thing = el('div', { className: 'rs-prop px' }, Object.assign(propCanvas('treasure'), { className: 'foe-px chest' }));
+                else if (prop === 'trap') thing = el('div', { className: 'rs-prop px' }, Object.assign(propCanvas('spikes'), { className: 'foe-px spikes' }), Object.assign(propCanvas('stone'), { className: 'foe-px stone' }));
+                else thing = el('div', { className: 'rs-prop px' }, Object.assign(propCanvas('pedestal'), { className: 'foe-px pedestal' }), el('i', { className: 'orb' }));
+                scene.append(thing);
+                return el('div', { className: 'dragon-row' }, el('b', { textContent: name }), scene);
+              });
+              const wraps = WRAPS.map(([id, name, fill]) => {
+                let art;
+                if (state.monsterOld) {
+                  art = icon(id, 'icon');
+                  const svg = art.querySelector('svg') ?? art;
+                  Object.assign(svg.style, { width: '64px', height: '64px', fill, stroke: '#6b4a22', strokeWidth: '1.5' });
+                } else art = propCanvas(id, 4);
+                return el('div', { className: 'monster-wrap' }, art, el('span', { textContent: name }));
+              });
+              const pet = CLASSES.beastmaster.pet;
+              const wolf = state.monsterOld ? foeCanvas(pet) : monsterCanvas({ ...pet, size: 0.6 }, 3);
+              if (state.monsterOld) { wolf.style.width = `${wolf.width * 3}px`; wolf.style.height = `${wolf.height * 3}px`; }
+              const heroCanvas = el('canvas', { attrs: { 'aria-hidden': 'true' } });
+              const heel = new SpriteView(heroCanvas, { stageW: 64, stageH: 64, ground: 2, shadow: true, scale: 3 });
+              views.push(heel);
+              heel.set({ look: noPet(look), anim: 'walk', facing: 'left' });
+              put(body, el('div', { className: 'dragon-list' }, rooms),
+                el('h3', { textContent: 'The wrappings a find comes in' }), el('div', { className: 'monster-wraps' }, wraps),
+                el('h3', { textContent: 'The Beastmaster\'s wolf, at heel' }), el('div', { className: 'monster-heel' }, heroCanvas, wolf));
+              return;
+            }
+            const list = MONSTERS.filter((m) => m.form === k);
+            const at = list[Math.min(state.monsterPick ?? 0, list.length - 1)] ?? list[0];
+            const { scene, view } = stage(at.run);
+            const slot = el('div', { className: 'rs-foe' + (at.name.startsWith('A foe') ? '' : ' boss') }, drawn(at.spec));
+            scene.append(slot);
+            const tiles = list.map((m, i) => {
+              const art = drawn(m.spec, 2);
+              if (state.monsterOld) { art.style.width = `${parseFloat(art.style.width) / 2}px`; art.style.height = `${parseFloat(art.style.height) / 2}px`; }
+              const b = el('button', { type: 'button', className: 'monster-tile', onclick: () => { state.monsterPick = i; refresh(); } }, art, el('span', { textContent: m.name.startsWith('A foe') ? m.where : m.name }));
+              b.setAttribute('aria-pressed', String(m === at));
+              return b;
+            });
+            put(body, el('div', { className: 'dragon-row' }, el('b', { textContent: at.name }), el('p', { className: 'help', textContent: at.where }), scene),
+              el('div', { className: 'monster-tiles' }, tiles));
+          }
+          for (const v of views) v.set({ look: v === views[views.length - 1] && k === 'props' ? noPet(look) : look, anim: k === 'props' ? 'walk' : anim, facing: v === views[views.length - 1] && k === 'props' ? 'left' : 'right' });
         },
       };
     },

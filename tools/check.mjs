@@ -89,6 +89,8 @@
 //  29. Phase 8, step 5: weather (each zone's from its own list, by the phone's clock, never in the save or the dice).
 //  34. After the Sigils: the dragons redrawn (every dragon drawn in the new pixel art, in a run's scene and the Bestiary, fitting both;
 //      the other foes as before).  35. Every script of the game and the lab parses (the lab's page loads none of the checks' own).
+//  36. After the dragons: the other monsters redrawn, in the sprite lab for Rob to judge (each kind a body of its own in its own
+//      colours, a boss as much larger as before, fitting a run's scene; the rooms' things and the wrappings; the game as before).
 // Prints what it found and exits with an error if any check fails. The careers, gold, gear, dungeons and the class forks
 // are in tools/simulate.mjs; both use the same player (tools/play.mjs).
 
@@ -183,6 +185,8 @@ import { STORIES as TALES } from '../data/stories.js';
 import { FOES } from '../data/foes.js';
 import { DRAGON_FORMS, dragonPixels } from '../js/ui/dragon-px.js';
 import { foeCanvas, foeBitmap } from '../js/ui/foes.js';
+import { MONSTER_FORMS, KINDS as MONSTER_KINDS, formOf, sizeOf, monsterPixels } from '../js/ui/monster-px.js';
+import { PROP_LOOKS, propPixels } from '../js/ui/prop-px.js';
 
 let failures = 0;
 function check(ok, what) {
@@ -4123,6 +4127,58 @@ console.log('\n35. Every script of the game and the sprite lab parses (14 Decemb
     { cwd: fileURLToPath(new URL('..', import.meta.url)), encoding: 'utf8', env: { ...process.env, RW2_FILES: JSON.stringify(files) } });
   const bad = ran.status === 0 ? JSON.parse(ran.stdout) : [`the parser did not run (${(ran.stderr || String(ran.error)).trim().slice(0, 200)})`];
   check(files.length > 90 && bad.length === 0, `every script parses as a module (${files.length} in js/, js/ui/ and data/)${bad.length ? `: ${bad.join('; ')}` : ''}`);
+}
+
+console.log('\n36. The other monsters redrawn: pixel art at the heroes\' scale, in the sprite lab for Rob to judge (14 December 2026)');
+{
+  // every foe the game draws in code but the dragons and the people: each run's boss and the foe of each trait (dungeons, raids,
+  // chapters, the later stories, the Forgotten Beyond, the World Bosses), and the World Bosses' looks
+  const specs = [];
+  for (const d of Object.values(RUN_BY_ID)) {
+    if (d.boss?.foe) specs.push([d.boss.name, d.boss.foe]);
+    for (const [trait, f] of Object.entries(d.foes ?? {})) specs.push([`${d.name.replace(/^The /, 'the ')}'s ${trait} foe`, f]);
+  }
+  for (const b of BOSSES) specs.push([b.name, b.look]);
+  const drawnInCode = specs.filter(([, f]) => f.shape && !f.lpc && !f.form && f.shape !== 'dragon');
+  const monsters = [...new Map(drawnInCode.filter(([, f]) => f.shape !== 'humanoid').map(([n, f]) => [JSON.stringify(f), [n, f]])).values()];
+  const people = new Set(drawnInCode.filter(([, f]) => f.shape === 'humanoid').map(([, f]) => JSON.stringify(f))).size;
+  const count = (k) => monsters.filter(([, f]) => formOf(f) === k).length;
+  check(monsters.length > 60 && monsters.every(([, f]) => MONSTER_FORMS.includes(formOf(f))) && MONSTER_FORMS.every((k) => count(k) > 0),
+    `every other monster drawn in code has a body of its own (${monsters.length} looks: ${MONSTER_FORMS.map((k) => `${count(k)} ${k}`).join(', ')}); the ${people} looks of people are not redrawn`);
+  // its colours: a fire keeps its three (d without, c between, w within), every other kind its main colour and its shade
+  const keeps = ([, f]) => {
+    const cols = new Set(monsterPixels(f).col), p = { ...MONSTER_KINDS[formOf(f)].pal, ...f.pal };
+    return formOf(f) === 'flame' ? [p.d, p.c, p.w].every((c) => cols.has(c)) : cols.has(p.a) && cols.has(p.b);
+  };
+  const lost = monsters.filter((m) => !keeps(m));
+  check(lost.length === 0, `each keeps its own colours${lost.length ? `: not ${lost.map(([n]) => n).join(', ')}` : ''}`);
+  // its size: a boss drawn larger than its kind's first drawing is as much larger here (Velka 1.5 times a spider), and each fits a
+  // run's scene as the dragons do (the scene's numbers as in section 34)
+  const SCENE = 280, STAND = 36, SCALE = 3, PHONE = 375, CENTRE = PHONE - (0.26 * PHONE - 60) - 60;
+  const past = (w) => Math.max(0, CENTRE + (w * SCALE) / 2 - PHONE);
+  const velka = monsters.find(([n]) => n.startsWith('Velka'))?.[1];
+  const spider = monsterPixels({ shape: 'spider', pal: velka?.pal ?? {} });
+  const grown = velka && sizeOf(velka) === 1.5 && Math.abs(monsterPixels(velka).w - 2 - (spider.w - 2) * 1.5) <= 2;
+  const sized = monsters.map(([n, f]) => [n, monsterPixels(f)]);
+  const tallest = sized.reduce((a, b) => (b[1].h > a[1].h ? b : a)), widest = sized.reduce((a, b) => (b[1].w > a[1].w ? b : a));
+  const dragonPast = Math.max(...specs.filter(([, f]) => f.form).map(([, f]) => past(dragonPixels(f).w)));
+  check(grown && STAND + tallest[1].h * SCALE <= SCENE && past(widest[1].w) <= dragonPast,
+    `a boss as much larger than its kind as before (Velka ${velka ? sizeOf(velka) : '?'} times a spider); each fits a run's scene: the tallest, ${tallest[0]}, ${tallest[1].h * SCALE} of ${SCENE - STAND} px, the widest, ${widest[0]}, ${past(widest[1].w)} px past a phone's right edge (the dragons up to ${dragonPast})`);
+  // the rooms' things and the finds' wrappings
+  const props = PROP_LOOKS.map((id) => [id, propPixels(id)]);
+  check(props.length === 7 && props.every(([, p]) => p.w >= 10 && p.h >= 9 && p.col.filter(Boolean).length >= 60),
+    `the rooms' things and the wrappings drawn: ${props.map(([id, p]) => `${id} ${p.w - 2} by ${p.h - 2}`).join(', ')}`);
+  // the game as before until Rob passes them: it draws each in its first drawing, its map at 4 to 7 screen pixels to its pixel
+  class Paper {
+    constructor() { this.width = 1; this.height = 1; this.style = {}; }
+    getContext() { return { fillStyle: '', imageSmoothingEnabled: true, fillRect() {}, drawImage() {} }; }
+  }
+  globalThis.OffscreenCanvas = Paper;
+  globalThis.document = { createElement: () => new Paper() };
+  const before = monsters.every(([, f]) => { const c = foeCanvas(f), k = parseFloat(c.style.width) / c.width; return Number.isInteger(k) && k >= 4 && k <= 7; });
+  delete globalThis.OffscreenCanvas;
+  delete globalThis.document;
+  check(before, 'the game draws every one of them as before, until Rob passes the new drawings');
 }
 
 console.log(failures ? `\n${failures} check(s) failed.` : '\nAll checks passed.');

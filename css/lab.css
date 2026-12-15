@@ -208,3 +208,25 @@ details[open] { padding-bottom: 10px; }
 .dragon-row .help { margin: 0; }
 /* edge to edge, as the game's scene runs on a phone, so a wide foe is cut where the game would cut it */
 .dragon-row .run-scene { margin-inline: -14px; border-block: 2px solid var(--edge, #6b5330); }
+
+/* the Monsters page: every look of a kind as a tile to pick, the finds' wrappings, the wolf at heel */
+.monster-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-top: 12px; }
+.monster-tile { display: grid; justify-items: center; align-content: end; gap: 4px; min-height: 140px; padding: 8px 6px; border-radius: 8px;
+  background: #2a2420; border: 2px solid #4a3a28; color: inherit; font: inherit; font-size: 0.75rem; text-align: center; }
+.monster-tile[aria-pressed='true'] { border-color: var(--gold, #d8b04a); }
+.monster-tile canvas { image-rendering: pixelated; max-width: 100%; height: auto !important; }
+.monster-wraps { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; }
+.monster-wrap { display: grid; justify-items: center; gap: 6px; font-size: 0.8rem; max-width: 110px; text-align: center; }
+.monster-wrap canvas { image-rendering: pixelated; }
+.monster-heel { display: flex; align-items: flex-end; gap: 0; padding: 8px 12px; border-radius: 8px; background: #5a6a4a; width: max-content; }
+.monster-heel canvas { image-rendering: pixelated; }
+/* the rooms' things in pixel art (js/ui/prop-px.js), where the CSS drew them */
+.rs-prop.px { display: block; }
+.rs-prop.px canvas { position: absolute; image-rendering: pixelated; }
+.rs-prop.px .chest { left: 17px; bottom: 0; }
+.rs-prop.px .spikes { left: -13px; bottom: 0; }
+.rs-prop.px .stone { left: 32px; top: 0; animation: fall 1.4s ease-in infinite; }
+.rs-prop.px .pedestal { left: 23px; bottom: 0; }
+.rs-prop.px .orb { position: absolute; left: 38px; bottom: 62px; width: 24px; height: 24px; border-radius: 50%;
+  background: radial-gradient(circle, #fffbe0, var(--glow) 55%, transparent 72%); box-shadow: 0 0 30px 10px color-mix(in srgb, var(--glow) 45%, transparent);
+  animation: flicker 1.6s ease-in-out infinite alternate; }
