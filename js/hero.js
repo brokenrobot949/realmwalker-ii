@@ -58,7 +58,7 @@ export function createHero({ name, cls, look, now }) {
     hairStyle: look.hairStyle, hairColor: look.hairColor,
     beard: build.beard ? look.beard ?? null : null,
     tail: !!r.tail && !!look.tail,
-    cls, born: now, level: 1, xp: 0, gold: 0, dust: 0, drinks: { ale: 0, tonic: 0, brew: 0, posset: 0 }, injuries: 0, decree: '', renown: 0, arc: CAMPAIGN.id, chapters: 0, ending: 0,
+    cls, born: now, level: 1, peak: 0, xp: 0, gold: 0, dust: 0, drinks: { ale: 0, tonic: 0, brew: 0, posset: 0 }, injuries: 0, decree: '', renown: 0, arc: CAMPAIGN.id, chapters: 0, ending: 0,
     ascents: Object.fromEntries(RUNS.filter(canAscend).map((d) => [d.id, 0])), // each dungeon and raid: never cleared yet
     hired: [], bond: Object.fromEntries(Object.keys(COMPANIONS).map((id) => [id, 0])), companion: null, // the Guild opens at level 5
     skills: Object.fromEntries(SKILL_IDS.map((id) => [id, 0])), forks: Object.fromEntries(BRANCH_IDS.map((id) => [id, ''])), // no points yet

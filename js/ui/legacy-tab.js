@@ -1,6 +1,6 @@
 // The Legacy tab (Phase 7, step 2; Rob's choice 10): it took the Chronicle tab's place, with four sub-tabs held at the top while
 // they scroll. Hall: every hero who retired, alone on a stone plinth in their final look with a plaque (the crest, name and title,
-// race and class, level and renown); tapping one opens their page (who they were, their record, up to 30 deeds, how their rivalry
+// race and class, level and renown, the highest power they ever had); tapping one opens their page (who they were, their record, up to 30 deeds, how their rivalry
 // ended); under them the glass case, every Mythic weapon and rival's trophy a legend carried at the end. Bestiary and
 // Achievements (step 4): js/ui/bestiary.js and js/ui/achievements.js. Chronicle: the hero's story, as the Chronicle tab was.
 
@@ -75,6 +75,7 @@ function figure(l, scale = 3) {
   drawStill(c, look, { anim: 'walk', facing: 'down', scale, wide: !!look.fx?.pet });
   return c;
 }
+const peakWords = (l) => fill(l.peakLeast ? HALL.peakLeast : HALL.peak, { power: num(l.peak) });
 const raceClass = (l) => `${RACES[l.race].name} ${CLASSES[l.cls].name}`;
 
 // One legend on their plinth, with the plaque.
@@ -85,7 +86,8 @@ function legendCard(l, onOpen) {
     el('div', { className: 'plaque' }, crestSvg(l, 30), el('div', {},
       el('b', { textContent: `${l.name}, ${l.title}` }),
       el('small', { textContent: raceClass(l) }),
-      el('small', { textContent: `Level ${l.level} · ${num(l.renown)} renown` }))));
+      el('small', { textContent: `Level ${l.level} · ${num(l.renown)} renown` }),
+      el('small', { textContent: peakWords(l) }))));
 }
 
 // The glass case: the Mythic weapons and trophies of every legend.
@@ -135,6 +137,7 @@ export function showLegend(root, l, app = null) {
       plinthPart(root, l, app, () => close()),
       el('h3', { textContent: 'Their record' }),
       el('div', { className: 'facts' },
+        fact(`${l.peakLeast ? 'At least ' : ''}${num(l.peak)}`, l.peakLeast ? 'Highest power (retired before it was recorded)' : 'Highest power'),
         fact(num(s.dungeons), 'Dungeons cleared'), fact(num(s.raids), 'Raids cleared'), fact(`${l.chapters} of 10`, 'Chapters told'),
         fact(s.beyond ? `${num(s.beyond)}, ${s.longest} places` : '0', 'Back from the Forgotten Beyond (the longest)'),
         fact(num(s.arenaWins), 'Arena wins'), fact(num(s.duelWins), 'Duels won'), fact(num(s.felled), 'World Bosses felled'),

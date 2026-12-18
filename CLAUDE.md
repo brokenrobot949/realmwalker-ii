@@ -133,7 +133,9 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   their id, no dice), the story drawn for the next hero (`hero.nextArc` ''), the later stories' climaxes beaten (`book.tales`); `UPGRADES[19]` a version-19 save, Phase 8 step 6: every legend on plain stone (`plinth` 0 on each in `save.hall`), no
   gold paid for plinths (`stats.plinths`); `UPGRADES[20]` a version-20 save, the Sigils: every set piece worn, in the bag or in the
   wardrobe has its sigil drawn free (`hero.sigils`), the worn ones carried (`hero.carry`), no dust spent on sigils (`stats.sigils`);
-  `tools/fixtures/save-v1.json` to `save-v20.json` are real saves of each that the checks load);
+  `UPGRADES[21]` a version-21 save, the highest power: the living hero's (`hero.peak`) starts from their power now, a legend's (`peak`)
+  is worked out from what the Hall kept and marked `peakLeast` (`recallPeaks` in `js/legacy.js`);
+  `tools/fixtures/save-v1.json` to `save-v21.json` are real saves of each that the checks load);
   `migrate` cleans any loaded save;
   `exportSave`/`importSave` the save string (`RW2.` + base64 JSON). Stored in localStorage under `realmwalker2.save`.
 - `js/rng.js` the seeded dice (mulberry32), state in `save.rng`. `js/rules.js` the numbers (XP curve
@@ -349,7 +351,7 @@ and veil), Credits.
   `retireBlocked`: the story not told, a run, the sand or a duel; `offerBoons`, three with the save's dice the first time the rite opens,
   kept in `hero.offer`; `inheritance`; `deedsOf`, the Chronicle's highlights of this hero's life, a level only every tenth, spread to 30;
   `rivalEnd`; `caseOf`, the Mythic and trophy weapons carried; `legendOf`, the record kept in the Hall; from Phase 8, step 6 the plinths:
-  `legendById`, `nextPlinth`, `plinthBlocked`). In `js/actions.js` `openRite` and
+  `legendById`, `nextPlinth`, `plinthBlocked`; the highest power, `peakOf`, `notePeak`, `recallPeaks`). In `js/actions.js` `openRite` and
   `rebirth` (sealed finds opened, the legend written, the new hero made with the boons left before and the new one, the Guild's hires at
   bond nothing, a tenth of the gold up to 500, the look kept in the wardrobe and shown free (`hero.kept`, `showCost` in `js/looks.js`; a
   weapon look waits for a class of its family, shown on evolving), the shop restocked, questing in Millbrook Fields; `save.beaten`,
@@ -1838,7 +1840,22 @@ same day ("Yeah put the new art in place."). No save or balance change:
   run's scene and the Bestiary's boxes; the rooms' things and the wrappings draw; a run's scene and the Bestiary draw each in the new
   art; the wolf at heel is the runs' wolf and fits its stages; the screens draw the rooms' things and the wrappings in pixel art.
 
+## The highest power in the Hall
+Asked by Rob (18 December 2026), save version 22, no balance change:
+- Each hero keeps the highest power they have had (`hero.peak`): the number on their Hero tab (`runPower` with no run named), noted by
+  `catchUp` and `act` in `js/game.js` after every step and every action (`notePeak` in `js/legacy.js`), so unbinding skills or a
+  weaker piece never lowers it. `legendOf` keeps it on the legend. Read by no rule.
+- The Hall shows it on each plaque ("Highest power 1,618") and first in the record on the legend's page. A legend who retired before
+  this kept no skills in the Hall, so theirs is worked out from level, class, race, gear, companion and the boons before them: the
+  least it can have been (4 to 12% under the real figure in ten simulated legends), shown as "1,549+" and, on their page, "At least 1,549,
+  Highest power (retired before it was recorded)".
+- `check.mjs` section 37; section 14's comparison of a hero with skills to one without leaves the highest power out, as skills
+  raise the power shown.
+
 ## Status
+- The highest power in the Hall (18 December 2026, save version 22) built and pushed, waiting for Rob's phone test. Tested at 375 x 812
+  in the browser with the version-21 save (`tools/fixtures/save-v21.json`, a level-66 Orc Raider with two legends in the Hall): both
+  plaques and a legend's page, then retiring the hero through the rite, whose plaque shows the power their Hero tab had; no console errors.
 - The other monsters, the rooms' things, the finds' wrappings and the Beastmaster's wolf redrawn in pixel art (14 December 2026),
   passed by Rob from the lab and put in the game; pushed, waiting for his phone test. Tested at 375 x 812 in the browser with a
   level-45 Elf Beastmaster: Emberfall Catacombs' Trap, Fight (the floating eye) and Shrine rooms, the Cinder Maw's Treasure room and

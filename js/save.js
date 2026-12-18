@@ -31,12 +31,13 @@ import { BOON_IDS, BOON_OFFER, DEEDS, HALL_MAX, PLINTHS } from '../data/legacy.j
 import { ACHIEVEMENT_IDS } from '../data/achievements.js';
 import { BOOK_ZONES, BOOK_RUNS, BOOK_FOES, BOOK_BOSSES, BOOK_TALES, BOOK_ENCOUNTERS, BOOK_SETS } from '../data/bestiary.js';
 import { recall, isEarned } from './honours.js';
+import { recallPeaks } from './legacy.js';
 import { isMythic, mythicName, MYTHIC_NAME_SET } from './loot.js';
 import { CAMPAIGN } from '../data/campaign.js';
 import { STORY_IDS } from '../data/stories.js';
 import { SKILL_IDS, BRANCH_IDS, SKILLS, treesOf, spentIn, ownPoints, freeEarned, tierOf as treeTier, treeSize, maxRank, FORK_AT, MOVE_POINTS, CAPSTONE_POINTS } from './skills.js';
 
-export const SAVE_VERSION = 21;
+export const SAVE_VERSION = 22;
 const SAVE_KEY = 'realmwalker2.save';
 const EXPORT_PREFIX = 'RW2.';
 
@@ -160,6 +161,8 @@ const LEGEND = {
   tail: flag(),
   cls: oneOf(Object.keys(CLASSES), 'squire'),
   level: whole(1, 999),
+  peak: whole(0, BIG, 0), // the highest power they ever had (version 22); `peakLeast`: they retired before it was kept, so at least this
+  peakLeast: flag(),
   renown: whole(0, BIG, 0),
   title: text('the Untried', 40),
   born: time(),
@@ -204,6 +207,7 @@ export const FIELDS = record({
     cls: oneOf(Object.keys(CLASSES), 'squire'),
     born: time(),
     level: whole(1, 999),
+    peak: whole(0, BIG, 0), // the highest power they have had, for the Hall (version 22)
     xp: whole(0, Number.MAX_SAFE_INTEGER, 0), // XP into the current level
     gold: whole(0, Number.MAX_SAFE_INTEGER, 0),
     dust: whole(0, BIG, 0), // enchanter's dust (Phase 5, step 2), from salvage and Treasure rooms
@@ -533,6 +537,11 @@ export const UPGRADES = {
     Object.assign(h, { sigils, carry });
     if (h.stats) h.stats.sigils = 0;
   },
+  // Version 22 (the highest power in the Hall): none kept yet; `migrate` works them out from the cleaned save (js/legacy.js recallPeaks).
+  21(save) {
+    for (const l of save.hall ?? []) if (l) Object.assign(l, { peak: 0, peakLeast: true });
+    if (save.hero) save.hero.peak = 0;
+  },
 };
 
 export function newSave(now = Date.now(), seed = newSeed()) {
@@ -556,6 +565,7 @@ export function migrate(raw) {
   tidyHonours(out);
   nameMythics(out);
   if (raw.version < 18) recall(out);
+  if (raw.version < 22) recallPeaks(out);
   out.chronicle = out.chronicle.map((l) => trimLine(l));
   return out;
 }

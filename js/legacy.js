@@ -12,7 +12,8 @@ import { BOON_IDS, BOON_OFFER, INHERIT, DEEDS, RENOWN_TITLES, PLINTHS } from '..
 import { ACHIEVEMENT_BY_ID } from '../data/achievements.js';
 import { STORY_IDS } from '../data/stories.js';
 import { RARITIES } from '../data/items.js';
-import { campaignDone } from './runs.js';
+import { BOND_HOURS } from '../data/companions.js';
+import { campaignDone, runPower } from './runs.js';
 import { isHired, rankOf, companionIn } from './guild.js';
 import { rivalName, isSpared } from './nemesis.js';
 import { random, pick } from './rng.js';
@@ -65,6 +66,28 @@ export function drawStory(save) {
   if (!hero.nextArc) hero.nextArc = pick(save, storiesOpen(save));
   return hero.nextArc;
 }
+// ----- the highest power (save version 22) -----
+// The most power a hero has ever had, kept on them (`hero.peak`) and then on their legend: the number the Hero tab shows beside
+// their name (js/runs.js runPower, no run named). Noted after every catch-up and every action (js/game.js). While time passes
+// power only rises (levels, better finds, bond), so a gap run in one call notes what a second at a time would; unbinding skills,
+// a weaker piece or another companion may lower it after, and the highest stays. Read by no rule: it changes nothing.
+export const peakOf = (hero) => Math.max(hero.peak, runPower(hero));
+export function notePeak(save) {
+  if (save.hero) save.hero.peak = peakOf(save.hero);
+}
+// A save from before version 22: the living hero's starts from their power now. A legend's is worked out from what the Hall kept of
+// them at the end (level, class, race, gear, companion, and the boons of the legends before them). Their skills were not kept, so
+// it is the least it can have been (`peakLeast`, and the Hall says so).
+export function recallPeaks(save) {
+  const boons = {};
+  for (const l of save.hall) {
+    const c = l.companion;
+    l.peak = runPower({ ...l, boons: { ...boons }, hired: c ? [c] : [], bond: c ? { [c]: (BOND_HOURS[l.rank] ?? 0) * 3600 } : {} });
+    l.peakLeast = true;
+    boons[l.boon] = (boons[l.boon] ?? 0) + 1;
+  }
+  notePeak(save);
+}
 // The gold the next hero starts with.
 export const inheritance = (hero) => Math.min(INHERIT.most, Math.floor(hero.gold * INHERIT.share));
 
@@ -89,7 +112,7 @@ export function legendOf(save, boon, now = save.clock) {
   const companion = along && along !== 'rival' && isHired(h, along) ? along : null;
   return {
     id: h.id, name: h.name, race: h.race, build: h.build, skin: h.skin, hairStyle: h.hairStyle, hairColor: h.hairColor, beard: h.beard, tail: h.tail,
-    cls: h.cls, level: h.level, renown: h.renown, title: titleOf(h), born: h.born, retired: now,
+    cls: h.cls, level: h.level, peak: peakOf(h), peakLeast: false, renown: h.renown, title: titleOf(h), born: h.born, retired: now,
     chapters: h.chapters, arc: h.arc,
     gear: structuredClone(h.gear), show: { ...h.show },
     companion, rank: companion ? rankOf(h, companion) : 0,

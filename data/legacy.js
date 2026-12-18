@@ -68,6 +68,9 @@ export const RITE = {
 export const HALL = {
   tabs: ['Hall', 'Bestiary', 'Achievements', 'Chronicle'],
   empty: 'The Hall is empty. When a hero\'s story is told they may retire here, and every hero after them walks past them on the way out.',
+  // the highest power a legend ever had; `peakLeast` for one who retired before it was recorded
+  peak: 'Highest power {power}',
+  peakLeast: 'Highest power {power}+',
   told: 'Told {arc}.',
   retired: 'Retired {date}, after {days} on the road.',
   along: 'Went along with {companion}, bond rank {rank}.',

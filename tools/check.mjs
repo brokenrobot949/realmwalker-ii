@@ -92,6 +92,8 @@
 //  36. After the dragons: the other monsters redrawn, in the game since Rob passed them (each kind a body of its own in its own
 //      colours, a boss as much larger as before, fitting a run's scene and the Bestiary; the rooms' things, the wrappings and the
 //      Beastmaster's wolf in pixel art; the people as before).
+//  37. The highest power in the Hall: noted the same in one call as a second at a time, kept when power falls, kept on the legend,
+//      begun again by the next hero, read by no rule; a save from version 21 loads (its legends' worked out, "at least").
 // Prints what it found and exits with an error if any check fails. The careers, gold, gear, dungeons and the class forks
 // are in tools/simulate.mjs; both use the same player (tools/play.mjs).
 
@@ -1558,7 +1560,8 @@ console.log('\n14. Phase 4, step 4: the skill trees');
     const all = pointsToSpend(a.hero) === 0;
     act(a, startQuest(a, 'unmade_country')); act(b, startQuest(b, 'unmade_country'));
     catchUp(a, a.clock + 9 * HOUR); catchUp(b, b.clock + 9 * HOUR);
-    const strip = (s) => { const c = structuredClone(s); c.hero.skills = {}; c.hero.forks = {}; c.chronicle = []; return JSON.stringify(c); };
+    // (the highest power, kept for the Hall, follows the power the Hero tab shows, which skills raise)
+    const strip = (s) => { const c = structuredClone(s); c.hero.skills = {}; c.hero.forks = {}; c.hero.peak = 0; c.chronicle = []; return JSON.stringify(c); };
     check(all && strip(a) === strip(b), 'skills work only in runs: nine hours of questing with all 30 points spent end exactly as nine hours with none');
   }
 
@@ -4211,6 +4214,52 @@ console.log('\n36. The other monsters redrawn: pixel art at the heroes\' scale, 
   const usesArt = [scene, reveal, gear].every((t) => t.includes("from './prop-px.js'") && /propCanvas\(/.test(t));
   const oldGone = !/icon\('chest'/.test(scene) && !/icon\(item\.sealed/.test(reveal + gear) && !/\.rs-prop\[data-prop='\w+'\] i:nth-child/.test(runsCss);
   check(usesArt && oldGone, 'the rooms\' things, the chests carried in a run, the reveal\'s wrapping and a sealed slot\'s are drawn in pixel art (js/ui/prop-px.js), the old CSS boxes and icons gone from the game');
+}
+
+console.log('\n37. The highest power each hero ever had, for the Hall of Legends (Rob, 18 December 2026)');
+{
+  // a night questing: one call notes what a second at a time does, and never less than the power the hero has
+  const a = fresh('elf', 'scout', 37100), b = structuredClone(a);
+  for (const x of [a, b]) act(x, startQuest(x, 'millbrook'));
+  const first = a.hero.peak, begun = runPower(a.hero), until = a.clock + 9 * HOUR;
+  let under = 0, fell = 0;
+  catchUp(a, until);
+  while (b.clock < until) { const was = b.hero.peak; catchUp(b, b.clock + 1000); if (b.hero.peak < runPower(b.hero)) under += 1; if (b.hero.peak < was) fell += 1; }
+  check(first === begun && same(a, b) && a.hero.peak === runPower(a.hero) && a.hero.peak > first && !under && !fell,
+    `a new hero's highest power starts at their power (${first}) and rises with it, to ${a.hero.peak} after a night; the night in one call equals the same a second at a time`);
+
+  // a version-21 save: two legends in the Hall, the first having left the boon of power
+  const v21 = JSON.parse(readFileSync(new URL('./fixtures/save-v21.json', import.meta.url), 'utf8'));
+  const s = migrate(v21), h = s.hero, [one, two] = s.hall;
+  const bare = (l, boons) => Math.round((10 + 5 * l.level + gearPower(l)) * bonuses({ ...l, boons }).power * 1);
+  const later = structuredClone(s);
+  catchUp(later, later.clock + 7 * 24 * HOUR);
+  check(v21.version === 21 && s.version === SAVE_VERSION && SAVE_VERSION >= 22 && s.hall.length === 2 && one.boon === 'power' && s.hall.every((l) => l.peakLeast) &&
+    one.peak === bare(one, {}) && two.peak === bare(two, { power: 1 }) && two.peak > bare(two, {}) && h.peak === runPower(h) && unlisted(toStored(later)).length === 0,
+    `a version-21 save (a level-${h.level} ${h.race} ${h.cls}, two legends) loads as version ${SAVE_VERSION}: the legends' worked out from what the Hall kept, "at least" ${fmt(one.peak)} and ${fmt(two.peak)} (the second with the first's boon of power), the living hero's from their power now, ${fmt(h.peak)}`);
+
+  // power that falls leaves the highest as it was; the legend keeps it through the save string; the next hero begins again
+  const top = h.peak;
+  h.gold += 10_000_000;
+  act(s, respec(s));
+  const now = runPower(h);
+  catchUp(s, s.clock + 1000);
+  act(s, openRite(s));
+  act(s, rebirth(s, { boon: h.offer[0], name: 'Wenna Holt', cls: 'apprentice', look: defaultLook('human') }));
+  const l = s.hall[2], back = importSave(exportSave(s));
+  check(now < top && l.peak === top && l.peakLeast === false && back.hall.map((x) => `${x.peak}${x.peakLeast}`).join() === s.hall.map((x) => `${x.peak}${x.peakLeast}`).join() &&
+    s.hero.name === 'Wenna Holt' && s.hero.peak === runPower(s.hero) && s.hero.peak < 100,
+    `unbinding every skill takes the hero to ${fmt(now)} power and leaves their highest at ${fmt(top)}, which the Hall keeps; the next hero begins again at ${s.hero.peak}`);
+
+  // an honour only: whatever it says, every chance and the day after are the same, dice and all
+  const x = migrate(v21), y = structuredClone(x);
+  y.hero.peak = 999_999;
+  const odds = [...RUNS, ...WORLD_RUNS].every((d) => runPower(x.hero, d) === runPower(y.hero, d) && clearChance(x.hero, d) === clearChance(y.hero, d)) && arenaPower(x.hero) === arenaPower(y.hero);
+  catchUp(x, x.clock + 24 * HOUR);
+  catchUp(y, y.clock + 24 * HOUR);
+  const kept = y.hero.peak === 999_999;
+  y.hero.peak = x.hero.peak;
+  check(odds && kept && same(x, y), 'it changes no power, chance or pay, and the day after it is the same, dice and all');
 }
 
 console.log(failures ? `\n${failures} check(s) failed.` : '\nAll checks passed.');
