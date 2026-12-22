@@ -11,16 +11,18 @@ import { record } from './chronicle.js';
 import { decreeEvent } from './decree.js';
 import { honour } from './honours.js';
 import { notePeak } from './legacy.js';
+import { errandsBack, tidyErrands } from './errands.js';
 
 export function catchUp(save, now) {
   let seconds = Math.floor((now - save.clock) / 1000);
-  if (seconds < 0) { save.clock = now; seconds = 0; } // the device's clock was moved back: carry on from now
-  const was = save.hero?.decree;
+  if (seconds < 0) { save.clock = now; seconds = 0; tidyErrands(save); } // the device's clock was moved back: carry on from now
+  const was = save.hero?.decree, from = save.clock;
   const events = advance(save, seconds);
   notePeak(save);
   // the day's decree, when the catch-up ends on a new one (Phase 6, step 2): told once, however many midnights it crossed
   const told = decreeEvent(save, was);
   if (told) events.push(told);
+  events.push(...errandsBack(save, from)); // companions back from an errand (js/errands.js): they wait to be met
   const written = record(save, events);
   return { seconds, events, written };
 }

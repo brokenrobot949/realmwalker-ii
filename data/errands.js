@@ -1,6 +1,6 @@
 // Errands (tools/vows-errands-maps-plan.md, part two): what a hired companion who stays behind may be sent to do, and every word of it.
 // Step 2 holds the words, for Rob to read (tools/errands-maps-words.md, written from here by node tools/errands-maps-words.mjs);
-// step 3 puts errands in the game. Three lines for each companion on each errand, said in their own voice as they come back
+// js/errands.js has the rules (rumours wait for step 4, the treasure maps). Three lines for each companion on each errand, said in their own voice as they come back
 // (`LINES`); a rumour may come to nothing for anyone but a Delver, so the other six have a line for that too (`NOTHING`).
 // {first} is the companion's first name, {hero} the hero's, {n} a number, {time} a time of day.
 
@@ -10,6 +10,12 @@ export const ERRANDS = [
   { id: 'herbs', name: 'Gather herbs', role: 'mender', brings: 'a Widow\'s Brew or a Hearthmoss Posset', best: 'your pick of the two' },
   { id: 'cart', name: 'Guard a cart', role: 'guard', brings: 'half an hour\'s gold', best: 'half as much again' },
 ];
+
+// Eight hours by the clock; the dust from a nest, the hours of the best open zone's gold from a cart, the two drinks herbs make, and what a
+// companion whose role suits the errand multiplies it by; the level of the keep's Guild hall that lets two be away at once.
+export const ERRAND_HOURS = 8;
+export const ERRAND_PAY = { dust: [20, 40], hours: 0.5, drinks: ['brew', 'posset'], suited: 1.5 };
+export const SECOND_AT = 5;
 
 export const LINES = {
   osric: {
@@ -210,7 +216,10 @@ export const ERRAND_TEXT = {
   recall: 'Call {first} back',
   recallAsk: 'Call {first} back now? They\'ll come home with nothing.',
   busy: '{first} is in the run with {hero}. They can go once it\'s over.',
+  one: 'One companion can be away at a time, or two once the keep\'s Guild hall reaches level 5.',
   second: 'Two companions can be away at once, thanks to the keep\'s Guild hall.',
+  again: '{first} will go along with {hero} again.',
+  gift: { nest: '+{n} dust', cart: '+{n} gold', herbs: '{drink}: {does}, for eight hours' },
   drink: 'Which should {first} brew?',
   whole: 'The map is whole. There are no more pieces to find until {hero} digs.',
   young: 'Nobody has heard any rumours worth following yet. They start at level 12.',

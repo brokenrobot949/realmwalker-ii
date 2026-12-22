@@ -33,7 +33,7 @@ import { RUNS, RUN_BY_ID, CHAPTERS, BEYOND } from '../data/dungeons.js';
 import { roomChances, clearFrom, runSeconds, runPay, renownFor, surplus, speedOf, roomsOf, roomSeconds, shareSeconds, injuryChance, payZone,
   ESCORT_LEVEL, ROOM_SHARE, REST_BOTH, APPROACHES, APPROACH_IDS, nextChapter, campaignDone, oddsOf, isEndless, canAscend, ascend, ASCENDED, mythicChance,
   PAY_RATE, answers } from '../js/runs.js';
-import { HOUR, DAY, fresh, visit, schedule, PATTERNS, MISSED, readyFor, nextSkill, dice, shopping, reserveOf, noKeep, collector, carryBest } from './play.mjs';
+import { HOUR, DAY, fresh, visit, schedule, PATTERNS, MISSED, readyFor, nextSkill, dice, shopping, reserveOf, noKeep, collector, carryBest, errander, sendOut } from './play.mjs';
 import { keepTotal, BUILDING_IDS } from '../js/stronghold.js';
 import { BUILDING_BY_ID, buildCost } from '../data/stronghold.js';
 import { fxOf } from '../js/skills.js';
@@ -489,13 +489,14 @@ export function tuneBond(careers = allRunners()) {
 // else quests. With `campaign`, the player who follows the story: the next chapter whenever it is open, else the
 // newest dungeon or raid, until the campaign is told (or the days run out). Each chapter's tries are counted.
 // With `collect`, the player draws every sigil found and carries the best sets for each run (the Sigils; play.mjs `collector`).
-export function runnerCareer(race, cls, s, { days = CAREER_DAYS, onVisit, campaign = false, collect = false } = {}) {
+export function runnerCareer(race, cls, s, { days = CAREER_DAYS, onVisit, campaign = false, collect = false, errands = null } = {}) {
   const seed = (campaign ? 8000 : 7000) + 100 * RACE_IDS.indexOf(race) + 10 * CLASS_IDS.indexOf(cls) + s;
   const visits = schedule('twice', NIGHT_MONDAY, days + 7, seed);
   const start = visits[0];
   const save = fresh(race, cls, seed, start);
   save.tz = 0; // the Daily Decree read (Phase 6, step 2)
   if (collect) collector(save);
+  if (errands) errander(save, errands);
   const out = { race, cls, seed, day: {}, runs: 0, clears: 0, hurt: 0, restHours: 0, tries: {}, firstClear: {}, told: {}, level: {}, bond: {}, setFound: 0 };
   for (const t of visits.slice(1).filter((x) => x <= start + days * DAY)) {
     if (campaign ? campaignDone(save.hero) : save.hero.level >= 60) break;
@@ -512,6 +513,7 @@ export function runnerCareer(race, cls, s, { days = CAREER_DAYS, onVisit, campai
     }
     onVisit?.(save, r);
     const h = save.hero;
+    if (h.level <= 60) out.idle = Math.max(out.idle ?? 0, Math.max(0, h.gold - reserveOf(h)) / bestZone(h.level).goldPerHour);
     // the bond of the companion used most, in hours in runs together, as the hero first stands at each level
     for (const L of BOND_MARKS) if (h.level >= L && out.bond[L] == null) out.bond[L] = Math.max(0, ...Object.values(h.bond)) / 3600;
     const next = campaign ? nextChapter(h) : null;
@@ -525,6 +527,7 @@ export function runnerCareer(race, cls, s, { days = CAREER_DAYS, onVisit, campai
       const w = act(save, ev);
       onVisit?.(save, { events: ev, written: w, action: true });
     }
+    sendOut(save); // whoever is not in the run
   }
   const h = save.hero;
   const full = Object.values(h.sigils).filter((x) => x.length === 4).length, drawn = Object.values(h.sigils).reduce((n, x) => n + x.length, 0);
@@ -683,6 +686,27 @@ export function setOdds(gear, set, pieces, home = 1 + SET_HOME_POWER) {
   }
   if (pieces >= SET_ROLE_AT) raw *= home;
   return skilledOdds(d, L, raw, ans);
+}
+// Errands (tools/vows-errands-maps-plan.md, part two): the runners again, the same seeds, sending companions out on every look: each errand
+// in turn, then only one of them. They pass when none reaches level 60 more than 5% sooner and all keep the gold rule.
+export const ERRAND_SLACK = 0.05;
+export function errandCareers() {
+  const run = (way) => RACE_IDS.flatMap((race) => CLASS_IDS.flatMap((cls) => Array.from({ length: SEEDS }, (_, i) => runnerCareer(race, cls, i + 1, { errands: way }))));
+  return ['mixed', 'nest', 'herbs', 'cart'].map((way) => ({ way, careers: run(way) }));
+}
+function errandSection(say, table, check, runners) {
+  const sent = (c) => Object.values(c.save.hero.sent).reduce((a, b) => a + b, 0), day = (cs) => median(cs.map((c) => c.day[60]).filter((x) => x != null)); // (60 reached by a boon on the road has no day)
+  const NAME = { mixed: 'Each in turn', nest: 'Nests only (dust)', herbs: 'Herbs only (drinks)', cart: 'Carts only (gold)' };
+  const all = [{ way: null, careers: runners }, ...errandCareers()], base = day(runners);
+  say('## Errands (Real game code)', '',
+    'The typical player sends nobody, so every run, chapter, fork and the gold rule above stand without errands. Here the same runners (the newest dungeon or raid on',
+    'every look, morning and evening, to level 60) send a companion who is not in the run on every look, whoever suits the errand first. Middle careers.', '');
+  table(['Errands', 'Sent by 60', 'Level 60, day', 'Against none', 'Dust gathered', 'Gold earned', 'Hours of gold held, most', 'Runs cleared'], all.map(({ way, careers: cs }) => [NAME[way] ?? 'None', fmt(median(cs.map(sent))), (day(cs)).toFixed(2),
+    way ? `${((day(cs) / base - 1) * 100).toFixed(1)}%` : '', fmt(median(cs.map((c) => c.dustAll))), fmt(median(cs.map((c) => c.save.hero.stats.gold))), one(median(cs.map((c) => c.idle))),
+    `${Math.round((cs.reduce((n, c) => n + c.clears, 0) / cs.reduce((n, c) => n + c.runs, 0)) * 100)}%`]));
+  const quick = Math.min(...all.slice(1).map((x) => day(x.careers) / base - 1)), held = Math.max(...all.slice(1).map((x) => median(x.careers.map((c) => c.idle))));
+  check(quick >= -ERRAND_SLACK, `errands: no way of sending them reaches level 60 more than ${ERRAND_SLACK * 100}% sooner (the quickest ${(quick * 100).toFixed(1)}%)`);
+  check(held <= IDLE_GOLD_HOURS, `errands: at most ${IDLE_GOLD_HOURS} hours of income held to 60 (the middle career's most ${one(held)})`);
 }
 function setSection(gear, say, table, check, runners, collectors) {
   const pct = (x) => `${Math.round(x * 100)}%`;
@@ -1072,6 +1096,7 @@ function report() {
 
   // ----- the sets (Phase 5, step 5)
   setSection(gear, say, table, check, runners, allCollectors());
+  errandSection(say, table, check, runners);
 
   // ----- class forks
   forkSection(wide, say, table, check);

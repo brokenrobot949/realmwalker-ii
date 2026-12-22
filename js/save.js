@@ -34,11 +34,13 @@ import { recall, isEarned } from './honours.js';
 import { recallPeaks } from './legacy.js';
 import { isMythic, mythicName, MYTHIC_NAME_SET } from './loot.js';
 import { CAMPAIGN } from '../data/campaign.js';
+import { ERRANDS, ERRAND_PAY } from '../data/errands.js';
+import { tidyErrands } from './errands.js';
 import { VOW_IDS, VOWS_MOST } from '../data/vows.js';
 import { STORY_IDS } from '../data/stories.js';
 import { SKILL_IDS, BRANCH_IDS, SKILLS, treesOf, spentIn, ownPoints, freeEarned, tierOf as treeTier, treeSize, maxRank, FORK_AT, MOVE_POINTS, CAPSTONE_POINTS } from './skills.js';
 
-export const SAVE_VERSION = 23;
+export const SAVE_VERSION = 24;
 const SAVE_KEY = 'realmwalker2.save';
 const EXPORT_PREFIX = 'RW2.';
 
@@ -229,6 +231,11 @@ export const FIELDS = record({
     hired: listOf(oneOf(COMPANION_IDS, null), COMPANION_IDS.length),
     bond: record(Object.fromEntries(COMPANION_IDS.map((id) => [id, whole(0, BIG, 0)]))),
     companion: maybe(oneOf([...COMPANION_IDS, 'rival'])), // 'rival': the Nemesis, spared at the Reckoning (Phase 6, step 4)
+    // errands (version 24; js/errands.js): who is away or back and not met yet, on which, until when (ms), whether they went along before,
+    // which of their lines they say, and what they bring, fixed as they set out; and the errands each has been sent on
+    errands: rows({ who: oneOf(COMPANION_IDS, null), id: oneOf(ERRANDS.map((e) => e.id), null), until: whole(0, BIG, 0), along: flag(), line: whole(0, 2, 0), n: whole(0, BIG, 0), drink: maybe(oneOf(ERRAND_PAY.drinks)) },
+      (x) => x.who != null && x.id != null, COMPANION_IDS.length),
+    sent: record(Object.fromEntries(COMPANION_IDS.map((id) => [id, whole(0, BIG, 0)]))),
     // the skill trees (Phase 4, step 4): each skill's rank (a branch 0 to 5, a move or capstone 0 or 1), and the version
     // picked at each branch's fork ('' until rank 3)
     skills: record(Object.fromEntries(SKILL_IDS.map((id) => [id, whole(0, maxRank(id), 0)]))),
@@ -552,6 +559,10 @@ export const UPGRADES = {
     for (const l of save.hall ?? []) if (l) l.vows = [];
     if (save.hero) save.hero.vows = [];
   },
+  // version 24, errands: nobody has been sent on one
+  23(save) {
+    if (save.hero) Object.assign(save.hero, { errands: [], sent: {} });
+  },
 };
 
 export function newSave(now = Date.now(), seed = newSeed()) {
@@ -634,6 +645,9 @@ function tidyHero(save) {
   if (h.ending > h.chapters) h.ending = 0; // only a finished chapter's ending can wait to be seen
   h.hired = [...new Set(h.hired)]; // each companion hired once; only one of them goes along
   if (h.companion && !(h.companion === 'rival' ? h.rival.fate === 'spared' : h.hired.includes(h.companion))) h.companion = null;
+  h.errands = h.errands.filter((x, i, all) => h.hired.includes(x.who) && all.findIndex((y) => y.who === x.who) === i); // each hired companion on one errand
+  tidyErrands(save);
+  if (h.errands.some((x) => x.who === h.companion && x.until > save.clock)) h.companion = null; // nobody away goes along
   // a rival not met has no story yet; one met has a zone the hero has reached
   if (h.rival.given < 0) Object.assign(h.rival, { family: 0, epithet: 0, story: 0, zone: START_ZONE, defeats: 0, back: 0, told: false, fate: '', haul: { xp: 0, gold: 0 } });
   if (h.level < ZONE_BY_ID[h.rival.zone].level) h.rival.zone = START_ZONE;

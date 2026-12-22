@@ -94,6 +94,8 @@
 //      Beastmaster's wolf in pixel art; the people as before).
 //  37. The highest power in the Hall: noted the same in one call as a second at a time, kept when power falls, kept on the legend,
 //      begun again by the next hero, read by no rule; a save from version 21 loads (its legends' worked out, "at least").
+//  40. Errands: who may be sent and when, what each brings, meeting those back, the game's dice and every chance untouched, one call
+//      against a second at a time and through the save string, the rite, a save from version 23 loads.
 //  38. The vows: sworn at the rite only, one at a time until one has been kept, then two; each broken by what it forbids and asked about
 //      first, never by the game putting a find on; the same in one call as a second at a time; kept when the story is told; they
 //      change no power, chance, pay or dice; a save from version 22 loads.
@@ -103,6 +105,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { isDeepStrictEqual } from 'node:util';
 import { exportSave, importSave, migrate, unlisted, toStored, SAVE_VERSION } from '../js/save.js';
 import { startQuest, startRun, startRest, tithe, halveRest, runBlocked, seenEnding, evolve, hire, takeAlong, learn, respec, salvage, setSalvage, enchant,
   lookInShop, buy, upgrade, reforge, drink, openFind, show } from '../js/actions.js';
@@ -173,6 +176,9 @@ import { aPiece } from '../js/chronicle.js';
 import { random as roll1, randInt as rollInt } from '../js/rng.js';
 import { duelPower } from '../js/duel.js';
 import { rankOf as bondRank } from '../js/guild.js';
+import { sendErrand, recallErrand, collect } from '../js/actions.js';
+import { errandOf, sendBlocked, newErrand } from '../js/errands.js';
+import { LINES as ERRAND_LINES } from '../data/errands.js';
 import { BUILDINGS as KEEP_BUILDINGS, buildCost } from '../data/stronghold.js';
 import { build } from '../js/actions.js';
 import { buildBlocked, nextCost, keepTotal } from '../js/stronghold.js';
@@ -4422,7 +4428,7 @@ console.log('\n38. The vows: something a new hero swears at the rite and holds t
   }
 }
 
-console.log('\n39. Errands and treasure maps, the words and the looks (for Rob to judge; nothing in the game reads them yet)');
+console.log('\n39. Errands and treasure maps, the words and the looks (the errands are in the game: section 40; the maps wait for step 4)');
 {
   const r = spawnSync(process.execPath, [fileURLToPath(new URL('./errands-maps-words.mjs', import.meta.url)), 'check'], { encoding: 'utf8' });
   check(r.status === 0, `every line fits its place: ${(r.stdout + r.stderr).trim()}`);
@@ -4434,6 +4440,129 @@ console.log('\n39. Errands and treasure maps, the words and the looks (for Rob t
     'the seven keepsakes are drawn, each within 33 pixels, and the hole at its four stages');
   const parts = [1, 2, 3, 4].map((n) => mapPixels(n).col.filter((c) => c && !c.startsWith('rgba')).length);
   check(parts.every((p, i) => !i || p > parts[i - 1]) && !mapPixels(3).col.includes('#b0241c') && mapPixels(4).col.includes('#b0241c'), 'the map grows piece by piece, its cross shown only when it is whole');
+}
+
+console.log('\n40. Errands: a companion who stays behind is sent for dust, herbs or a cart\'s gold (save version 24)');
+{
+  const v23 = JSON.parse(readFileSync(new URL('./fixtures/save-v23.json', import.meta.url), 'utf8'));
+  const old = migrate(v23), H = old.hero;
+  check(v23.version === 23 && old.version === SAVE_VERSION && SAVE_VERSION >= 24 && H.errands.length === 0 && Object.keys(H.sent).length === 8 && isDeepStrictEqual({ ...old.hero, errands: 0, sent: 0 }, { ...v23.hero, errands: 0, sent: 0 }) && unlisted(toStored(old)).length === 0,
+    `a version-23 save (a level-${H.level} ${H.race} ${H.cls}, reborn, with a vow) loads as version ${SAVE_VERSION}: nobody is on an errand, and nothing else has changed`);
+
+  // a hero with all eight hired, `along` in the slot, questing
+  const guildful = (along = 'durra', seed = 40001) => {
+    const s = fresh('human', 'squire', seed);
+    Object.assign(s.hero, { level: 20, hired: [...COMPANION_IDS], companion: along, gold: 100 });
+    return s;
+  };
+  const send = (s, who, id) => { act(s, sendErrand(s, who, id)); return s; };
+  const x = (s, who) => errandOf(s.hero, who);
+
+  // who can be sent, and what being away means
+  {
+    const s = guildful(), before = s.clock, lines = s.chronicle.length;
+    send(s, 'durra', 'nest');
+    const gone = s.hero.companion === null && x(s, 'durra').until === before + 8 * HOUR && s.chronicle.length === lines;
+    act(s, takeAlong(s, 'durra'));
+    const stays = s.hero.companion === null;
+    send(s, 'nell', 'herbs');
+    const one = s.hero.errands.length === 1 && sendBlocked(s, 'nell') === 'full';
+    s.hero.keep.guild = 4; send(s, 'nell', 'herbs'); const four = s.hero.errands.length;
+    s.hero.keep.guild = 5; send(s, 'nell', 'herbs'); send(s, 'osric', 'herbs'); send(s, 'nell', 'cart');
+    const two = s.hero.errands.length === 2;
+    act(s, takeAlong(s, 'osric'));
+    act(s, startRun(s, 'ashen_crypt', 'steady'));
+    const busy = sendBlocked(s, 'osric') === 'run' && sendErrand(s, 'rival', 'nest').length === 0 && s.hero.errands.length === 2;
+    check(gone && stays && one && four === 1 && two && busy, 'one away at a time, two from level 5 of the Guild hall; away, they cannot be taken along; the one in the run cannot be sent; setting out writes nothing');
+    const r = guildful(); send(r, 'durra', 'rumour'); const young = fresh('human', 'squire', 40002); send(young, 'durra', 'nest');
+    check(r.hero.errands.length === 0 && young.hero.errands.length === 0, 'no rumours yet (they come with the maps), and nobody not hired is sent');
+    const c = guildful('sable'); act(c, startRun(c, STORY_BY_ID[c.hero.arc].chapters[0].id, 'steady'));
+    check(sendBlocked(c, 'sable') === null, 'in a chapter the hired companion waits at camp, and can be sent');
+  }
+
+  // what each brings, over many errands
+  {
+    const got = { nest: [], best: [], brew: 0, posset: 0 }, s = guildful('durra');
+    let cart, suited, said = new Set();
+    for (let i = 0; i < 400; i++) {
+      s.hero.id = `h${i}`; s.hero.sent.nell = i;
+      got.nest.push(newErrand(s, 'nell', 'nest').n); got.best.push(newErrand(s, 'sable', 'nest').n); got[newErrand(s, 'garrick', 'herbs').drink] += 1;
+      if (i < 3) said.add(newErrand(s, 'nell', 'cart').line);
+    }
+    cart = newErrand(s, 'nell', 'cart').n; suited = newErrand(s, 'rusk', 'cart').n;
+    const hour = goldHour(s.hero);
+    check(Math.min(...got.nest) === 20 && Math.max(...got.nest) === 40 && Math.min(...got.best) === 30 && Math.max(...got.best) === 60 && got.brew > 150 && got.posset > 150 &&
+      cart === Math.round(hour / 2) && suited === Math.round(hour * 0.75) && newErrand(s, 'nell', 'herbs').drink === null && said.size === 3,
+      `a nest 20 to 40 dust (a Striker 30 to 60), a cart half an hour's gold (${fmt(cart)}; a Guard ${fmt(suited)}), herbs either drink (${got.brew} and ${got.posset} of 400; a Mender the player's pick), their three lines in turn`);
+  }
+
+  // back: met, paid once, told, and back in the slot
+  {
+    const s = guildful(), h = s.hero; h.level = 20;
+    send(s, 'durra', 'nest');
+    const n = x(s, 'durra').n, early = collect(s, 'durra').length;
+    const out = catchUp(s, s.clock + 9 * HOUR), back = out.events.filter((e) => e.type === 'errandBack');
+    const story = awayStory(s, out.events, out.written).moments.some((m) => m.text === 'Durra is back.');
+    const again = catchUp(s, s.clock + HOUR).events.some((e) => e.type === 'errandBack');
+    const dust = h.dust, found = h.stats.dust, full = sendBlocked(s, 'durra');
+    act(s, collect(s, 'durra')); act(s, collect(s, 'durra'));
+    check(early === 0 && back.length === 1 && back[0].at === out.events.at(-1).at && story && !again && full === 'back' && h.dust === dust + n && h.stats.dust === found + n && h.companion === 'durra' && h.errands.length === 0 &&
+      s.chronicle.filter((l) => l.text === `Durra cleared a nest: +${n} dust. “${ERRAND_LINES.durra.nest[0]}”`).length === 1, 'back after eight hours, told once while away, met once: paid, told with what they say, and along again');
+    send(s, 'durra', 'cart'); act(s, takeAlong(s, 'nell')); catchUp(s, s.clock + 9 * HOUR); act(s, collect(s, 'durra'));
+    check(h.companion === 'nell', 'somebody else taken along meanwhile stays along');
+    send(s, 'nell', 'cart'); const gold = h.gold; act(s, recallErrand(s, 'nell'));
+    check(h.errands.length === 0 && h.companion === 'nell' && h.gold === gold, 'called back early, they come home with nothing');
+  }
+
+  // herbs: a Mender's pick, topped up to eight hours; and what waits for a run to end
+  {
+    const s = guildful('nell'), h = s.hero;
+    send(s, 'nell', 'herbs'); catchUp(s, s.clock + 9 * HOUR);
+    const none = collect(s, 'nell').length + collect(s, 'nell', 'ale').length;
+    h.drinks.brew = 60;
+    act(s, startRun(s, 'ashen_crypt', 'steady'));
+    const waits = collect(s, 'nell', 'brew').length === 0 && h.companion === null;
+    catchUp(s, s.clock + 9 * HOUR);
+    act(s, collect(s, 'nell', 'brew'));
+    check(none === 0 && waits && h.drinks.brew === DRINK_SECONDS && h.drinks.ale === 0 && h.companion === 'nell' && /brewed a Widow's Brew\./.test(s.chronicle.at(-1).text), 'a Mender brews the drink picked, its full eight hours, never the ale or the tonic; it waits until a run is over');
+    const r = guildful('nell'); send(r, 'durra', 'nest'); act(r, startRun(r, 'ashen_crypt', 'steady'));
+    r.activity.traits = r.activity.traits.map((t) => t); x(r, 'durra').until = r.clock; const d0 = r.hero.dust; act(r, collect(r, 'durra'));
+    check(r.hero.dust > d0 && r.hero.companion === 'nell', 'dust from one who was not along can be taken in a run, and the run\'s companion stays');
+  }
+
+  // the game's dice and every chance untouched; one call equals a second at a time and through the save string
+  {
+    const a = guildful('nell', 40010), b = structuredClone(a);
+    a.tz = b.tz = null;
+    send(b, 'durra', 'nest'); send(b, 'garrick', 'cart');
+    const odds = [...RUNS, ...WORLD_RUNS].every((d) => clearChance(a.hero, d) === clearChance(b.hero, d));
+    for (const s of [a, b]) act(s, startRun(s, 'wolfsbane_hollow', 'bold'));
+    const c = structuredClone(b), e = importSave(exportSave(b)), until = b.clock + 10 * HOUR;
+    catchUp(a, until); const whole = catchUp(b, until).events.filter((y) => y.type === 'errandBack');
+    const steps = [];
+    while (c.clock < until) steps.push(...catchUp(c, c.clock + 1000).events.filter((y) => y.type === 'errandBack'));
+    catchUp(e, until);
+    const plain = (s) => ({ ...s, hero: { ...s.hero, errands: 0, sent: 0 } });
+    check(odds && same(b, c) && same(b, e) && isDeepStrictEqual(whole, steps) && whole.length === 1 && a.rng === b.rng && same(plain(a), plain(b)),
+      'sending somebody who stays behind changes no chance, roll or pay; one call equals a second at a time, and the save string keeps it');
+    const back = guildful(); send(back, 'durra', 'nest'); catchUp(back, back.clock - 30 * 24 * HOUR);
+    check(x(back, 'durra').until === back.clock + 8 * HOUR, 'the phone\'s clock put back a month leaves nobody away longer than eight hours');
+    const bad = structuredClone(toStored(b)); bad.hero.companion = 'durra'; bad.hero.errands = [{ ...newErrand(a, 'durra', 'nest'), until: bad.clock + 99 * 24 * HOUR }, { who: 'nobody' }, { who: 'durra', id: 'nest', until: 5 }];
+    const tidy = migrate(bad);
+    check(tidy.hero.errands.length === 1 && tidy.hero.companion === null && tidy.hero.errands[0].until === tidy.clock + 8 * HOUR, 'a damaged save is tidied');
+  }
+
+  // the rite: an errand under way is dropped, and the legend still went with the one sent
+  {
+    const s = migrate(JSON.parse(readFileSync(new URL('./fixtures/save-v22.json', import.meta.url), 'utf8')));
+    s.hero.hired = [...COMPANION_IDS]; s.hero.companion = 'tamsin';
+    if (s.activity.kind === 'run') catchUp(s, s.clock + 9 * HOUR);
+    send(s, 'tamsin', 'cart'); const sent = s.hero.errands.length;
+    act(s, openRite(s)); act(s, rebirth(s, { boon: s.hero.offer[0], vows: ['solitude'], name: 'Wenna Holt', cls: 'squire', look: defaultLook('human') }));
+    const dropped = sent === 1 && s.hall.at(-1).companion === 'tamsin' && s.hero.errands.length === 0 && Object.values(s.hero.sent).every((n) => n === 0);
+    s.hero.level = 5; send(s, 'tamsin', 'cart'); catchUp(s, s.clock + 9 * HOUR); act(s, collect(s, 'tamsin'));
+    check(dropped && s.hero.vows[0].state === '' && s.hero.companion === null, 'at the rite an errand is dropped; under the Vow of Solitude companions still run errands, and stay behind after');
+  }
 }
 
 console.log(failures ? `\n${failures} check(s) failed.` : '\nAll checks passed.');

@@ -16,6 +16,8 @@
 
 import { newSave } from '../js/save.js';
 import { beginHero, startQuest, wear, salvage, enchant, evolve, hire, takeAlong, learn, tithe, lookInShop, buy, upgrade, reforge, drink, openFind, meet } from '../js/actions.js';
+import { sendErrand, collect } from '../js/actions.js';
+import { backNow, sendBlocked, collectBlocked, suits, OPEN_ERRANDS } from '../js/errands.js';
 import { encounterOf } from '../js/encounters.js';
 import { sealedSlots } from '../js/looks.js';
 import { shopPrice, upgradeBlocked, upgradePrice, upgradeGain, reforgeBlocked, reforgePrice, reforgeGain, drinkBlocked, drinkPrice } from '../js/town.js';
@@ -54,6 +56,7 @@ export const FIRST = (options) => options[0];
 export function visit(save, at, next = null, step = (s, t) => catchUp(s, t), choose = FIRST) {
   const out = step(save, at);
   meetAll(save);
+  bringHome(save);
   openAll(save);
   drawAll(save);
   const options = evolveOptions(save.hero);
@@ -96,6 +99,26 @@ export function carryBest(save, d) {
   }
   h.carry = Object.fromEntries(Object.keys(best).map((slot) => [slot, '']));
   for (const [slot, set] of Object.entries(best)) act(save, carrySigil(save, slot, set));
+}
+
+// Errands (js/errands.js): a player who meets everybody back on each visit and, once the run is under way, sends out whoever is free
+// (`sendOut`), those whose role suits an errand first. `way`: 'mixed' (each errand in turn), or one errand always. The typical player
+// sends nobody, so difficulty and the gold rule are set without errands.
+const ERRANDS_BY = new WeakMap();
+export const errander = (save, way = 'mixed') => { ERRANDS_BY.set(save, way); return save; };
+export function bringHome(save) {
+  if (!ERRANDS_BY.has(save)) return;
+  for (const x of backNow(save)) if (!collectBlocked(save, x)) act(save, collect(save, x.who, x.drink ?? (save.hero.injuries ? 'posset' : 'brew')));
+}
+export function sendOut(save) {
+  const way = ERRANDS_BY.get(save), h = save.hero;
+  if (!way) return;
+  for (;;) {
+    const free = h.hired.filter((who) => !sendBlocked(save, who));
+    if (!free.length) return;
+    const sent = Object.values(h.sent).reduce((a, b) => a + b, 0), id = way === 'mixed' ? OPEN_ERRANDS[sent % OPEN_ERRANDS.length].id : way;
+    act(save, sendErrand(save, free.find((who) => suits(who, id)) ?? free[0], id));
+  }
 }
 
 // Every sealed find opened (Phase 5, step 4): the player opens them on each visit, so the smith and enchanter can work.

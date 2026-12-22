@@ -454,6 +454,19 @@ Careers that run the newest dungeon or raid on every look (90, morning and eveni
 
 Collectors (36, the same careers drawing every sigil they find, the dust first to sigils, and carrying the sets that give the best chance in each run): 3 sigils drawn by level 60 in the middle (1 to 5), 0 full sets (0 to 0), 235 dust on sigils (9% of the dust gathered). They clear 74% of their runs against 75% for the same careers drawing none (-0.9 points), and reach level 60 on day 7.2 against 7.2.
 
+## Errands (Real game code)
+
+The typical player sends nobody, so every run, chapter, fork and the gold rule above stand without errands. Here the same runners (the newest dungeon or raid on
+every look, morning and evening, to level 60) send a companion who is not in the run on every look, whoever suits the errand first. Middle careers.
+
+| Errands | Sent by 60 | Level 60, day | Against none | Dust gathered | Gold earned | Hours of gold held, most | Runs cleared |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| None | 0 | 7.19 |  | 2,707 | 246,893 | 1.0 | 76% |
+| Each in turn | 13 | 7.19 | 0.1% | 2,897 | 252,533 | 1.0 | 76% |
+| Nests only (dust) | 13 | 7.19 | 0.1% | 3,165 | 246,687 | 0.9 | 75% |
+| Herbs only (drinks) | 13 | 7.17 | -0.2% | 2,759 | 248,097 | 1.0 | 76% |
+| Carts only (gold) | 13 | 7.18 | -0.1% | 2,855 | 260,949 | 0.9 | 76% |
+
 ## Class forks (Worked out)
 
 Phase 4, step 5 (Rob's choice 6): a fork's two classes within 3% an hour of each other, a level-20 fork over levels 20 to 39, a level-40
@@ -856,6 +869,8 @@ The late runs at their Ascended tiers: the typical hero's chance at levels 60, 8
 | met | Chapter 10, The Unmade Country: 82% to finish for a typical hero at level 60 (target 82%, within 3 points) |
 | met | Chapter 10, The Unmade Country: 2,000 real chapters finished 83% (worked out 82%) |
 | met | every one of 90 careers that follow the story tells all ten chapters within 120 days (90 did) |
+| met | errands: no way of sending them reaches level 60 more than 5% sooner (the quickest -0.2%) |
+| met | errands: at most 3 hours of income held to 60 (the middle career's most 1.0) |
 | met | the Knight–Berserker fork, levels 20 to 39: within 3% in every play and gold worth (widest -1.5%, runs, gold 0) |
 | met | the Paladin–Dragoon fork, levels 40 to 59: within 3% in every play and gold worth (widest +2.7%, runs, gold 0) |
 | met | the Paladin–Dragoon fork, levels 60 to 72: within 3% in every play and gold worth (widest +2.8%, runs, gold 0) |
@@ -899,4 +914,4 @@ The late runs at their Ascended tiers: the typical hero's chance at levels 60, 8
 | met | the Cleric–Necromancer fork for a reborn hero, levels 40 to 59: within 3% (widest -2.6%) |
 | met | the Cleric–Necromancer fork for a reborn hero, levels 60 to 72: within 3% (widest -0.3%) |
 
-Took 446.4 seconds.
+Took 483.0 seconds.

@@ -19,6 +19,9 @@ import { waxed } from './seal.js';
 import { holds } from '../vows.js';
 import { VOW_TEXT } from '../../data/vows.js';
 import { firstName } from '../chronicle.js';
+import { isAway, errandSlots } from '../errands.js';
+import { ERRAND_TEXT } from '../../data/errands.js';
+import { errandPart, awayLine } from './errands.js';
 
 const an = (name) => (/^[aeiou]/i.test(name) ? 'an ' : 'a ') + name;
 const hoursText = (secs) => { const h = Math.round((secs / 3600) * 10) / 10; return `${h} ${h === 1 ? 'hour' : 'hours'}`; };
@@ -69,7 +72,7 @@ export function guildCard(save, app) {
   const intro = `${along ? `${companionNames(hero, along).short} goes with ${hero.name}.` : `Nobody goes with ${hero.name} yet.`} ` +
     (fee == null ? 'All eight are hired. ' : fee === 0 ? 'The first hire is free. ' : `The next hire costs ${num(fee)} gold. `) +
     `Changing who goes along is free${inRun ? ', once the run is over' : ''}. A companion answers their trait in dungeons, raids and the Forgotten Beyond, and their role works there; bond grows with every hour in runs together.`;
-  return el('div', { className: 'guild' }, el('p', { className: 'sub', textContent: intro }), guildHallLine(hero),
+  return el('div', { className: 'guild' }, el('p', { className: 'sub', textContent: intro }), hero.hired.length ? el('p', { className: 'sub', textContent: errandSlots(hero) > 1 ? ERRAND_TEXT.second : ERRAND_TEXT.one }) : null, guildHallLine(hero),
     el('div', { className: 'comp-list' }, isSpared(hero) ? rivalRow(save, app) : null, COMPANION_IDS.map((id) => companionRow(save, app, id, true))));
 }
 
@@ -99,6 +102,7 @@ function companionRow(save, app, id, open) {
     const short = fee != null && hero.gold < fee;
     action = btn(fee === 0 ? `Hire ${c.short}: free` : `Hire ${c.short}: ${num(fee)} gold${short ? ` (${num(fee - hero.gold)} short)` : ''}`, () => app.hire(id), 'btn primary wide', { disabled: short });
   } else if (open && here) action = el('p', { className: 'comp-along', textContent: `Goes with ${hero.name}` });
+  else if (open && isAway(save, id)) action = null;
   else if (open) action = waxed(btn(inRun ? `Take ${c.short} along after the run` : `Take ${c.short} along`, () => app.along(id), 'btn wide', { disabled: inRun }), hero, 'along');
   const own = classAnswers(hero.cls).includes(c.answers);
   return el('div', { className: 'comp-row' + (here ? ' here' : '') + (hired ? ' hired' : '') },
@@ -110,7 +114,7 @@ function companionRow(save, app, id, open) {
         hired ? el('p', { className: 'comp-bond' }, bondPips(rank), el('span', { textContent: ` ${bondLine(hero, id)}` })) : null)),
     el('p', { className: 'comp-who', textContent: c.who }),
     moveLine(hero, id),
-    action);
+    action, open && hired ? errandPart(save, app, id) : null);
 }
 
 // The run card's "Who goes along": the companions hired to pick from (free, not in a run), each with this hero's chance
@@ -129,14 +133,16 @@ export function alongPart(save, app, d, { toGuild }) {
   if (pickable.length && !(inRun && along)) {
     out.push(el('div', { className: 'approach comp-pick', attrs: { role: 'radiogroup', 'aria-label': 'Who goes along' } },
       pickable.map((id) => {
-        const odds = hero.level >= d.level ? ` ${Math.round(clearChance({ ...hero, companion: id }, d) * 100)}%` : '';
+        const out = id !== RIVAL && isAway(save, id); // on an errand (js/errands.js)
+        const odds = out ? ' away' : hero.level >= d.level ? ` ${Math.round(clearChance({ ...hero, companion: id }, d) * 100)}%` : '';
         const short = companionNames(hero, id).short, ans = answersOf(hero, id).join(' and ');
-        return el('button', { type: 'button', className: 'appr' + (id === hero.companion ? ' on' : ''), disabled: inRun,
-          attrs: { role: 'radio', 'aria-checked': String(id === hero.companion), 'aria-label': `${short}, answers ${ans}${odds ? `,${odds} with them` : ''}` },
+        return el('button', { type: 'button', className: 'appr' + (id === hero.companion ? ' on' : out ? ' shut' : ''), disabled: inRun || out,
+          attrs: { role: 'radio', 'aria-checked': String(id === hero.companion), 'aria-label': `${short}, answers ${ans}${out ? ', away' : odds ? `,${odds} with them` : ''}` },
           onclick: () => { if (id !== hero.companion) app.along(id); } },
-        el('span', { className: 'appr-name', textContent: short }), el('small', { textContent: `${id === RIVAL ? answersOf(hero, id).join(', ') : ans}${odds}` }));
+        el('span', { className: 'appr-name', textContent: short }), el('small', { textContent: out ? 'away' : `${id === RIVAL ? answersOf(hero, id).join(', ') : ans}${odds}` }));
       })));
   }
+  out.push(...hero.hired.filter((id) => isAway(save, id)).map((id) => el('p', { className: 'sub', textContent: awayLine(save, id) })));
   if (along) {
     const short = companionNames(hero, along).short, theirs = answersOf(hero, along), own = classAnswers(hero.cls);
     const answering = theirs.filter((t) => d.traits.includes(t) && !own.includes(t)), doubled = theirs.filter((t) => d.traits.includes(t) && own.includes(t));
@@ -148,7 +154,7 @@ export function alongPart(save, app, d, { toGuild }) {
     const short = companionNames(hero, suggest).short, fee = hireFee(hero);
     const t = d.traits.find((x) => answersOf(hero, suggest).includes(x) && !classAnswers(hero.cls).includes(x));
     out.push(el('p', { className: 'sub suggest' }, el('b', { textContent: `${short} answers ${t} here. ` }),
-      suggest === RIVAL || isHired(hero, suggest) ? `Tap ${short} above to take them along.` : `Hire ${short} at the Guild in your keep${fee === 0 ? ' (the first hire is free)' : fee != null ? ` for ${num(fee)} gold` : ''}.`));
+      suggest === RIVAL || isHired(hero, suggest) ? isAway(save, suggest) ? '' : `Tap ${short} above to take them along.` : `Hire ${short} at the Guild in your keep${fee === 0 ? ' (the first hire is free)' : fee != null ? ` for ${num(fee)} gold` : ''}.`));
   }
   if (!inRun && (!pickable.length || (suggest && suggest !== RIVAL && !isHired(hero, suggest)))) out.push(btn('To the Guild', toGuild, 'btn wide'));
   return out;

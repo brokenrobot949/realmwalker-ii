@@ -274,7 +274,9 @@ Three lines for each companion on each errand; the game picks one. Each companio
 - Call {first} back
 - Call {first} back now? They'll come home with nothing.
 - {first} is in the run with {hero}. They can go once it's over.
+- One companion can be away at a time, or two once the keep's Guild hall reaches level 5.
 - Two companions can be away at once, thanks to the keep's Guild hall.
+- {first} will go along with {hero} again.
 - Which should {first} brew?
 - The map is whole. There are no more pieces to find until {hero} digs.
 - Nobody has heard any rumours worth following yet. They start at level 12.

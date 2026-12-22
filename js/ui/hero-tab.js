@@ -5,6 +5,8 @@
 // the campaign has come with its finished chapters to read again, the hero's numbers and their bonuses).
 
 import { vowLines, waxed } from './seal.js';
+import { awayNow, errandKey } from '../errands.js';
+import { awayLine } from './errands.js';
 import { holds, vowKey } from '../vows.js';
 import { VOW_TEXT } from '../../data/vows.js';
 import { keepWords } from '../stronghold.js';
@@ -180,12 +182,13 @@ export function mountHero(section, app) {
       }
       // the companion who goes along: bond, role, move; the way to the Guild
       const along = companionIn(hero);
-      const ck = `${guildOpen(hero)}|${along}|${along ? Math.floor(bondOf(hero, along) / 360) : ''}|${hero.hired.length}`;
+      const ck = `${guildOpen(hero)}|${along}|${along ? Math.floor(bondOf(hero, along) / 360) : ''}|${hero.hired.length}|${errandKey(save)}`;
       if (ck !== compKey) {
         compKey = ck;
         const title = el('p', { className: 'comp-head' }, icon('guild', 'icon gmark'), el('b', { textContent: ' Companion' }));
         if (!guildOpen(hero)) put(compCard, title, el('p', { className: 'sub', textContent: `The Adventurers' Guild opens in your keep at level ${GUILD_LEVEL}: a companion goes with ${hero.name}, answers a trait in runs and helps in their own way.` }));
         else if (!along) put(compCard, title, el('p', { className: 'sub', textContent: `Nobody goes with ${hero.name} yet. ${hero.hired.length ? 'Choose who goes along' : 'Hire a companion'} at the Adventurers' Guild in your keep${hero.hired.length ? '' : ' (the first hire is free)'}.` }),
+          awayNow(save).map((x) => el('p', { className: 'sub', textContent: awayLine(save, x.who) })),
           btn('To the Guild', () => app.guild(), 'btn primary wide'));
         else if (along === 'rival') {
           // a Nemesis spared at the Reckoning (Phase 6, step 4)

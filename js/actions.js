@@ -28,6 +28,8 @@ import { encounterOf, tollNow, riskOf, roadBlocked, zoneOfMet } from './encounte
 import { arenaBlocked, arenaPower, winChance } from './arena.js';
 import { duelBlocked, duelTerms } from './duel.js';
 import { isSpared, rivalFirst } from './nemesis.js';
+import { sendBlocked, collectBlocked, newErrand, errandOf, isAway, OPEN_ERRANDS } from './errands.js';
+import { ERRAND_PAY } from '../data/errands.js';
 import { holds, canSwear, sworn } from './vows.js';
 import { NEMESIS, TROPHY } from '../data/nemesis.js';
 import { trophyWeapon, kindFor } from './loot.js';
@@ -195,9 +197,42 @@ export function hire(save, id) {
 // Choose which hired companion goes with the hero: free, but not in a run (it plays out with the companion it began with).
 export function takeAlong(save, id) {
   const hero = save.hero;
-  if (!hero || !(id === 'rival' ? isSpared(hero) : isHired(hero, id)) || hero.companion === id || save.activity.kind === 'run') return [];
+  if (!hero || !(id === 'rival' ? isSpared(hero) : isHired(hero, id)) || hero.companion === id || save.activity.kind === 'run' || isAway(save, id)) return [];
   hero.companion = id;
   return [{ type: 'along', companion: id, at: save.clock }];
+}
+
+// Errands (js/errands.js). Send a hired companion away for eight hours; the one who goes along leaves the slot empty. Setting out writes
+// nothing in the Chronicle.
+export function sendErrand(save, who, id) {
+  const hero = save.hero;
+  if (!hero || !OPEN_ERRANDS.some((e) => e.id === id) || sendBlocked(save, who)) return [];
+  hero.errands = [...hero.errands, newErrand(save, who, id)];
+  hero.sent[who] += 1;
+  if (hero.companion === who) hero.companion = null;
+  return [];
+}
+const comeHome = (hero, x, inRun) => {
+  hero.errands = hero.errands.filter((y) => y !== x);
+  if (x.along && !hero.companion && !inRun) hero.companion = x.who; // back in the slot, if nobody has taken it
+};
+// Called back early: home at once, with nothing.
+export function recallErrand(save, who) {
+  const x = save.hero && errandOf(save.hero, who);
+  if (x && x.until > save.clock) comeHome(save.hero, x, save.activity.kind === 'run');
+  return [];
+}
+// Somebody back is met: what they brought is the hero's. `drink`: the one a Mender is asked to brew.
+export function collect(save, who, drink = null) {
+  const hero = save.hero, x = hero && errandOf(hero, who);
+  if (!x || x.until > save.clock || collectBlocked(save, x)) return [];
+  const brew = x.id === 'herbs' ? x.drink ?? drink : null;
+  if (x.id === 'herbs' && !ERRAND_PAY.drinks.includes(brew)) return [];
+  if (x.id === 'nest') { hero.dust += x.n; hero.stats.dust += x.n; }
+  if (x.id === 'cart') { hero.gold += x.n; hero.stats.gold += x.n; }
+  if (brew) hero.drinks[brew] = DRINK_SECONDS; // topped up to its full eight hours
+  comeHome(hero, x, false);
+  return [{ type: 'errand', companion: who, errand: x.id, n: x.n, line: x.line, ...(brew ? { drink: brew } : {}), at: save.clock }];
 }
 
 // A rest the player chooses: four hours heal one injury, six heal both; then questing for the rest of the outing.
@@ -526,6 +561,7 @@ export function rebirth(save, { boon, kept = null, vows = [], name, cls, look })
   for (const slot of opened) old.gear[slot] = { ...old.gear[slot], sealed: null, veil: null };
   if (opened.length) keepLooks(old);
   seePieces(save, old); // a set piece opened only now is in the Bestiary too (Phase 7, step 4)
+  old.companion ??= old.errands.find((x) => x.along)?.who ?? null; // the one who went along, though out on an errand (dropped here)
   const legend = legendOf(save, boon, at);
   save.hall = [...save.hall, legend].slice(-HALL_MAX);
   const gold = inheritance(old);

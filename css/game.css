@@ -495,6 +495,19 @@ select.pick:focus, input.text-input:focus { outline: none; border-color: var(--s
 .along-part .sub { margin: 0; }
 .suggest b { color: var(--guild); font-weight: 600; }
 
+/* ----- errands (js/ui/errands.js): the Guild's rows, the card that picks one, the card that meets somebody back ----- */
+.errand-part { display: grid; gap: 6px; }
+.errand-away { margin: 0; font-size: 0.86rem; color: var(--guild); }
+.errand-away .icon svg { width: 16px; height: 16px; vertical-align: -3px; margin-right: 5px; }
+.errand .road-kicker, .back-btn { color: var(--guild); }
+.back-btn { border-color: var(--guild); }
+.errand .sub { margin: 0; text-align: center; }
+.errand .road-text { text-align: center; }
+.errand .errand-figure { width: 132px; height: 128px; margin: 0 auto; }
+.road-door.suits { border-color: var(--guild); }
+.road-door .suits-line { color: var(--guild); }
+.errand-drink { white-space: normal; }
+
 /* ----- the skill trees (Phase 4, step 4): the Hero tab's card, a tree for each class of the hero's line ----- */
 .skill-card { scroll-margin-top: 8px; }
 .sk-card { display: grid; gap: 8px; }

@@ -3,11 +3,13 @@
 
 import { ZONE_BY_ID } from '../../data/zones.js';
 import { awayStory, awayResults } from '../chronicle.js';
+import { backNow } from '../errands.js';
+import { backTitle } from './errands.js';
 import { sealedSlots } from '../looks.js';
 import { el, btn, num, duration, timeOfLine, rarityColor } from './dom.js';
 import { icon, KMARK } from './icons.js';
 
-export function showAway(root, { save, seconds, events, written, onQuest, onOpen = null, onRoad = null, onClose = () => {} }) {
+export function showAway(root, { save, seconds, events, written, onQuest, onOpen = null, onRoad = null, onBack = null, onClose = () => {} }) {
   root.querySelector('.overlay')?.remove();
   const hero = save.hero;
   const { moments, tally } = awayStory(save, events, written);
@@ -45,6 +47,8 @@ export function showAway(root, { save, seconds, events, written, onQuest, onOpen
       sealedSlots(hero).length && onOpen ? btn(`Open ${sealedSlots(hero).length} find${sealedSlots(hero).length === 1 ? '' : 's'}.`, () => { overlay.remove(); onOpen(); }, 'btn wide seal-btn') : null,
       // encounters waiting on the road (Phase 6, step 3): seen from here
       hero.road.length && onRoad ? btn(hero.road.length === 1 ? 'See what happened on the road.' : `See the ${hero.road.length} things that happened on the road.`, () => { overlay.remove(); onRoad(); }, 'btn wide road-btn') : null,
+      // companions back from an errand (js/errands.js): met from here
+      backNow(save).length && onBack ? btn(`${backTitle(save)}.`, () => { overlay.remove(); onBack(); }, 'btn wide back-btn') : null,
       camp ? btn(`Quest again in ${ZONE_BY_ID[save.activity.zone].name}`, () => { overlay.remove(); onQuest(save.activity.zone); onClose(); }, 'btn primary wide') : null,
       done));
   overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });

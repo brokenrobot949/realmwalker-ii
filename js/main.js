@@ -5,7 +5,7 @@
 
 import { loadSave, newSave, storeSave, clearSave, importSave } from './save.js';
 import { catchUp, act } from './game.js';
-import { enterArena, beginHero, startQuest, startRun, startRest, tithe, halveRest, seenEnding, wear, sell, salvage, setSalvage, enchant, drawSigil, carrySigil, carrySet, evolve, hire, takeAlong, learn, respec,
+import { enterArena, beginHero, startQuest, startRun, startRest, tithe, halveRest, seenEnding, wear, sell, salvage, setSalvage, enchant, drawSigil, carrySigil, carrySet, evolve, hire, takeAlong, learn, respec, sendErrand, recallErrand, collect,
   lookInShop, buy, upgrade, reforge, drink, openFind, show, meet, duel, seenRival, finishRival, spareRival, openRite, rebirth, build, raisePlinth, setTitle } from './actions.js';
 import { storyOf } from './runs.js';
 import { RUN_BY_ID } from '../data/dungeons.js';
@@ -30,6 +30,7 @@ import { showEvolve } from './ui/evolve.js';
 import { showReveal } from './ui/reveal.js';
 import { showRoad } from './ui/road.js';
 import { showRivalMet, showRivalChoice } from './ui/rival.js';
+import { showErrands, showBack } from './ui/errands.js';
 import { askVow } from './ui/seal.js';
 import { breaks } from './vows.js';
 import { startSound, playEvents, playAway } from './audio.js';
@@ -77,6 +78,12 @@ const app = {
   // the Adventurers' Guild in the keep: hire a companion, or choose who goes along; and the keep's card from another tab
   hire(id) { perform(() => hire(save, id)); },
   along(id) { app.guard('along', null, () => perform(() => takeAlong(save, id))); },
+  // errands (js/errands.js): the card that picks one, sending, calling back, and meeting those back
+  errands(who) { showErrands(root, { save, app, who }); },
+  send(who, id) { perform(() => sendErrand(save, who, id)); },
+  recall(who) { perform(() => recallErrand(save, who)); },
+  errandsBack(who = null) { showBack(root, { save, app, who }); },
+  collect(who, drink) { perform(() => collect(save, who, drink)); },
   guild() { showTab('map'); screen?.views.map.guild(); },
   // the skill trees on the Hero tab (Phase 4, step 4): spend a point, unbind them all at the temple
   skills() { showTab('hero'); screen?.views.hero.show('skills'); },
@@ -216,7 +223,7 @@ function tick({ quiet = false } = {}) {
   if (seconds >= AWAY_SECONDS) {
     storeSave(save);
     sinceStore = 0;
-    if (!quiet && screen) { playAway(); showAway(root, { save, seconds, events, written, onQuest: (zoneId) => app.quest(zoneId), onOpen: () => app.reveal(), onRoad: () => app.road(), onClose: () => showEnding() }); }
+    if (!quiet && screen) { playAway(); showAway(root, { save, seconds, events, written, onQuest: (zoneId) => app.quest(zoneId), onOpen: () => app.reveal(), onRoad: () => app.road(), onBack: () => app.errandsBack(), onClose: () => showEnding() }); }
   }
   if (sinceStore >= SAVE_EVERY) { sinceStore = 0; storeSave(save); }
   const live = seconds < AWAY_SECONDS ? events : [];

@@ -406,8 +406,13 @@ and veil), Credits.
   (`sealSvg`), `vowLines` on the Hero tab, `waxed`, the dab of wax on a button that would break one, `askVow`, the card that asks. Every
   action a vow may forbid goes through `app.guard(kind, x, go, may)` in `js/main.js`: a new way to spend gold in Millbrook, wear, learn or go into a
   run needs its guard, its `waxed` button and its event in `kindOf`.
-- Errands and treasure maps (step 2, words and looks only; nothing in the game reads them yet): `data/errands.js` (the four `ERRANDS`, `LINES`, three for
-  each companion on each, `NOTHING`, a rumour that failed, `ERRAND_TEXT`), `data/treasures.js` (the fifteen `TREASURES`, one a questing zone, eight looks with
+- Errands (step 3; save version 24): `js/errands.js` the rules (`sendBlocked`, `collectBlocked`, `newErrand`, `errandSlots`, `isAway`, `awayNow`, `backNow`, `errandsBack`, `OPEN_ERRANDS`: all but the
+  rumour, until step 4); no page and never the game's dice (an errand's own, seeded by hero, companion and `hero.sent`). `hero.errands` holds who is away or back and not met yet, with what they bring fixed as they
+  set out. The simulation knows nothing of them: `catchUp` adds an `errandBack` event for each that ended in the gap. `sendErrand`, `recallErrand`, `collect` in `js/actions.js`; nobody away is ever in the companion slot.
+  `js/ui/errands.js`: `errandPart` (the Guild's rows), `showErrands` (pick one), `showBack` (meet those back), opened from the Map's tile, the away card and the Guild. `tools/play.mjs` `errander(save, way)`, `sendOut`, `bringHome`: a
+  player who sends them; the typical player sends nobody.
+- The words and looks of errands and treasure maps (step 2; the maps' are read by nothing in the game until step 4): `data/errands.js` (the four `ERRANDS`, `LINES`, three for
+  each companion on each, `NOTHING`, a rumour that failed, `ERRAND_TEXT`, the numbers `ERRAND_PAY`), `data/treasures.js` (the fifteen `TREASURES`, one a questing zone, eight looks with
   their `layers` and seven keepsakes; `RIDDLES`, six a zone; `MAP_TEXT`; `SPADE`; `treasureRefs` for the sprite tool), `js/ui/treasure-px.js` (`keepsakeCanvas`,
   `holeCanvas`, a hole at four stages, `mapCanvas`, the map in one to four pieces). A gear slot with `layers` of its own is drawn as they are (`heroLook`).
   `node tools/errands-maps-words.mjs` checks the words and writes `tools/errands-maps-words.md`; never edit that file by hand.
@@ -1886,8 +1891,19 @@ save version 24) and 4 (maps) wait for his answer.
 - `tools/sprites.mjs bake` now leaves an image that has not changed alone, so a bake no longer makes OneDrive sync every file.
 - `check.mjs` section 39.
 
+## Errands, step 3: in the game
+Built 22 December 2026 at Rob's word (he took the words and looks of step 2 as they were), save version 24 (`UPGRADES[23]`, `tools/fixtures/save-v23.json`: a reborn level-43 Halfling Beastmaster in the Inkwell); nothing retuned:
+- From the Guild's card a hired companion goes for eight hours by the clock: a nest (20 to 40 dust; a Striker 30 to 60), herbs (a Widow's Brew or Hearthmoss Posset at random; a Mender the player's pick) or a cart (half an hour of
+  the best zone's gold as they set out; a Guard three quarters). One away at a time, two from level 5 of the keep's Guild hall. Called back early they bring nothing. Rumours wait for step 4.
+- Readings by Claude, told to Rob: the one who went along leaves the slot empty and steps back in when met, unless somebody else has taken it; those back must be met before going again; dust and gold can be taken during a run, a drink
+  or the one who went along waits until it is over; in a chapter the hired companion is at camp, so can be sent; setting out writes nothing in the Chronicle.
+- Measured (90 runners, morning and evening): 13 errands sent by level 60, which comes on day 7.17 to 7.19 however they are sent against 7.19 without; dust gathered 2,707, or 3,165 with nests only; gold earned up 6% at most (carts only); at most 1.0 hour of gold held; clears 75% to 76% against 76%. No pay needed trimming.
+- `check.mjs` section 40. The checks can be run in parts at the same time (the sections stand alone after the file's head).
+
 ## Status
-- Errands and treasure maps, step 2 (22 December 2026): the words and the lab's Treasures page built and pushed, waiting for Rob to read and judge. Tested at 375 x 812 in the browser:
+- Errands, step 3 (22 December 2026, save version 24) built and pushed, waiting for Rob's phone test; step 4 (treasure maps, rumours, the Cabinet) starts once he passes it. Tested at 375 x 812 in the browser: the away card, the Map's tile,
+  meeting three companions back, a Mender's choice, sending again, calling back, the Guild's rows, the run card with somebody away, the Hero tab, the Chronicle; no console errors.
+- Errands and treasure maps, step 2 (22 December 2026): the words and the lab's Treasures page built and pushed; accepted by Rob. Tested at 375 x 812 in the browser:
   the map, the dig, every treasure; no console errors.
 - The vows (22 December 2026, save version 23) built and pushed; passed Rob's phone test. Tested at 375 x 812 in the browser with the version-22 save: the
   rite's vow step, a new hero with a vow, the Hero tab, the warning (kept and broken) at the temple, the Guild, the evolution, the Arena, a risky door, a dungeon and

@@ -51,6 +51,8 @@ import { sealedSlots } from '../looks.js';
 import { guildCard, alongPart } from './guild.js';
 import { retireBlocked } from '../legacy.js';
 import { waxed } from './seal.js';
+import { awayNow, backNow, errandKey } from '../errands.js';
+import { backTitle } from './errands.js';
 import { holds, vowKey } from '../vows.js';
 import { keepScene, buildingsPart, keepKey } from './stronghold.js';
 import { keepMarkURL, keepStageOf, KEEP_MARK_SIZE } from './keep-px.js';
@@ -771,11 +773,11 @@ export function mountMap(section, app) {
   let guildUnfolded = false;
   function guildPart() {
     const hero = save.hero, along = companionIn(hero);
-    const says = !guildOpen(hero) ? `Opens at level ${GUILD_LEVEL}` : along ? `${companionNames(hero, along).short} goes along` : hireFee(hero) === 0 ? 'The first hire is free' : 'Nobody goes along';
+    const says = !guildOpen(hero) ? `Opens at level ${GUILD_LEVEL}` : along ? `${companionNames(hero, along).short} goes along` : awayNow(save).length ? '' : hireFee(hero) === 0 ? 'The first hire is free' : 'Nobody goes along';
     const head = el('button', { type: 'button', className: 'fold-head', attrs: { 'aria-expanded': String(guildUnfolded) },
       onclick: () => { guildUnfolded = !guildUnfolded; const next = guildPart(); node.replaceWith(next); next.querySelector('.fold-head').focus({ preventScroll: true }); } },
       icon('guild', 'icon gmark'), el('span', { className: 'fold-name', textContent: 'The Adventurers\' Guild' }),
-      el('span', { className: 'fold-says', textContent: says }), el('span', { className: 'robe-fold', attrs: { 'aria-hidden': 'true' }, textContent: guildUnfolded ? '▴' : '▾' }));
+      el('span', { className: 'fold-says', textContent: [says, awayNow(save).length ? `${awayNow(save).length} away` : ''].filter(Boolean).join(', ') }), el('span', { className: 'robe-fold', attrs: { 'aria-hidden': 'true' }, textContent: guildUnfolded ? '▴' : '▾' }));
     const node = el('section', { className: 'card-part' }, el('h3', {}, head), guildUnfolded ? guildCard(save, app) : null);
     return node;
   }
@@ -1367,7 +1369,7 @@ export function mountMap(section, app) {
     const points = options.length || running || holds(hero, 'untaught') ? 0 : pointsToSpend(hero);
     const sealed = sealedSlots(hero).length, road = hero.road.length, retire = !retireBlocked(save);
     const toDraw = running ? 0 : piecesToDraw(hero).length; // set pieces whose sigils the enchanter can draw (not in a run)
-    const wk = `${hero.id}|${retire}|${options.join()}|${running}|${points}|${sealed}|${road}|${toDraw}`;
+    const wk = `${hero.id}|${retire}|${options.join()}|${running}|${points}|${sealed}|${road}|${toDraw}|${errandKey(save)}`;
     if (wk !== waitKey) {
       waitKey = wk;
       const tile = (ic, title, sub, go) => el('button', { type: 'button', className: 'wait-tile', onclick: go, disabled: !go }, icon(ic, 'icon'), el('span', {}, el('b', { textContent: title }), el('small', { textContent: sub })));
@@ -1377,6 +1379,7 @@ export function mountMap(section, app) {
         sealed ? tile('coffer', `${sealed} find${sealed === 1 ? '' : 's'}`, 'to open', () => app.reveal()) : null,
         toDraw ? tile('sigil', `${toDraw} set piece${toDraw === 1 ? '' : 's'}`, 'to draw', () => toEnchanter()) : null,
         road ? tile('signpost', 'On the road', road === 1 ? 'something happened' : `${road} things happened`, () => app.road()) : null,
+        backNow(save).length ? tile('guild', backTitle(save), 'from an errand', () => app.errandsBack()) : null,
         retire ? tile('laurel', 'Retire', 'the story is told', () => app.retire()) : null,
       ].filter(Boolean);
       waiting.hidden = !tiles.length;
@@ -1399,7 +1402,7 @@ export function mountMap(section, app) {
     // (the town's card also once a minute: the temple's price falls as a rest goes on)
     // (and the keep's when the hero comes to afford the next hire)
     // (and when the enchanter, the smith, the shop or the tavern has worked, or what can be afforded has changed)
-    const ck = picked?.run ? `${key}|${Object.values(hero.carry).join()}|${JSON.stringify(hero.sigils)}` : picked?.rival ? `${key}|${rivalKey(save)}` : picked?.place === 'town' ? `${key}|${Math.floor(save.clock / 60000)}|${townKey(save)}|${arenaKey(save)}` : picked?.place === 'keep' ? `${key}|${hero.gold >= (hireFee(hero) ?? Infinity)}|${keepKey(hero)}|${vowKey(hero)}` : key;
+    const ck = picked?.run ? `${key}|${errandKey(save)}|${Object.values(hero.carry).join()}|${JSON.stringify(hero.sigils)}` : picked?.rival ? `${key}|${rivalKey(save)}` : picked?.place === 'town' ? `${key}|${Math.floor(save.clock / 60000)}|${townKey(save)}|${arenaKey(save)}` : picked?.place === 'keep' ? `${key}|${hero.gold >= (hireFee(hero) ?? Infinity)}|${keepKey(hero)}|${vowKey(hero)}|${errandKey(save)}` : key;
     if (sheet.open && ck !== sheetKey) { sheetKey = ck; sheet.refresh(fillCard); }
     if (sheet.open && picked?.place === 'town' && purseGold) { setText(purseGold, num(hero.gold)); setText(purseDust, num(hero.dust)); }
 
