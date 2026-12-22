@@ -37,6 +37,7 @@ const { classRefs } = await load('data/classes.js');
 const { setRefs } = await load('data/sets.js');
 const { FOES, foeRefs } = await load('data/foes.js');
 const { companionRefs } = await load('data/companions.js');
+const { treasureRefs } = await load('data/treasures.js');
 const { layerKey } = await load('js/layer-key.js');
 
 // Animations the game draws, by LPC file name. Every layer is baked in each one it has art for.
@@ -145,6 +146,7 @@ function allRefs() {
   }
   for (const s of HAIR_STYLES) for (const c of HAIR_COLORS) add({ def: s.def, color: c }, 'hair', { short: true });
   for (const [ref, where] of [...gearRefs(), ...classRefs(), ...setRefs()]) add(ref, where, { short: true });
+  for (const [ref, where, anims] of treasureRefs()) add(ref, where, { anims: anims ?? ANIMS, short: true });
   // a companion's layers only for the sheet they are drawn on (and its shortened copy for a short companion)
   for (const [ref, where, { sheet, short }] of companionRefs()) add(ref, where, { bodies: [sheet], short });
   for (const [id, foe] of Object.entries(FOES)) for (const ref of [...foe.layers, ...(foe.champion ?? [])]) add(ref, `foe ${id}`, { bodies: [foe.body], anims: foe.anims });
@@ -424,8 +426,8 @@ function bake(resolved) {
   }
   const want = sources(resolved);
   const hitsByOut = new Map();
-  fs.rmSync(OUT, { recursive: true, force: true });
   const sizes = [];
+  let written = 0;
   for (const [out, job] of want) {
     const from = path.join(LPC, 'spritesheets', job.src);
     if (!fs.existsSync(from)) { console.error(`missing ${job.src}: run "fetch" first`); process.exit(1); }
@@ -441,10 +443,18 @@ function bake(resolved) {
       buf = encodePng(img);
     }
     const to = path.join(OUT, out);
-    fs.mkdirSync(path.dirname(to), { recursive: true });
-    fs.writeFileSync(to, buf);
+    // an image already there and the same is left alone: the folder syncs every file written (OneDrive), and most never change
+    if (!fs.existsSync(to) || !fs.readFileSync(to).equals(buf)) {
+      fs.mkdirSync(path.dirname(to), { recursive: true });
+      fs.writeFileSync(to, buf);
+      written++;
+    }
     sizes.push({ out, anim: job.anim, short: !!job.short, standIn: !!job.standIn, bytes: buf.length });
   }
+  // images no layer asks for any more
+  const stale = fs.existsSync(OUT) ? walkDir(OUT).filter((f) => !want.has(path.relative(OUT, f).replaceAll('\\', '/'))) : [];
+  for (const f of stale) fs.rmSync(f);
+  console.log(`${written} images written, ${stale.length} no longer used removed`);
   // a recolour that changed nothing means the base-colour assumption is wrong for that item
   for (const r of resolved) {
     if (!r.maps.length) continue;

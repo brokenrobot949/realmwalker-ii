@@ -74,7 +74,8 @@ export function heroLook({ race, build, skin, hairStyle, hairColor, beard = null
       style: style ?? (slot.id !== 'weapon' && kind ? kind : c.style),
       family: family ?? (slot.id === 'weapon' && kind ? kind : c.weapon),
     };
-    const pieces = sig ?? slotLayers(slot.id, rarity, looks);
+    // a treasure's look or a tool in hand brings its own layers (data/treasures.js)
+    const pieces = g.layers ?? sig ?? slotLayers(slot.id, rarity, looks);
     // the weapon slot's pieces are marked, so animFor can keep them on screen
     worn.push(...(slot.id === 'weapon' ? pieces.map((p) => ({ ...p, weapon: true })) : pieces));
   }

@@ -234,3 +234,17 @@ details[open] { padding-bottom: 10px; }
 .rs-prop.first[data-prop='shrine'] i:nth-child(2) { left: 39px; bottom: 58px; width: 24px; height: 24px; border-radius: 50%;
   background: radial-gradient(circle, #fffbe0, var(--glow) 55%, transparent 72%); box-shadow: 0 0 30px 10px color-mix(in srgb, var(--glow) 45%, transparent);
   animation: flicker 1.6s ease-in-out infinite alternate; }
+
+/* the Treasures page: the torn map with its riddles, the dig in a zone's scene, each treasure with its story */
+.treasure-map { display: grid; justify-items: center; gap: 8px; padding: 14px 8px; border-radius: 10px; background: #2a2420; }
+.treasure-map canvas { max-width: 100%; height: auto !important; image-rendering: pixelated; }
+.treasure-map ol { margin: 0; padding-left: 1.6em; width: 100%; box-sizing: border-box; font-family: Georgia, serif; font-style: italic; line-height: 1.5; }
+.treasure-dig { height: 280px; margin-inline: -14px; border-block: 2px solid var(--edge, #6b5330); }
+.treasure-dig .scene { position: absolute; inset: 0; height: 100%; }
+.treasure-hole { position: absolute; left: calc(34% + 24px); bottom: 21px; z-index: 2; line-height: 0; }
+.treasure-list { display: grid; gap: 16px; }
+.treasure-card { display: grid; gap: 4px; padding: 10px; border: 1px solid #4a3a28; border-radius: 10px; }
+.treasure-card b { font-family: var(--display); font-size: 1.05rem; }
+.treasure-card p { margin: 2px 0 0; line-height: 1.45; }
+.treasure-thing { display: grid; place-items: center; min-height: 132px; border-radius: 8px; background: #2a2420; }
+.treasure-thing canvas { image-rendering: pixelated; }

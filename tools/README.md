@@ -140,6 +140,7 @@ node tools/simulate.mjs tune
   report shows both. It replaced `model.mjs`, which modelled the forks from Realmwalker's numbers before they were built.
 - `lives.mjs` (Phase 7, step 5) plays whole lines of heroes, each retiring and leaving a boon and the keep to the next
   (`lineCareer`), and runs any measure with the World Boss ladder's rungs another step apart (`withStep`).
+- `errands-maps-words.mjs` checks the words of errands and treasure maps and writes `errands-maps-words.md` for Rob to read.
 - `arc-words.mjs` checks the five later stories' words against the campaign's chapters and lays them out to read in
   `phase7-words-2.md`; with `check` it only checks (`check.mjs` runs it so).
 - `fixtures/save-v1.json` is a save made by version 1 of the game (a level-40 Halfling Scout),

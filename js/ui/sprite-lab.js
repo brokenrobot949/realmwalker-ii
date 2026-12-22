@@ -6,7 +6,8 @@
 // the Stories page: the five story arcs' people and climaxes; after Phase 8, the Dragons page: the dragons redrawn at the
 // heroes' scale, each in its run beside the hero, beside the first drawing; the game's since Rob passed them; then the
 // Monsters page: every other monster drawn in code, redrawn the same way, the rooms' things and the finds' wrappings, the
-// game's too since Rob passed them).
+// game's too since Rob passed them; then the Treasures page, step 2 of vows, errands and maps: the torn map, the dig and the
+// fifteen treasures).
 
 import { creditsBody } from './credits.js';
 import { RACES, HAIR_STYLES, HAIR_COLORS, BEARDS } from '../../data/races.js';
@@ -17,7 +18,7 @@ import { SLOTS, RARITIES, STYLES } from '../../data/items.js';
 import { FOES } from '../../data/foes.js';
 import { SETS, SET_BY_ID, SET_SLOTS, SET_NOUNS } from '../../data/sets.js';
 import { DUNGEONS, RAIDS } from '../../data/dungeons.js';
-import { ZONE_BY_ID, REGIONS } from '../../data/zones.js';
+import { ZONES, ZONE_BY_ID, REGIONS } from '../../data/zones.js';
 import { ROLES as SET_ROLES } from '../../data/companions.js';
 import * as BAKED from '../../data/sprite-layers.js';
 import { SpriteView, SpriteGroup, heroLook, foeLook, companionLook, lineupColumns, animFor, ANIMS, FACINGS, SCALE } from '../sprite.js';
@@ -30,6 +31,9 @@ import { propCanvas } from './prop-px.js';
 import { icon } from './icons.js';
 import { noPet } from './dom.js';
 import { stillRun } from './run-scene.js';
+import { stillScene } from './scene.js';
+import { TREASURES, TREASURE_IN, RIDDLES, SPADE } from '../../data/treasures.js';
+import { keepsakeCanvas, holeCanvas, mapCanvas, HOLES } from './treasure-px.js';
 import { RUN_BY_ID } from '../../data/dungeons.js';
 import { STORY_RUNS } from '../../data/stories.js';
 import { layerKey } from '../layer-key.js';
@@ -54,7 +58,7 @@ const FAMILIES = [
 
 const TABS = [
   ['hero', 'Hero'], ['gear', 'Gear'], ['rarities', 'Rarities'], ['races', 'Races'],
-  ['halfling', 'Halfling'], ['evolution', 'Evolution'], ['companions', 'Companions'], ['sets', 'Sets'], ['foes', 'Foes'], ['dragons', 'Dragons'], ['monsters', 'Monsters'],
+  ['halfling', 'Halfling'], ['evolution', 'Evolution'], ['companions', 'Companions'], ['sets', 'Sets'], ['foes', 'Foes'], ['dragons', 'Dragons'], ['monsters', 'Monsters'], ['treasures', 'Treasures'],
   ['legacy', 'Legacy'], ['stories', 'Stories'], ['credits', 'Credits'],
 ];
 
@@ -74,6 +78,7 @@ const DEFAULTS = {
   lineupBuild: 'male', evoAnim: 'shared', evoTree: null, nemesis: NEMESIS_NAMES[0], stage: 2, champion: false,
   set: SETS[0].id, setView: 'one', setStyle: 'plate', setRarity: 4,
   crestRace: 'human', keep: Object.fromEntries(BUILDINGS.map((b) => [b.id, 4])), arc: ARCS[0].id, dragonOld: false,
+  mapPieces: 2, digZone: 'marsh', digStage: 2,
 };
 
 // The stages' sizes in sprite pixels: the main stage, and each row of a line-up.
@@ -95,6 +100,7 @@ function loadState() {
   if (!RACES[out.crestRace]) out.crestRace = 'human';
   out.keep = { ...d.keep, ...s.keep };
   if (!ARCS.some((a) => a.id === out.arc)) out.arc = ARCS[0].id;
+  if (!TREASURE_IN[out.digZone]) out.digZone = 'marsh';
   return out;
 }
 
@@ -313,8 +319,8 @@ export function mountSpriteLab(root) {
   // fit side by side with room for shields and swings; three fit if their edges may be trimmed. A figure with an
   // animal at heel takes a wider column, and the others in its row narrow to make room.
   const room = () => Math.floor((panel.clientWidth - 28 - 4) / SCALE);
-  const colW = (perRow = 3) => Math.max(24, Math.min(40, Math.floor(room() / perRow)));
-  function lineup(title = null, perRow = 3) {
+  const colW = (perRow = 3, most = 40) => Math.max(24, Math.min(most, Math.floor(room() / perRow)));
+  function lineup(title = null, perRow = 3, most = 40) {
     const c = el('canvas');
     const box = el('div', { className: 'lineup' }, c);
     floorOn(box, LINE);
@@ -322,15 +328,15 @@ export function mountSpriteLab(root) {
     const head = el('div', { className: 'line-title', textContent: title ?? '' });
     head.hidden = !title;
     const wrap = el('div', { className: 'lineup-wrap' }, head, box, names);
-    const group = new SpriteGroup(c, { colW: colW(perRow), stageH: LINE.stageH, ground: LINE.ground });
+    const group = new SpriteGroup(c, { colW: colW(perRow, most), stageH: LINE.stageH, ground: LINE.ground });
     return {
       wrap,
       title(text) { head.textContent = text; head.hidden = !text; },
       destroy: () => group.destroy(),
       set(members) {
-        const shown = members.map((m) => ({ look: m.look, anim: m.anim ?? state.anim, facing: state.facing }));
+        const shown = members.map((m) => ({ look: m.look, anim: m.anim ?? state.anim, facing: m.facing ?? state.facing }));
         const span = (w) => lineupColumns(shown, w).reduce((sum, c) => sum + c.left + c.right, 0);
-        let w = colW(perRow);
+        let w = colW(perRow, most);
         while (w > 20 && span(w) > room()) w--;
         group.colW = w;
         names.style.gridTemplateColumns = lineupColumns(shown, w).map((c) => `${(c.left + c.right) * SCALE}px`).join(' ');
@@ -648,6 +654,70 @@ export function mountSpriteLab(root) {
           }
           townRow.set(Object.values(FOES).filter((f) => f.npc).map((f) => member(f)));
           runRow.set(Object.values(FOES).filter((f) => !f.arena && !f.boss && !f.npc).map((f) => member(f)));
+        },
+      };
+    },
+
+    treasures() {
+      const pick = el('div');
+      const mapBox = el('div', { className: 'treasure-map' });
+      const digControls = el('div');
+      const scene = el('div', { className: 'treasure-dig run-scene', attrs: { 'data-tpl': 'road', 'aria-hidden': 'true' } });
+      const list = el('div', { className: 'treasure-list' });
+      const digger = el('canvas', { className: 'rs-hero' });
+      digger.style.left = `calc(34% - ${(192 * 3) / 2}px)`;
+      const hole = el('div', { className: 'treasure-hole' });
+      const view = new SpriteView(digger, { stageW: 192, stageH: 93, ground: 11, shadow: true, scale: 3 });
+      panel.append(
+        el('h2', { textContent: 'Treasures' }),
+        help('What the treasure maps will need, for you to judge. None of it is in the game yet. The words are in <b>tools/errands-maps-words.md</b>.'),
+        el('h3', { textContent: 'The map' }),
+        help('Four pieces, torn from one another. Each brings a line of riddle, and the cross shows once it is whole.'),
+        pick, mapBox,
+        el('h3', { textContent: 'The dig' }),
+        help('Your hero puts their weapon down and digs, in the scene of the place they chose. The hole and its heap grow over the half hour.'),
+        digControls, scene,
+        el('h3', { textContent: 'The fifteen treasures' }),
+        help('One in each questing zone. Eight are looks any hero may wear, on your hero and beside them on an Orc or a Halfling; seven are keepsakes for the Cabinet. The animation buttons above move the figures.'),
+        list);
+      const lines = [];
+      for (const t of TREASURES) {
+        const line = t.kind === 'look' ? (t.id === 'thinking_hat' ? lineup(null, 1, 64) : lineup(null, 2)) : null; // that hat is wider than a column
+        if (line) lines.push({ t, line });
+        list.append(el('div', { className: 'treasure-card' },
+          line ? line.wrap : el('div', { className: 'treasure-thing' }, keepsakeCanvas(t.id, 4)),
+          el('b', { textContent: t.name }),
+          el('small', { textContent: `${ZONE_BY_ID[t.zone].name}. ${t.kind === 'look' ? `A look, worn as ${t.slot === 'cloak' ? 'a cloak' : t.slot === 'armour' ? 'armour' : 'a helm'}` : 'A keepsake'}.` }),
+          el('p', { textContent: t.story })));
+      }
+      let shown = '';
+      return {
+        destroy: () => { view.destroy(); lines.forEach(({ line }) => line.destroy()); },
+        update() {
+          const zone = ZONE_BY_ID[state.digZone], n = state.mapPieces;
+          put(pick,
+            field('Pieces', [1, 2, 3, 4].map((k) => btn(String(k), n === k, () => { state.mapPieces = k; refresh(); }))),
+            field('Buried in', el('select', { className: 'pick', onchange: (e) => { state.digZone = e.target.value; refresh(); }, attrs: { 'aria-label': 'Where the treasure is buried' } },
+              ZONES.map((z) => el('option', { value: z.id, textContent: z.name, selected: z.id === zone.id })))));
+          const r = RIDDLES[zone.id];
+          put(mapBox, mapCanvas(n, 3), el('ol', {}, [r[0], r[2], r[3], r[5]].slice(0, n).map((x) => el('li', { textContent: x }))));
+          put(digControls, field('How far along', HOLES.map((name, i) => btn(name, state.digStage === i, () => { state.digStage = i; refresh(); }))));
+          const key = `${zone.id}|${state.digStage}`;
+          if (key !== shown) {
+            shown = key;
+            put(hole, holeCanvas(state.digStage));
+            put(scene, stillScene(zone.backdrop), hole, digger);
+          }
+          view.set({ look: heroOf({ gear: { ...state.gear, weapon: { rarity: 0, layers: [SPADE] } } }), anim: 'thrust', facing: 'right' });
+          for (const { t, line } of lines) {
+            // a cloak from behind; a cloak or armour with no weapon, shield or hood over it
+            const g = { ...(t.slot === 'helm' ? {} : { helm: null, cloak: null, weapon: null, relic: null }), [t.slot]: { rarity: 4, layers: t.layers } };
+            const facing = t.slot === 'cloak' && state.facing === 'down' ? 'up' : undefined;
+            const other = state.race === 'orc'
+              ? { race: 'halfling', build: 'female', skin: 'olive', hairStyle: 'curly_short', hairColor: 'chestnut', beard: null, name: 'A Halfling' }
+              : { race: 'orc', build: RACES.orc.builds.at(-1).id, skin: 'green', hairStyle: RACES.orc.hair, hairColor: 'black', beard: null, name: 'An Orc' };
+            line.set([{ look: noPet(heroOf({ gear: { ...state.gear, ...g } })), name: 'Your hero', facing }, { look: noPet(heroOf({ ...other, cls: 'scout', gear: { ...allAt(0), ...g } })), name: other.name, facing }].slice(0, t.id === 'thinking_hat' ? 1 : 2));
+          }
         },
       };
     },

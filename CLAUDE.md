@@ -406,6 +406,11 @@ and veil), Credits.
   (`sealSvg`), `vowLines` on the Hero tab, `waxed`, the dab of wax on a button that would break one, `askVow`, the card that asks. Every
   action a vow may forbid goes through `app.guard(kind, x, go, may)` in `js/main.js`: a new way to spend gold in Millbrook, wear, learn or go into a
   run needs its guard, its `waxed` button and its event in `kindOf`.
+- Errands and treasure maps (step 2, words and looks only; nothing in the game reads them yet): `data/errands.js` (the four `ERRANDS`, `LINES`, three for
+  each companion on each, `NOTHING`, a rumour that failed, `ERRAND_TEXT`), `data/treasures.js` (the fifteen `TREASURES`, one a questing zone, eight looks with
+  their `layers` and seven keepsakes; `RIDDLES`, six a zone; `MAP_TEXT`; `SPADE`; `treasureRefs` for the sprite tool), `js/ui/treasure-px.js` (`keepsakeCanvas`,
+  `holeCanvas`, a hole at four stages, `mapCanvas`, the map in one to four pieces). A gear slot with `layers` of its own is drawn as they are (`heroLook`).
+  `node tools/errands-maps-words.mjs` checks the words and writes `tools/errands-maps-words.md`; never edit that file by hand.
 - `js/sprite.js` LPC compositing and animation (from Tavernborn): `heroLook`, `companionLook` (a companion at a bond rank), `foeLook`, `animFor` (the
   animation really played, so a weapon never vanishes), `SpriteView` (one animated figure on a stage),
   `SpriteGroup` (several figures in columns on one ground line; `lineupColumns` its column widths), `drawStill`, and
@@ -1871,10 +1876,20 @@ version 23, no balance change (nothing retuned: the simulated player swears none
   in a run) breaks it as it happens. A risky door on the road "could break" the Unscarred, and does only if it wounds.
 - Readings by Claude, told to Rob: Solitude is broken by taking a companion along, not only by the run after it, since nobody can be sent home; a hire or a
   spared rival stays behind. The Straight Road also shuts the Forgotten Beyond. The Settled Score is broken by setting out on chapter 10 unsettled.
-- `check.mjs` section 38.
+- `check.mjs` section 38. Passed Rob's phone test (22 December 2026).
+
+## Errands and treasure maps, step 2: the words and the looks
+Built 22 December 2026 at Rob's word, for him to read and judge; no save, balance or game change. `tools/errands-maps-words.md` holds the 96 errand lines (and six for a
+rumour that came to nothing), 90 riddles, 15 treasures with their stories, the notices and two achievements. The sprite lab's Treasures page shows the map in its pieces, the dig in
+any zone, and the treasures. The looks use LPC pieces the game had not used; the wide Thinking Hat is LPC's own size. The spade has art for walking and thrusting only. Steps 3 (errands,
+save version 24) and 4 (maps) wait for his answer.
+- `tools/sprites.mjs bake` now leaves an image that has not changed alone, so a bake no longer makes OneDrive sync every file.
+- `check.mjs` section 39.
 
 ## Status
-- The vows (22 December 2026, save version 23) built and pushed, waiting for Rob's phone test. Tested at 375 x 812 in the browser with the version-22 save: the
+- Errands and treasure maps, step 2 (22 December 2026): the words and the lab's Treasures page built and pushed, waiting for Rob to read and judge. Tested at 375 x 812 in the browser:
+  the map, the dig, every treasure; no console errors.
+- The vows (22 December 2026, save version 23) built and pushed; passed Rob's phone test. Tested at 375 x 812 in the browser with the version-22 save: the
   rite's vow step, a new hero with a vow, the Hero tab, the warning (kept and broken) at the temple, the Guild, the evolution, the Arena, a risky door, a dungeon and
   the Bag, the quiet notices for the Old Road and the Untaught, the plaque, the legend's page and the Chronicle; no console errors.
 - The highest power in the Hall (18 December 2026, save version 22) built and pushed, waiting for Rob's phone test. Tested at 375 x 812

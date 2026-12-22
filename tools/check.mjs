@@ -197,6 +197,11 @@ import { VOWS, VOW_IDS, VOW_BY_ID } from '../data/vows.js';
 import { breaks, sworn, vowsAllowed } from '../js/vows.js';
 import { wear } from '../js/actions.js';
 import { STORY_BY_ID } from '../data/stories.js';
+import { TREASURES, treasureRefs } from '../data/treasures.js';
+import { KEEPSAKES, keepsakePixels, holePixels, mapPixels, HOLES } from '../js/ui/treasure-px.js';
+import { LAYERS as BAKED_LAYERS } from '../data/sprite-layers.js';
+import { CREDITS as ART_CREDITS } from '../data/credits.js';
+import { layerKey as keyOfLayer } from '../js/layer-key.js';
 
 let failures = 0;
 function check(ok, what) {
@@ -4415,6 +4420,20 @@ console.log('\n38. The vows: something a new hero swears at the rite and holds t
     s.hall.at(-1).vows = sworn(VOW_IDS).map((v) => ({ ...v, state: 'kept' }));
     check(COUNTS.vows(s) === ACHIEVEMENT_BY_ID.every_word_kept.need, 'all eleven kept across heroes earn Every Word Kept');
   }
+}
+
+console.log('\n39. Errands and treasure maps, the words and the looks (for Rob to judge; nothing in the game reads them yet)');
+{
+  const r = spawnSync(process.execPath, [fileURLToPath(new URL('./errands-maps-words.mjs', import.meta.url)), 'check'], { encoding: 'utf8' });
+  check(r.status === 0, `every line fits its place: ${(r.stdout + r.stderr).trim()}`);
+  const refs = treasureRefs().map(([ref]) => ref), lost = refs.filter((ref) => !BAKED_LAYERS[keyOfLayer(ref)]);
+  const uncredited = refs.filter((ref) => !ART_CREDITS.some((c) => c.def.replace(/^.*\//, '').replace(/\.json$/, '') === ref.def));
+  check(lost.length === 0 && uncredited.length === 0, `each of the ${refs.length} layers of the looks and the spade is baked and credited${[...lost, ...uncredited].map((x) => ` ${x.def}`)}`);
+  const kept = TREASURES.filter((t) => t.kind === 'keepsake').map((t) => t.id);
+  check(kept.length === 7 && kept.every((id) => KEEPSAKES.includes(id)) && kept.every((id) => { const p = keepsakePixels(id); return p.w <= 33 && p.h <= 33; }) && HOLES.every((_, i) => holePixels(i).col.some(Boolean)),
+    'the seven keepsakes are drawn, each within 33 pixels, and the hole at its four stages');
+  const parts = [1, 2, 3, 4].map((n) => mapPixels(n).col.filter((c) => c && !c.startsWith('rgba')).length);
+  check(parts.every((p, i) => !i || p > parts[i - 1]) && !mapPixels(3).col.includes('#b0241c') && mapPixels(4).col.includes('#b0241c'), 'the map grows piece by piece, its cross shown only when it is whole');
 }
 
 console.log(failures ? `\n${failures} check(s) failed.` : '\nAll checks passed.');

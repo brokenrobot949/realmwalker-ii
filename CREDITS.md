@@ -14,7 +14,7 @@ The generator repository README explains how to comply when a piece lists severa
 
 ## Artists
 
-??, 7Soul, AntumDeluge, Benjamin K. Smith (BenCreating), bluecarrot16, Bluecarrot16, Carlo Enrico Victoria (Nemisys), Charles Sanchez (CharlesGabriel), dalonedrau, Daniel Eddeland (daneeklu), DarkwallLKE, DCSS authors, Dr. Jamgo, Durrani, Eliza Wyatt (ElizaWy), ElizaWy, ElizaWy; walk and down by JaidynReiman, Evert, gr3yh47, Inboxninja, JaidynReiman, Joe White, Johannes Sjölund (wulax), Joshua Taylor, laetissima, LordNeo, Luke Mehl, Mandi Paugh, Manuel Riecke (MrBeast), Marcel van de Steeg (MadMarcel), Matthew Krohn (makrohn), Matthew Krohn (Makrohn), Michael Whitlock (bigbeargames), MuffinElZangano, Napsio, Napsio (Vitruvian Studio), Nila122, Pierre Vigier (pvigier), Pierre Vigier and DCSS artists (see https://github.com/crawl/tiles/blob/master/ARTISTS.md), Sander Frenken (castelonia), Shaun Williams, Stephen Challener (Redshrike), Thane Brimhall (pennomi), The Foreman, thecilekli, TheraHedwig, Tracy, tskaufma, Tuomo Untinen (reemax), William.Thompsonj, William.Thomsponj, Zi Ye.
+??, 7Soul, AntumDeluge, Benjamin K. Smith (BenCreating), bluecarrot16, Bluecarrot16, Carlo Enrico Victoria (Nemisys), Charles Sanchez (CharlesGabriel), dalonedrau, Daniel Eddeland (daneeklu), DarkwallLKE, DCSS authors, Dr. Jamgo, Durrani, Eliza Wyatt (ElizaWy), ElizaWy, ElizaWy; walk and down by JaidynReiman, Evert, gr3yh47, Inboxninja, JaidynReiman, Joe White, Johannes Sjölund (wulax), Joshua Taylor, laetissima, LordNeo, Luke Mehl, Mandi Paugh, Manuel Riecke (MrBeast), Marcel van de Steeg (MadMarcel), Matthew Krohn (makrohn), Matthew Krohn (Makrohn), Michael Whitlock (bigbeargames), MuffinElZangano, Napsio, Napsio (Vitruvian Studio), Nila122, Pierre Vigier (pvigier), Pierre Vigier and DCSS artists (see https://github.com/crawl/tiles/blob/master/ARTISTS.md), PlatForge project, Sander Frenken (castelonia), Shaun Williams, Stafford McIntyre, Stephen Challener (Redshrike), Thane Brimhall (pennomi), The Foreman, thecilekli, TheraHedwig, Tracy, tskaufma, Tuomo Untinen (reemax), William.Thompsonj, William.Thomsponj, Zi Ye.
 
 ## Layers
 
@@ -72,6 +72,15 @@ Definition: `sheet_definitions/arms/bauldron.json`
   - Authors: Nila122, JaidynReiman
   - Licenses: GPL 2.0, GPL 3.0, OGA-BY 3.0, CC-BY-SA 3.0
   - https://opengameart.org/content/more-lpc-clothes-and-hair
+
+### Legion
+
+Definition: `sheet_definitions/arms/shoulders/shoulders_legion.json`
+
+- `shoulders/legion`
+  - Authors: Nila122
+  - Licenses: OGA-BY 3.0, CC-BY-SA 3.0, GPL 2.0, GPL 3.0
+  - https://opengameart.org/content/lpc-roman-armor
 
 ### Mantal
 
@@ -892,6 +901,60 @@ Definition: `sheet_definitions/headwear/hats/formal/hat_formal_crown.json`
   - https://opengameart.org/content/lpc-crown
   - https://opengameart.org/content/lpc-expanded-hats-facial-helmets
 
+### Tiara
+
+Definition: `sheet_definitions/headwear/hats/formal/hat_formal_tiara.json`
+
+- `hat/formal/tiara`
+  - Authors: Luke Mehl
+  - Licenses: CC-BY-SA 3.0, GPL 3.0
+  - https://opengameart.org/content/female-mage-clothing-set
+  - https://opengameart.org/content/lpc-expanded-hats-facial-helmets
+
+### Christmas Hat
+
+Definition: `sheet_definitions/headwear/hats/holiday/hat_holiday_christmas.json`
+
+- `hat/holiday/christmas`
+  - Notes: Santa/Elf Hat by bluecarrot16, untrimmed Santa Hat by JaidynReiman
+  - Authors: bluecarrot16, JaidynReiman
+  - Licenses: OGA-BY 3.0, GPL 3.0
+  - https://opengameart.org/content/lpc-santa
+  - https://opengameart.org/content/lpc-expanded-hats-facial-helmets
+
+### Santa Trim
+
+Definition: `sheet_definitions/headwear/hats/holiday/hat_holiday_santa.json`
+
+- `hat/holiday/santa`
+  - Notes: Santa Hat by bluecarrot16, split into layers by JaidynReiman
+  - Authors: bluecarrot16, JaidynReiman
+  - Licenses: OGA-BY 3.0, GPL 3.0
+  - https://opengameart.org/content/lpc-santa
+  - https://opengameart.org/content/lpc-expanded-hats-facial-helmets
+
+### Celestial Wizard Moon Hat Second Color
+
+Definition: `sheet_definitions/headwear/hats/magic/hat_magic_celestial_moon_trim.json`
+
+- `hat/magic/celestial_moon`
+  - Notes: sheet_definitions/hat_magic_celestial.json
+  - Authors: Napsio (Vitruvian Studio), Michael Whitlock (bigbeargames), Tracy
+  - Licenses: CC-BY 3.0
+  - https:/opengameart.org/content/lpc-celestial-wizard-hats
+  - https:/opengameart.org/content/lpc-expanded-hats-facial-helmets
+
+### Celestial Wizard Moon Hat
+
+Definition: `sheet_definitions/headwear/hats/magic/hat_magic_celestial_moon.json`
+
+- `hat/magic/celestial_moon`
+  - Notes: sheet_definitions/hat_magic_celestial.json
+  - Authors: Napsio (Vitruvian Studio), Michael Whitlock (bigbeargames), Tracy
+  - Licenses: CC-BY 3.0
+  - https:/opengameart.org/content/lpc-celestial-wizard-hats
+  - https:/opengameart.org/content/lpc-expanded-hats-facial-helmets
+
 ### Celestial Wizard Hat Second Color
 
 Definition: `sheet_definitions/headwear/hats/magic/hat_magic_celestial_trim.json`
@@ -912,6 +975,17 @@ Definition: `sheet_definitions/headwear/hats/magic/hat_magic_celestial.json`
   - Authors: Napsio (Vitruvian Studio), Michael Whitlock (bigbeargames), Tracy
   - Licenses: CC-BY 3.0
   - https://opengameart.org/content/lpc-celestial-wizard-hats
+  - https://opengameart.org/content/lpc-expanded-hats-facial-helmets
+
+### Large Hat
+
+Definition: `sheet_definitions/headwear/hats/magic/hat_magic_large.json`
+
+- `hat/magic/large`
+  - Authors: Stafford McIntyre, PlatForge project, Evert
+  - Licenses: CC-BY-SA 3.0
+  - https://opengameart.org/content/wizard-2
+  - https://opengameart.org/content/wizard-hat
   - https://opengameart.org/content/lpc-expanded-hats-facial-helmets
 
 ### Wizard Hat Belt
@@ -950,6 +1024,28 @@ Definition: `sheet_definitions/headwear/hats/magic/hat_magic_wizard.json`
   - https://opengameart.org/content/lpc-pointed-hats
   - https://opengameart.org/content/lpc-expanded-hats-facial-helmets
 
+### Tricorne Captain Trim
+
+Definition: `sheet_definitions/headwear/hats/tricorne/hat_tricorne_captain_trim.json`
+
+- `hat/pirate/tricorne/captain`
+  - Notes: Pirate Hat by Bluecarrot16, layers and added animations by JaidynReiman
+  - Authors: bluecarrot16
+  - Licenses: OGA-BY 3.0
+  - https://opengameart.org/content/lpc-pirates
+  - https://opengameart.org/content/lpc-expanded-hats-facial-helmets
+
+### Tricorne Captain
+
+Definition: `sheet_definitions/headwear/hats/tricorne/hat_tricorne_captain.json`
+
+- `hat/pirate/tricorne/captain`
+  - Notes: Pirate Hat by Bluecarrot16, layers and added animations by JaidynReiman
+  - Authors: bluecarrot16
+  - Licenses: OGA-BY 3.0
+  - https://opengameart.org/content/lpc-pirates
+  - https://opengameart.org/content/lpc-expanded-hats-facial-helmets
+
 ### Short Horns
 
 Definition: `sheet_definitions/headwear/helmets/accessories/hat_accessory_horns_short.json`
@@ -958,6 +1054,18 @@ Definition: `sheet_definitions/headwear/helmets/accessories/hat_accessory_horns_
   - Authors: bluecarrot16
   - Licenses: OGA-BY 3.0
   - https://opengameart.org/content/lpc-helmets
+  - https://opengameart.org/content/lpc-expanded-hats-facial-helmets
+
+### Centurion Plumage
+
+Definition: `sheet_definitions/headwear/helmets/accessories/hat_accessory_plumage_centurion.json`
+
+- `hat/accessory/plumage_centurion`
+  - Authors: bluecarrot16, DCSS authors
+  - Licenses: CC0
+  - http://opengameart.org/content/dungeon-crawl-32x32-tiles
+  - https://opengameart.org/content/cc0-headgear-icons
+  - https://opengameart.org/content/lpc-helmets-mega-pack
   - https://opengameart.org/content/lpc-expanded-hats-facial-helmets
 
 ### Plumage
@@ -1326,6 +1434,16 @@ Definition: `sheet_definitions/headwear/neck/neck_capeclip.json`
   - https://opengameart.org/content/lpc-curly-hair-elven-ears-white-cape-with-blue-trim-and-more
   - http://opengameart.org/content/lpc-clothing-updates
 
+### Cape Tie
+
+Definition: `sheet_definitions/headwear/neck/neck_capetie.json`
+
+- `neck/capetie`
+  - Notes: adapted to male body and v3 bases by bluecarrot16
+  - Authors: bluecarrot16, JaidynReiman
+  - Licenses: OGA-BY 3.0, CC-BY-SA 3.0, GPL 3.0
+  - https://opengameart.org/content/lpc-curly-hair-elven-ears-white-cape-with-blue-trim-and-more
+
 ### Scarf
 
 Definition: `sheet_definitions/headwear/neck/neck_scarf.json`
@@ -1384,6 +1502,16 @@ Definition: `sheet_definitions/legs/pants/legs_pants.json`
   - http://opengameart.org/content/lpc-clothing-updates
   - https://opengameart.org/content/lpc-expanded-pants
 
+### Shovel
+
+Definition: `sheet_definitions/tools/tool_shovel.json`
+
+- `tools/shovel`
+  - Notes: original by bluecarrot16, color reduced by JaidynReiman
+  - Authors: bluecarrot16, JaidynReiman, Pierre Vigier (pvigier), Johannes Sjölund (wulax), Inboxninja
+  - Licenses: CC-BY-SA 3.0
+  - https://opengameart.org/content/lpc-hand-tools
+
 ### Apron
 
 Definition: `sheet_definitions/torso/aprons/torso_aprons_apron.json`
@@ -1412,6 +1540,16 @@ Definition: `sheet_definitions/torso/armour/torso_armour_leather.json`
   - https://opengameart.org/content/lpc-combat-armor-for-women
   - https://opengameart.org/content/lpc-clothing-updates
   - https://opengameart.org/content/lpc-expanded-armor
+
+### Legion
+
+Definition: `sheet_definitions/torso/armour/torso_armour_legion.json`
+
+- `torso/armour/legion`
+  - Notes: adapted to v3 bases by bluecarrot16, jump/run/sit/combat and teen by JaidynReiman, color reduction to 6 colors inspired by Napsio (Vitruvian Studio)
+  - Authors: Napsio (Vitruvian Studio), JaidynReiman, bluecarrot16, Nila122
+  - Licenses: OGA-BY 3.0, CC-BY-SA 3.0, GPL 2.0, GPL 3.0
+  - https://opengameart.org/content/lpc-roman-armor
 
 ### Plate
 

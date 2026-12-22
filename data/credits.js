@@ -138,6 +138,28 @@ export const CREDITS = [
   ]
  },
  {
+  "name": "Legion",
+  "def": "sheet_definitions/arms/shoulders/shoulders_legion.json",
+  "credits": [
+   {
+    "file": "shoulders/legion",
+    "notes": "",
+    "authors": [
+     "Nila122"
+    ],
+    "licenses": [
+     "OGA-BY 3.0",
+     "CC-BY-SA 3.0",
+     "GPL 2.0",
+     "GPL 3.0"
+    ],
+    "urls": [
+     "https://opengameart.org/content/lpc-roman-armor"
+    ]
+   }
+  ]
+ },
+ {
   "name": "Mantal",
   "def": "sheet_definitions/arms/shoulders/shoulders_mantal.json",
   "credits": [
@@ -1905,6 +1927,115 @@ export const CREDITS = [
   ]
  },
  {
+  "name": "Tiara",
+  "def": "sheet_definitions/headwear/hats/formal/hat_formal_tiara.json",
+  "credits": [
+   {
+    "file": "hat/formal/tiara",
+    "notes": "",
+    "authors": [
+     "Luke Mehl"
+    ],
+    "licenses": [
+     "CC-BY-SA 3.0",
+     "GPL 3.0"
+    ],
+    "urls": [
+     "https://opengameart.org/content/female-mage-clothing-set",
+     "https://opengameart.org/content/lpc-expanded-hats-facial-helmets"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Christmas Hat",
+  "def": "sheet_definitions/headwear/hats/holiday/hat_holiday_christmas.json",
+  "credits": [
+   {
+    "file": "hat/holiday/christmas",
+    "notes": "Santa/Elf Hat by bluecarrot16, untrimmed Santa Hat by JaidynReiman",
+    "authors": [
+     "bluecarrot16",
+     "JaidynReiman"
+    ],
+    "licenses": [
+     "OGA-BY 3.0",
+     "GPL 3.0"
+    ],
+    "urls": [
+     "https://opengameart.org/content/lpc-santa",
+     "https://opengameart.org/content/lpc-expanded-hats-facial-helmets"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Santa Trim",
+  "def": "sheet_definitions/headwear/hats/holiday/hat_holiday_santa.json",
+  "credits": [
+   {
+    "file": "hat/holiday/santa",
+    "notes": "Santa Hat by bluecarrot16, split into layers by JaidynReiman",
+    "authors": [
+     "bluecarrot16",
+     "JaidynReiman"
+    ],
+    "licenses": [
+     "OGA-BY 3.0",
+     "GPL 3.0"
+    ],
+    "urls": [
+     "https://opengameart.org/content/lpc-santa",
+     "https://opengameart.org/content/lpc-expanded-hats-facial-helmets"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Celestial Wizard Moon Hat Second Color",
+  "def": "sheet_definitions/headwear/hats/magic/hat_magic_celestial_moon_trim.json",
+  "credits": [
+   {
+    "file": "hat/magic/celestial_moon",
+    "notes": "sheet_definitions/hat_magic_celestial.json",
+    "authors": [
+     "Napsio (Vitruvian Studio)",
+     "Michael Whitlock (bigbeargames)",
+     "Tracy"
+    ],
+    "licenses": [
+     "CC-BY 3.0"
+    ],
+    "urls": [
+     "https:/opengameart.org/content/lpc-celestial-wizard-hats",
+     "https:/opengameart.org/content/lpc-expanded-hats-facial-helmets"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Celestial Wizard Moon Hat",
+  "def": "sheet_definitions/headwear/hats/magic/hat_magic_celestial_moon.json",
+  "credits": [
+   {
+    "file": "hat/magic/celestial_moon",
+    "notes": "sheet_definitions/hat_magic_celestial.json",
+    "authors": [
+     "Napsio (Vitruvian Studio)",
+     "Michael Whitlock (bigbeargames)",
+     "Tracy"
+    ],
+    "licenses": [
+     "CC-BY 3.0"
+    ],
+    "urls": [
+     "https:/opengameart.org/content/lpc-celestial-wizard-hats",
+     "https:/opengameart.org/content/lpc-expanded-hats-facial-helmets"
+    ]
+   }
+  ]
+ },
+ {
   "name": "Celestial Wizard Hat Second Color",
   "def": "sheet_definitions/headwear/hats/magic/hat_magic_celestial_trim.json",
   "credits": [
@@ -1944,6 +2075,29 @@ export const CREDITS = [
     ],
     "urls": [
      "https://opengameart.org/content/lpc-celestial-wizard-hats",
+     "https://opengameart.org/content/lpc-expanded-hats-facial-helmets"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Large Hat",
+  "def": "sheet_definitions/headwear/hats/magic/hat_magic_large.json",
+  "credits": [
+   {
+    "file": "hat/magic/large",
+    "notes": "",
+    "authors": [
+     "Stafford McIntyre",
+     "PlatForge project",
+     "Evert"
+    ],
+    "licenses": [
+     "CC-BY-SA 3.0"
+    ],
+    "urls": [
+     "https://opengameart.org/content/wizard-2",
+     "https://opengameart.org/content/wizard-hat",
      "https://opengameart.org/content/lpc-expanded-hats-facial-helmets"
     ]
    }
@@ -2025,6 +2179,46 @@ export const CREDITS = [
   ]
  },
  {
+  "name": "Tricorne Captain Trim",
+  "def": "sheet_definitions/headwear/hats/tricorne/hat_tricorne_captain_trim.json",
+  "credits": [
+   {
+    "file": "hat/pirate/tricorne/captain",
+    "notes": "Pirate Hat by Bluecarrot16, layers and added animations by JaidynReiman",
+    "authors": [
+     "bluecarrot16"
+    ],
+    "licenses": [
+     "OGA-BY 3.0"
+    ],
+    "urls": [
+     "https://opengameart.org/content/lpc-pirates",
+     "https://opengameart.org/content/lpc-expanded-hats-facial-helmets"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Tricorne Captain",
+  "def": "sheet_definitions/headwear/hats/tricorne/hat_tricorne_captain.json",
+  "credits": [
+   {
+    "file": "hat/pirate/tricorne/captain",
+    "notes": "Pirate Hat by Bluecarrot16, layers and added animations by JaidynReiman",
+    "authors": [
+     "bluecarrot16"
+    ],
+    "licenses": [
+     "OGA-BY 3.0"
+    ],
+    "urls": [
+     "https://opengameart.org/content/lpc-pirates",
+     "https://opengameart.org/content/lpc-expanded-hats-facial-helmets"
+    ]
+   }
+  ]
+ },
+ {
   "name": "Short Horns",
   "def": "sheet_definitions/headwear/helmets/accessories/hat_accessory_horns_short.json",
   "credits": [
@@ -2039,6 +2233,29 @@ export const CREDITS = [
     ],
     "urls": [
      "https://opengameart.org/content/lpc-helmets",
+     "https://opengameart.org/content/lpc-expanded-hats-facial-helmets"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Centurion Plumage",
+  "def": "sheet_definitions/headwear/helmets/accessories/hat_accessory_plumage_centurion.json",
+  "credits": [
+   {
+    "file": "hat/accessory/plumage_centurion",
+    "notes": "",
+    "authors": [
+     "bluecarrot16",
+     "DCSS authors"
+    ],
+    "licenses": [
+     "CC0"
+    ],
+    "urls": [
+     "http://opengameart.org/content/dungeon-crawl-32x32-tiles",
+     "https://opengameart.org/content/cc0-headgear-icons",
+     "https://opengameart.org/content/lpc-helmets-mega-pack",
      "https://opengameart.org/content/lpc-expanded-hats-facial-helmets"
     ]
    }
@@ -2875,6 +3092,28 @@ export const CREDITS = [
   ]
  },
  {
+  "name": "Cape Tie",
+  "def": "sheet_definitions/headwear/neck/neck_capetie.json",
+  "credits": [
+   {
+    "file": "neck/capetie",
+    "notes": "adapted to male body and v3 bases by bluecarrot16",
+    "authors": [
+     "bluecarrot16",
+     "JaidynReiman"
+    ],
+    "licenses": [
+     "OGA-BY 3.0",
+     "CC-BY-SA 3.0",
+     "GPL 3.0"
+    ],
+    "urls": [
+     "https://opengameart.org/content/lpc-curly-hair-elven-ears-white-cape-with-blue-trim-and-more"
+    ]
+   }
+  ]
+ },
+ {
   "name": "Scarf",
   "def": "sheet_definitions/headwear/neck/neck_scarf.json",
   "credits": [
@@ -3025,6 +3264,29 @@ export const CREDITS = [
   ]
  },
  {
+  "name": "Shovel",
+  "def": "sheet_definitions/tools/tool_shovel.json",
+  "credits": [
+   {
+    "file": "tools/shovel",
+    "notes": "original by bluecarrot16, color reduced by JaidynReiman",
+    "authors": [
+     "bluecarrot16",
+     "JaidynReiman",
+     "Pierre Vigier (pvigier)",
+     "Johannes Sjölund (wulax)",
+     "Inboxninja"
+    ],
+    "licenses": [
+     "CC-BY-SA 3.0"
+    ],
+    "urls": [
+     "https://opengameart.org/content/lpc-hand-tools"
+    ]
+   }
+  ]
+ },
+ {
   "name": "Apron",
   "def": "sheet_definitions/torso/aprons/torso_aprons_apron.json",
   "credits": [
@@ -3089,6 +3351,31 @@ export const CREDITS = [
      "https://opengameart.org/content/lpc-combat-armor-for-women",
      "https://opengameart.org/content/lpc-clothing-updates",
      "https://opengameart.org/content/lpc-expanded-armor"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Legion",
+  "def": "sheet_definitions/torso/armour/torso_armour_legion.json",
+  "credits": [
+   {
+    "file": "torso/armour/legion",
+    "notes": "adapted to v3 bases by bluecarrot16, jump/run/sit/combat and teen by JaidynReiman, color reduction to 6 colors inspired by Napsio (Vitruvian Studio)",
+    "authors": [
+     "Napsio (Vitruvian Studio)",
+     "JaidynReiman",
+     "bluecarrot16",
+     "Nila122"
+    ],
+    "licenses": [
+     "OGA-BY 3.0",
+     "CC-BY-SA 3.0",
+     "GPL 2.0",
+     "GPL 3.0"
+    ],
+    "urls": [
+     "https://opengameart.org/content/lpc-roman-armor"
     ]
    }
   ]

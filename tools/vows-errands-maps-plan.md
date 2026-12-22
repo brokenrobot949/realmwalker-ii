@@ -1,7 +1,8 @@
 # Vows, errands and treasure maps (a plan for Rob to read)
 
 Written 21 December 2026 and approved by Rob with its recommendations. Part one, the vows, was built on 22 December 2026 (how, and what was
-read differently: CLAUDE.md, The vows). Parts two and three are not built yet. The choices that most need Rob are gathered under "Decisions for Rob" near the end.
+read differently: CLAUDE.md, The vows) and passed his phone test. The words and looks of parts two and three are ready for him to judge
+(`tools/errands-maps-words.md` and the sprite lab's Treasures page); neither part is in the game yet. The choices that most need Rob are gathered under "Decisions for Rob" near the end.
 
 ## The idea in one paragraph
 
@@ -206,10 +207,9 @@ already in the Hall simply have no seal. A hero under way when vows arrive canno
 
 Four steps, each pushed live, with a phone test before the next:
 
-1. **Vows,** complete.
+1. **Vows,** complete. *Built, passed.*
 2. **The words and the looks:** every companion's line, riddle and treasure story in one file for Rob to read; the treasures and the
-   dig in the sprite lab for Rob to judge. Nothing in the game changes. The looks depend on what the LPC art still has to offer, which
-   I have not checked yet.
+   dig in the sprite lab for Rob to judge. Nothing in the game changes. *Built 22 December 2026, waiting for Rob.*
 3. **Errands,** with three of the four (dust, herbs, the cart).
 4. **Treasure maps,** with the rumour errand and the Cabinet, and the balance report.
 
