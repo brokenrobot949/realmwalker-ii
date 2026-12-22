@@ -48,7 +48,7 @@ if (process.argv[2] !== 'check') {
   const q = (s) => `> ${s}`;
   const role = Object.fromEntries(ERRANDS.map((e) => [e.role, e]));
   const md = ['# Errands and treasure maps: the words, for Rob to read', '',
-    'Every line that step 3 (errands) and step 4 (treasure maps) will use. **Nothing here is in the game yet.** Tell me any line to change, cut or',
+    'Every line that step 3 (errands) and step 4 (treasure maps) will use. All of it is in the game now. Tell me any line to change, cut or',
     'write again; anything you don\'t mention goes in as it is. The looks are in the sprite lab, on the Treasures page.', '',
     '`{first}` is a companion\'s or hero\'s first name, `{hero}` your hero, `{n}` a number.', '',
     '## 1. What the companions say when they come back', '',

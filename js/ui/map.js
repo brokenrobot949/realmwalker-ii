@@ -64,7 +64,10 @@ import { rivalCard, rivalKey, duelRun, duelRoom } from './rival.js';
 import { metRival, rivalFirst, rivalName, rivalLook, RECKONING_AT } from '../nemesis.js';
 import { duelChance, rivalAway } from '../duel.js';
 import { drawStill } from '../sprite.js';
-import { icon, markOf, markClass } from './icons.js';
+import { icon, markOf, markClass, KMARK } from './icons.js';
+import { DIG_SECONDS, mapKnown, mapSig } from '../treasure.js';
+import { MAP_TEXT } from '../../data/treasures.js';
+import { digLook, digStage } from './treasure.js';
 import { el, put, btn, bar, num, compact, pct, setText, clockTime, countdown, lookOf, noPet, gearKey, partnerOf } from './dom.js';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -94,6 +97,7 @@ function movesLine(hero) {
 const restLabel = (hero) => `Rest ${Math.round(restSeconds(hero, hero.injuries) / 360) / 10} hours first`;
 
 const plain = (name) => name.replace(/^The /, '');
+const fill = (text, vals) => text.replace(/\{(\w+)\}/g, (m, k) => (vals[k] ?? m));
 const inLine = (name) => name.replace(/^The /, 'the ');
 
 // The regions in order, each with its zones and the levels it covers.
@@ -436,6 +440,9 @@ export function mountMap(section, app) {
     return svg('path', { class: 'tie' + (hero.level >= d.level ? '' : ' shut') + (d.type === 'dungeon' ? '' : ` ${d.type}`), d: `M${z.x} ${z.y} L${at.x} ${at.y}` });
   }));
 
+  // The faint red cross on a zone the treasure map in hand may still mark (js/treasure.js).
+  const mapCross = () => svg('path', { class: 'map-cross', d: 'M-15 -15L15 15M15 -15L-15 15', 'aria-hidden': 'true' });
+
   // A zone's dot: in the region's colour with the level it opens at, a pulse where the hero is, its name below.
   function zoneMark(L, z, hero, a, live) {
     const s = L.spots[z.id], r = AREA_BY_ID[z.region];
@@ -443,9 +450,10 @@ export function mountMap(section, app) {
     const here = z.id === a.zone;
     const state = here ? 'here' : open ? 'open' : 'locked';
     const node = svg('g', { transform: `translate(${s.x} ${s.y})`, class: `spot ${state}${z.id === 'gilded_ossuary' ? ' gilded' : ''}`, style: `--region: ${r.color}`,
-      ...(live ? { role: 'button', tabindex: 0, 'aria-label': `${z.name}, from level ${z.level}${here ? (a.kind === 'quest' ? ', questing here' : ', at camp here') : open ? '' : ', locked'}` } : {}) },
+      ...(live ? { role: 'button', tabindex: 0, 'aria-label': `${z.name}, from level ${z.level}${here ? (a.kind === 'quest' ? ', questing here' : a.kind === 'dig' ? ', digging here' : ', at camp here') : open ? '' : ', locked'}` } : {}) },
       live ? svg('circle', { r: 22, class: 'hit' }) : null,
       here ? svg('circle', { r: 11, class: 'pulse' }) : null,
+      open && save.map?.zones.includes(z.id) ? mapCross() : null, // under the dot, so its number still reads
       svg('circle', { r: 11, class: 'dot' }),
       live && picked?.zone === z.id && !picked?.run ? svg('circle', { r: 16, class: 'ring' }) : null,
       open ? words('text', { y: 3.6, class: 'map-num' }, String(z.level)) : mapLock('translate(-6.6 -7.2) scale(0.55)'),
@@ -804,7 +812,7 @@ export function mountMap(section, app) {
     const open = zoneOpen(hero, z);
     const here = z.id === a.zone;
     const questing = a.kind === 'quest';
-    const tag = here ? el('em', { textContent: questing ? 'Questing' : 'Camp' }) : open ? null : el('span', { className: 'lv', textContent: `Level ${z.level}` });
+    const tag = here ? el('em', { textContent: questing ? 'Questing' : a.kind === 'dig' ? 'Digging' : 'Camp' }) : open ? null : el('span', { className: 'lv', textContent: `Level ${z.level}` });
     // the zone's round dot, as on the map: the level it opens at, or a padlock
     const dot = el('span', { className: 'qdot' + (open ? '' : ' shut') + (z.id === 'gilded_ossuary' ? ' gilded' : '') }, open ? String(z.level) : icon('lock', ''));
     const head = el('button', { type: 'button', className: 'zone-head', attrs: { 'aria-expanded': String(chosen) },
@@ -819,6 +827,7 @@ export function mountMap(section, app) {
       open ? el('p', { className: 'sub', textContent: `${num(xpRate(hero, z))} XP and ${num(goldRate(hero, z))} gold an hour; about ${Math.round(dropChance(hero, z) * 30 * 10) / 10} finds an hour.` }) : null,
       !open ? el('p', { className: 'locked-note' }, icon('lock'), el('span', { textContent: `Opens at level ${z.level}.` }))
         : running ? btn(`${hero.name} is in ${inLine(playing(a).name)}`, null, 'btn wide', { disabled: true })
+          : a.kind === 'dig' ? btn(fill(MAP_TEXT.digging, { zone: inLine(ZONE_BY_ID[a.zone].name) }), null, 'btn wide', { disabled: true })
           : here && questing ? btn(`${hero.name} is questing here`, null, 'btn wide', { disabled: true })
             : btn(here ? 'Quest again here' : 'Quest here', go, 'btn primary wide')));
     return row;
@@ -992,7 +1001,7 @@ export function mountMap(section, app) {
         inside ? btn(`${hero.name} is in there now`, null, 'btn wide', { disabled: true })
           : blocked ? btn(blocked, null, 'btn wide', { disabled: true })
             : waxed(btn(`Go in, ${APPROACHES[choice].name}${t ? `, ${ASCENDED[t].name}` : ''}${a.kind === 'quest' ? ' (the eight hours start again)' : ''}`, go, 'btn primary wide'), hero, 'run', d.id),
-        injuries && a.kind !== 'run' && a.kind !== 'rest' && a.kind !== 'arena' && a.kind !== 'duel' ? btn(restLabel(hero), () => { sheet.hide(); app.rest(); }, 'btn wide') : null));
+        injuries && a.kind !== 'run' && a.kind !== 'rest' && a.kind !== 'arena' && a.kind !== 'duel' && a.kind !== 'dig' ? btn(restLabel(hero), () => { sheet.hide(); app.rest(); }, 'btn wide') : null));
   }
 
   // The Forgotten Beyond's card: the chance to come back whole (on average over every length, and for a short, a middling
@@ -1045,7 +1054,7 @@ export function mountMap(section, app) {
         inside ? btn(`${hero.name} is out there now`, null, 'btn wide', { disabled: true })
           : blocked ? btn(blocked, null, 'btn wide', { disabled: true })
             : waxed(btn(`Set out${a.kind === 'quest' ? ' (the eight hours start again)' : ''}`, go, 'btn primary wide'), hero, 'run', d.id),
-        injuries && a.kind !== 'run' && a.kind !== 'rest' && a.kind !== 'arena' && a.kind !== 'duel' ? btn(restLabel(hero), () => { sheet.hide(); app.rest(); }, 'btn wide') : null));
+        injuries && a.kind !== 'run' && a.kind !== 'rest' && a.kind !== 'arena' && a.kind !== 'duel' && a.kind !== 'dig' ? btn(restLabel(hero), () => { sheet.hide(); app.rest(); }, 'btn wide') : null));
   }
 
   // A World Boss's card (Phase 6, step 5): "Something stirs at {zone}" until it is felled, then its name; the rung, its phases (the
@@ -1100,7 +1109,7 @@ export function mountMap(section, app) {
         fighting ? btn(`${hero.name} is fighting it now`, null, 'btn wide', { disabled: true })
           : blocked ? btn(blocked, null, 'btn wide', { disabled: true })
             : btn(`Go in, ${APPROACHES[choice].name}${a.kind === 'quest' ? ' (the eight hours start again)' : ''}`, go, 'btn primary wide'),
-        injuries && a.kind !== 'run' && a.kind !== 'rest' && a.kind !== 'arena' && a.kind !== 'duel' ? btn(restLabel(hero), () => { sheet.hide(); app.rest(); }, 'btn wide') : null));
+        injuries && a.kind !== 'run' && a.kind !== 'rest' && a.kind !== 'arena' && a.kind !== 'duel' && a.kind !== 'dig' ? btn(restLabel(hero), () => { sheet.hide(); app.rest(); }, 'btn wide') : null));
   }
 
   // A campaign chapter's card: the run card's parts, told as a chapter (scenes and a climax, who travels with the hero),
@@ -1159,7 +1168,7 @@ export function mountMap(section, app) {
         inside ? btn(`${hero.name} is in this chapter now`, null, 'btn wide', { disabled: true })
           : blocked ? btn(blocked, null, 'btn wide', { disabled: true })
             : waxed(btn(`Set out, ${APPROACHES[choice].name}${a.kind === 'quest' ? ' (the eight hours start again)' : ''}`, go, 'btn primary wide'), hero, 'run', d.id),
-        injuries && a.kind !== 'run' && a.kind !== 'rest' && a.kind !== 'arena' && a.kind !== 'duel' ? btn(restLabel(hero), () => { sheet.hide(); app.rest(); }, 'btn wide') : null));
+        injuries && a.kind !== 'run' && a.kind !== 'rest' && a.kind !== 'arena' && a.kind !== 'duel' && a.kind !== 'dig' ? btn(restLabel(hero), () => { sheet.hide(); app.rest(); }, 'btn wide') : null));
   }
 
   // ----- the hero on the map -----
@@ -1283,7 +1292,7 @@ export function mountMap(section, app) {
     // the view: the close-up of the hero's region, unless the player picked another (or the world)
     if (view === null || (follow && view !== heroRegion(save))) { view = heroRegion(save); follow = true; }
     drawBar(hero);
-    const questing = a.kind === 'quest', running = a.kind === 'run', resting = a.kind === 'rest', fighting = a.kind === 'arena', dueling = a.kind === 'duel';
+    const questing = a.kind === 'quest', running = a.kind === 'run', resting = a.kind === 'rest', fighting = a.kind === 'arena', dueling = a.kind === 'duel', digging = a.kind === 'dig';
     const d = running ? playing(a) : null; // the run at its Ascended tier
     const rooms = d ? roomsOf(d) : [], room = rooms[a.room];
     const endless = running && isEndless(d);
@@ -1324,6 +1333,12 @@ export function mountMap(section, app) {
       setText(nowLine, `At ${ZONE_BY_ID[hero.rival.zone].name.replace(/^The /, 'the ')}, ${pct(duelChance(a.power, a.rival))} to win.`);
       nowBar.set(a.elapsed / a.duelFor);
       clock = { at: a.duelFor - a.elapsed, word: 'left of the duel' };
+    } else if (digging) {
+      // a treasure map's dig (js/treasure.js), then questing there
+      setText(nowName, fill(MAP_TEXT.digging, { zone: inLine(zone.name) }));
+      setText(nowLine, save.map?.zones.length > 1 ? `${fill(MAP_TEXT.chance, { n: save.map.zones.length })} that it's the right place.` : 'This has to be the place.');
+      nowBar.set(a.elapsed / DIG_SECONDS);
+      clock = { at: DIG_SECONDS - a.elapsed, word: 'left of the dig' };
     } else if (resting) {
       setText(nowName, `Resting near ${zone.name.replace(/^The /, 'the ')}`);
       setText(nowLine, `Then ${hero.injuries >= 2 ? 'both injuries are' : 'the injury is'} healed.`);
@@ -1348,7 +1363,7 @@ export function mountMap(section, app) {
       const restBtn = hero.injuries && (questing || a.kind === 'camp') ? btn('Rest', () => app.rest(), 'btn') : null;
       put(nowAct, restBtn, a.kind === 'camp' ? btn('Quest again', () => app.quest(zone.id), 'btn primary') : null);
       now.classList.toggle('camp', a.kind === 'camp');
-      put(nowMark, running ? icon(markOf(d), markClass(d)) : fighting ? icon('fight', 'icon amark') : dueling ? icon('mask', 'icon rmark') : el('span', { className: 'qmark' }));
+      put(nowMark, running ? icon(markOf(d), markClass(d)) : fighting ? icon('fight', 'icon amark') : dueling ? icon('mask', 'icon rmark') : digging ? icon(KMARK.map, 'icon mapmark') : el('span', { className: 'qmark' }));
       now.style.setProperty('--region', AREA_BY_ID[zone.region].color);
     }
 
@@ -1369,7 +1384,7 @@ export function mountMap(section, app) {
     const points = options.length || running || holds(hero, 'untaught') ? 0 : pointsToSpend(hero);
     const sealed = sealedSlots(hero).length, road = hero.road.length, retire = !retireBlocked(save);
     const toDraw = running ? 0 : piecesToDraw(hero).length; // set pieces whose sigils the enchanter can draw (not in a run)
-    const wk = `${hero.id}|${retire}|${options.join()}|${running}|${points}|${sealed}|${road}|${toDraw}|${errandKey(save)}`;
+    const wk = `${hero.id}|${retire}|${options.join()}|${running}|${points}|${sealed}|${road}|${toDraw}|${errandKey(save)}|${digging}|${mapSig(save)}`;
     if (wk !== waitKey) {
       waitKey = wk;
       const tile = (ic, title, sub, go) => el('button', { type: 'button', className: 'wait-tile', onclick: go, disabled: !go }, icon(ic, 'icon'), el('span', {}, el('b', { textContent: title }), el('small', { textContent: sub })));
@@ -1380,6 +1395,7 @@ export function mountMap(section, app) {
         toDraw ? tile('sigil', `${toDraw} set piece${toDraw === 1 ? '' : 's'}`, 'to draw', () => toEnchanter()) : null,
         road ? tile('signpost', 'On the road', road === 1 ? 'something happened' : `${road} things happened`, () => app.road()) : null,
         backNow(save).length ? tile('guild', backTitle(save), 'from an errand', () => app.errandsBack()) : null,
+        save.map && !digging ? tile(KMARK.map, MAP_TEXT.title, mapKnown(save.map) ? 'one place left' : `${save.map.pieces} of 4 pieces`, () => app.map()) : null,
         retire ? tile('laurel', 'Retire', 'the story is told', () => app.retire()) : null,
       ].filter(Boolean);
       waiting.hidden = !tiles.length;
@@ -1388,7 +1404,7 @@ export function mountMap(section, app) {
 
     // the map
     const along = companionIn(hero);
-    const key = `${view}|${hero.level}|${hero.arc}|${hero.chapters}|${a.zone}|${a.kind}|${a.run ?? ''}|${hero.injuries}|${along ?? ''}|${along ? rankOf(hero, along) : ''}|${hero.hired.length}|${hero.rival.given}|${hero.rival.zone}|${hero.rival.fate}|${hero.rival.defeats}|${picked?.rival ? 'r' : ''}|${picked?.region ?? ''}|${picked?.zone ?? ''}|${picked?.place ?? ''}|${picked?.run ?? ''}|${keepStageOf(keepTotal(hero))}`;
+    const key = `${mapSig(save)}|${view}|${hero.level}|${hero.arc}|${hero.chapters}|${a.zone}|${a.kind}|${a.run ?? ''}|${hero.injuries}|${along ?? ''}|${along ? rankOf(hero, along) : ''}|${hero.hired.length}|${hero.rival.given}|${hero.rival.zone}|${hero.rival.fate}|${hero.rival.defeats}|${picked?.rival ? 'r' : ''}|${picked?.region ?? ''}|${picked?.zone ?? ''}|${picked?.place ?? ''}|${picked?.run ?? ''}|${keepStageOf(keepTotal(hero))}`;
     if (key !== mapKey) {
       mapKey = key;
       svgNow?.remove();
@@ -1445,11 +1461,11 @@ export function mountMap(section, app) {
       roomLeft(inRoom - a.elapsed);
     } else {
       lastRun = null;
-      scene.update({ zone, backdrop: zone.backdrop, walking: questing, camp: !questing, sit: resting, look: lookOf(hero), key: gearKey(hero), partner: partnerOf(save) });
+      scene.update({ zone, backdrop: zone.backdrop, walking: questing, camp: !questing && !digging, sit: resting, dig: digging ? digStage(a) : null, look: digging ? digLook(hero) : lookOf(hero), key: gearKey(hero), partner: partnerOf(save) });
       setText(where, zone.name);
-      setText(task, questing ? zone.tasks[a.task] ?? zone.tasks[0] : resting ? `${hero.name} is resting by the fire.` : `${hero.name} is at camp, waiting for word.`);
-      beatBar.hidden = !questing && !resting;
-      beatBar.set(resting ? a.elapsed / a.restFor : a.beat / BEAT);
+      setText(task, questing ? zone.tasks[a.task] ?? zone.tasks[0] : digging ? `${fill(MAP_TEXT.digging, { zone: inLine(zone.name) })}.` : resting ? `${hero.name} is resting by the fire.` : `${hero.name} is at camp, waiting for word.`);
+      beatBar.hidden = !questing && !resting && !digging;
+      beatBar.set(digging ? a.elapsed / DIG_SECONDS : resting ? a.elapsed / a.restFor : a.beat / BEAT);
       roomLeft(null);
     }
     runBox.hidden = !running;
@@ -1475,6 +1491,9 @@ export function mountMap(section, app) {
       const b = a.bank;
       setText(rates, `Banked so far: ${num(b.xp)} XP, ${num(b.gold)} gold, ${b.finds} ${b.finds === 1 ? 'find' : 'finds'}. A failed room keeps it.`);
       setText(nextRoll, a.blessing ? `Blessed: ${BLESSING_TEXT[a.blessing]} for the rest of the run.` : `Then questing in ${zone.name.replace(/^The /, 'the ')} for the rest of the eight hours.`);
+    } else if (digging) {
+      setText(rates, 'No fights and no wounds. If it\'s the wrong place, it\'s crossed off the map.');
+      setText(nextRoll, `Then questing in ${inLine(ZONE_BY_ID[a.home ?? a.zone].name)} for the rest of the eight hours.`);
     } else if (resting) {
       setText(rates, `Resting heals: four hours for one injury, six for both (the temple in Millbrook heals sooner, for gold). Then questing in ${inLine(zone.name)} for whatever is left of the eight hours.`);
       setText(nextRoll, `${hero.injuries === 1 ? 'One injury' : `${hero.injuries} injuries`} now.`);

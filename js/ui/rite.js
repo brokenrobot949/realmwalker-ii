@@ -13,6 +13,7 @@ import { storyOf } from '../runs.js';
 import { retireBlocked, boonOfferText, inheritance } from '../legacy.js';
 import { lookFrom } from '../looks.js';
 import { lookArt } from './gear.js';
+import { treasureName } from './treasure.js';
 import { el, put, btn, num } from './dom.js';
 import { icon } from './icons.js';
 import { sealSvg } from './seal.js';
@@ -28,7 +29,7 @@ const ORDER = SLOTS.map((s) => s.id);
 export const lookName = (id) => {
   const l = lookFrom(id);
   if (!l) return '';
-  return l.sig ? `the ${CLASSES[l.sig].name}'s own ${SLOT_NAME[l.slot].toLowerCase()}` : `${RARITIES[l.rarity].name}${l.set ? ` ${SET_BY_ID[l.set].word}` : ''}${l.kind ? ` ${l.kind}` : ''} ${SLOT_NAME[l.slot].toLowerCase()}`;
+  return l.treasure ? treasureName(id) : l.sig ? `the ${CLASSES[l.sig].name}'s own ${SLOT_NAME[l.slot].toLowerCase()}` : `${RARITIES[l.rarity].name}${l.set ? ` ${SET_BY_ID[l.set].word}` : ''}${l.kind ? ` ${l.kind}` : ''} ${SLOT_NAME[l.slot].toLowerCase()}`;
 };
 
 // The notice once the story is told: the Map's under its top line, the Hero tab's under the name. null before.
@@ -96,7 +97,7 @@ export function showRite(root, { save, onDone }) {
           btn('Back', () => { step = 2; draw(); }, 'btn wide')));
     } else {
       const bySlot = Object.fromEntries(ORDER.map((slot) => [slot, []]));
-      for (const id of hero.wardrobe) { const l = lookFrom(id); if (l) bySlot[l.slot].push(id); }
+      for (const id of hero.wardrobe) { const l = lookFrom(id); if (l && !l.treasure) bySlot[l.slot].push(id); }
       const l = kept ? lookFrom(kept) : null;
       put(body, steps(), head(RITE.lookTitle),
         el('p', { className: 'sub', textContent: fill(RITE.lookIntro, { name }) }),

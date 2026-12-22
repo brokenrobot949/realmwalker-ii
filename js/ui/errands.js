@@ -8,6 +8,10 @@ import { COMPANIONS } from '../../data/companions.js';
 import { DRINK_BY_ID } from '../../data/town.js';
 import { OPEN_ERRANDS, errandOf, isAway, awayNow, backNow, sendBlocked, collectBlocked, suits, ERRAND_BY_ID } from '../errands.js';
 import { ERRAND_PAY } from '../../data/errands.js';
+import { errandShut } from '../errands.js';
+import { MAP_TEXT } from '../../data/treasures.js';
+import { NOTHING } from '../../data/errands.js';
+import { pieceLine } from './treasure.js';
 import { rankOf } from '../guild.js';
 import { firstName } from '../chronicle.js';
 import { portrait } from './guild.js';
@@ -49,7 +53,8 @@ export function showErrands(root, { save, app, who }) {
   const close = card(root, ERRAND_TEXT.send, el('p', { className: 'road-kicker' }, icon('guild', 'icon'), 'The Adventurers\' Guild'), el('h2', { textContent: ERRAND_TEXT.send }), figure(save, who),
     el('p', { className: 'sub', textContent: fill(ERRAND_TEXT.pick, { first, hero: firstName(save.hero) }) }), acts);
   put(acts, OPEN_ERRANDS.map((e) => {
-    const own = suits(who, e.id);
+    const own = suits(who, e.id), shut = errandShut(save, e.id); // a rumour only while there is a piece to find
+    if (shut) return el('button', { type: 'button', className: 'btn wide road-door', disabled: true }, el('span', { textContent: e.name }), el('small', { textContent: fill(shut === 'enough' ? MAP_TEXT.enough : ERRAND_TEXT[shut], { hero: firstName(save.hero) }) }));
     return el('button', { type: 'button', className: `btn wide road-door${own ? ' suits' : ''}`, onclick: () => { close(); app.send(who, e.id); } },
       el('span', { textContent: e.name }), el('small', { textContent: `${e.brings}${own ? `, ${e.best}` : ''}`.replace(/^./, (c) => c.toUpperCase()) }),
       own ? el('small', { className: 'suits-line', textContent: fill(ERRAND_TEXT.suits, { first }) }) : null);
@@ -64,12 +69,13 @@ export function showBack(root, { save, app, who = null }) {
   const hero = save.hero, first = shortOf(x.who), acts = el('div', { className: 'road-acts' }), gift = el('div', { className: 'road-body' });
   const drinkWords = (id) => fill(ERRAND_TEXT.gift.herbs, { drink: DRINK_BY_ID[id].name, does: DRINK_BY_ID[id].does });
   const close = card(root, fill(ERRAND_TEXT.back, { first }), el('p', { className: 'road-kicker' }, icon('signpost', 'icon'), ERRAND_BY_ID[x.id].name), el('h2', { textContent: fill(ERRAND_TEXT.back, { first }) }), figure(save, x.who),
-    el('p', { className: 'road-text', textContent: `“${LINES[x.who][x.id][x.line]}”` }), gift, acts);
+    el('p', { className: 'road-text', textContent: `“${x.id === 'rumour' && !x.n ? NOTHING[x.who] : LINES[x.who][x.id][x.line]}”` }), gift, acts);
   const take = (drink) => {
     app.collect(x.who, drink);
+    const piece = x.id === 'rumour' && x.n && save.map;
     const left = backNow(save).length;
-    put(gift, el('p', { className: 'sub', textContent: hero.companion === x.who && x.along ? fill(ERRAND_TEXT.again, { first, hero: firstName(hero) }) : '' }));
-    put(acts, left ? btn(`Next (${left} left)`, () => showBack(root, { save, app }), 'btn primary wide') : btn('Done', close, 'btn primary wide'),
+    put(gift, piece ? el('p', { className: 'road-text', textContent: pieceLine(save.map) }) : null, el('p', { className: 'sub', textContent: hero.companion === x.who && x.along ? fill(ERRAND_TEXT.again, { first, hero: firstName(hero) }) : '' }));
+    put(acts, left ? btn(`Next (${left} left)`, () => showBack(root, { save, app }), 'btn primary wide') : btn('Done', close, 'btn primary wide'), piece ? btn('Look at the map', () => app.map(), 'btn wide') : null,
       sendBlocked(save, x.who) ? null : btn(`Send ${first} out again`, () => showErrands(root, { save, app, who: x.who }), 'btn wide'));
     acts.querySelector('.btn').focus({ preventScroll: true });
   };
@@ -80,8 +86,8 @@ export function showBack(root, { save, app, who = null }) {
     put(gift, el('p', { className: 'road-gift', textContent: fill(ERRAND_TEXT.drink, { first }) }));
     put(acts, ERRAND_PAY.drinks.map((id) => btn(drinkWords(id), () => take(id), 'btn primary wide errand-drink')));
   } else {
-    put(gift, el('p', { className: 'road-gift', textContent: x.id === 'herbs' ? drinkWords(x.drink) : fill(ERRAND_TEXT.gift[x.id], { n: num(x.n) }) }));
-    put(acts, btn(x.id === 'herbs' ? 'Drink it' : 'Take it', () => take(null), 'btn primary wide'));
+    put(gift, el('p', { className: 'road-gift', textContent: x.id === 'herbs' ? drinkWords(x.drink) : x.id === 'rumour' && !x.n ? '' : fill(ERRAND_TEXT.gift[x.id], { n: num(x.n) }) }));
+    put(acts, btn(x.id === 'herbs' ? 'Drink it' : x.id === 'rumour' && !x.n ? 'Never mind' : 'Take it', () => take(null), 'btn primary wide'));
   }
   acts.querySelector('.btn').focus({ preventScroll: true });
 }

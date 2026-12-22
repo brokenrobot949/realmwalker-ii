@@ -99,6 +99,8 @@
 //  38. The vows: sworn at the rite only, one at a time until one has been kept, then two; each broken by what it forbids and asked about
 //      first, never by the game putting a find on; the same in one call as a second at a time; kept when the story is told; they
 //      change no power, chance, pay or dice; a save from version 22 loads.
+//  41. Treasure maps: the pieces and the places they leave, rumours, the dig (one call against a second at a time), the Cabinet and its
+//      looks, the rite, no chance or bonus changed, a save from version 24 loads.
 // Prints what it found and exits with an error if any check fails. The careers, gold, gear, dungeons and the class forks
 // are in tools/simulate.mjs; both use the same player (tools/play.mjs).
 
@@ -109,6 +111,9 @@ import { isDeepStrictEqual } from 'node:util';
 import { exportSave, importSave, migrate, unlisted, toStored, SAVE_VERSION } from '../js/save.js';
 import { startQuest, startRun, startRest, tithe, halveRest, runBlocked, seenEnding, evolve, hire, takeAlong, learn, respec, salvage, setSalvage, enchant,
   lookInShop, buy, upgrade, reforge, drink, openFind, show } from '../js/actions.js';
+import { startDig, seenTreasures } from '../js/actions.js';
+import { addPiece, digBlocked, dugUp, giveLooks, riddlesOf, rumourBlocked, treasureLook, unseen } from '../js/treasure.js';
+import { NOTHING as ERRAND_NOTHING } from '../data/errands.js';
 import { wrapFor, lookId, lookFrom, wornId, drawnGear, sealedSlots, showCost, canShow } from '../js/looks.js';
 import { heroLook } from '../js/sprite.js';
 import { attackOf, PET_REACH } from '../js/ui/dom.js';
@@ -203,7 +208,7 @@ import { VOWS, VOW_IDS, VOW_BY_ID } from '../data/vows.js';
 import { breaks, sworn, vowsAllowed } from '../js/vows.js';
 import { wear } from '../js/actions.js';
 import { STORY_BY_ID } from '../data/stories.js';
-import { TREASURES, treasureRefs } from '../data/treasures.js';
+import { TREASURES, TREASURE_IN, RIDDLES, treasureRefs } from '../data/treasures.js';
 import { KEEPSAKES, keepsakePixels, holePixels, mapPixels, HOLES } from '../js/ui/treasure-px.js';
 import { LAYERS as BAKED_LAYERS } from '../data/sprite-layers.js';
 import { CREDITS as ART_CREDITS } from '../data/credits.js';
@@ -4148,6 +4153,20 @@ console.log('\n35. Every script of the game and the sprite lab parses (14 Decemb
   const ran = spawnSync(process.execPath, ['--experimental-vm-modules', '--no-warnings', '-e', parse],
     { cwd: fileURLToPath(new URL('..', import.meta.url)), encoding: 'utf8', env: { ...process.env, RW2_FILES: JSON.stringify(files) } });
   const bad = ran.status === 0 ? JSON.parse(ran.stdout) : [`the parser did not run (${(ran.stderr || String(ran.error)).trim().slice(0, 200)})`];
+  // and every name a script imports is one the file it names exports (a slip there stops the whole game loading)
+  const source = Object.fromEntries(files.map((f) => [f, readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')]));
+  const exported = (f) => new Set([...source[f].matchAll(/^export (?:async )?(?:const|let|function\*?|class) (\w+)/gm)].map((m) => m[1])
+    .concat([...source[f].matchAll(/^export \{([^}]*)\}/gm)].flatMap((m) => m[1].split(',').map((x) => x.trim().split(/ as /).at(-1)))));
+  const lost = [];
+  for (const f of files) {
+    for (const m of source[f].matchAll(/^import \{([^}]*)\} from '([^']+)'/gm)) {
+      const at = new URL(m[2], `file:///${f}`).pathname.slice(1);
+      if (!source[at]) { lost.push(`${f}: no file ${m[2]}`); continue; }
+      const has = exported(at);
+      for (const n of m[1].split(',').map((x) => x.trim().split(/ as /)[0]).filter(Boolean)) if (!has.has(n)) lost.push(`${f}: ${m[2]} has no ${n}`);
+    }
+  }
+  check(lost.length === 0, `every name imported is there to import${lost.length ? `: ${lost.slice(0, 6).join('; ')}` : ''}`);
   check(files.length > 90 && bad.length === 0, `every script parses as a module (${files.length} in js/, js/ui/ and data/)${bad.length ? `: ${bad.join('; ')}` : ''}`);
 }
 
@@ -4428,7 +4447,7 @@ console.log('\n38. The vows: something a new hero swears at the rite and holds t
   }
 }
 
-console.log('\n39. Errands and treasure maps, the words and the looks (the errands are in the game: section 40; the maps wait for step 4)');
+console.log('\n39. Errands and treasure maps, the words and the looks (in the game: sections 40 and 41)');
 {
   const r = spawnSync(process.execPath, [fileURLToPath(new URL('./errands-maps-words.mjs', import.meta.url)), 'check'], { encoding: 'utf8' });
   check(r.status === 0, `every line fits its place: ${(r.stdout + r.stderr).trim()}`);
@@ -4474,8 +4493,8 @@ console.log('\n40. Errands: a companion who stays behind is sent for dust, herbs
     act(s, startRun(s, 'ashen_crypt', 'steady'));
     const busy = sendBlocked(s, 'osric') === 'run' && sendErrand(s, 'rival', 'nest').length === 0 && s.hero.errands.length === 2;
     check(gone && stays && one && four === 1 && two && busy, 'one away at a time, two from level 5 of the Guild hall; away, they cannot be taken along; the one in the run cannot be sent; setting out writes nothing');
-    const r = guildful(); send(r, 'durra', 'rumour'); const young = fresh('human', 'squire', 40002); send(young, 'durra', 'nest');
-    check(r.hero.errands.length === 0 && young.hero.errands.length === 0, 'no rumours yet (they come with the maps), and nobody not hired is sent');
+    const r = guildful(); r.hero.level = 11; send(r, 'durra', 'rumour'); const young = fresh('human', 'squire', 40002); send(young, 'durra', 'nest');
+    check(r.hero.errands.length === 0 && young.hero.errands.length === 0, 'no rumours before level 12, and nobody not hired is sent');
     const c = guildful('sable'); act(c, startRun(c, STORY_BY_ID[c.hero.arc].chapters[0].id, 'steady'));
     check(sendBlocked(c, 'sable') === null, 'in a chapter the hired companion waits at camp, and can be sent');
   }
@@ -4562,6 +4581,111 @@ console.log('\n40. Errands: a companion who stays behind is sent for dust, herbs
     const dropped = sent === 1 && s.hall.at(-1).companion === 'tamsin' && s.hero.errands.length === 0 && Object.values(s.hero.sent).every((n) => n === 0);
     s.hero.level = 5; send(s, 'tamsin', 'cart'); catchUp(s, s.clock + 9 * HOUR); act(s, collect(s, 'tamsin'));
     check(dropped && s.hero.vows[0].state === '' && s.hero.companion === null, 'at the rite an errand is dropped; under the Vow of Solitude companions still run errands, and stay behind after');
+  }
+}
+
+console.log('\n41. Treasure maps: the pieces, the dig, the Cabinet (save version 25)');
+{
+  const v24 = JSON.parse(readFileSync(new URL('./fixtures/save-v24.json', import.meta.url), 'utf8')), old = migrate(v24);
+  check(v24.version === 24 && old.version === SAVE_VERSION && SAVE_VERSION >= 25 && old.map === null && old.maps === 0 && old.cabinet.length === 0 && isDeepStrictEqual(old.hero, v24.hero) && unlisted(toStored(old)).length === 0,
+    `a version-24 save (a level-${old.hero.level} ${old.hero.race} ${old.hero.cls} with a companion on an errand) loads as version ${SAVE_VERSION}: no map, an empty Cabinet, and the hero unchanged`);
+
+  const hunter = (level = 20, seed = 41001) => { const s = fresh('human', 'squire', seed); Object.assign(s.hero, { level, hired: [...COMPANION_IDS], gold: 100 }); return s; };
+  const digFor = (s, zone) => { act(s, startDig(s, zone)); return catchUp(s, s.clock + 1800 * 1000); };
+
+  // the pieces: over many maps, at several levels
+  {
+    let right = true, kept = true, sizes = true, open = true, riddles = true; const where = new Set();
+    for (let i = 0; i < 600; i++) {
+      const s = hunter([12, 20, 40, 60][i % 4]), n = ZONES.filter((z) => z.level <= s.hero.level).length;
+      s.hero.id = `m${i}`;
+      if (i % 3 === 0) s.cabinet = TREASURES.slice(0, 2).map((t) => ({ id: t.id, by: 'A', level: 9, at: 1, told: true }));
+      const rng = s.rng; let was = null;
+      for (let p = 1; p <= 4; p++) {
+        addPiece(s);
+        const m = s.map;
+        right &&= m.zones.includes(m.zone) && !dugUp(s, TREASURE_IN[m.zone].id);
+        kept &&= !was || m.zones.every((z) => was.includes(z));
+        open &&= m.zones.every((z) => ZONE_BY_ID[z].level <= s.hero.level && !dugUp(s, TREASURE_IN[z].id));
+        sizes &&= m.pieces === p && m.zones.length <= [6, 3, 2, 1][p - 1] && (p > 1 || m.zones.length === Math.min(6, n - s.cabinet.length));
+        riddles &&= riddlesOf(m).length === p && new Set(riddlesOf(m)).size === p && riddlesOf(m).every((r) => RIDDLES[m.zone].includes(r));
+        was = m.zones;
+      }
+      where.add(s.map.zone); right &&= s.rng === rng;
+    }
+    check(right && kept && open && sizes && riddles && where.size === ZONES.length, 'a map always holds the right zone, only open zones with a treasure still buried; six places at most, then three, two and one; a riddle a piece; no game dice rolled; every zone comes up');
+  }
+
+  // rumours: when they can be followed, and what they bring
+  {
+    const s = hunter(11), young = rumourBlocked(s); act(s, sendErrand(s, 'tamsin', 'rumour')); const none = s.hero.errands.length;
+    s.hero.level = 12; let got = 0, always = 0;
+    for (let i = 0; i < 400; i++) { s.hero.sent.nell = i; s.hero.sent.liesl = i; got += newErrand(s, 'nell', 'rumour').n; always += newErrand(s, 'liesl', 'rumour').n; }
+    act(s, sendErrand(s, 'tamsin', 'rumour')); catchUp(s, s.clock + 9 * HOUR); act(s, collect(s, 'tamsin'));
+    const one = s.map?.pieces === 1 && s.chronicle.some((l) => l.text.startsWith('Tamsin followed a rumour and came back with a piece of a map.'));
+    s.hero.keep.guild = 5; s.map.pieces = 3; s.map.zones = ZONES.slice(0, 2).map((z) => z.id); s.map.zone = s.map.zones[0];
+    act(s, sendErrand(s, 'tamsin', 'rumour')); act(s, sendErrand(s, 'liesl', 'rumour'));
+    const enough = s.hero.errands.length === 1 && rumourBlocked(s) === 'enough';
+    s.hero.errands = []; s.map.pieces = 4;
+    check(young === 'young' && none === 0 && got > 150 && got < 250 && always === 400 && one && enough && rumourBlocked(s) === 'whole', `rumours from level 12: a piece ${got} times in 400, always from a Delver; none once the map is whole, or while the last piece is being fetched`);
+    const e = hunter(); let quiet = null;
+    for (let i = 0; i < 20 && !quiet; i++) { e.hero.sent.nell = i; if (!newErrand(e, 'nell', 'rumour').n) quiet = i; }
+    e.hero.sent.nell = quiet; act(e, sendErrand(e, 'nell', 'rumour')); catchUp(e, e.clock + 9 * HOUR); act(e, collect(e, 'nell'));
+    check(quiet != null && e.map === null && e.chronicle.some((l) => l.text === `Nell followed a rumour and came back with sore feet. “${ERRAND_NOTHING.nell}”`), 'a rumour that comes to nothing brings nothing, and says so');
+  }
+
+  // the dig: a wrong place, the right one, a cache
+  {
+    const s = hunter(); addPiece(s);
+    const zone = s.map.zone, wrong = s.map.zones.find((z) => z !== zone), left = s.map.zones.length, locked = ZONES.find((z) => z.level > 20).id;
+    const barred = startDig(s, locked).length === 0 && s.activity.kind === 'quest';
+    const home = s.activity.zone;
+    act(s, startDig(s, wrong));
+    const busy = s.activity.kind === 'dig' && [runBlocked(s, RUN_BY_ID.ashen_crypt), arenaBlocked(s), roadBlocked(s), digBlocked(s, zone)].every(Boolean) && startQuest(s, 'millbrook').length === 0 && startRest(s).length === 0;
+    const xp = s.hero.stats.xp ?? 0, half = catchUp(s, s.clock + 1799 * 1000).events, after = catchUp(s, s.clock + 1000).events;
+    check(barred && busy && half.length === 0 && after.some((e) => e.type === 'dig' && e.wrong != null && e.left === left - 1) && s.activity.kind === 'quest' && s.activity.zone === home && s.activity.home === null && s.activity.secs === 1800 && !s.map.zones.includes(wrong) &&
+      s.hero.injuries === 0 && s.chronicle.some((l) => l.k === 'map' && l.text.includes('That leaves')), 'a dig is half an hour with nothing else to do, never a wound; the wrong place is crossed off and told, then the hero goes back to where they were questing');
+    const story = digFor(s, zone);
+    const x = s.cabinet[0], t = TREASURE_IN[zone];
+    check(s.map === null && s.cabinet.length === 1 && x.id === t.id && x.by === s.hero.name && x.level === 20 && unseen(s).length === 1 && s.earned.some((e) => e.id === 'x_marks_it') && awayStory(s, story.events, story.written).moments.some((m) => m.k === 'map'),
+      'the right place: the treasure stands in the Cabinet with who dug it up, the map is done with, and X Marks It is earned');
+    act(s, seenTreasures(s)); check(unseen(s).length === 0, 'and it is shown once');
+    const c = hunter(12); c.cabinet = TREASURES.filter((y) => ZONE_BY_ID[y.zone].level <= 12).map((y) => ({ id: y.id, by: 'A', level: 9, at: 1, told: true }));
+    for (let i = 0; i < 4; i++) addPiece(c);
+    const best = bestZone(c.hero), dust = c.hero.dust, gold = c.hero.gold, n = c.cabinet.length;
+    act(c, startDig(c, c.map.zone)); const paid = catchUp(c, c.clock + 1800 * 1000).events.find((e) => e.type === 'dig');
+    check(paid.gold === Math.round(best.goldPerHour * 2) && paid.dust === 100 && c.hero.gold === gold + paid.gold && c.hero.dust === dust + 100 && c.cabinet.length === n && c.map === null, `every treasure in reach dug up: a cache of two hours' gold (${fmt(paid.gold)}) and 100 dust`);
+  }
+
+  // one call equals a second at a time and through the save string; no dice for a dig but the questing after it
+  {
+    for (const place of [0, 1]) {
+      const a = hunter(20, 41010); a.tz = null; // (no decree: it is told once a gap, however many midnights)
+      addPiece(a);
+      act(a, startDig(a, place ? a.map.zone : a.map.zones.find((z) => z !== a.map.zone))); catchUp(a, a.clock + 600 * 1000);
+      const b = structuredClone(a), c = importSave(exportSave(a)), until = a.clock + 3 * HOUR;
+      catchUp(a, until); catchUp(c, until); while (b.clock < until) catchUp(b, b.clock + 1000);
+      check(same(a, b) && same(a, c) && unlisted(toStored(a)).length === 0, `a dig in the ${place ? 'right' : 'wrong'} place: one call equals a second at a time, and the save string keeps it`);
+    }
+  }
+
+  // the looks: every hero's, free, and nothing but looks
+  {
+    const s = migrate(JSON.parse(readFileSync(new URL('./fixtures/save-v22.json', import.meta.url), 'utf8'))), was = structuredClone(s);
+    if (s.activity.kind === 'run') { catchUp(s, s.clock + 9 * HOUR); catchUp(was, was.clock + 9 * HOUR); }
+    s.cabinet = TREASURES.map((t) => ({ id: t.id, by: 'Brynn', level: 30, at: 1, told: true })); giveLooks(s);
+    const looks = TREASURES.filter((t) => t.kind === 'look'), odds = [...RUNS, ...WORLD_RUNS].every((d) => clearChance(s.hero, d) === clearChance(was.hero, d)) && isDeepStrictEqual(bonuses(s.hero), bonuses(was.hero));
+    const drawn = looks.every((t) => { const id = treasureLook(t.id); act(s, show(s, t.slot, id)); return s.hero.show[t.slot] === id && showCost(id) === 0 && lookFrom(id).slot === t.slot && isDeepStrictEqual(drawnGear(s.hero)[t.slot].layers, t.layers) && heroLook({ ...s.hero, gear: drawnGear(s.hero) }).refs.length > 0; });
+    check(odds && drawn && s.hero.dust === was.hero.dust, `the ${looks.length} looks show for no dust, drawn in their own layers, and a full Cabinet changes no chance and no bonus`);
+    addPiece(s); const map = structuredClone(s.map), legend = s.hero.name; s.hero.level = Math.max(s.hero.level, 60);
+    act(s, openRite(s)); const no = rebirth(s, { boon: s.hero.offer[0], kept: treasureLook('thinking_hat'), vows: [], name: 'Wenna Holt', cls: 'squire', look: defaultLook('human') }).length === 0;
+    act(s, rebirth(s, { boon: s.hero.offer[0], kept: null, vows: [], name: 'Wenna Holt', cls: 'squire', look: defaultLook('human') }));
+    act(s, show(s, 'helm', treasureLook('thinking_hat')));
+    check(no && s.hero.level === 1 && isDeepStrictEqual(s.map, map) && s.map.by === legend && s.cabinet.length === 15 && looks.every((t) => s.hero.wardrobe.includes(treasureLook(t.id))) && s.hero.show.helm === treasureLook('thinking_hat') && s.hall.at(-1).show.cloak === treasureLook('unsung_cloak'),
+      'at the rite the unfinished map and the Cabinet pass to the next hero, who may wear its looks from level 1; the legend keeps theirs');
+    const far = map.zones.find((z) => ZONE_BY_ID[z].level > 1); check(!far || (digBlocked(s, far) === 'closed' && startDig(s, far).length === 0), 'and they dig only in zones they have opened');
+    const bad = structuredClone(toStored(s)); bad.map = { ...map, zones: map.zones.filter((z) => z !== map.zone) }; bad.activity.kind = 'dig'; bad.cabinet.push(bad.cabinet[0], { id: 'nothing' });
+    const tidy = migrate(bad); check(tidy.map === null && tidy.activity.kind === 'camp' && tidy.cabinet.length === 15, 'a damaged save is tidied');
   }
 }
 

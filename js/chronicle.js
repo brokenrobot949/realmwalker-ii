@@ -27,7 +27,8 @@ import { WORLD_LINES } from '../data/bosses.js';
 import { RITE, BOON_BY_ID, HALL as HALL_TEXT, PLINTHS } from '../data/legacy.js';
 import { VOW_TEXT, VOW_BY_ID } from '../data/vows.js';
 import { holds } from './vows.js';
-import { ERRAND_TEXT, LINES as ERRAND_LINES } from '../data/errands.js';
+import { ERRAND_TEXT, LINES as ERRAND_LINES, NOTHING as ERRAND_NOTHING } from '../data/errands.js';
+import { MAP_TEXT, TREASURE_BY_ID } from '../data/treasures.js';
 import { KEEP_TEXT, BUILDING_BY_ID } from '../data/stronghold.js';
 import { rivalWords, rivalFor, rivalFirst, RECKONING_AT, CLASS_STEPS } from './nemesis.js';
 
@@ -183,7 +184,9 @@ function lineFor(save, e) {
     }
     // the Adventurers' Guild (Phase 4, step 3)
     case 'hire': return line('guild', fill(e.gold ? GUILD_LINES.hire : GUILD_LINES.hireFree, guildWords(e)), e.gold ? {} : { hl: true });
-    case 'errand': return line('guild', `${fill(ERRAND_TEXT.told[e.errand], { first: COMPANIONS[e.companion].short, n: num(e.n), drink: DRINK_BY_ID[e.drink]?.name })} “${ERRAND_LINES[e.companion][e.errand][e.line]}”`);
+    case 'errand': return line('guild', e.errand === 'rumour' && !e.n ? `${fill(ERRAND_TEXT.told.nothing, { first: COMPANIONS[e.companion].short })} “${ERRAND_NOTHING[e.companion]}”` : `${fill(ERRAND_TEXT.told[e.errand], { first: COMPANIONS[e.companion].short, n: num(e.n), drink: DRINK_BY_ID[e.drink]?.name })} “${ERRAND_LINES[e.companion][e.errand][e.line]}”`);
+    // a treasure map's dig (js/treasure.js)
+    case 'dig': return line('map', digWords(e, firstName(hero)), { hl: !!e.found });
     case 'errandBack': return null; // told on the Map and in "While you were away"; its line is written once they are met
     case 'along': return line('guild', fill(GUILD_LINES.along, guildWords(e)));
     case 'bond': {
@@ -469,6 +472,15 @@ export function awayResults(save, events) {
 // "While you were away", from the events of the gap and the lines they wrote: the story moments worth telling
 // (levels gained, new zones, the best finds, a few of the zone's own moments, the session ending), in order, and
 // the totals.
+const num = (n) => n.toLocaleString('en-GB');
+// What a dig turned up, in words (a new wrong-place line each time, then the places left).
+export function digWords(e, first) {
+  const zone = inLine(ZONE_BY_ID[e.zone].name);
+  if (e.found) return fill(MAP_TEXT.found, { first, zone, treasure: TREASURE_BY_ID[e.found].name.replace(/^(The|An|A) /, (m) => m.toLowerCase()) });
+  if (e.gold) return fill(MAP_TEXT.cache, { first, zone, gold: num(e.gold), dust: num(e.dust) });
+  return `${fill(MAP_TEXT.wrong[e.wrong], { first, hero: first, zone })} ${fill(MAP_TEXT.crossed, { zone, left: e.left === 1 ? 'one place' : `${e.left} places` })}`;
+}
+
 export function awayStory(save, events, written) {
   const hero = save.hero;
   const tally = { xp: 0, gold: 0, found: 0, worn: 0, dust: 0, from: null, to: null, renown: 0, runs: 0, cleared: 0 };
@@ -491,6 +503,7 @@ export function awayStory(save, events, written) {
   // duels with the Nemesis (Phase 6, step 4), each in one line
   for (const e of events) if (e.type === 'duel') picked.push({ at: e.at, k: 'nemesis', hl: e.won, text: `${firstName(hero)} ${rivalWords(e.won ? RIVAL_TEXT.awayWon : RIVAL_TEXT.awayLost, hero, { zone: inLine(ZONE_BY_ID[e.zone].name) })}.` });
   // companions back from an errand (js/errands.js), waiting to be met
+  for (const e of events) if (e.type === 'dig') { picked.push({ at: e.at, k: 'map', hl: !!e.found, text: digWords(e, firstName(hero)) }); tally.dust += e.dust ?? 0; }
   for (const e of events) if (e.type === 'errandBack') picked.push({ at: e.at, k: 'guild', text: fill(ERRAND_TEXT.back, { first: COMPANIONS[e.companion].short }) });
   // encounters on the road that happened while away and still wait (Phase 6, step 3), in one line
   const met = events.filter((e) => e.type === 'encounter');

@@ -1,7 +1,7 @@
 // The Legacy tab (Phase 7, step 2; Rob's choice 10): it took the Chronicle tab's place, with four sub-tabs held at the top while
 // they scroll. Hall: every hero who retired, alone on a stone plinth in their final look with a plaque (the crest, name and title,
 // race and class, level and renown, the highest power they ever had); tapping one opens their page (who they were, their record, up to 30 deeds, how their rivalry
-// ended); under them the glass case, every Mythic weapon and rival's trophy a legend carried at the end. Bestiary and
+// ended); under them the glass case, every Mythic weapon and rival's trophy a legend carried at the end, and the Cabinet (js/ui/treasure.js). Bestiary and
 // Achievements (step 4): js/ui/bestiary.js and js/ui/achievements.js. Chronicle: the hero's story, as the Chronicle tab was.
 
 import { RACES } from '../../data/races.js';
@@ -22,6 +22,7 @@ import { mountAchievements } from './achievements.js';
 import { el, put, btn, num, lookOf, PET_REACH } from './dom.js';
 import { icon, KMARK } from './icons.js';
 import { sealSvg } from './seal.js';
+import { cabinetBox } from './treasure.js';
 import { VOW_BY_ID, VOW_TEXT } from '../../data/vows.js';
 
 const fill = (text, vals) => text.replace(/\{(\w+)\}/g, (m, k) => (vals[k] ?? m));
@@ -53,8 +54,8 @@ export function mountLegacy(section, app) {
   let hallKey = '';
   function drawHall() {
     const hall = save.hall;
-    if (!hall.length) return put(panes.hall, el('p', { className: 'hint', textContent: HALL.empty }), caseBox(hall));
-    put(panes.hall, el('div', { className: 'hall' }, hall.map((l, i) => legendCard(l, () => showLegend(section.closest('#game') ?? document.body, l, app)))), caseBox(hall));
+    if (!hall.length) return put(panes.hall, el('p', { className: 'hint', textContent: HALL.empty }), caseBox(hall), cabinetBox(save));
+    put(panes.hall, el('div', { className: 'hall' }, hall.map((l, i) => legendCard(l, () => showLegend(section.closest('#game') ?? document.body, l, app)))), caseBox(hall), cabinetBox(save));
   }
   function update(s) {
     save = s;
@@ -62,7 +63,7 @@ export function mountLegacy(section, app) {
     if (pane === 'bestiary') bestiary.update(s);
     if (pane === 'achievements') achievements.update(s);
     if (pane === 'hall') {
-      const k = `${s.hall.length}|${s.hall.at(-1)?.retired ?? ''}|${s.hall.map((l) => l.plinth).join('')}`;
+      const k = `${s.hall.length}|${s.hall.at(-1)?.retired ?? ''}|${s.hall.map((l) => l.plinth).join('')}|${s.cabinet.length}`;
       if (k !== hallKey) { hallKey = k; drawHall(); }
     }
   }

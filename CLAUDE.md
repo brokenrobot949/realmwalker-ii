@@ -135,8 +135,9 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   wardrobe has its sigil drawn free (`hero.sigils`), the worn ones carried (`hero.carry`), no dust spent on sigils (`stats.sigils`);
   `UPGRADES[21]` a version-21 save, the highest power: the living hero's (`hero.peak`) starts from their power now, a legend's (`peak`)
   is worked out from what the Hall kept and marked `peakLeast` (`recallPeaks` in `js/legacy.js`);
-  `UPGRADES[22]` a version-23 save, the vows: none sworn (`vows` empty on the hero and on every legend);
-  `tools/fixtures/save-v1.json` to `save-v22.json` are real saves of each that the checks load);
+  `UPGRADES[22]` a version-23 save, the vows: none sworn (`vows` empty on the hero and on every legend); `UPGRADES[24]` a version-25 save, treasure
+  maps: no map (`save.map` null), none finished (`save.maps`), an empty Cabinet (`save.cabinet`), nowhere to go back to after a dig (`activity.home`);
+  `tools/fixtures/save-v1.json` to `save-v24.json` are real saves of each that the checks load);
   `migrate` cleans any loaded save;
   `exportSave`/`importSave` the save string (`RW2.` + base64 JSON). Stored in localStorage under `realmwalker2.save`.
 - `js/rng.js` the seeded dice (mulberry32), state in `save.rng`. `js/rules.js` the numbers (XP curve
@@ -372,7 +373,7 @@ and veil), Credits.
   and after each action in `act` (`js/game.js`), writes what they met into `save.book` and adds its own events (`achievement`,
   `titled`); `COUNTS`, what each achievement counts, across the legends in the Hall and the living hero; `progressOf`, `isEarned`,
   `bookCounts`, `bookPercent`, `rivalsMet`, `seePieces`, `recall` (a save from before version 18). `data/bestiary.js` the pages, their
-  entries and words; `data/achievements.js` the 49 achievements (twelve for the vows) and `TITLE_TEXT`. `titleOf(hero)` in `js/legacy.js` is the title shown
+  entries and words; `data/achievements.js` the 51 achievements (twelve for the vows, two for the treasures) and `TITLE_TEXT`. `titleOf(hero)` in `js/legacy.js` is the title shown
   (an achievement's, picked with `setTitle` in `js/actions.js`, else renown's). `js/ui/bestiary.js` (`mountBestiary`: six pages with
   their counts), `js/ui/achievements.js` (`mountAchievements`; `showTitles`, the picker the Hero tab's "Change" opens). The crest
   (`js/ui/crest.js`) and the title stand by the name in the header, on the Hero tab and on the Hall's plaques.
@@ -406,16 +407,20 @@ and veil), Credits.
   (`sealSvg`), `vowLines` on the Hero tab, `waxed`, the dab of wax on a button that would break one, `askVow`, the card that asks. Every
   action a vow may forbid goes through `app.guard(kind, x, go, may)` in `js/main.js`: a new way to spend gold in Millbrook, wear, learn or go into a
   run needs its guard, its `waxed` button and its event in `kindOf`.
-- Errands (step 3; save version 24): `js/errands.js` the rules (`sendBlocked`, `collectBlocked`, `newErrand`, `errandSlots`, `isAway`, `awayNow`, `backNow`, `errandsBack`, `OPEN_ERRANDS`: all but the
-  rumour, until step 4); no page and never the game's dice (an errand's own, seeded by hero, companion and `hero.sent`). `hero.errands` holds who is away or back and not met yet, with what they bring fixed as they
+- Errands (step 3; save version 24): `js/errands.js` the rules (`sendBlocked`, `collectBlocked`, `newErrand`, `errandSlots`, `isAway`, `awayNow`, `backNow`, `errandsBack`, `OPEN_ERRANDS`, `errandShut`: why a
+  rumour cannot be followed now); no page and never the game's dice (an errand's own, seeded by hero, companion and `hero.sent`). `hero.errands` holds who is away or back and not met yet, with what they bring fixed as they
   set out. The simulation knows nothing of them: `catchUp` adds an `errandBack` event for each that ended in the gap. `sendErrand`, `recallErrand`, `collect` in `js/actions.js`; nobody away is ever in the companion slot.
   `js/ui/errands.js`: `errandPart` (the Guild's rows), `showErrands` (pick one), `showBack` (meet those back), opened from the Map's tile, the away card and the Guild. `tools/play.mjs` `errander(save, way)`, `sendOut`, `bringHome`: a
   player who sends them; the typical player sends nobody.
-- The words and looks of errands and treasure maps (step 2; the maps' are read by nothing in the game until step 4): `data/errands.js` (the four `ERRANDS`, `LINES`, three for
+- The words and looks of errands and treasure maps (step 2): `data/errands.js` (the four `ERRANDS`, `LINES`, three for
   each companion on each, `NOTHING`, a rumour that failed, `ERRAND_TEXT`, the numbers `ERRAND_PAY`), `data/treasures.js` (the fifteen `TREASURES`, one a questing zone, eight looks with
   their `layers` and seven keepsakes; `RIDDLES`, six a zone; `MAP_TEXT`; `SPADE`; `treasureRefs` for the sprite tool), `js/ui/treasure-px.js` (`keepsakeCanvas`,
   `holeCanvas`, a hole at four stages, `mapCanvas`, the map in one to four pieces). A gear slot with `layers` of its own is drawn as they are (`heroLook`).
   `node tools/errands-maps-words.mjs` checks the words and writes `tools/errands-maps-words.md`; never edit that file by hand.
+- Treasure maps (step 4; save version 25): `js/treasure.js` the rules (`addPiece`, the piece a rumour brings; `KEEP`, how many places are left after each piece; `riddlesOf`; `rumourBlocked`, `digBlocked`; `unearth`,
+  what the spade finds; `CACHE`; `treasureLook`, a look's id, "helm:tr:thinking_hat"; `giveLooks`; `unseen`; `mapSig`); no page and never the game's dice (a map's own, seeded by the save's maps so far). `save.map` and `save.cabinet` belong to the
+  save, not the hero. The dig is the activity kind `dig` in `js/sim.js` (`endDig`: half an hour, then questing where the hero was, `activity.home`); it blocks what a duel blocks. `startDig`, `seenTreasures` in `js/actions.js`. `js/ui/treasure.js`:
+  `showMap` (the pieces, riddles and places), `showTreasure`, `cabinetBox` (the Legacy tab), `digLook`, `digStage`; the scene's hole in `js/ui/scene.js`; a red cross under each place left in `js/ui/map.js`. `tools/play.mjs` `digNow`.
 - `js/sprite.js` LPC compositing and animation (from Tavernborn): `heroLook`, `companionLook` (a companion at a bond rank), `foeLook`, `animFor` (the
   animation really played, so a weapon never vanishes), `SpriteView` (one animated figure on a stage),
   `SpriteGroup` (several figures in columns on one ground line; `lineupColumns` its column widths), `drawStill`, and
@@ -1900,8 +1905,19 @@ Built 22 December 2026 at Rob's word (he took the words and looks of step 2 as t
 - Measured (90 runners, morning and evening): 13 errands sent by level 60, which comes on day 7.17 to 7.19 however they are sent against 7.19 without; dust gathered 2,707, or 3,165 with nests only; gold earned up 6% at most (carts only); at most 1.0 hour of gold held; clears 75% to 76% against 76%. No pay needed trimming.
 - `check.mjs` section 40. The checks can be run in parts at the same time (the sections stand alone after the file's head).
 
+## Treasure maps, step 4: in the game
+Built 22 December 2026 at Rob's word (step 3 passed his phone test), save version 25 (`UPGRADES[24]`, `tools/fixtures/save-v24.json`: a level-58 Halfling Beastmaster with Durra on a cart errand), the plan's last step; nothing retuned:
+- Rumours are open from level 12: a companion brings a piece about half the time, a Delver always. One map at a time, four pieces; the places it could be go 6, 3, 2, 1, only zones the hero has opened with a treasure still buried. Dig in any of them at any
+  time: half an hour, no wound; a wrong place is crossed off. The right one puts its treasure in the Cabinet (Legacy tab, under the glass case), its look free to every hero. With nothing left in reach, a cache: two hours of the best zone's gold and 100 dust.
+- Readings by Claude, told to Rob: after a dig the hero goes back to questing where they were (staying put cost a night in an old zone each time: 22% slower to 60); runs, the Arena, duels, rests, the temple and the road wait for the half hour; a badly hurt hero may
+  dig; nobody follows a rumour while the last piece is being fetched or only one place is left; a passed-on map can be dug at any level in zones the new hero has opened; a Cabinet look cannot be the look kept at the rite, being free already.
+- Measured: 90 runners who send each errand in turn and dig reach 60 on day 7.23 against 7.19 without; sending rumours first, 7.64 (each dig takes that look's run); gold held at most 1.0 hour. 18 treasure hunters (morning and evening, digging once a map is certain): the first treasure on day 4.4, the fifth 18.5, the tenth 29.1, all fifteen on day 38 (17 of 18 within 60 days); the plan guessed about a month.
+- `node tools/simulate.mjs` works its slow sections out in threads at the same time (`PARTS`). `check.mjs` section 41; section 35 also checks that every name a script imports is there.
+
 ## Status
-- Errands, step 3 (22 December 2026, save version 24) built and pushed, waiting for Rob's phone test; step 4 (treasure maps, rumours, the Cabinet) starts once he passes it. Tested at 375 x 812 in the browser: the away card, the Map's tile,
+- Treasure maps, step 4 (22 December 2026, save version 25) built and pushed, waiting for Rob's phone test; with it every step of `tools/vows-errands-maps-plan.md` is built. Tested at 375 x 812 in the browser: meeting a companion back with a piece, the
+  map's card, the crosses, a wrong dig and a right one, the treasure's card and wearing it, a keepsake, the wardrobe, the Cabinet, a rumour refused, the road waiting for a dig.
+- Errands, step 3 (22 December 2026, save version 24) built and pushed; passed Rob's phone test. Tested at 375 x 812 in the browser: the away card, the Map's tile,
   meeting three companions back, a Mender's choice, sending again, calling back, the Guild's rows, the run card with somebody away, the Hero tab, the Chronicle; no console errors.
 - Errands and treasure maps, step 2 (22 December 2026): the words and the lab's Treasures page built and pushed; accepted by Rob. Tested at 375 x 812 in the browser:
   the map, the dig, every treasure; no console errors.

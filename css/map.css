@@ -379,3 +379,7 @@
 .worldmap .swirl.inside .curl { stroke: #8a5ad0; }
 .worldmap .swirl:focus-visible .curl { stroke: var(--gold); }
 @media (prefers-reduced-motion: reduce) { .worldmap .swirl .glow { animation: none; } }
+
+/* treasure maps (js/treasure.js): the faint cross on each zone the map may still mark */
+.worldmap .map-cross { fill: none; stroke: #a82a22; stroke-width: 4; stroke-linecap: round; opacity: 0.75; pointer-events: none; }
+.mapmark { color: var(--map); }

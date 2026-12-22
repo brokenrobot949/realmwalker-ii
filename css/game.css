@@ -919,3 +919,22 @@ select.pick:focus, input.text-input:focus { outline: none; border-color: var(--s
 .vow-ask .card { text-align: center; }
 .vow-ask-seals { display: flex; justify-content: center; gap: 10px; }
 .vow-ask .btn { margin-top: 8px; }
+
+/* ---------- treasure maps (js/ui/treasure.js) ---------- */
+.line.k-map { border-left-color: var(--map); }
+.k-map .kmark { color: var(--map); }
+.road-kicker.map-kicker { color: var(--map); display: flex; gap: 6px; align-items: center; justify-content: center; }
+.map-kicker .icon { flex: none; width: 18px; height: 18px; }
+.map-paper { display: grid; place-items: center; padding: 10px 0; border-radius: 10px; background: #2a2420; }
+.map-paper canvas, .treasure-stage canvas, .cabinet-art canvas { image-rendering: pixelated; max-width: 100%; }
+.riddles { margin: 0; padding-left: 1.5em; display: grid; gap: 6px; font-family: var(--display); font-style: italic; line-height: 1.4; color: var(--text); }
+.map-card .btn:disabled { opacity: 0.6; }
+.treasure-stage { display: grid; place-items: center; min-height: 150px; border-radius: 10px; background: #2a2420; padding: 8px; }
+.cabinet { display: grid; gap: 8px; }
+.cabinet-tile { display: grid; grid-template-columns: 112px 1fr; gap: 10px; align-items: center; padding: 8px; border: 1px solid var(--map); border-radius: 10px; }
+.cabinet-tile.bare { border: 1px dashed var(--line); min-height: 44px; }
+.cabinet-tile.bare .cabinet-art { min-height: 28px; }
+.cabinet-art { display: grid; place-items: center; min-height: 84px; border-radius: 8px; background: #1a1613; }
+.cabinet-tile b { font-family: var(--display); font-weight: 400; color: var(--gold-bright); }
+.cabinet-tile p { margin: 2px 0; font-size: 0.86rem; line-height: 1.4; }
+.cabinet-tile small { color: var(--text-dim); }

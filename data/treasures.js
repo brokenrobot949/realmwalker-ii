@@ -1,6 +1,6 @@
 // Treasure maps (tools/vows-errands-maps-plan.md, part three): the fifteen treasures, one buried in each questing zone, and every
 // riddle and line. Step 2 holds the words, for Rob to read (tools/errands-maps-words.md), and the looks, for the sprite lab's
-// Treasures page; step 4 puts maps in the game.
+// Treasures page; step 4 put maps in the game (js/treasure.js has the rules).
 //
 //   TREASURES  `zone`; `kind`: 'look' (a piece any hero may wear free once it is in the Cabinet: its `slot` and LPC `layers`, drawn as
 //              data/items.js's are) or 'keepsake' (looked at and read, drawn by js/ui/treasure-px.js); its `story`
@@ -183,9 +183,13 @@ export const MAP_TEXT = {
   title: 'A torn map',
   pieces: '{n} of 4 pieces. {left} places it could be.',
   whole: 'All four pieces. It\'s {zone}.',
+  only: '{n} of 4 pieces, and only one place left. It\'s {zone}.',
+  closed: 'opens at level {n}',
+  waits: 'The digging waits until {first} is back.',
+  enough: 'Somebody is already after the last piece.',
   dig: 'Dig here',
   chance: '1 in {n}',
-  digAsk: '{first} goes to {zone} and digs for half an hour, then quests there. If it\'s the wrong place, it\'s crossed off the map.',
+  digAsk: '{first} goes to {zone} and digs for half an hour, then goes back to questing. If it\'s the wrong place, it\'s crossed off the map.',
   digging: 'Digging in {zone}',
   passed: '{hero} left half a map behind. {first} can finish it.',
   // a new piece
@@ -203,6 +207,7 @@ export const MAP_TEXT = {
   cache: '{first} dug in {zone} and found somebody\'s savings: +{gold} gold and +{dust} dust. The somebody had plainly given up on them.',
   lookNote: 'Any hero of yours may wear it, free, from now on.',
   keepNote: 'It has gone into the Cabinet.',
+  free: 'From the Cabinet: free to show.',
   cabinet: 'The Cabinet',
   cabinetIntro: 'Things your heroes have dug up. They belong to all of them, and to the ones who come after.',
   empty: 'Still buried somewhere in {region}.',

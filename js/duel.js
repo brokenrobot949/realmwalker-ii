@@ -66,6 +66,7 @@ export function duelBlocked(save) {
   if (k === 'run') return 'Not while in a run.';
   if (k === 'arena') return 'Not while on the Arena\'s sand.';
   if (k === 'duel') return 'Already in a duel.';
+  if (k === 'dig') return 'Not while digging.';
   if (hero.injuries >= MAX_INJURIES) return 'Too badly hurt to fight: rest first.';
   return null;
 }

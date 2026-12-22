@@ -15,10 +15,11 @@ import { guildOpen, isHired, companionIn } from './guild.js';
 import { levelOf } from './stronghold.js';
 import { bestZone, playing } from './runs.js';
 import { chance, randInt } from './rng.js';
+import { rumourBlocked } from './treasure.js';
 
 export const ERRAND_SECONDS = ERRAND_HOURS * 3600;
 export const ERRAND_BY_ID = Object.fromEntries(ERRANDS.map((e) => [e.id, e]));
-export const OPEN_ERRANDS = ERRANDS.filter((e) => e.id !== 'rumour'); // rumours come with the treasure maps (step 4)
+export const OPEN_ERRANDS = ERRANDS; // a rumour only while there is a map to find (js/treasure.js rumourBlocked)
 
 export const errandOf = (hero, who) => hero.errands.find((x) => x.who === who) ?? null;
 export const isAway = (save, who) => (errandOf(save.hero, who)?.until ?? 0) > save.clock;
@@ -38,6 +39,8 @@ export function sendBlocked(save, who) {
   if (a.kind === 'run' && companionIn(hero, playing(a)) === who) return 'run';
   return awayNow(save).length >= errandSlots(hero) ? 'full' : null;
 }
+// Why this errand cannot be run now, whoever goes, or null: only a rumour ever (js/treasure.js).
+export const errandShut = (save, id) => (id === 'rumour' ? rumourBlocked(save) : null);
 // Why somebody back cannot be met yet: a drink waits until a run is over, as the tavern's do, and so does the companion who went along
 // before, since they step back into the slot.
 export const collectBlocked = (save, x) => (save.activity.kind === 'run' && (x.id === 'herbs' || x.along) ? 'run' : null);
@@ -51,7 +54,8 @@ export function newErrand(save, who, id) {
   return {
     who, id, until: save.clock + ERRAND_SECONDS * 1000, along: hero.companion === who,
     line: sent % LINES[who][id].length, // their three lines in turn
-    n: id === 'nest' ? Math.round(randInt(dice, ...ERRAND_PAY.dust) * better) : id === 'cart' ? Math.round(bestZone(hero).goldPerHour * ERRAND_PAY.hours * better) : 0,
+    // the dust, the gold, or 1 for a piece of a map (one time in two; always for a Delver)
+    n: id === 'rumour' ? (better > 1 || chance(dice, 0.5) ? 1 : 0) : id === 'nest' ? Math.round(randInt(dice, ...ERRAND_PAY.dust) * better) : id === 'cart' ? Math.round(bestZone(hero).goldPerHour * ERRAND_PAY.hours * better) : 0,
     drink: id === 'herbs' && better === 1 ? ERRAND_PAY.drinks[chance(dice, 0.5) ? 0 : 1] : null, // none: a Mender lets the player pick
   };
 }

@@ -1,6 +1,6 @@
 # Errands and treasure maps: the words, for Rob to read
 
-Every line that step 3 (errands) and step 4 (treasure maps) will use. **Nothing here is in the game yet.** Tell me any line to change, cut or
+Every line that step 3 (errands) and step 4 (treasure maps) will use. All of it is in the game now. Tell me any line to change, cut or
 write again; anything you don't mention goes in as it is. The looks are in the sprite lab, on the Treasures page.
 
 `{first}` is a companion's or hero's first name, `{hero}` your hero, `{n}` a number.
@@ -501,9 +501,13 @@ A map uses four of its zone's six riddles, one for each piece, vague ones first:
 - A torn map
 - {n} of 4 pieces. {left} places it could be.
 - All four pieces. It's {zone}.
+- {n} of 4 pieces, and only one place left. It's {zone}.
+- opens at level {n}
+- The digging waits until {first} is back.
+- Somebody is already after the last piece.
 - Dig here
 - 1 in {n}
-- {first} goes to {zone} and digs for half an hour, then quests there. If it's the wrong place, it's crossed off the map.
+- {first} goes to {zone} and digs for half an hour, then goes back to questing. If it's the wrong place, it's crossed off the map.
 - Digging in {zone}
 - {hero} left half a map behind. {first} can finish it.
 - Another piece of the map: "{riddle}"
@@ -513,6 +517,7 @@ A map uses four of its zone's six riddles, one for each piece, vague ones first:
 - {first} dug in {zone} and found somebody's savings: +{gold} gold and +{dust} dust. The somebody had plainly given up on them.
 - Any hero of yours may wear it, free, from now on.
 - It has gone into the Cabinet.
+- From the Cabinet: free to show.
 - The Cabinet
 - Things your heroes have dug up. They belong to all of them, and to the ones who come after.
 - Still buried somewhere in {region}.

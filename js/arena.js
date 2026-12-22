@@ -63,6 +63,7 @@ export function arenaBlocked(save) {
   if (save.activity.kind === 'run') return 'Not while in a run.';
   if (save.activity.kind === 'arena') return 'Already on the sand.';
   if (save.activity.kind === 'duel') return 'Not while in a duel.';
+  if (save.activity.kind === 'dig') return 'Not while digging.';
   if (hero.injuries >= MAX_INJURIES) return 'Too badly hurt to fight: rest first.';
   return null;
 }

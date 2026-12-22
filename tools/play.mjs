@@ -14,10 +14,11 @@
 //   collector(save)                a player who draws every sigil found (the Sigils) and carries the best sets for each run
 //                                  (`carryBest`); the typical player never draws one, so difficulty is set without sets
 
+import { digBlocked } from '../js/treasure.js';
 import { newSave } from '../js/save.js';
 import { beginHero, startQuest, wear, salvage, enchant, evolve, hire, takeAlong, learn, tithe, lookInShop, buy, upgrade, reforge, drink, openFind, meet } from '../js/actions.js';
-import { sendErrand, collect } from '../js/actions.js';
-import { backNow, sendBlocked, collectBlocked, suits, OPEN_ERRANDS } from '../js/errands.js';
+import { sendErrand, startDig, collect } from '../js/actions.js';
+import { backNow, sendBlocked, collectBlocked, suits, OPEN_ERRANDS, errandShut } from '../js/errands.js';
 import { encounterOf } from '../js/encounters.js';
 import { sealedSlots } from '../js/looks.js';
 import { shopPrice, upgradeBlocked, upgradePrice, upgradeGain, reforgeBlocked, reforgePrice, reforgeGain, drinkBlocked, drinkPrice } from '../js/town.js';
@@ -110,13 +111,23 @@ export function bringHome(save) {
   if (!ERRANDS_BY.has(save)) return;
   for (const x of backNow(save)) if (!collectBlocked(save, x)) act(save, collect(save, x.who, x.drink ?? (save.hero.injuries ? 'posset' : 'brew')));
 }
+// A dig once the map leaves two places or fewer (the first of them): for 'mixed' and 'maps', on a visit, which then has no run.
+export function digNow(save) {
+  const way = ERRANDS_BY.get(save), m = save.map;
+  if ((way !== 'mixed' && way !== 'maps') || !m || m.zones.length > 2) return false;
+  const zone = m.zones.find((id) => !digBlocked(save, id));
+  if (!zone) return false;
+  act(save, startDig(save, zone));
+  return true;
+}
 export function sendOut(save) {
   const way = ERRANDS_BY.get(save), h = save.hero;
   if (!way) return;
   for (;;) {
     const free = h.hired.filter((who) => !sendBlocked(save, who));
     if (!free.length) return;
-    const sent = Object.values(h.sent).reduce((a, b) => a + b, 0), id = way === 'mixed' ? OPEN_ERRANDS[sent % OPEN_ERRANDS.length].id : way;
+    const sent = Object.values(h.sent).reduce((a, b) => a + b, 0), open = OPEN_ERRANDS.filter((e) => !errandShut(save, e.id)).map((e) => e.id);
+    const id = way === 'maps' ? (open.includes('rumour') ? 'rumour' : 'nest') : way === 'mixed' ? open[sent % open.length] : way;
     act(save, sendErrand(save, free.find((who) => suits(who, id)) ?? free[0], id));
   }
 }

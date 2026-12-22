@@ -17,6 +17,7 @@
 // Every career is seeded, so any run can be repeated exactly. tools/check.mjs uses `pacing` for its pacing check.
 
 import { writeFileSync } from 'node:fs';
+import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { startQuest, startRun, runBlocked, evolve, duel, finishRival } from '../js/actions.js';
 import { duelBlocked, duelTerms, rivalAim, rivalShare } from '../js/duel.js';
@@ -33,7 +34,7 @@ import { RUNS, RUN_BY_ID, CHAPTERS, BEYOND } from '../data/dungeons.js';
 import { roomChances, clearFrom, runSeconds, runPay, renownFor, surplus, speedOf, roomsOf, roomSeconds, shareSeconds, injuryChance, payZone,
   ESCORT_LEVEL, ROOM_SHARE, REST_BOTH, APPROACHES, APPROACH_IDS, nextChapter, campaignDone, oddsOf, isEndless, canAscend, ascend, ASCENDED, mythicChance,
   PAY_RATE, answers } from '../js/runs.js';
-import { HOUR, DAY, fresh, visit, schedule, PATTERNS, MISSED, readyFor, nextSkill, dice, shopping, reserveOf, noKeep, collector, carryBest, errander, sendOut } from './play.mjs';
+import { HOUR, DAY, fresh, visit, schedule, PATTERNS, MISSED, readyFor, nextSkill, dice, shopping, reserveOf, noKeep, collector, carryBest, errander, sendOut, digNow } from './play.mjs';
 import { keepTotal, BUILDING_IDS } from '../js/stronghold.js';
 import { BUILDING_BY_ID, buildCost } from '../data/stronghold.js';
 import { fxOf } from '../js/skills.js';
@@ -516,6 +517,7 @@ export function runnerCareer(race, cls, s, { days = CAREER_DAYS, onVisit, campai
     if (h.level <= 60) out.idle = Math.max(out.idle ?? 0, Math.max(0, h.gold - reserveOf(h)) / bestZone(h.level).goldPerHour);
     // the bond of the companion used most, in hours in runs together, as the hero first stands at each level
     for (const L of BOND_MARKS) if (h.level >= L && out.bond[L] == null) out.bond[L] = Math.max(0, ...Object.values(h.bond)) / 3600;
+    if (errands && digNow(save)) { sendOut(save); continue; }
     const next = campaign ? nextChapter(h) : null;
     const open = next && !runBlocked(save, next) ? next
       : RUNS.filter((d) => (d.type === 'dungeon' || d.type === 'raid') && !runBlocked(save, d)).sort((a, b) => a.level - b.level).at(-1);
@@ -692,19 +694,36 @@ export function setOdds(gear, set, pieces, home = 1 + SET_HOME_POWER) {
 export const ERRAND_SLACK = 0.05;
 export function errandCareers() {
   const run = (way) => RACE_IDS.flatMap((race) => CLASS_IDS.flatMap((cls) => Array.from({ length: SEEDS }, (_, i) => runnerCareer(race, cls, i + 1, { errands: way }))));
-  return ['mixed', 'nest', 'herbs', 'cart'].map((way) => ({ way, careers: run(way) }));
+  return ['mixed', 'maps', 'nest', 'herbs', 'cart'].map((way) => ({ way, careers: run(way) }));
+}
+// A player who hunts treasure: a rumour on every look, a dig as soon as the map is certain, else the newest run. The day of each treasure.
+const HUNT_DAYS = 60;
+function huntCareer(race, cls) {
+  const visits = schedule('twice', NIGHT_MONDAY, HUNT_DAYS + 7, 9500 + 10 * RACE_IDS.indexOf(race) + CLASS_IDS.indexOf(cls)), start = visits[0], save = errander(fresh(race, cls, 9500 + 10 * RACE_IDS.indexOf(race) + CLASS_IDS.indexOf(cls), start), 'maps');
+  save.tz = 0;
+  for (const t of visits.slice(1).filter((x) => x <= start + HUNT_DAYS * DAY)) {
+    visit(save, t, null, (sv, at) => catchUp(sv, at), chooser(1));
+    if (save.map?.zones.length === 1 && digNow(save)) { sendOut(save); continue; }
+    const open = RUNS.filter((d) => (d.type === 'dungeon' || d.type === 'raid') && !runBlocked(save, d)).sort((a, b) => a.level - b.level).at(-1);
+    if (open && save.activity.kind !== 'run') { act(save, readyFor(save, open)); act(save, startRun(save, open.id)); }
+    sendOut(save);
+  }
+  return save.cabinet.map((x) => (x.at - start) / DAY);
 }
 function errandSection(say, table, check, runners) {
   const sent = (c) => Object.values(c.save.hero.sent).reduce((a, b) => a + b, 0), day = (cs) => median(cs.map((c) => c.day[60]).filter((x) => x != null)); // (60 reached by a boon on the road has no day)
-  const NAME = { mixed: 'Each in turn', nest: 'Nests only (dust)', herbs: 'Herbs only (drinks)', cart: 'Carts only (gold)' };
+  const NAME = { mixed: 'Each in turn, and digging', maps: 'Rumours first, and digging', nest: 'Nests only (dust)', herbs: 'Herbs only (drinks)', cart: 'Carts only (gold)' };
   const all = [{ way: null, careers: runners }, ...errandCareers()], base = day(runners);
   say('## Errands (Real game code)', '',
     'The typical player sends nobody, so every run, chapter, fork and the gold rule above stand without errands. Here the same runners (the newest dungeon or raid on',
-    'every look, morning and evening, to level 60) send a companion who is not in the run on every look, whoever suits the errand first. Middle careers.', '');
+    'every look, morning and evening, to level 60) send a companion who is not in the run on every look, whoever suits the errand first. The first two also dig once a map leaves two places or fewer, which takes that look\'s run. Middle careers.', '');
   table(['Errands', 'Sent by 60', 'Level 60, day', 'Against none', 'Dust gathered', 'Gold earned', 'Hours of gold held, most', 'Runs cleared'], all.map(({ way, careers: cs }) => [NAME[way] ?? 'None', fmt(median(cs.map(sent))), (day(cs)).toFixed(2),
     way ? `${((day(cs) / base - 1) * 100).toFixed(1)}%` : '', fmt(median(cs.map((c) => c.dustAll))), fmt(median(cs.map((c) => c.save.hero.stats.gold))), one(median(cs.map((c) => c.idle))),
     `${Math.round((cs.reduce((n, c) => n + c.clears, 0) / cs.reduce((n, c) => n + c.runs, 0)) * 100)}%`]));
   const quick = Math.min(...all.slice(1).map((x) => day(x.careers) / base - 1)), held = Math.max(...all.slice(1).map((x) => median(x.careers.map((c) => c.idle))));
+  const hunts = RACE_IDS.flatMap((race) => CLASS_IDS.map((cls) => huntCareer(race, cls))), dayOf = (n) => hunts.map((h) => h[n]).filter((x) => x != null);
+  say(`Treasure hunters (${hunts.length}, morning and evening for ${HUNT_DAYS} days, a rumour on every look and a dig once the map is certain): the first treasure on day ${one(median(dayOf(0)))}, the fifth on day ${one(median(dayOf(4)))}, ` +
+    `the tenth on day ${one(median(dayOf(9)))} and all fifteen on day ${dayOf(14).length ? one(median(dayOf(14))) : '-'} (${dayOf(14).length} of ${hunts.length}).`, '');
   check(quick >= -ERRAND_SLACK, `errands: no way of sending them reaches level 60 more than ${ERRAND_SLACK * 100}% sooner (the quickest ${(quick * 100).toFixed(1)}%)`);
   check(held <= IDLE_GOLD_HOURS, `errands: at most ${IDLE_GOLD_HOURS} hours of income held to 60 (the middle career's most ${one(held)})`);
 }
@@ -749,9 +768,37 @@ function setSection(gear, say, table, check, runners, collectors) {
     `${pct(rate(twin))} for the same careers drawing none (${pts(rate(collectors) - rate(twin))} points), and reach level 60 on day ${one(median(collectors.map((c) => c.day[60])))} against ${one(median(twin.map((c) => c.day[60])))}.`, '');
 }
 
-function report() {
+// The slow sections that need nothing from the others, each worked out in a thread of its own at the same time as the rest (the same
+// seeds, so the same numbers): the whole report takes as long as its slowest part.
+const PARTS = {
+  errands: (kit) => errandSection(kit.say, kit.table, kit.check, allRunners()),
+  forks: (kit) => forkSection(gearSurvey(100), kit.say, kit.table, kit.check),
+  lives: (kit) => livesSection(kit),
+  reborn: (kit) => rebornSection({ ...kit, wide: gearSurvey(100) }),
+  ladder: (kit) => ladderSection({ ...kit, wide: gearSurvey(100) }),
+};
+const inThread = (name) => new Promise((done, fail) => {
+  const w = new Worker(new URL(import.meta.url), { workerData: { part: name } });
+  w.once('message', done); w.once('error', fail);
+});
+function runPart(name) {
+  const md = [], checks = [];
+  const say = (...lines) => md.push(...lines);
+  const table = (head, rows) => {
+    say(`| ${head.join(' | ')} |`, `| ${head.map(() => '---').join(' | ')} |`);
+    for (const r of rows) say(`| ${r.join(' | ')} |`);
+    say('');
+  };
+  PARTS[name]({ say, table, check: (ok, what, due = 2) => { checks.push({ ok, what, due }); return ok; } });
+  return { md, checks };
+}
+
+async function report() {
   const t0 = performance.now();
+  const running = Object.fromEntries(Object.keys(PARTS).map((name) => [name, inThread(name)]));
+  for (const p of Object.values(running)) p.catch(() => {}); // a part that fails is told where it is waited for
   const md = [];
+  const part = async (name) => { const r = await running[name]; md.push(...r.md); checks.push(...r.checks); };
   const say = (...lines) => md.push(...lines);
   const table = (head, rows) => {
     say(`| ${head.join(' | ')} |`, `| ${head.map(() => '---').join(' | ')} |`);
@@ -1096,10 +1143,10 @@ function report() {
 
   // ----- the sets (Phase 5, step 5)
   setSection(gear, say, table, check, runners, allCollectors());
-  errandSection(say, table, check, runners);
+  await part('errands');
 
   // ----- class forks
-  forkSection(wide, say, table, check);
+  await part('forks');
 
   // ----- the Arena (Phase 6, step 2)
   {
@@ -1209,7 +1256,7 @@ function report() {
       `World Bosses paid ${(q(careers.map((c) => c.bossXp / Math.max(1, c.xp)), 0.5) * 100).toFixed(0)}% of the XP earned and wounded ${q(careers.map((c) => c.hurt), 0.5)} times a career.`, '');
   }
 
-  legacySections({ gear, wide, say, table, check });
+  for (const name of ['lives', 'reborn', 'ladder']) await part(name);
 
   say('## Summary', '');
   table(['Result', 'What'], checks.map((c) => [status(c), c.what]));
@@ -1222,8 +1269,8 @@ function report() {
 // World Boss ladder at other steps with the late runs' Ascended tiers (Rob's choices 26 and 27).
 export const LADDER_STEPS = [1.05, 1.1, 1.12, 1.2];
 export const REBORN = { boons: Object.fromEntries(BOON_IDS.map((id) => [id, 2])), keep: Object.fromEntries(BUILDING_IDS.map((id) => [id, 7])) };
-function legacySections({ gear, wide, say, table, check }) {
-  const pct = (x) => `${Math.round(x * 100)}%`, signed = (x) => `${x >= 0 ? '+' : ''}${(x * 100).toFixed(1)}%`;
+const pct = (x) => `${Math.round(x * 100)}%`, signed = (x) => `${x >= 0 ? '+' : ''}${(x * 100).toFixed(1)}%`;
+function livesSection({ say, table, check }) {
   const lines = (stay) => RACE_IDS.flatMap((race, i) => ['squire', 'scout', 'apprentice'].flatMap((cls, j) => [1, 2, 3].map((s) => lineCareer(race, cls, s, { seed: 9900 + 100 * i + 10 * j + s, stay }))));
   say('## Lives after the first (Real game code)', '',
     '54 lines of heroes (every race and starting class, three each), four lives each: morning and evening, following the story drawn for that',
@@ -1244,7 +1291,9 @@ function legacySections({ gear, wide, say, table, check }) {
   say('A hero who retires as soon as the story is told has built nothing in the keep (gold goes to power first), so only the boons carry over.',
     'Once all seven buildings stand at 10 the simulated player raises the Hall\'s plinths (Phase 8, step 6), the cheapest next step first: marble 100,000,',
     'bronze 250,000, silver 500,000 and gold 1,000,000 gold, looks only. "Gold on plinths" is what that life paid for them.', '');
+}
 
+function rebornSection({ wide, say, table, check }) {
   say('## The forks for a reborn hero (Worked out)', '',
     'The forks again, for a first hero (as above) and for a reborn one with every boon twice and every building at 7. Runs only; the widest gap over',
     'the four gold worths. Until after Phase 7 the forks from 60 were judged in level-60 gear; heroes\' gear goes on getting better to about level 90',
@@ -1254,7 +1303,9 @@ function legacySections({ gear, wide, say, table, check }) {
   table(['Fork', 'Levels', 'First hero', 'Reborn hero'], first.map((f, i) => [`${CLASSES[f.a].name} / ${CLASSES[f.b].name}`, f.span.join(' to '),
     ...[f, again[i]].map((x) => signed(wideGap(x)) + (Math.abs(wideGap(x)) > FORK_SLACK ? ' OFF' : ''))]));
   for (const f of again) check(Math.abs(f.worst.gap) <= FORK_SLACK, `the ${CLASSES[f.a].name}–${CLASSES[f.b].name} fork for a reborn hero, levels ${f.span.join(' to ')}: within ${FORK_SLACK * 100}% (widest ${signed(f.worst.gap)})`, 7);
+}
 
+function ladderSection({ wide, say, table }) {
   say('## The ladder at other steps (Real game code)', '',
     `Choice 27: the ladder as built (${pct(WORLD_BOSS.step - 1)} a rung) and at steeper steps; rung 1 is the same in all. First the typical hero's chance at each rung at level 100,`,
     `and in brackets a reborn hero's with the power boon twice (+${(boonSize('power', 2) * 100).toFixed(1)}% power); then 18 careers of 90 days (one life, as under The World Bosses), the`,
@@ -1278,7 +1329,7 @@ function legacySections({ gear, wide, say, table, check }) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-function main() {
+async function main() {
   const [cmd, ...args] = process.argv.slice(2);
   if (cmd === 'tune') {
     const gear = gearSurvey();
@@ -1308,7 +1359,7 @@ function main() {
     for (const l of c.lines) console.log('  ' + l);
     return;
   }
-  const { md, checks } = report();
+  const { md, checks } = await report();
   const path = fileURLToPath(new URL('./sim-report.md', import.meta.url));
   writeFileSync(path, md);
   for (const c of checks) console.log(`  ${c.ok ? 'ok   ' : c.due > 2 ? `Ph ${c.due}` : 'FAIL '}  ${c.what}`);
@@ -1319,4 +1370,5 @@ function main() {
 }
 const status = (c) => (c.ok ? 'met' : c.due > 2 ? `not yet (Phase ${c.due})` : '**NOT MET**');
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();
+if (!isMainThread && workerData?.part) parentPort.postMessage(runPart(workerData.part));
+else if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();

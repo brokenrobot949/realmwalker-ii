@@ -165,4 +165,5 @@ export const ROAD_TEXT = {
   waits: 'It waits until the run is over.',
   waitsArena: 'It waits until the Arena is done.',
   waitsDuel: 'It waits until the duel is over.',
+  waitsDig: 'It waits until the digging is done.',
 };

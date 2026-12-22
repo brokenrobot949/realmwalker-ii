@@ -43,7 +43,7 @@ function slotLook(hero, slot, g) {
 // A look's art, cut to its own pixels (a canvas one sprite pixel to a pixel), kept per look and body.
 const cache = new Map();
 export function lookArt(hero, slot, g) {
-  const key = [hero.race, hero.build, hero.cls, slot, g.rarity, g.kind, 'sig' in g ? `/${g.sig}` : '', g.set ?? ''].join('|');
+  const key = [hero.race, hero.build, hero.cls, slot, g.rarity, g.kind, 'sig' in g ? `/${g.sig}` : '', g.set ?? '', g.treasure ?? ''].join('|');
   if (!cache.has(key)) {
     cache.set(key, (async () => {
       const look = slotLook(hero, slot, g);

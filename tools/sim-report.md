@@ -457,15 +457,18 @@ Collectors (36, the same careers drawing every sigil they find, the dust first t
 ## Errands (Real game code)
 
 The typical player sends nobody, so every run, chapter, fork and the gold rule above stand without errands. Here the same runners (the newest dungeon or raid on
-every look, morning and evening, to level 60) send a companion who is not in the run on every look, whoever suits the errand first. Middle careers.
+every look, morning and evening, to level 60) send a companion who is not in the run on every look, whoever suits the errand first. The first two also dig once a map leaves two places or fewer, which takes that look's run. Middle careers.
 
 | Errands | Sent by 60 | Level 60, day | Against none | Dust gathered | Gold earned | Hours of gold held, most | Runs cleared |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | None | 0 | 7.19 |  | 2,707 | 246,893 | 1.0 | 76% |
-| Each in turn | 13 | 7.19 | 0.1% | 2,897 | 252,533 | 1.0 | 76% |
+| Each in turn, and digging | 13 | 7.23 | 0.6% | 2,869 | 252,020 | 0.9 | 75% |
+| Rumours first, and digging | 13 | 7.64 | 6.3% | 2,900 | 250,818 | 1.0 | 77% |
 | Nests only (dust) | 13 | 7.19 | 0.1% | 3,165 | 246,687 | 0.9 | 75% |
 | Herbs only (drinks) | 13 | 7.17 | -0.2% | 2,759 | 248,097 | 1.0 | 76% |
 | Carts only (gold) | 13 | 7.18 | -0.1% | 2,855 | 260,949 | 0.9 | 76% |
+
+Treasure hunters (18, morning and evening for 60 days, a rumour on every look and a dig once the map is certain): the first treasure on day 4.4, the fifth on day 18.5, the tenth on day 29.1 and all fifteen on day 38.0 (17 of 18).
 
 ## Class forks (Worked out)
 
@@ -914,4 +917,4 @@ The late runs at their Ascended tiers: the typical hero's chance at levels 60, 8
 | met | the Cleric–Necromancer fork for a reborn hero, levels 40 to 59: within 3% (widest -2.6%) |
 | met | the Cleric–Necromancer fork for a reborn hero, levels 60 to 72: within 3% (widest -0.3%) |
 
-Took 483.0 seconds.
+Took 222.0 seconds.

@@ -13,12 +13,13 @@
 //
 // A look id: "helm:3:plate" (slot, rarity, kind; the kind empty for a relic or cloak), "helm:4:plate:rimelock" (a set
 // piece, Phase 5, step 5: its set's look at Epic or Legendary), or "helm:sig:warlord", a level-40 class's signature piece
-// for that slot.
+// for that slot; or "helm:tr:thinking_hat", a look dug up with a treasure map (data/treasures.js), free to show.
 
 import { CLASSES } from '../data/classes.js';
 import { SLOTS, STYLES, WEAPONS, RARITIES } from '../data/items.js';
 import { SALVAGE_DUST } from '../data/loot.js';
 import { SET_BY_ID, SET_SLOTS, SET_RARITIES } from '../data/sets.js';
+import { TREASURE_BY_ID } from '../data/treasures.js';
 
 export const WRAPS = ['bundle', 'chest', 'coffer'];
 const LEGENDARY = 4;
@@ -36,6 +37,10 @@ export function lookFrom(id) {
   if (typeof id !== 'string') return null;
   const [slot, r, k = '', set, extra] = id.split(':');
   if (!SLOT_IDS.includes(slot) || extra != null) return null;
+  if (r === 'tr') {
+    const t = TREASURE_BY_ID[k];
+    return set == null && t?.kind === 'look' && t.slot === slot ? { slot, rarity: LEGENDARY, kind: null, sig: null, set: null, treasure: k } : null;
+  }
   if (r === 'sig') return set == null && CLASSES[k]?.level >= 40 && CLASSES[k].signature?.[slot] ? { slot, rarity: LEGENDARY, kind: null, sig: k, set: null } : null;
   if (set != null) {
     const rarity = Number(r);
@@ -49,6 +54,8 @@ export function lookFrom(id) {
   return kinds.includes(k) ? { slot, rarity, kind: k || null, sig: null, set: null } : null;
 }
 export const isLook = (id) => lookFrom(id) != null;
+// A look as heroLook draws it: a treasure's brings its own layers.
+export const slotOf = (l) => ({ rarity: l.rarity, kind: l.kind, sig: l.sig, set: l.set, ...(l.treasure ? { treasure: l.treasure, layers: TREASURE_BY_ID[l.treasure].layers } : {}) });
 
 // ----- what is drawn -----
 // The look a worn piece gives its slot before the wardrobe: its own, or while sealed the look the slot had before it came
@@ -69,7 +76,7 @@ export function wornId(hero, slot) {
 export function drawnGear(hero, gear = hero.gear, show = hero.show) {
   return Object.fromEntries(Object.keys(gear).map((slot) => {
     const shown = lookFrom(show?.[slot]);
-    if (shown) return [slot, { rarity: shown.rarity, kind: shown.kind, sig: shown.sig, set: shown.set }];
+    if (shown) return [slot, slotOf(shown)];
     const w = wornLook(gear[slot]);
     return [slot, w ? { rarity: w.rarity, kind: w.kind, set: w.set ?? null } : null];
   }));
@@ -94,7 +101,7 @@ export function keepLooks(hero) {
 }
 // What showing a look costs in dust: twice its rarity's salvage (a signature piece as a Legendary one); nothing for the look a
 // hero before left this one (Phase 7, step 2: `hero.kept`).
-export const showCost = (id, hero = null) => { const l = lookFrom(id); return !l || (hero && hero.kept === id) ? 0 : 2 * SALVAGE_DUST[l.sig ? LEGENDARY : l.rarity]; };
+export const showCost = (id, hero = null) => { const l = lookFrom(id); return !l || l.treasure || (hero && hero.kept === id) ? 0 : 2 * SALVAGE_DUST[l.sig ? LEGENDARY : l.rarity]; };
 // May this hero show the look at all: a weapon only of the class's own family (or the class's own signature weapon).
 export function canShow(hero, id) {
   const l = lookFrom(id);

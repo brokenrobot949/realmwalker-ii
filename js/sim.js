@@ -60,6 +60,7 @@ import { CLASS_STEPS, rivalClass, rivalFor } from './nemesis.js';
 import { duelChance, fallBackTo } from './duel.js';
 import { keepFx } from './stronghold.js';
 import { honour } from './honours.js';
+import { DIG_SECONDS, unearth } from './treasure.js';
 import { everyStoryTold } from './legacy.js';
 
 // What a run's events carry besides its id: its Ascended tier, when it has one.
@@ -101,6 +102,15 @@ export function advance(save, seconds) {
       left -= step;
       today(save);
       if (a.elapsed >= a.duelFor) { endDuel(save, events); honour(save, events, from); }
+      continue;
+    }
+    if (a.kind === 'dig') { // half an hour with a spade (js/treasure.js), then questing where they were
+      const step = Math.min(left, DIG_SECONDS - a.elapsed);
+      pass(save, step);
+      sip(save.hero, step);
+      left -= step;
+      today(save);
+      if (a.elapsed >= DIG_SECONDS) { endDig(save, events); honour(save, events, from); }
       continue;
     }
     if (a.kind === 'rest') {
@@ -506,6 +516,20 @@ function endDuel(save, events) {
   }
   if (!reckoning && CLASS_STEPS.includes(r.defeats)) events.push({ type: 'rivalClass', defeats: r.defeats, cls: rivalClass(hero), at });
   if (!reckoning && r.defeats === NEMESIS.reckoning) events.push({ type: 'rivalStops', zone, at });
+  carryOn(save, events);
+}
+
+// The end of a dig: no dice. A treasure for the Cabinet, a cache paid, or the wrong place crossed off the map; then questing where the hero was.
+function endDig(save, events) {
+  const hero = save.hero, a = save.activity, at = save.clock, zone = a.zone;
+  Object.assign(a, { elapsed: 0, zone: a.home ?? zone, home: null });
+  const up = unearth(save, zone);
+  events.push({ type: 'dig', zone, ...up, at });
+  if (up.gold) {
+    hero.dust += up.dust;
+    hero.stats.dust += up.dust;
+    earn(save, 0, up.gold, events, { dig: true });
+  }
   carryOn(save, events);
 }
 

@@ -670,7 +670,7 @@ export function mountSpriteLab(root) {
       const view = new SpriteView(digger, { stageW: 192, stageH: 93, ground: 11, shadow: true, scale: 3 });
       panel.append(
         el('h2', { textContent: 'Treasures' }),
-        help('What the treasure maps will need, for you to judge. None of it is in the game yet. The words are in <b>tools/errands-maps-words.md</b>.'),
+        help('Everything the treasure maps draw, all of it in the game now. The words are in <b>tools/errands-maps-words.md</b>.'),
         el('h3', { textContent: 'The map' }),
         help('Four pieces, torn from one another. Each brings a line of riddle, and the cross shows once it is whole.'),
         pick, mapBox,

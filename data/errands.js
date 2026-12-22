@@ -1,6 +1,6 @@
 // Errands (tools/vows-errands-maps-plan.md, part two): what a hired companion who stays behind may be sent to do, and every word of it.
 // Step 2 holds the words, for Rob to read (tools/errands-maps-words.md, written from here by node tools/errands-maps-words.mjs);
-// js/errands.js has the rules (rumours wait for step 4, the treasure maps). Three lines for each companion on each errand, said in their own voice as they come back
+// js/errands.js has the rules (a rumour's piece of a map: js/treasure.js). Three lines for each companion on each errand, said in their own voice as they come back
 // (`LINES`); a rumour may come to nothing for anyone but a Delver, so the other six have a line for that too (`NOTHING`).
 // {first} is the companion's first name, {hero} the hero's, {n} a number, {time} a time of day.
 
@@ -219,7 +219,7 @@ export const ERRAND_TEXT = {
   one: 'One companion can be away at a time, or two once the keep\'s Guild hall reaches level 5.',
   second: 'Two companions can be away at once, thanks to the keep\'s Guild hall.',
   again: '{first} will go along with {hero} again.',
-  gift: { nest: '+{n} dust', cart: '+{n} gold', herbs: '{drink}: {does}, for eight hours' },
+  gift: { rumour: 'A piece of a map', nest: '+{n} dust', cart: '+{n} gold', herbs: '{drink}: {does}, for eight hours' },
   drink: 'Which should {first} brew?',
   whole: 'The map is whole. There are no more pieces to find until {hero} digs.',
   young: 'Nobody has heard any rumours worth following yet. They start at level 12.',

@@ -170,7 +170,7 @@ export function mountHero(section, app) {
       const hurt = `${hero.name}|${hero.injuries}|${a.kind}|${hero.race}|${Math.floor(save.clock / 60000)}|${vowKey(hero)}`;
       if (hero.injuries && hurt !== hurtKey) {
         hurtKey = hurt;
-        const busy = a.kind === 'run' || a.kind === 'rest' || a.kind === 'arena' || a.kind === 'duel';
+        const busy = a.kind === 'run' || a.kind === 'rest' || a.kind === 'arena' || a.kind === 'duel' || a.kind === 'dig';
         put(hurtCard, el('p', { className: 'hurt' }, icon('heart'), el('b', { textContent: hero.injuries >= 2 ? ' Badly hurt: two injuries' : ' Hurt: one injury' })),
           el('p', { className: 'sub', textContent: hero.injuries >= 2
             ? `${hero.name} cannot go into a run until rested. Six hours heal both.`

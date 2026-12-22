@@ -11,7 +11,9 @@ import { AUTO_SALVAGE } from '../../data/loot.js';
 import { BAG_SIZE } from '../rules.js';
 import { itemName, sellValue, salvageValue, outclassed, propWords, upMark } from '../loot.js';
 import { el, put, btn, pressBtn, confirmBtn, num, lookOf, PET_REACH } from './dom.js';
-import { lookFrom, wornId, canShow, showCost, showBlocked } from '../looks.js';
+import { MAP_TEXT } from '../../data/treasures.js';
+import { treasureName } from './treasure.js';
+import { lookFrom, slotOf, wornId, canShow, showCost, showBlocked } from '../looks.js';
 import { SpriteView } from '../sprite.js';
 import { lookArt, SLOT_NAME, setWords } from './gear.js';
 import { icon } from './icons.js';
@@ -96,7 +98,7 @@ function mountWardrobe(card, app) {
     const hero = save.hero;
     const bySlot = Object.fromEntries(ORDER.map((slot) => [slot, []]));
     for (const id of hero.wardrobe) { const l = lookFrom(id); if (l && canShow(hero, id)) bySlot[l.slot].push(id); }
-    const rank = (id) => { const l = lookFrom(id); return l.sig ? 99 : l.rarity * 10 + ['', 'cloth', 'leather', 'mail', 'plate', 'sword', 'bow', 'staff', 'dagger', 'axe'].indexOf(l.kind ?? '') + (l.set ? 0.5 : 0); };
+    const rank = (id) => { const l = lookFrom(id); return l.treasure ? 98 : l.sig ? 99 : l.rarity * 10 + ['', 'cloth', 'leather', 'mail', 'plate', 'sword', 'bow', 'staff', 'dagger', 'axe'].indexOf(l.kind ?? '') + (l.set ? 0.5 : 0); };
     // only the slots with a look to choose (one look alone is what's worn)
     const choices = ORDER.filter((slot) => bySlot[slot].length > 1 || hero.show[slot]);
     if (!choices.length) put(body, el('p', { className: 'hint', textContent: 'Only what is worn so far. Each new look opened or put on is kept here.' }));
@@ -108,17 +110,17 @@ function mountWardrobe(card, app) {
         el('div', { className: 'robe-tiles' }, bySlot[slot].sort((a, b) => rank(a) - rank(b)).map((id) => {
           const l = lookFrom(id);
           const art = el('canvas', { attrs: { width: 36, height: 36, 'aria-hidden': 'true' } });
-          lookArt(hero, slot, { rarity: l.rarity, kind: l.kind, sig: l.sig, set: l.set }).then((pic) => {
+          lookArt(hero, slot, slotOf(l)).then((pic) => {
             if (!pic) return;
             const ctx = art.getContext('2d'), k = Math.max(1, Math.floor(Math.min(36 / pic.width, 36 / pic.height)));
             ctx.imageSmoothingEnabled = false;
             ctx.drawImage(pic, Math.round((36 - pic.width * k) / 2), Math.round((36 - pic.height * k) / 2), pic.width * k, pic.height * k);
           });
-          const name = l.sig ? `the ${CLASSES[l.sig].name}'s own` : `${RARITIES[l.rarity].name}${l.set ? ` ${SET_BY_ID[l.set].word}` : ''}${l.kind ? ` ${l.kind}` : ''}`;
+          const name = treasureName(id) ?? (l.sig ? `the ${CLASSES[l.sig].name}'s own` : `${RARITIES[l.rarity].name}${l.set ? ` ${SET_BY_ID[l.set].word}` : ''}${l.kind ? ` ${l.kind}` : ''}`);
           const tile = el('button', { type: 'button', className: 'robe-tile' + (id === shownId ? ' shown' : '') + (id === worn ? ' worn' : ''),
             onclick: () => { picked = { slot, id }; draw(); },
             attrs: { 'aria-pressed': String(picked?.id === id), 'aria-label': `${SLOT_NAME[slot]}: ${name}${id === worn ? ', what is worn' : ''}${id === shownId ? ', shown now' : ''}` } }, art);
-          tile.style.setProperty('--r', l.sig ? 'var(--gold-bright)' : RARITIES[l.rarity].color);
+          tile.style.setProperty('--r', l.sig || l.treasure ? 'var(--gold-bright)' : RARITIES[l.rarity].color);
           return tile;
         })));
     }));
@@ -131,7 +133,7 @@ function mountWardrobe(card, app) {
       put(pick, free
         ? (hero.show[picked.slot] ? btn("Show what's worn (free)", () => { const at = picked.slot; picked = null; app.show(at, null); }, 'btn primary wide') : el('p', { className: 'hint', textContent: "That is what's worn, and it shows." }))
         : shownNow ? el('p', { className: 'hint', textContent: 'Shown now.' })
-          : el('div', { className: 'robe-cost' }, el('p', { textContent: (showCost(picked.id, hero) ? `${num(showCost(picked.id, hero))} dust to show it.` : 'Left by a hero before: free to show.') }),
+          : el('div', { className: 'robe-cost' }, el('p', { textContent: (showCost(picked.id, hero) ? `${num(showCost(picked.id, hero))} dust to show it.` : treasureName(picked.id) ? `${treasureName(picked.id)}. ${MAP_TEXT.free}` : 'Left by a hero before: free to show.') }),
             btn('Show', () => { const { slot, id } = picked; picked = null; app.show(slot, id); }, 'btn primary', why ? { disabled: true } : {}),
             why && why !== 'Already shown.' ? el('p', { className: 'hint', textContent: why }) : null),
         hero.show[picked.slot] && !free ? btn("Show what's worn (free)", () => { const at = picked.slot; picked = null; app.show(at, null); }, 'btn small wide') : null);

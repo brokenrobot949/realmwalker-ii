@@ -116,6 +116,7 @@ export const COUNTS = {
   retired: (save) => save.hall.length,
   page: (save) => bookPercent(save.book),
   vows: (save) => vowsKept(save).length,
+  treasures: (save) => save.cabinet.length,
   ...Object.fromEntries(VOW_IDS.map((id) => [`vow_${id}`, (save) => (vowsKept(save).includes(id) ? 1 : 0)])),
 };
 export const isEarned = (save, id) => save.earned.some((x) => x.id === id);
@@ -124,7 +125,7 @@ export const progressOf = (save, a) => Math.min(a.need, COUNTS[a.of](save));
 
 // What questing alone moves: looked at every two minutes. The rest only when something that could move it has happened.
 const STEADY = ACHIEVEMENTS.filter((a) => ['gold', 'found', 'xp'].includes(a.of));
-const MOMENTS = new Set(['runEnd', 'arenaEnd', 'duel', 'healed', 'bond', 'arrive']);
+const MOMENTS = new Set(['runEnd', 'arenaEnd', 'duel', 'healed', 'bond', 'arrive', 'dig']);
 // `quiet`: no events (a save from before achievements).
 function award(save, events, list, quiet = false) {
   for (const a of list) {

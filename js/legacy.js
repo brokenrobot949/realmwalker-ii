@@ -26,12 +26,12 @@ export { boonSize, boonsOf, boonFx, boonEffect, boonOfferText, boonList } from '
 export const renownTitle = (renown) => RENOWN_TITLES.filter(([at]) => renown >= at).at(-1)[1];
 // The title shown beside a hero's name (step 4): one earned and picked on the Hero tab, else the one their renown has brought them.
 export const titleOf = (hero) => ACHIEVEMENT_BY_ID[hero.title]?.title ?? renownTitle(hero.renown);
-// Why the hero cannot retire now: 'story' (not told yet), 'run', 'arena' or 'duel'; null when they can.
+// Why the hero cannot retire now: 'story' (not told yet), 'run', 'arena', 'duel' or 'dig'; null when they can.
 export function retireBlocked(save) {
   const hero = save.hero;
   if (!hero || !campaignDone(hero)) return 'story';
   const k = save.activity.kind;
-  return k === 'run' || k === 'arena' || k === 'duel' ? k : null;
+  return k === 'run' || k === 'arena' || k === 'duel' || k === 'dig' ? k : null;
 }
 // The three boons offered at this hero's rite: rolled with the save's dice the first time the rite is opened, then kept, so
 // opening it again offers the same three.

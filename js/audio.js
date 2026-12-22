@@ -233,6 +233,7 @@ function soundOf(e, own) {
     case 'level': return ['level'];
     case 'runEnd': return e.cleared ? (own ? null : ['clear']) : ['failed'];
     case 'duel': return [e.won ? 'clear' : 'failed'];
+    case 'dig': return e.found ? ['legendary', 4] : e.gold ? ['coins'] : null; // a treasure map's dig
     case 'felled': return ['felled'];
     case 'rivalFate': return ['rival'];
     case 'chapterDone': return ['chapter'];

@@ -36,11 +36,13 @@ import { isMythic, mythicName, MYTHIC_NAME_SET } from './loot.js';
 import { CAMPAIGN } from '../data/campaign.js';
 import { ERRANDS, ERRAND_PAY } from '../data/errands.js';
 import { tidyErrands } from './errands.js';
+import { TREASURE_BY_ID } from '../data/treasures.js';
+import { giveLooks, KEEP, PIECES } from './treasure.js';
 import { VOW_IDS, VOWS_MOST } from '../data/vows.js';
 import { STORY_IDS } from '../data/stories.js';
 import { SKILL_IDS, BRANCH_IDS, SKILLS, treesOf, spentIn, ownPoints, freeEarned, tierOf as treeTier, treeSize, maxRank, FORK_AT, MOVE_POINTS, CAPSTONE_POINTS } from './skills.js';
 
-export const SAVE_VERSION = 24;
+export const SAVE_VERSION = 25;
 const SAVE_KEY = 'realmwalker2.save';
 const EXPORT_PREFIX = 'RW2.';
 
@@ -305,12 +307,18 @@ export const FIELDS = record({
     met: listOf(oneOf(BOOK_ENCOUNTERS, null), BOOK_ENCOUNTERS.length), // encounters dealt with, in the book's order
     sets: record(Object.fromEntries(BOOK_SETS.map((id) => [id, listOf(oneOf(SET_SLOTS, null), SET_SLOTS.length)]))), // the pieces found of each
   }),
+  // treasure maps (version 25; js/treasure.js): the map in hand, the save's own, so it passes to the next hero: the zone it marks, those it may
+  // be, its pieces, which riddles it uses, the wrong digs and who found its first piece; how many maps have been begun; and the Cabinet, what
+  // any hero dug up, by whom, at what level, when, and whether the player has seen it
+  map: maybe(record({ zone: maybe(oneOf(Object.keys(ZONE_BY_ID))), zones: listOf(oneOf(Object.keys(ZONE_BY_ID), null), KEEP[0]), pieces: whole(0, PIECES, 0), first: whole(0, 1, 0), last: whole(4, 5, 4), wrong: whole(0, BIG, 0), by: text('', 20) })),
+  maps: whole(0, BIG, 0),
+  cabinet: rows({ id: oneOf(Object.keys(TREASURE_BY_ID), ''), by: text('', 20), level: whole(1, BIG, 1), at: time(), told: flag() }, (x) => x.id !== '', 15),
   // achievements earned, in order: when, and by which hero
   earned: rows({ id: oneOf(ACHIEVEMENT_IDS, ''), at: time(), by: text('', 20) }, (x) => x.id !== '', ACHIEVEMENT_IDS.length),
   // An outing: eight hours from the moment the player sends the hero out. A run or a rest comes first, then questing
   // for whatever is left of the eight hours (a rest after a run may carry it past eight hours), then camp.
   activity: record({
-    kind: oneOf(['camp', 'quest', 'run', 'rest', 'arena', 'duel']), // camp: waiting; quest, run, rest, arena, duel: the part of the outing under way
+    kind: oneOf(['camp', 'quest', 'run', 'rest', 'arena', 'duel', 'dig']), // camp: waiting; quest, run, rest, arena, duel: the part of the outing under way
     zone: oneOf(Object.keys(ZONE_BY_ID), START_ZONE), // where the hero quests (a run is a detour from here)
     secs: whole(0, 4 * SESSION), // seconds into the outing
     beat: whole(0, BEAT), // seconds into the two-minute step
@@ -344,10 +352,11 @@ export const FIELDS = record({
     // in seconds, and what a win pays in `bank` (XP, gold and finds); `elapsed` is shared with a run
     rival: whole(0, BIG, 0),
     duelFor: whole(0, 4 * SESSION, 0),
+    home: maybe(oneOf(Object.keys(ZONE_BY_ID))), // in a dig: the zone the hero goes back to after it (version 25)
   }),
   chronicle: rows({
     at: time(),
-    k: oneOf(['story', 'road', 'level', 'find', 'trade', 'run', 'raid', 'chapter', 'beyond', 'hurt', 'guild', 'arena', 'decree', 'encounter', 'nemesis', 'worldboss', 'legacy', 'keep']), // what kind of line: its colour and mark
+    k: oneOf(['story', 'road', 'level', 'find', 'trade', 'run', 'raid', 'chapter', 'beyond', 'hurt', 'guild', 'arena', 'decree', 'encounter', 'nemesis', 'worldboss', 'legacy', 'keep', 'map']), // what kind of line: its colour and mark
     text: text('', 600),
     hl: flag(), // a highlight, kept longest
     r: maybe(whole(0, RARITIES.length - 1)), // a find's rarity
@@ -563,6 +572,11 @@ export const UPGRADES = {
   23(save) {
     if (save.hero) Object.assign(save.hero, { errands: [], sent: {} });
   },
+  // version 25, treasure maps: no map, and nothing dug up
+  24(save) {
+    Object.assign(save, { map: null, maps: 0, cabinet: [] });
+    if (save.activity) save.activity.home = null;
+  },
 };
 
 export function newSave(now = Date.now(), seed = newSeed()) {
@@ -581,8 +595,10 @@ export function migrate(raw) {
   const save = structuredClone(raw);
   for (let v = save.version; v < SAVE_VERSION; v++) { UPGRADES[v](save); save.version = v + 1; }
   const out = FIELDS.read(save);
-  if (out.hero) tidyHero(out);
+  out.cabinet = out.cabinet.filter((x, i, all) => all.findIndex((y) => y.id === x.id) === i); // each treasure once
+  if (out.hero) { giveLooks(out); tidyHero(out); }
   else out.activity = FIELDS.fields.activity.make();
+  tidyMap(out);
   tidyHonours(out);
   nameMythics(out);
   if (raw.version < 18) recall(out);
@@ -597,6 +613,16 @@ function nameMythics(save) {
   const name = (cls, items) => { for (const i of items) if (i && isMythic(i) && !MYTHIC_NAME_SET.has(i.name)) i.name = mythicName(cls, i.kind); };
   if (save.hero) name(save.hero.cls, [...Object.values(save.hero.gear), ...save.hero.bag]);
   for (const l of save.hall) name(l.cls, l.case);
+}
+
+// A map marks a zone, always among those it may be; a dig needs a map.
+function tidyMap(save) {
+  const m = save.map;
+  if (m) {
+    m.zones = Object.keys(ZONE_BY_ID).filter((id) => m.zones.includes(id));
+    if (!m.zones.includes(m.zone) || m.pieces < 1) save.map = null;
+  }
+  if (save.activity.kind === 'dig' && !save.map) Object.assign(save.activity, { kind: 'camp', home: null });
 }
 
 // Each achievement earned once, and only an earned one's title shown; the Bestiary's lists in the book's order, each entry once.
@@ -698,6 +724,7 @@ function tidyHero(save) {
   // a duel that cannot be carried on ends (nothing is lost: a duel's pay comes at its end)
   if (a.kind === 'duel' && (h.rival.given < 0 || h.rival.fate || a.duelFor < 1 || a.power < 1 || a.rival < 1)) a.kind = 'camp';
   if (a.kind !== 'duel') Object.assign(a, { rival: 0, duelFor: 0 });
+  if (a.kind !== 'dig' || (a.home && h.level < ZONE_BY_ID[a.home].level)) a.home = null;
 }
 
 // Chronicle lines store `hl` and `r` only where they apply, to keep the save small.

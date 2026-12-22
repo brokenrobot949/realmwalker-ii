@@ -8,6 +8,7 @@
 //   unit          how the count reads while it is not earned yet: "41 of 50 dungeons"
 
 import { VOWS } from './vows.js';
+import { TREASURES, MAP_TEXT } from './treasures.js';
 
 const a = (id, name, takes, title, of, need, unit) => ({ id, name, takes, title, of, need, unit });
 
@@ -51,6 +52,9 @@ export const ACHIEVEMENTS = [
   a('every_page', 'Every Page', 'Fill the Bestiary', 'the Realm-Read', 'page', 100, '% recorded'),
   ...VOWS.map((v) => a(`vow_${v.id}`, `The Vow of ${v.name}`, `Keep the Vow of ${v.name}`, v.title, `vow_${v.id}`, 1, 'vows kept')),
   a('every_word_kept', 'Every Word Kept', 'Keep all eleven vows, across heroes', 'the Oathkeeper', 'vows', VOWS.length, 'vows kept'),
+  // treasure maps (data/treasures.js)
+  a('x_marks_it', MAP_TEXT.achievements[0][0], 'Dig up a treasure', MAP_TEXT.achievements[0][1], 'treasures', 1, 'treasures'),
+  a('full_cabinet', MAP_TEXT.achievements[1][0], 'Dig up all fifteen treasures', MAP_TEXT.achievements[1][1], 'treasures', TREASURES.length, 'treasures'),
 ];
 export const ACHIEVEMENT_IDS = ACHIEVEMENTS.map((x) => x.id);
 export const ACHIEVEMENT_BY_ID = Object.fromEntries(ACHIEVEMENTS.map((x) => [x.id, x]));

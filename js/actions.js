@@ -28,7 +28,8 @@ import { encounterOf, tollNow, riskOf, roadBlocked, zoneOfMet } from './encounte
 import { arenaBlocked, arenaPower, winChance } from './arena.js';
 import { duelBlocked, duelTerms } from './duel.js';
 import { isSpared, rivalFirst } from './nemesis.js';
-import { sendBlocked, collectBlocked, newErrand, errandOf, isAway, OPEN_ERRANDS } from './errands.js';
+import { addPiece, digBlocked, giveLooks } from './treasure.js';
+import { errandShut, sendBlocked, collectBlocked, newErrand, errandOf, isAway, OPEN_ERRANDS } from './errands.js';
 import { ERRAND_PAY } from '../data/errands.js';
 import { holds, canSwear, sworn } from './vows.js';
 import { NEMESIS, TROPHY } from '../data/nemesis.js';
@@ -53,10 +54,10 @@ export function beginHero(save, { name, cls, look }) {
 const idle = () => ({
   kind: 'camp', zone: START_ZONE, secs: 0, beat: 0, task: 0, xpAcc: 0, goldAcc: 0, opened: null,
   run: null, tier: 0, until: 0, room: 0, elapsed: 0, share: 0, power: 0, traits: [], lucky: false, blessing: null, approach: 'steady', moved: false, cast: 0, bank: { xp: 0, gold: 0, finds: 0 }, restFor: 0,
-  fight: 0, foe: 0, word: 0, rival: 0, duelFor: 0,
+  fight: 0, foe: 0, word: 0, rival: 0, duelFor: 0, home: null,
 });
 // In a run, on the Arena's sand (Phase 6, step 2) or in a duel (step 4): none is broken off, so questing, resting and the temple wait.
-const away = (a) => a.kind === 'run' || a.kind === 'arena' || a.kind === 'duel';
+const away = (a) => a.kind === 'run' || a.kind === 'arena' || a.kind === 'duel' || a.kind === 'dig'; // (or digging: js/treasure.js)
 // A new outing keeps where the hero quests, the part-XP and part-gold, and a zone they are about to walk to.
 const outing = (was, more) => ({ ...idle(), zone: was.zone, task: was.task, xpAcc: was.xpAcc, goldAcc: was.goldAcc, opened: was.opened, ...more });
 
@@ -91,6 +92,7 @@ export function runBlocked(save, d, t = 0) {
   if (!canRun(hero, d, t)) return `Opens at level ${d.level}.`;
   if (save.activity.kind === 'run') return 'Already in a run.';
   if (save.activity.kind === 'duel') return 'In a duel.';
+  if (save.activity.kind === 'dig') return 'Digging.';
   if (save.activity.kind === 'arena') return 'On the Arena\'s sand.';
   if (hero.injuries >= MAX_INJURIES) return 'Badly hurt: the hero must rest first.';
   return null;
@@ -206,7 +208,7 @@ export function takeAlong(save, id) {
 // nothing in the Chronicle.
 export function sendErrand(save, who, id) {
   const hero = save.hero;
-  if (!hero || !OPEN_ERRANDS.some((e) => e.id === id) || sendBlocked(save, who)) return [];
+  if (!hero || !OPEN_ERRANDS.some((e) => e.id === id) || sendBlocked(save, who) || errandShut(save, id)) return [];
   hero.errands = [...hero.errands, newErrand(save, who, id)];
   hero.sent[who] += 1;
   if (hero.companion === who) hero.companion = null;
@@ -231,8 +233,24 @@ export function collect(save, who, drink = null) {
   if (x.id === 'nest') { hero.dust += x.n; hero.stats.dust += x.n; }
   if (x.id === 'cart') { hero.gold += x.n; hero.stats.gold += x.n; }
   if (brew) hero.drinks[brew] = DRINK_SECONDS; // topped up to its full eight hours
+  if (x.id === 'rumour' && x.n) addPiece(save);
   comeHome(hero, x, false);
   return [{ type: 'errand', companion: who, errand: x.id, n: x.n, line: x.line, ...(brew ? { drink: brew } : {}), at: save.clock }];
+}
+
+// Digging where the map may mark (js/treasure.js): a new outing, half an hour with a spade there first, then back to
+// questing where the hero was for the rest of it, as after a run.
+export function startDig(save, zoneId) {
+  if (digBlocked(save, zoneId)) return [];
+  save.activity = outing(save.activity, { kind: 'dig', zone: zoneId, home: save.activity.zone });
+  const events = [];
+  arrive(save, events, save.clock);
+  return events;
+}
+// The treasures dug up have been shown.
+export function seenTreasures(save) {
+  save.cabinet = save.cabinet.map((x) => (x.told ? x : { ...x, told: true }));
+  return [];
 }
 
 // A rest the player chooses: four hours heal one injury, six heal both; then questing for the rest of the outing.
@@ -555,7 +573,7 @@ export function openRite(save) {
 export function rebirth(save, { boon, kept = null, vows = [], name, cls, look }) {
   const old = save.hero;
   if (!old || retireBlocked(save) || !old.offer.includes(boon) || !START_CLASSES[cls] || !cleanName(name) || !canSwear(save, vows)) return [];
-  if (kept != null && (!old.wardrobe.includes(kept) || !lookFrom(kept))) return [];
+  if (kept != null && (!old.wardrobe.includes(kept) || !lookFrom(kept) || lookFrom(kept).treasure)) return [];
   const at = save.clock;
   const opened = sealedSlots(old);
   for (const slot of opened) old.gear[slot] = { ...old.gear[slot], sealed: null, veil: null };
@@ -580,6 +598,7 @@ export function rebirth(save, { boon, kept = null, vows = [], name, cls, look })
     if (canShow(hero, kept)) hero.show[lookFrom(kept).slot] = kept;
   }
   save.hero = hero;
+  giveLooks(save); // the Cabinet's looks are every hero's
   save.shop = null;
   save.activity = { ...idle(), zone: START_ZONE };
   events.push({ type: 'begin', at }, { type: 'reborn', from: old.name, gold, at }, ...vows.map((vow) => ({ type: 'vowSworn', vow, at })), ...startQuest(save, START_ZONE));

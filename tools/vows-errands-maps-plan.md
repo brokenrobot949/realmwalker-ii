@@ -210,8 +210,8 @@ Four steps, each pushed live, with a phone test before the next:
 1. **Vows,** complete. *Built, passed.*
 2. **The words and the looks:** every companion's line, riddle and treasure story in one file for Rob to read; the treasures and the
    dig in the sprite lab for Rob to judge. Nothing in the game changes. *Built, passed.*
-3. **Errands,** with three of the four (dust, herbs, the cart). *Built 22 December 2026, waiting for Rob's phone test.*
-4. **Treasure maps,** with the rumour errand and the Cabinet, and the balance report.
+3. **Errands,** with three of the four (dust, herbs, the cart). *Built, passed.*
+4. **Treasure maps,** with the rumour errand and the Cabinet, and the balance report. *Built 22 December 2026, waiting for Rob's phone test.*
 
 The checks gain a section for each: every way a vow can be kept or broken and that it changes no chance; errands coming back the same
 whether time runs a second at a time or in one go; a map's zones always holding the right one; nothing but looks crossing a rebirth.

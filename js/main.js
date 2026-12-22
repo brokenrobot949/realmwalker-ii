@@ -6,7 +6,7 @@
 import { loadSave, newSave, storeSave, clearSave, importSave } from './save.js';
 import { catchUp, act } from './game.js';
 import { enterArena, beginHero, startQuest, startRun, startRest, tithe, halveRest, seenEnding, wear, sell, salvage, setSalvage, enchant, drawSigil, carrySigil, carrySet, evolve, hire, takeAlong, learn, respec, sendErrand, recallErrand, collect,
-  lookInShop, buy, upgrade, reforge, drink, openFind, show, meet, duel, seenRival, finishRival, spareRival, openRite, rebirth, build, raisePlinth, setTitle } from './actions.js';
+  lookInShop, buy, upgrade, reforge, drink, openFind, show, meet, duel, startDig, seenTreasures, seenRival, finishRival, spareRival, openRite, rebirth, build, raisePlinth, setTitle } from './actions.js';
 import { storyOf } from './runs.js';
 import { RUN_BY_ID } from '../data/dungeons.js';
 import { AWAY_SECONDS } from './rules.js';
@@ -31,6 +31,8 @@ import { showReveal } from './ui/reveal.js';
 import { showRoad } from './ui/road.js';
 import { showRivalMet, showRivalChoice } from './ui/rival.js';
 import { showErrands, showBack } from './ui/errands.js';
+import { showMap, showTreasure } from './ui/treasure.js';
+import { unseen } from './treasure.js';
 import { askVow } from './ui/seal.js';
 import { breaks } from './vows.js';
 import { startSound, playEvents, playAway } from './audio.js';
@@ -83,6 +85,9 @@ const app = {
   send(who, id) { perform(() => sendErrand(save, who, id)); },
   recall(who) { perform(() => recallErrand(save, who)); },
   errandsBack(who = null) { showBack(root, { save, app, who }); },
+  // treasure maps (js/treasure.js): the map card, and a dig
+  map() { showMap(root, { save, app }); },
+  dig(zoneId) { perform(() => startDig(save, zoneId)); showTab('map'); },
   collect(who, drink) { perform(() => collect(save, who, drink)); },
   guild() { showTab('map'); screen?.views.map.guild(); },
   // the skill trees on the Hero tab (Phase 4, step 4): spend a point, unbind them all at the temple
@@ -209,6 +214,7 @@ function showEnding() {
   const n = hero.ending;
   if (n) return showTale(root, { save, d: storyOf(hero).chapters[n - 1], part: 'outro', onDone: () => perform(() => seenEnding(save)) });
   if (hero.rival.given >= 0 && !hero.rival.told) return showRivalMet(root, { save, onDone: () => { perform(() => seenRival(save)); showEnding(); } });
+  if (unseen(save).length) return showTreasure(root, { save, app, onDone: () => { perform(() => seenTreasures(save)); showEnding(); } });
   if (hero.rival.fate === 'choose' && !choiceShown && save.activity.kind !== 'run') { choiceShown = true; showRivalChoice(root, { save, app }); }
 }
 let choiceShown = false; // the Reckoning's choice is put in front of the player once a visit; after that it waits on the map

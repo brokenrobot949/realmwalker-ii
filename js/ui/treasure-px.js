@@ -1,7 +1,7 @@
 // Treasure maps in pixel art, at the heroes' scale as the rooms' things are (js/ui/px-kit.js): the seven keepsakes that go in the
 // Cabinet (`KEEPSAKES`, by the ids of data/treasures.js), the torn map with one to four of its pieces (`mapCanvas`), and the hole a
-// hero digs, at its four stages (`HOLES`: the turf marked, dug, deep, and the box struck). In the sprite lab only, for Rob to judge
-// (step 2 of tools/vows-errands-maps-plan.md); step 4 puts them in the game.
+// hero digs, at its four stages (`HOLES`: the turf marked, dug, deep, and the box struck). In the game (js/ui/treasure.js) and on the
+// sprite lab's Treasures page.
 
 import { INK, tint, ramp4, ramp5, Drawing, polygon, domed, ellipse, litOf, toneOf, lump, limb, hash, pixelsOf, pixelCanvas } from './px-kit.js';
 

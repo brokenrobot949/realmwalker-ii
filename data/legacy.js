@@ -39,7 +39,7 @@ export const STORY_TEXT = {
 
 export const RITE = {
   notice: "{name}'s story is told. They may retire to the Hall of Legends.",
-  wait: { run: 'Retiring waits until the run is over.', arena: 'Retiring waits until the Arena is done.', duel: 'Retiring waits until the duel is over.' },
+  wait: { run: 'Retiring waits until the run is over.', arena: 'Retiring waits until the Arena is done.', duel: 'Retiring waits until the duel is over.', dig: 'Retiring waits until the digging is done.' },
   notYet: 'When {name}\'s story is told ({n} of 10 chapters), they may retire to the Hall of Legends.',
   title: 'Retire {name}',
   intro: '{name} hangs up their {weapon} and takes a place in the Hall of Legends. A new hero sets out from Millbrook at level 1, and {name} leaves them a boon, a little gold and one look.',

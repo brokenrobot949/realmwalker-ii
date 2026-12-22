@@ -26,7 +26,7 @@ export function templeCard(save, app, town = false) {
   const hero = save.hero, a = save.activity;
   const unbind = town ? respecPart(save, app) : null;
   if (!hero.injuries) return el('div', { className: 'temple' }, el('p', { className: 'sub', textContent: `${hero.name} is unhurt. For a tithe the priests heal the hurts of dungeons and raids at once, or halve a rest.` }), unbind);
-  if (a.kind === 'run' || a.kind === 'arena' || a.kind === 'duel') return el('p', { className: 'sub', textContent: `${hero.name} is ${a.kind === 'arena' ? "on the Arena's sand" : a.kind === 'duel' ? 'in a duel' : 'in a run'}; the temple can help once they are out.` });
+  if (a.kind === 'run' || a.kind === 'arena' || a.kind === 'duel' || a.kind === 'dig') return el('p', { className: 'sub', textContent: `${hero.name} is ${a.kind === 'arena' ? "on the Arena's sand" : a.kind === 'duel' ? 'in a duel' : a.kind === 'dig' ? 'digging' : 'in a run'}; the temple can help once they are ${a.kind === 'dig' ? 'done' : 'out'}.` });
   const heal = healPrice(hero, a);
   const half = halving(hero, a);
   const ahead = restAhead(hero, a);
