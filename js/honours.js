@@ -26,6 +26,8 @@ import { lookFrom } from './looks.js';
 import { lineOf } from './rules.js';
 import { campaignDone } from './runs.js';
 import { renownTitle } from './legacy.js';
+import { settleVows, vowsKept } from './vows.js';
+import { VOW_IDS } from '../data/vows.js';
 
 const MYTHIC = RARITIES.length - 1;
 
@@ -113,6 +115,8 @@ export const COUNTS = {
   buildings: most((h) => Object.values(h.keep).filter((n) => n >= MAX_LEVEL).length),
   retired: (save) => save.hall.length,
   page: (save) => bookPercent(save.book),
+  vows: (save) => vowsKept(save).length,
+  ...Object.fromEntries(VOW_IDS.map((id) => [`vow_${id}`, (save) => (vowsKept(save).includes(id) ? 1 : 0)])),
 };
 export const isEarned = (save, id) => save.earned.some((x) => x.id === id);
 // How far an achievement has come, never past what it needs.
@@ -135,6 +139,7 @@ function award(save, events, list, quiet = false) {
 export function honour(save, events, from = 0, all = false) {
   const hero = save.hero;
   if (!hero) return events;
+  settleVows(save, events, from); // before the achievements they earn
   let full = all, renown = 0;
   for (const e of events.slice(from)) {
     note(save, e);

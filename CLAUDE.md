@@ -135,7 +135,8 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   wardrobe has its sigil drawn free (`hero.sigils`), the worn ones carried (`hero.carry`), no dust spent on sigils (`stats.sigils`);
   `UPGRADES[21]` a version-21 save, the highest power: the living hero's (`hero.peak`) starts from their power now, a legend's (`peak`)
   is worked out from what the Hall kept and marked `peakLeast` (`recallPeaks` in `js/legacy.js`);
-  `tools/fixtures/save-v1.json` to `save-v21.json` are real saves of each that the checks load);
+  `UPGRADES[22]` a version-23 save, the vows: none sworn (`vows` empty on the hero and on every legend);
+  `tools/fixtures/save-v1.json` to `save-v22.json` are real saves of each that the checks load);
   `migrate` cleans any loaded save;
   `exportSave`/`importSave` the save string (`RW2.` + base64 JSON). Stored in localStorage under `realmwalker2.save`.
 - `js/rng.js` the seeded dice (mulberry32), state in `save.rng`. `js/rules.js` the numbers (XP curve
@@ -371,7 +372,7 @@ and veil), Credits.
   and after each action in `act` (`js/game.js`), writes what they met into `save.book` and adds its own events (`achievement`,
   `titled`); `COUNTS`, what each achievement counts, across the legends in the Hall and the living hero; `progressOf`, `isEarned`,
   `bookCounts`, `bookPercent`, `rivalsMet`, `seePieces`, `recall` (a save from before version 18). `data/bestiary.js` the pages, their
-  entries and words; `data/achievements.js` the 37 achievements and `TITLE_TEXT`. `titleOf(hero)` in `js/legacy.js` is the title shown
+  entries and words; `data/achievements.js` the 49 achievements (twelve for the vows) and `TITLE_TEXT`. `titleOf(hero)` in `js/legacy.js` is the title shown
   (an achievement's, picked with `setTitle` in `js/actions.js`, else renown's). `js/ui/bestiary.js` (`mountBestiary`: six pages with
   their counts), `js/ui/achievements.js` (`mountAchievements`; `showTitles`, the picker the Hero tab's "Change" opens). The crest
   (`js/ui/crest.js`) and the title stand by the name in the header, on the Hero tab and on the Hall's plaques.
@@ -398,6 +399,13 @@ and veil), Credits.
   pieces to draw" opening the town's card on the Enchanter (`toEnchanter` in `js/ui/map.js`, `app.enchanter`); the run card's set part
   with "Carry them". `tools/play.mjs` `collector(save)`, `drawAll`, `carryBest`: a player who draws every sigil found and carries the sets
   best for each run (the report's collectors; the typical player draws none).
+- The vows (after Phase 8; `tools/vows-errands-maps-plan.md`): `data/vows.js` (the eleven `VOWS`, `VOWS_MOST`, every line, `VOW_TEXT`); `js/vows.js`
+  (`breaks(hero, kind, x)`, the one list of what breaks which; `settleVows`, called first in `honour` in `js/honours.js`, reads the events the
+  game returns, breaks what they break and, at `campaignDone`, keeps the rest; `refuses`, a find `takeDrop` leaves in the bag; `holds`,
+  `vowsKept`, `vowsAllowed`, `canSwear`, `sworn`, `vowKey`, which redraws the cards); no page, clock or dice. `js/ui/seal.js`: each vow's wax seal
+  (`sealSvg`), `vowLines` on the Hero tab, `waxed`, the dab of wax on a button that would break one, `askVow`, the card that asks. Every
+  action a vow may forbid goes through `app.guard(kind, x, go, may)` in `js/main.js`: a new way to spend gold in Millbrook, wear, learn or go into a
+  run needs its guard, its `waxed` button and its event in `kindOf`.
 - `js/sprite.js` LPC compositing and animation (from Tavernborn): `heroLook`, `companionLook` (a companion at a bond rank), `foeLook`, `animFor` (the
   animation really played, so a weapon never vanishes), `SpriteView` (one animated figure on a stage),
   `SpriteGroup` (several figures in columns on one ground line; `lineupColumns` its column widths), `drawStill`, and
@@ -1852,7 +1860,23 @@ Asked by Rob (18 December 2026), save version 22, no balance change:
 - `check.mjs` section 37; section 14's comparison of a hero with skills to one without leaves the highest power out, as skills
   raise the power shown.
 
+## The vows
+Approved by Rob (21 December 2026: "I'm happy with your recommendations."), step 1 of `tools/vows-errands-maps-plan.md`; steps 2 (the words and
+looks of the errands and maps), 3 (errands) and 4 (treasure maps) each wait for his phone test of the one before. Built 22 December 2026, save
+version 23, no balance change (nothing retuned: the simulated player swears none):
+- At the rite, a fourth step after the look: "No vow" or one of eleven, two once a hero of the save has kept one. Never a save's first hero, nor one
+  already on the road. Held until the story is told, then kept for good and the hero free of it. Each kept vow is a seal on the plaque, an
+  achievement and a title; all eleven earn Every Word Kept (49 achievements now). Never power, pay or a chance.
+- Whatever would break one asks first; broken, it is told in the Chronicle and on the legend's page only. What cannot be asked (a chapter lost, a wound
+  in a run) breaks it as it happens. A risky door on the road "could break" the Unscarred, and does only if it wounds.
+- Readings by Claude, told to Rob: Solitude is broken by taking a companion along, not only by the run after it, since nobody can be sent home; a hire or a
+  spared rival stays behind. The Straight Road also shuts the Forgotten Beyond. The Settled Score is broken by setting out on chapter 10 unsettled.
+- `check.mjs` section 38.
+
 ## Status
+- The vows (22 December 2026, save version 23) built and pushed, waiting for Rob's phone test. Tested at 375 x 812 in the browser with the version-22 save: the
+  rite's vow step, a new hero with a vow, the Hero tab, the warning (kept and broken) at the temple, the Guild, the evolution, the Arena, a risky door, a dungeon and
+  the Bag, the quiet notices for the Old Road and the Untaught, the plaque, the legend's page and the Chronicle; no console errors.
 - The highest power in the Hall (18 December 2026, save version 22) built and pushed, waiting for Rob's phone test. Tested at 375 x 812
   in the browser with the version-21 save (`tools/fixtures/save-v21.json`, a level-66 Orc Raider with two legends in the Hall): both
   plaques and a legend's page, then retiring the hero through the rite, whose plaque shows the power their Hero tab had; no console errors.

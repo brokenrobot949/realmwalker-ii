@@ -114,6 +114,7 @@ export function legendOf(save, boon, now = save.clock) {
     id: h.id, name: h.name, race: h.race, build: h.build, skin: h.skin, hairStyle: h.hairStyle, hairColor: h.hairColor, beard: h.beard, tail: h.tail,
     cls: h.cls, level: h.level, peak: peakOf(h), peakLeast: false, renown: h.renown, title: titleOf(h), born: h.born, retired: now,
     chapters: h.chapters, arc: h.arc,
+    vows: structuredClone(h.vows),
     gear: structuredClone(h.gear), show: { ...h.show },
     companion, rank: companion ? rankOf(h, companion) : 0,
     boon,

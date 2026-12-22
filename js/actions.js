@@ -28,6 +28,7 @@ import { encounterOf, tollNow, riskOf, roadBlocked, zoneOfMet } from './encounte
 import { arenaBlocked, arenaPower, winChance } from './arena.js';
 import { duelBlocked, duelTerms } from './duel.js';
 import { isSpared, rivalFirst } from './nemesis.js';
+import { holds, canSwear, sworn } from './vows.js';
 import { NEMESIS, TROPHY } from '../data/nemesis.js';
 import { trophyWeapon, kindFor } from './loot.js';
 import { pick, randInt, chance } from './rng.js';
@@ -186,7 +187,7 @@ export function hire(save, id) {
   hero.gold -= fee;
   hero.stats.guild += fee;
   hero.hired = [...hero.hired, id];
-  const along = save.activity.kind !== 'run';
+  const along = save.activity.kind !== 'run' && !holds(hero, 'solitude'); // sworn to go alone: hired, but not taken along
   if (along) hero.companion = id;
   return [{ type: 'hire', companion: id, gold: fee, along, at: save.clock }];
 }
@@ -493,7 +494,7 @@ export function spareRival(save) {
   const hero = save.hero;
   if (!hero || hero.rival.fate !== 'choose' || save.activity.kind === 'run') return [];
   hero.rival.fate = 'spared';
-  hero.companion = 'rival';
+  if (!holds(hero, 'solitude')) hero.companion = 'rival';
   return [{ type: 'rivalFate', fate: 'spared', at: save.clock }];
 }
 
@@ -514,11 +515,11 @@ export function openRite(save) {
 // run, on the sand or in a duel; whatever questing or rest was under way is left. The legend is kept as they were, with what
 // they still carried sealed opened first. The new hero tells the story drawn at the rite (step 5), and carries every boon the old one did and the one picked now (one of the
 // three offered), a tenth of the old hero's gold (at most 500), and the look kept (one of the old wardrobe's, or none), shown
-// from the first day when the class may show it. The companions hired stay hired, their bond from nothing; a spared rival
+// from the first day when the class may show it, and the vows sworn (`vows`, js/vows.js: one, or two once a hero has kept one). The companions hired stay hired, their bond from nothing; a spared rival
 // leaves with the old hero. The bosses beaten stay named (`save.beaten`); everything else of the old hero's starts over.
-export function rebirth(save, { boon, kept = null, name, cls, look }) {
+export function rebirth(save, { boon, kept = null, vows = [], name, cls, look }) {
   const old = save.hero;
-  if (!old || retireBlocked(save) || !old.offer.includes(boon) || !START_CLASSES[cls] || !cleanName(name)) return [];
+  if (!old || retireBlocked(save) || !old.offer.includes(boon) || !START_CLASSES[cls] || !cleanName(name) || !canSwear(save, vows)) return [];
   if (kept != null && (!old.wardrobe.includes(kept) || !lookFrom(kept))) return [];
   const at = save.clock;
   const opened = sealedSlots(old);
@@ -536,6 +537,7 @@ export function rebirth(save, { boon, kept = null, name, cls, look }) {
   hero.hired = [...old.hired];
   hero.arc = drawStory(save); // the story drawn as the rite was opened (step 5)
   hero.gold = gold;
+  hero.vows = sworn(vows);
   if (kept) {
     hero.kept = kept;
     if (!hero.wardrobe.includes(kept)) hero.wardrobe.push(kept);
@@ -544,6 +546,6 @@ export function rebirth(save, { boon, kept = null, name, cls, look }) {
   save.hero = hero;
   save.shop = null;
   save.activity = { ...idle(), zone: START_ZONE };
-  events.push({ type: 'begin', at }, { type: 'reborn', from: old.name, gold, at }, ...startQuest(save, START_ZONE));
+  events.push({ type: 'begin', at }, { type: 'reborn', from: old.name, gold, at }, ...vows.map((vow) => ({ type: 'vowSworn', vow, at })), ...startQuest(save, START_ZONE));
   return events;
 }

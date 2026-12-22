@@ -4,6 +4,7 @@
 // under its top line (`decreeStrip`). `ARENA_RUN` is the Arena drawn as a run for the run scene: its sand, its stands, and
 // each fighter (a champion in a red cape) as the foe of a "room".
 
+import { waxed } from './seal.js';
 import { ARENA, ARENA_TEXT, FIGHTERS } from '../../data/arena.js';
 import { HERALD, HERALD_OPENS } from '../../data/decrees.js';
 import { FOES } from '../../data/foes.js';
@@ -72,7 +73,7 @@ export function arenaCard(save, app) {
     el('dl', { className: 'arena-odds' }, rows.flatMap(([k, v]) => [el('dt', { textContent: k }), el('dd', { textContent: v })])),
     hero.stats.arenaRuns ? el('p', { className: 'hint', textContent: `${hero.name} has fought ${hero.stats.arenaRuns} Arena run${hero.stats.arenaRuns === 1 ? '' : 's'} and won ${hero.stats.arenaWins} fight${hero.stats.arenaWins === 1 ? '' : 's'}, ${hero.stats.arenaBest} at most in one.` }) : null,
     why && why !== 'Already on the sand.' ? el('p', { className: 'hint warn', textContent: why === 'Too badly hurt to fight: rest first.' ? ARENA_TEXT.hurt : why }) : null,
-    btn(ARENA_TEXT.go, () => app.arena(), 'btn primary wide', { disabled: !!why }));
+    waxed(btn(ARENA_TEXT.go, () => app.arena(), 'btn primary wide', { disabled: !!why }), hero, 'arena'));
 }
 
 // What redraws the Arena's tab and the herald.

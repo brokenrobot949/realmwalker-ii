@@ -4,6 +4,9 @@
 // trees, Phase 4, step 4), Companion (who goes along: bond, role and move, and the way to the Guild) and Record (how far
 // the campaign has come with its finished chapters to read again, the hero's numbers and their bonuses).
 
+import { vowLines, waxed } from './seal.js';
+import { holds, vowKey } from '../vows.js';
+import { VOW_TEXT } from '../../data/vows.js';
 import { keepWords } from '../stronghold.js';
 import { KEEP_TEXT } from '../../data/stronghold.js';
 import { setsCarried } from '../sets.js';
@@ -133,10 +136,10 @@ export function mountHero(section, app) {
       const bk = bookKey(save);
       if (bk !== sigilKey) { sigilKey = bk; book.draw(save); }
       // a dot on Skills while points wait to be spent
-      tabs.skills.classList.toggle('dot', !!pointsToSpend(hero) && !evolveOptions(hero).length);
+      tabs.skills.classList.toggle('dot', !!pointsToSpend(hero) && !holds(hero, 'untaught') && (!evolveOptions(hero).length || holds(hero, 'old_road')));
       // the rest changes slowly: redraw it only when something shown has changed
       const a = save.activity;
-      const shown = `${key}|${hero.name}|${hero.title}|${save.earned.length}|${hero.level}|${hero.xp}|${hero.gold}|${Math.floor(hero.stats.questSeconds / 60)}|${hero.stats.found}|${hero.injuries}|${hero.renown}|${a.kind}|${hero.stats.runs}|${hero.chapters}|${hero.cls}|${JSON.stringify(hero.skills)}|${JSON.stringify(hero.forks)}|${hero.gear.weapon?.prop}|${hero.gear.relic?.prop}|${Object.values(hero.drinks).map((n) => n > 0).join()}|${Object.values(hero.gear).map((i) => i?.set ?? '').join()}|${Object.values(hero.carry).join()}|${JSON.stringify(hero.sigils)}`;
+      const shown = `${key}|${hero.name}|${hero.title}|${save.earned.length}|${hero.level}|${hero.xp}|${hero.gold}|${Math.floor(hero.stats.questSeconds / 60)}|${hero.stats.found}|${hero.injuries}|${hero.renown}|${a.kind}|${hero.stats.runs}|${hero.chapters}|${hero.cls}|${JSON.stringify(hero.skills)}|${JSON.stringify(hero.forks)}|${hero.gear.weapon?.prop}|${hero.gear.relic?.prop}|${Object.values(hero.drinks).map((n) => n > 0).join()}|${Object.values(hero.gear).map((i) => i?.set ?? '').join()}|${Object.values(hero.carry).join()}|${JSON.stringify(hero.sigils)}|${vowKey(hero)}`;
       if (shown === shownKey) return;
       shownKey = shown;
       const chip = (value, label) => el('span', { className: 'chip' }, el('b', { textContent: value }), el('small', { textContent: label }));
@@ -144,7 +147,8 @@ export function mountHero(section, app) {
         el('p', { className: 'sub', textContent: `${RACES[hero.race].name} ${CLASSES[hero.cls].name}, level ${hero.level}` })),
       el('div', { className: 'chips' }, chip(num(runPower(hero)), 'power'), chip(num(hero.renown), 'renown')),
       // the title shown beside the name, and the card that changes it (Phase 7, step 4)
-      el('div', { className: 'title-line' }, el('span', {}, 'Title: ', el('b', { textContent: titleOf(hero) })), btn('Change', () => app.titles(), 'btn small')));
+      el('div', { className: 'title-line' }, el('span', {}, 'Title: ', el('b', { textContent: titleOf(hero) })), btn('Change', () => app.titles(), 'btn small')),
+      vowLines(hero)); // the vows sworn at the rite
       // the story told: retire to the Hall of Legends (Phase 7, step 2)
       const rite = riteNote(save, app);
       riteBox.hidden = !rite;
@@ -155,12 +159,13 @@ export function mountHero(section, app) {
       if (options.length) {
         put(forkNote, el('p', {}, el('b', { textContent: `Level ${CLASSES[options[0]].level}: ` }),
           `the road forks. ${hero.name} can become ${options.map((id) => an(CLASSES[id].name)).join(' or ')}.${a.kind === 'run' ? ' The choice waits until the run is over.' : ''}`),
-          a.kind === 'run' ? null : btn('Choose', () => app.choose(), 'btn primary'));
+          a.kind === 'run' ? null : waxed(btn('Choose', () => app.choose(), 'btn primary'), hero, 'evolve'));
+        if (holds(hero, 'old_road')) put(forkNote, el('p', { textContent: VOW_TEXT.forkQuiet.replace('{first}', firstName(hero)) }), a.kind === 'run' ? null : waxed(btn('Choose', () => app.choose(), 'btn'), hero, 'evolve'));
       }
       const fact = (value, label) => el('div', { className: 'fact' }, el('b', { textContent: value }), el('span', { textContent: label }));
       // injuries, and a rest to heal them
       hurtCard.hidden = !hero.injuries;
-      const hurt = `${hero.name}|${hero.injuries}|${a.kind}|${hero.race}|${Math.floor(save.clock / 60000)}`;
+      const hurt = `${hero.name}|${hero.injuries}|${a.kind}|${hero.race}|${Math.floor(save.clock / 60000)}|${vowKey(hero)}`;
       if (hero.injuries && hurt !== hurtKey) {
         hurtKey = hurt;
         const busy = a.kind === 'run' || a.kind === 'rest' || a.kind === 'arena' || a.kind === 'duel';
@@ -205,7 +210,7 @@ export function mountHero(section, app) {
         }
       }
       // the skill trees (Phase 4, step 4)
-      const sk = `${hero.cls}|${hero.level}|${a.kind === 'run'}|${JSON.stringify(hero.skills)}|${JSON.stringify(hero.forks)}`;
+      const sk = `${hero.cls}|${hero.level}|${a.kind === 'run'}|${JSON.stringify(hero.skills)}|${JSON.stringify(hero.forks)}|${vowKey(hero)}`;
       if (sk !== skillKey) {
         const open = [...skillCard.querySelectorAll('details')].map((d) => d.open);
         skillKey = sk;

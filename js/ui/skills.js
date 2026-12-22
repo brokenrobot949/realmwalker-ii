@@ -9,6 +9,7 @@ import { SKILLS, MAX_RANK, FORK_AT, MOVE_POINTS, CAPSTONE_POINTS, treesOf, tierO
   pointsEarned, pointsToSpend, pointsWaiting, learnBlocked, fxWords, branchNow, ownLeft, freeLeft, FREE_FROM } from '../skills.js';
 import { el, btn } from './dom.js';
 import { firstName } from '../chronicle.js';
+import { waxed } from './seal.js';
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
@@ -30,7 +31,7 @@ function branchRow(hero, id, app, busy) {
         const blocked = busy || learnBlocked(hero, id, p);
         const pickBtn = btn('', () => app.learn(id, p), 'btn sk-pick', { disabled: !!blocked });
         pickBtn.append(el('b', { textContent: b[p].name }), el('small', { textContent: fxWords(b[p].fx) }));
-        return pickBtn;
+        return waxed(pickBtn, hero, 'learn');
       })));
     return row;
   }
@@ -38,7 +39,7 @@ function branchRow(hero, id, app, busy) {
   const blocked = busy || learnBlocked(hero, id);
   row.append(el('div', { className: 'sk-next' },
     el('span', { className: 'sk-hint', textContent: r + 1 < FORK_AT ? `Rank ${r + 1}: ${next}${r + 1 === FORK_AT - 1 ? '; at rank 3, pick a way' : ''}.` : `Rank ${r + 1}: another ${next}.` }),
-    btn('+1', () => app.learn(id, ''), 'btn sk-up', { disabled: !!blocked, attrs: { 'aria-label': `Train ${b.name} to rank ${r + 1}` } })));
+    waxed(btn('+1', () => app.learn(id, ''), 'btn sk-up', { disabled: !!blocked, attrs: { 'aria-label': `Train ${b.name} to rank ${r + 1}` } }), hero, 'learn')));
   return row;
 }
 
@@ -52,7 +53,7 @@ function specialRow(hero, id, app, busy, need) {
     has ? el('p', { className: 'sk-hint', textContent: 'Learned.' })
       : el('div', { className: 'sk-next' },
         el('span', { className: 'sk-hint', textContent: spent < need ? `Opens at ${need} points in this tree (${spent} so far).` : 'One point.' }),
-        btn('Learn', () => app.learn(id, ''), 'btn sk-up', { disabled: !!blocked })));
+        waxed(btn('Learn', () => app.learn(id, ''), 'btn sk-up', { disabled: !!blocked }), hero, 'learn')));
 }
 
 // The whole card. `busy`: the hero is in a run, so nothing can be learned until it is over.

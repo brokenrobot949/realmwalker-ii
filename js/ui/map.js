@@ -50,6 +50,8 @@ import { pointsToSpend, fxOf, SKILLS } from '../skills.js';
 import { sealedSlots } from '../looks.js';
 import { guildCard, alongPart } from './guild.js';
 import { retireBlocked } from '../legacy.js';
+import { waxed } from './seal.js';
+import { holds, vowKey } from '../vows.js';
 import { keepScene, buildingsPart, keepKey } from './stronghold.js';
 import { keepMarkURL, keepStageOf, KEEP_MARK_SIZE } from './keep-px.js';
 import { keepTotal } from '../stronghold.js';
@@ -947,7 +949,7 @@ export function mountMap(section, app) {
     const inside = a.kind === 'run' && a.run === d.id;
     const done = t ? (ascentsOf(hero, d) > t ? ' · cleared' : '') : isBeaten(save, d) ? ' · beaten' : '';
     const back = btn(`‹ ${zone.name}`, () => { picked = { region: zone.region, zone: zone.id }; sheet.refresh(fillCard); sheet.toTop(); redraw(); }, 'btn small back');
-    const go = () => { sheet.hide(); app.run(d.id, choice, t); };
+    const go = () => app.guard('run', d.id, () => { sheet.hide(); app.run(d.id, choice, t); });
     const injuries = hero.injuries;
     const risk = `A failed fight or boss hurts the hero ${Math.round(INJURY_ON_FAIL * 100)}% of the time, a failed trap always (less with surplus power, a Dwarf, a Guard along or going in Cautious, more going in Bold${t ? ` or at ${ASCENDED[t].name}` : ''}; never below half).${classRisk(hero)} ` +
       (injuries ? `${hero.name} has ${injuries === 1 ? 'one injury' : 'two injuries'}; two, and the hero must rest six hours.` : `${hero.name} is unhurt; two injuries, and the hero must rest six hours.`);
@@ -987,7 +989,7 @@ export function mountMap(section, app) {
       goBar(
         inside ? btn(`${hero.name} is in there now`, null, 'btn wide', { disabled: true })
           : blocked ? btn(blocked, null, 'btn wide', { disabled: true })
-            : btn(`Go in, ${APPROACHES[choice].name}${t ? `, ${ASCENDED[t].name}` : ''}${a.kind === 'quest' ? ' (the eight hours start again)' : ''}`, go, 'btn primary wide'),
+            : waxed(btn(`Go in, ${APPROACHES[choice].name}${t ? `, ${ASCENDED[t].name}` : ''}${a.kind === 'quest' ? ' (the eight hours start again)' : ''}`, go, 'btn primary wide'), hero, 'run', d.id),
         injuries && a.kind !== 'run' && a.kind !== 'rest' && a.kind !== 'arena' && a.kind !== 'duel' ? btn(restLabel(hero), () => { sheet.hide(); app.rest(); }, 'btn wide') : null));
   }
 
@@ -1015,7 +1017,7 @@ export function mountMap(section, app) {
     const lucky = isLucky(hero) ? ' (with Halfling luck)' : '';
     const inside = a.kind === 'run' && a.run === d.id;
     const back = btn(`‹ ${zone.name}`, () => { picked = { region: zone.region, zone: zone.id }; sheet.refresh(fillCard); sheet.toTop(); redraw(); }, 'btn small back');
-    const go = () => { sheet.hide(); app.run(d.id, 'steady'); };
+    const go = () => app.guard('run', d.id, () => { sheet.hide(); app.run(d.id, 'steady'); });
     const injuries = hero.injuries;
     const hurtNote = el('p', { className: 'sub' + (injuries ? ' hurt' : ''), textContent: `A place gone wrong hurts the hero ${Math.round(INJURY_ON_FAIL * 100)}% of the time, a trap always (less with surplus power, a Dwarf or a Guard along; never below half), and ends the expedition.${classRisk(hero)} ` +
         (injuries ? `${hero.name} has ${injuries === 1 ? 'one injury' : 'two injuries'}; two, and the hero must rest six hours.` : `${hero.name} is unhurt.`) });
@@ -1040,7 +1042,7 @@ export function mountMap(section, app) {
       goBar(
         inside ? btn(`${hero.name} is out there now`, null, 'btn wide', { disabled: true })
           : blocked ? btn(blocked, null, 'btn wide', { disabled: true })
-            : btn(`Set out${a.kind === 'quest' ? ' (the eight hours start again)' : ''}`, go, 'btn primary wide'),
+            : waxed(btn(`Set out${a.kind === 'quest' ? ' (the eight hours start again)' : ''}`, go, 'btn primary wide'), hero, 'run', d.id),
         injuries && a.kind !== 'run' && a.kind !== 'rest' && a.kind !== 'arena' && a.kind !== 'duel' ? btn(restLabel(hero), () => { sheet.hide(); app.rest(); }, 'btn wide') : null));
   }
 
@@ -1130,7 +1132,7 @@ export function mountMap(section, app) {
       return;
     }
     const injuries = hero.injuries;
-    const go = () => { sheet.hide(); app.run(d.id, choice); };
+    const go = () => app.guard('run', d.id, () => { sheet.hide(); app.run(d.id, choice); });
     const pick = el('div', { className: 'approach', attrs: { role: 'radiogroup', 'aria-label': 'Approach' } },
       APPROACH_IDS.map((id) => el('button', { type: 'button', className: 'appr' + (id === choice ? ' on' : ''), attrs: { role: 'radio', 'aria-checked': String(id === choice) },
         onclick: () => { approach = id; sheet.refresh(fillCard); } }, APPROACHES[id].name)));
@@ -1154,7 +1156,7 @@ export function mountMap(section, app) {
       goBar(
         inside ? btn(`${hero.name} is in this chapter now`, null, 'btn wide', { disabled: true })
           : blocked ? btn(blocked, null, 'btn wide', { disabled: true })
-            : btn(`Set out, ${APPROACHES[choice].name}${a.kind === 'quest' ? ' (the eight hours start again)' : ''}`, go, 'btn primary wide'),
+            : waxed(btn(`Set out, ${APPROACHES[choice].name}${a.kind === 'quest' ? ' (the eight hours start again)' : ''}`, go, 'btn primary wide'), hero, 'run', d.id),
         injuries && a.kind !== 'run' && a.kind !== 'rest' && a.kind !== 'arena' && a.kind !== 'duel' ? btn(restLabel(hero), () => { sheet.hide(); app.rest(); }, 'btn wide') : null));
   }
 
@@ -1360,8 +1362,9 @@ export function mountMap(section, app) {
     // what waits for the player. The story told: the hero may retire (Phase 7; not in a run, on the sand or in a duel). The fork,
     // once reached (it waits until a run is over), or with none waiting the skill points to spend (not in a run). Sealed finds and
     // encounters on the road, in a run too (opening a find changes only the look; the road's card says it waits).
-    const options = evolveOptions(hero);
-    const points = options.length || running ? 0 : pointsToSpend(hero);
+    // (a vow against evolving or learning keeps its notice quiet: js/vows.js)
+    const options = holds(hero, 'old_road') ? [] : evolveOptions(hero);
+    const points = options.length || running || holds(hero, 'untaught') ? 0 : pointsToSpend(hero);
     const sealed = sealedSlots(hero).length, road = hero.road.length, retire = !retireBlocked(save);
     const toDraw = running ? 0 : piecesToDraw(hero).length; // set pieces whose sigils the enchanter can draw (not in a run)
     const wk = `${hero.id}|${retire}|${options.join()}|${running}|${points}|${sealed}|${road}|${toDraw}`;
@@ -1396,7 +1399,7 @@ export function mountMap(section, app) {
     // (the town's card also once a minute: the temple's price falls as a rest goes on)
     // (and the keep's when the hero comes to afford the next hire)
     // (and when the enchanter, the smith, the shop or the tavern has worked, or what can be afforded has changed)
-    const ck = picked?.run ? `${key}|${Object.values(hero.carry).join()}|${JSON.stringify(hero.sigils)}` : picked?.rival ? `${key}|${rivalKey(save)}` : picked?.place === 'town' ? `${key}|${Math.floor(save.clock / 60000)}|${townKey(save)}|${arenaKey(save)}` : picked?.place === 'keep' ? `${key}|${hero.gold >= (hireFee(hero) ?? Infinity)}|${keepKey(hero)}` : key;
+    const ck = picked?.run ? `${key}|${Object.values(hero.carry).join()}|${JSON.stringify(hero.sigils)}` : picked?.rival ? `${key}|${rivalKey(save)}` : picked?.place === 'town' ? `${key}|${Math.floor(save.clock / 60000)}|${townKey(save)}|${arenaKey(save)}` : picked?.place === 'keep' ? `${key}|${hero.gold >= (hireFee(hero) ?? Infinity)}|${keepKey(hero)}|${vowKey(hero)}` : key;
     if (sheet.open && ck !== sheetKey) { sheetKey = ck; sheet.refresh(fillCard); }
     if (sheet.open && picked?.place === 'town' && purseGold) { setText(purseGold, num(hero.gold)); setText(purseDust, num(hero.dust)); }
 

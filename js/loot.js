@@ -11,6 +11,7 @@ import { wrapFor, wornLook } from './looks.js';
 import { SET_SLOTS, SET_RARITIES } from '../data/sets.js';
 import { setName, hasSigil, undrawn } from './sets.js';
 import { keepFx } from './stronghold.js';
+import { refuses } from './vows.js';
 
 export const SLOT_IDS = SLOTS.map((s) => s.id);
 export const ARMOUR_SLOTS = ['helm', 'armour', 'gloves', 'boots'];
@@ -144,11 +145,12 @@ export function trophyWeapon(hero, zone, name, at) {
 // if its rarity is at or below `autoUpTo` (auto-salvage, the Bag's setting; -1 off), else it goes in the bag. A full bag
 // salvages its weakest piece to make room. A find (`from` 'quest', 'room' or 'boss'; null for a piece bought) goes on
 // sealed, keeping the slot's look until it is opened (Phase 5, step 4); a sealed piece it replaces goes to the bag opened.
+// A piece one of the hero's vows forbids is never put on: it is treated as one that does not beat what is worn.
 // Returns what happened, for the event.
 export function takeDrop(hero, item, autoUpTo = -1, from = null) {
   const worn = hero.gear[item.slot];
   const out = { item, worn: false, replaced: null, salvaged: false, scrapped: null, dust: 0, sealed: null };
-  if (!worn || item.power > worn.power) {
+  if ((!worn || item.power > worn.power) && !refuses(hero, item)) {
     if (from) Object.assign(item, { sealed: wrapFor(item, from), veil: wornLook(worn) });
     hero.gear[item.slot] = item;
     out.worn = true;

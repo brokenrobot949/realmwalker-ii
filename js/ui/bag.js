@@ -2,6 +2,8 @@
 // dust replaces the Phase 1 stand-in of selling). Auto-salvage is set here: finds no better than what is worn, up to a
 // rarity, are salvaged as they are found; a full bag salvages its weakest piece.
 
+import { waxed } from './seal.js';
+import { vowKey } from '../vows.js';
 import { SLOTS, RARITIES } from '../../data/items.js';
 import { CLASSES } from '../../data/classes.js';
 import { SET_BY_ID } from '../../data/sets.js';
@@ -28,7 +30,7 @@ export function mountBag(section, app) {
     update(save) {
       const hero = save.hero;
       wardrobe.update(save);
-      const k = `${hero.bag.map((i) => i.id).join(',')}|${Object.values(hero.gear).map((i) => i?.id).join(',')}|${hero.dust}|${save.salvage}`;
+      const k = `${hero.bag.map((i) => i.id).join(',')}|${Object.values(hero.gear).map((i) => i?.id).join(',')}|${hero.dust}|${save.salvage}|${vowKey(hero)}`;
       if (k === key) return;
       key = k;
       const spare = outclassed(hero);
@@ -52,7 +54,7 @@ export function mountBag(section, app) {
           item.prop ? el('span', { className: 'd prop', textContent: propWords(item) }) : null,
           item.set ? el('span', { className: 'd set', textContent: setWords(hero, item) }) : null,
           el('span', { className: 'acts' },
-            btn('Wear', () => app.wear(item.id), 'btn small'),
+            waxed(btn('Wear', () => app.wear(item.id), 'btn small'), hero, 'wear', item),
             btn(`Salvage: ${salvageValue(item)} dust`, () => app.salvage([item.id]), 'btn small'),
             btn(`Sell: ${sellValue(item)} gold`, () => app.sell([item.id]), 'btn small')));
         row.style.setProperty('--r', RARITIES[item.rarity].color);

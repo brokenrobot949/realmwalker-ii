@@ -1,6 +1,6 @@
-// The rite of retiring (Phase 7, step 2; js/legacy.js): a card in three steps over the game, then the creation screen headed "A
+// The rite of retiring (Phase 7, step 2; js/legacy.js): a card in four steps over the game, then the creation screen headed "A
 // new hero" (js/ui/create.js). 1, what retiring means, with "Go on" and "Not yet"; 2, the boon, one of the three offered, each
-// with what it gives now; 3, one look from the wardrobe to keep, or none. Nothing happens until the new hero begins: closing the
+// with what it gives now; 3, one look from the wardrobe to keep, or none; 4, a vow for the new hero, or none (js/vows.js). Nothing happens until the new hero begins: closing the
 // card, or going back from creation, leaves the hero as they were (the same three boons are offered next time). Also the notice
 // the Map and the Hero tab show once the story is told (`riteNote`).
 
@@ -15,6 +15,9 @@ import { lookFrom } from '../looks.js';
 import { lookArt } from './gear.js';
 import { el, put, btn, num } from './dom.js';
 import { icon } from './icons.js';
+import { sealSvg } from './seal.js';
+import { VOWS, VOW_BY_ID, VOW_TEXT } from '../../data/vows.js';
+import { vowsAllowed, vowsKept } from '../vows.js';
 
 const fill = (text, vals) => text.replace(/\{(\w+)\}/g, (m, k) => (vals[k] ?? m));
 const FAMILY_ONE = { sword: 'a sword', axe: 'an axe', bow: 'a bow', staff: 'a staff', dagger: 'a dagger' };
@@ -41,20 +44,21 @@ const inLine = (name) => name.replace(/^The /, 'the ');
 // The story a hero has not begun yet (step 5): "Wenna Holt will tell the Second Bell."
 export const willTell = (hero) => fill(STORY_TEXT.will, { new: hero.name, arc: inLine(storyOf(hero).name) });
 
-// The card. `onDone({ boon, kept })` goes on to the new hero.
+// The card. `onDone({ boon, kept, vows })` goes on to the new hero.
 export function showRite(root, { save, onDone }) {
   root.querySelector('.overlay')?.remove();
   const hero = save.hero;
   if (!hero || retireBlocked(save) || hero.offer.length !== 3) return;
-  let step = 0, boon = null, kept = null;
+  let step = 0, boon = null, kept = null, vows = [];
   const body = el('div', { className: 'card rite' });
   const overlay = el('div', { className: 'overlay', attrs: { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'rite-title' } }, body);
   const close = () => overlay.remove();
   const name = hero.name;
   const head = (text) => el('h2', { id: 'rite-title' }, icon('laurel', 'icon lmark'), ` ${text}`);
-  const steps = () => el('p', { className: 'rite-steps', textContent: `Step ${step + 1} of 4` });
+  const steps = () => el('p', { className: 'rite-steps', textContent: `Step ${step + 1} of 5` });
 
-  function draw() {
+  function draw(stay = false) { // `stay`: the same step again, left where it was scrolled
+    const at = body.scrollTop;
     if (step === 0) {
       const weapon = hero.gear.weapon?.name.toLowerCase() ?? 'pack';
       put(body, steps(), head(fill(RITE.title, { name })),
@@ -76,6 +80,20 @@ export function showRite(root, { save, onDone }) {
         })),
         btn(boon ? `Leave ${BOON_BY_ID[boon].name.replace(/^The /, 'the ')}` : 'Pick one of the three', () => { if (boon) { step = 2; draw(); } }, 'btn primary wide', boon ? {} : { disabled: true }),
         btn('Back', () => { step = 0; draw(); }, 'btn wide'));
+    } else if (step === 3) {
+      const most = vowsAllowed(save), before = vowsKept(save);
+      // one vow: a tap picks it in place of the last; two allowed: a tap adds it or takes it off, the oldest making room
+      const pick = (id) => { vows = vows.includes(id) ? vows.filter((v) => v !== id) : [...vows, id].slice(-most); draw(true); };
+      const card = (on, onclick, ...kids) => el('button', { type: 'button', className: 'rite-boon rite-vow', attrs: { 'aria-pressed': String(on) }, onclick }, kids);
+      put(body, steps(), head(VOW_TEXT.head),
+        el('p', { className: 'sub', textContent: VOW_TEXT.intro }), most > 1 ? el('p', { className: 'sub', textContent: VOW_TEXT.two }) : null,
+        el('div', { className: 'rite-boons' },
+          card(!vows.length, () => { vows = []; draw(true); }, el('span', { className: 'rite-vow-text' }, el('b', { textContent: VOW_TEXT.none }), el('span', { className: 'sub', textContent: VOW_TEXT.noneLine }))),
+          VOWS.map((v) => card(vows.includes(v.id), () => pick(v.id), sealSvg(v.id, 40),
+            el('span', { className: 'rite-vow-text' }, el('b', { textContent: `The Vow of ${v.name}` }), el('span', { className: 'sub', textContent: v.line }),
+              el('span', { className: `rite-hard ${v.hard.toLowerCase()}`, textContent: `${v.hard}${before.includes(v.id) ? ` · ${VOW_TEXT.keptBefore}` : ''}` }))))),
+        el('div', { className: 'go-bar' }, btn(vows.length ? `Swear ${vows.length > 1 ? 'both' : 'it'}, and make the new hero` : 'Make the new hero', () => { close(); onDone({ boon, kept, vows }); }, 'btn primary wide'),
+          btn('Back', () => { step = 2; draw(); }, 'btn wide')));
     } else {
       const bySlot = Object.fromEntries(ORDER.map((slot) => [slot, []]));
       for (const id of hero.wardrobe) { const l = lookFrom(id); if (l) bySlot[l.slot].push(id); }
@@ -102,10 +120,10 @@ export function showRite(root, { save, onDone }) {
         el('p', { className: 'rite-kept', textContent: kept ? `Kept: ${lookName(kept)}.${l.slot === 'weapon' && !l.sig ? ` ${fill(RITE.lookWeapon, { family: FAMILY_ONE[l.kind] })}` : ''}` : 'No look kept.' }),
         kept ? btn(RITE.lookNone, () => { kept = null; draw(); }, 'btn small') : null,
         el('p', { className: 'sub', textContent: fill(RITE.gold, { name, gold: num(inheritance(hero)) }) }),
-        btn('Make the new hero', () => { close(); onDone({ boon, kept }); }, 'btn primary wide'),
+        btn('Go on', () => { step = 3; draw(); }, 'btn primary wide'),
         btn('Back', () => { step = 1; draw(); }, 'btn wide'));
     }
-    body.scrollTop = 0;
+    body.scrollTop = stay ? at : 0;
   }
   draw();
   root.append(overlay);
@@ -113,7 +131,8 @@ export function showRite(root, { save, onDone }) {
 
 // The line under "A new hero" on the creation screen: "From Brynn: 500 gold, the Finder's Luck, the Epic plate armour. The new hero
 // will tell the Second Bell."
-export function fromLine(hero, { boon, kept }) {
+export function fromLine(hero, { boon, kept, vows = [] }) {
   const tells = STORY_BY_ID[hero.nextArc] ? ` ${fill(STORY_TEXT.next, { arc: inLine(STORY_BY_ID[hero.nextArc].name) })}` : '';
-  return fill(RITE.from, { name: hero.name, gold: num(inheritance(hero)), boon: BOON_BY_ID[boon].name.replace(/^The /, 'the '), look: kept ? `, the ${lookName(kept).replace(/^the /, '')}` : '' }) + tells;
+  return fill(RITE.from, { name: hero.name, gold: num(inheritance(hero)), boon: BOON_BY_ID[boon].name.replace(/^The /, 'the '), look: kept ? `, the ${lookName(kept).replace(/^the /, '')}` : '' }) + tells +
+    (vows.length ? ` ${fill(VOW_TEXT.from, { vows: vows.map((id) => `the Vow of ${VOW_BY_ID[id].name}`).join(' and ') })}` : '');
 }

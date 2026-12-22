@@ -15,6 +15,10 @@ import { clearChance } from '../runs.js';
 import { CLASSES } from '../../data/classes.js';
 import { companionLook, drawStill } from '../sprite.js';
 import { el, btn, num } from './dom.js';
+import { waxed } from './seal.js';
+import { holds } from '../vows.js';
+import { VOW_TEXT } from '../../data/vows.js';
+import { firstName } from '../chronicle.js';
 
 const an = (name) => (/^[aeiou]/i.test(name) ? 'an ' : 'a ') + name;
 const hoursText = (secs) => { const h = Math.round((secs / 3600) * 10) / 10; return `${h} ${h === 1 ? 'hour' : 'hours'}`; };
@@ -83,7 +87,7 @@ function rivalRow(save, app) {
         el('p', { className: 'comp-answers' }, 'Answers ', el('strong', { textContent: rivalAnswers(hero).join(' and ') })))),
     el('p', { className: 'comp-who', textContent: rivalText(hero) }),
     here ? el('p', { className: 'comp-along', textContent: `Goes with ${hero.name}` })
-      : btn(inRun ? `Take ${first} along after the run` : `Take ${first} along`, () => app.along(RIVAL), 'btn wide', { disabled: inRun }));
+      : waxed(btn(inRun ? `Take ${first} along after the run` : `Take ${first} along`, () => app.along(RIVAL), 'btn wide', { disabled: inRun }), hero, 'along'));
 }
 
 function companionRow(save, app, id, open) {
@@ -95,7 +99,7 @@ function companionRow(save, app, id, open) {
     const short = fee != null && hero.gold < fee;
     action = btn(fee === 0 ? `Hire ${c.short}: free` : `Hire ${c.short}: ${num(fee)} gold${short ? ` (${num(fee - hero.gold)} short)` : ''}`, () => app.hire(id), 'btn primary wide', { disabled: short });
   } else if (open && here) action = el('p', { className: 'comp-along', textContent: `Goes with ${hero.name}` });
-  else if (open) action = btn(inRun ? `Take ${c.short} along after the run` : `Take ${c.short} along`, () => app.along(id), 'btn wide', { disabled: inRun });
+  else if (open) action = waxed(btn(inRun ? `Take ${c.short} along after the run` : `Take ${c.short} along`, () => app.along(id), 'btn wide', { disabled: inRun }), hero, 'along');
   const own = classAnswers(hero.cls).includes(c.answers);
   return el('div', { className: 'comp-row' + (here ? ' here' : '') + (hired ? ' hired' : '') },
     el('div', { className: 'comp-top' }, el('div', { className: 'comp-figure' }, portrait(id, rank)),
@@ -119,6 +123,7 @@ export function alongPart(save, app, d, { toGuild }) {
     out.push(el('p', { className: 'sub', textContent: `From level ${GUILD_LEVEL} the Adventurers' Guild in your keep hires companions: each answers a trait in runs and helps in their own way.` }));
     return out;
   }
+  if (holds(hero, 'solitude')) return [el('p', { className: 'sub', textContent: VOW_TEXT.alone.replace('{first}', firstName(hero)) })];
   const along = companionIn(hero, d), suggest = suggestFor(hero, d);
   const pickable = [...(isSpared(hero) ? [RIVAL] : []), ...hero.hired]; // a spared rival first (Phase 6, step 4)
   if (pickable.length && !(inRun && along)) {

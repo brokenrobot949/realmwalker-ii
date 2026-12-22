@@ -34,10 +34,11 @@ import { recall, isEarned } from './honours.js';
 import { recallPeaks } from './legacy.js';
 import { isMythic, mythicName, MYTHIC_NAME_SET } from './loot.js';
 import { CAMPAIGN } from '../data/campaign.js';
+import { VOW_IDS, VOWS_MOST } from '../data/vows.js';
 import { STORY_IDS } from '../data/stories.js';
 import { SKILL_IDS, BRANCH_IDS, SKILLS, treesOf, spentIn, ownPoints, freeEarned, tierOf as treeTier, treeSize, maxRank, FORK_AT, MOVE_POINTS, CAPSTONE_POINTS } from './skills.js';
 
-export const SAVE_VERSION = 22;
+export const SAVE_VERSION = 23;
 const SAVE_KEY = 'realmwalker2.save';
 const EXPORT_PREFIX = 'RW2.';
 
@@ -149,6 +150,8 @@ const STATS = record({
 // A legend in the Hall (Phase 7, step 2; js/legacy.js legendOf): who they were, their final look (what they wore, opened, and the
 // looks shown), how far they went, who went with them, the boon they left, how their rivalry ended, their record, up to 30 of
 // their deeds, and the Mythic weapons and trophies they carried (the glass case).
+// The vows sworn at the rite (version 23; js/vows.js): '' while held, 'kept', or 'broken' at a level.
+const VOWS_FIELD = rows({ id: oneOf(VOW_IDS, null), state: oneOf(['', 'kept', 'broken'], ''), level: whole(0, 999, 0) }, (v) => v.id != null, VOWS_MOST);
 const LEGEND = {
   id: text('h0', 40),
   name: text('', 20),
@@ -169,6 +172,7 @@ const LEGEND = {
   retired: time(),
   chapters: whole(0, CHAPTERS.length, 0),
   arc: oneOf(STORY_IDS, CAMPAIGN.id),
+  vows: VOWS_FIELD,
   gear: record(Object.fromEntries(SLOT_IDS.map((id) => [id, goodItem(id)]))),
   show: record(Object.fromEntries(SLOT_IDS.map((id) => [id, maybe(look)]))),
   companion: maybe(oneOf(COMPANION_IDS)),
@@ -270,6 +274,7 @@ export const FIELDS = record({
     stats: STATS, // all-time totals
     // rebirth (Phase 7, step 2; js/legacy.js): the boons the heroes before left (times each was taken; handed down at each rite),
     // the look one of them left this hero (shown free), and the three boons offered at this hero's own rite once rolled
+    vows: VOWS_FIELD,
     boons: record(Object.fromEntries(BOON_IDS.map((id) => [id, whole(0, 99, 0)]))),
     kept: maybe(look),
     offer: listOf(oneOf(BOON_IDS, null), BOON_OFFER),
@@ -542,6 +547,11 @@ export const UPGRADES = {
     for (const l of save.hall ?? []) if (l) Object.assign(l, { peak: 0, peakLeast: true });
     if (save.hero) save.hero.peak = 0;
   },
+  // version 23, the vows: nobody has sworn one
+  22(save) {
+    for (const l of save.hall ?? []) if (l) l.vows = [];
+    if (save.hero) save.hero.vows = [];
+  },
 };
 
 export function newSave(now = Date.now(), seed = newSeed()) {
@@ -628,6 +638,7 @@ function tidyHero(save) {
   if (h.rival.given < 0) Object.assign(h.rival, { family: 0, epithet: 0, story: 0, zone: START_ZONE, defeats: 0, back: 0, told: false, fate: '', haul: { xp: 0, gold: 0 } });
   if (h.level < ZONE_BY_ID[h.rival.zone].level) h.rival.zone = START_ZONE;
   if (h.rival.fate === 'choose' && h.rival.defeats < NEMESIS.reckoning) h.rival.fate = '';
+  h.vows = h.vows.filter((v, i, all) => all.findIndex((x) => x.id === v.id) === i); // each vow once
   tidySkills(h);
   // only a worn piece can be sealed (one in the bag is opened); a look shown must be one kept that the hero may show
   for (const i of h.bag) Object.assign(i, { sealed: null, veil: null });

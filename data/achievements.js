@@ -1,4 +1,4 @@
-// Achievements and titles (Phase 7, step 4; tools/phase7-words.md, read by Rob): 37 achievements, earned across every hero of the
+// Achievements and titles (Phase 7, step 4; tools/phase7-words.md, read by Rob): 37 achievements, and twelve for the vows (data/vows.js), earned across every hero of the
 // save and kept for ever, each with a title. Titles, achievements and the Bestiary are honours only: none makes a hero stronger
 // (Rob's choice 20). How far each has come is counted in js/honours.js (`COUNTS`), by its `of`.
 //
@@ -6,6 +6,8 @@
 //   title         the title it earns, worn after the name ("Brynn, the Magpie")
 //   of, need      what is counted and how much of it is needed
 //   unit          how the count reads while it is not earned yet: "41 of 50 dungeons"
+
+import { VOWS } from './vows.js';
 
 const a = (id, name, takes, title, of, need, unit) => ({ id, name, takes, title, of, need, unit });
 
@@ -47,6 +49,8 @@ export const ACHIEVEMENTS = [
   a('many_lives', 'Many Lives', 'Retire five heroes', 'the Many-Lived', 'retired', 5, 'heroes'),
   a('long_line', 'A Long Line', 'Retire ten heroes', 'the Long Line', 'retired', 10, 'heroes'),
   a('every_page', 'Every Page', 'Fill the Bestiary', 'the Realm-Read', 'page', 100, '% recorded'),
+  ...VOWS.map((v) => a(`vow_${v.id}`, `The Vow of ${v.name}`, `Keep the Vow of ${v.name}`, v.title, `vow_${v.id}`, 1, 'vows kept')),
+  a('every_word_kept', 'Every Word Kept', 'Keep all eleven vows, across heroes', 'the Oathkeeper', 'vows', VOWS.length, 'vows kept'),
 ];
 export const ACHIEVEMENT_IDS = ACHIEVEMENTS.map((x) => x.id);
 export const ACHIEVEMENT_BY_ID = Object.fromEntries(ACHIEVEMENTS.map((x) => [x.id, x]));

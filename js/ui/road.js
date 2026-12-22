@@ -5,6 +5,7 @@
 // done in a run or on the Arena's sand: the card says it waits. Opened from the notice under the Map's top line and from
 // "While you were away".
 
+import { waxed } from './seal.js';
 import { ROAD_TEXT } from '../../data/encounters.js';
 import { SpriteView } from '../sprite.js';
 import { stillScene } from './scene.js';
@@ -75,11 +76,11 @@ export function showRoad(root, { save, app }) {
       const toll = tollNow(hero, met);
       put(body, words);
       // each door a button of its own: the safe one its price, the risky one its risk with what it pays under it
-      const door = (main, small, which, cls) => el('button', { type: 'button', className: `btn wide road-door ${cls}`, onclick: () => choose(which) },
+      const door = (main, small, which, cls) => el('button', { type: 'button', className: `btn wide road-door ${cls}`, onclick: () => (which === 'risky' ? app.guard('risky', null, () => choose(which), true) : choose(which)) },
         el('span', { textContent: main }), small ? el('small', { textContent: small }) : null);
       put(acts,
         door(`${e.safe} (${num(toll)} gold)`, '', 'safe', 'safe'),
-        door(`${e.risky}: a ${pct(riskOf(hero))} chance of a wound, half an hour's XP and gold either way`, `+${num(met.xp)} XP, +${num(met.gold)} gold`, 'risky', 'risky'),
+        waxed(door(`${e.risky}: a ${pct(riskOf(hero))} chance of a wound, half an hour's XP and gold either way`, `+${num(met.xp)} XP, +${num(met.gold)} gold`, 'risky', 'risky'), hero, 'risky'),
         el('p', { className: 'road-warn', textContent: e.warn }),
         later);
     }

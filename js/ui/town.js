@@ -11,6 +11,8 @@ import { shopPrice, restockIn, upgradePrice, upgradeGain, upgradeBlocked, reforg
 import { SMITH } from '../../data/town.js';
 import { el, btn, num, duration } from './dom.js';
 import { SLOT_NAME, kindName } from './gear.js';
+import { waxed } from './seal.js';
+import { vowKey } from '../vows.js';
 
 const away = (save, what) => el('p', { className: 'sub', textContent: `${save.hero.name} is in a run; ${what} once they are back.` });
 const priced = (hero, text, n) => `${text}: ${num(n)} gold${hero.gold >= n ? '' : ` (${num(n - hero.gold)} short)`}`;
@@ -46,7 +48,7 @@ export function shopCard(save, app) {
         el('span', { className: 'hint', textContent: [SLOT_NAME[item.slot], RARITIES[item.rarity].name, kindName(item), propWords(item)].filter(Boolean).join(' · ') }),
         el('span', { className: `town-vs${gain > 0 || !worn ? ' up' : gain < 0 ? ' down' : ''}`, textContent: vs }),
         now ? el('span', { className: 'hint', textContent: now }) : null,
-        el('div', { className: 'town-ways' }, btn(priced(hero, 'Buy', price), () => app.buy(item.id), 'btn small town-btn', { disabled: hero.gold < price }))), item);
+        el('div', { className: 'town-ways' }, waxed(btn(priced(hero, 'Buy', price), () => app.buy(item.id), 'btn small town-btn', { disabled: hero.gold < price }), hero, 'buy'))), item);
     }) : el('p', { className: 'hint', textContent: 'Sold out until the fresh stock comes in.' }));
 }
 
@@ -64,15 +66,15 @@ function smithRow(hero, slot, app) {
   const ways = [];
   if (item.up < SMITH.max) {
     const price = upgradePrice(hero, item);
-    ways.push(btn(priced(hero, `Upgrade: +${item.up} to +${item.up + 1}, ${num(upgradeGain(item))} more power`, price), () => app.upgrade(slot), 'btn small town-btn',
-      { disabled: !!upgradeBlocked(hero, item) }));
+    ways.push(waxed(btn(priced(hero, `Upgrade: +${item.up} to +${item.up + 1}, ${num(upgradeGain(item))} more power`, price), () => app.upgrade(slot), 'btn small town-btn',
+      { disabled: !!upgradeBlocked(hero, item) }), hero, 'upgrade'));
   }
   const why = reforgeBlocked(hero, item);
   const canReforge = !item.reforged && item.rarity < RARITIES.length - 2;
   if (canReforge && item.up >= SMITH.max) {
     const price = reforgePrice(hero, item);
-    ways.push(btn(priced(hero, `Reforge: ${RARITIES[item.rarity].name} to ${RARITIES[item.rarity + 1].name}, ${num(reforgeGain(item))} more power`, price), () => app.reforge(slot), 'btn small town-btn reforge',
-      { disabled: !!why }));
+    ways.push(waxed(btn(priced(hero, `Reforge: ${RARITIES[item.rarity].name} to ${RARITIES[item.rarity + 1].name}, ${num(reforgeGain(item))} more power`, price), () => app.reforge(slot), 'btn small town-btn reforge',
+      { disabled: !!why }), hero, 'reforge', { slot, rarity: item.rarity + 1 }));
   }
   const note = item.up >= SMITH.max
     ? (item.reforged ? 'At +5 and reforged: as far as the smith goes.' : canReforge ? 'Reforge: once a piece, at +5, a rarity up. Its look changes with it.' : 'At +5: as far as the smith goes.')
@@ -100,7 +102,7 @@ export function tavernCard(save, app) {
         el('span', { className: 'hint drink-line', textContent: d.line }),
         el('div', { className: 'town-ways' }, left > 0
           ? el('span', { className: 'town-left', textContent: `Working: ${duration(left)} left` })
-          : btn(priced(hero, 'Drink', price), () => app.drink(d.id), 'btn small town-btn', { disabled: hero.gold < price })));
+          : waxed(btn(priced(hero, 'Drink', price), () => app.drink(d.id), 'btn small town-btn', { disabled: hero.gold < price }), hero, 'drink')));
     }));
 }
 
@@ -112,5 +114,5 @@ export function townKey(save) {
   const shop = save.shop ? `${save.shop.window}:${save.shop.items.map((i) => `${i.id}.${h.gold >= shopPrice(h, i)}`).join(',')}` : '';
   const drinks = DRINKS.map((d) => (h.drinks[d.id] > 0 ? Math.ceil(h.drinks[d.id] / 60) : h.gold >= drinkPrice(h, d.id) ? 'y' : 'n')).join(',');
   const sigils = `${piecesToDraw(h).map((i) => i.id).join(',')}:${JSON.stringify(h.sigils)}`; // the enchanter's sigils (the Sigils)
-  return `${h.dust}|${gear}|${shop}|${drinks}|${shopFresh(save)}|${sigils}`;
+  return `${h.dust}|${gear}|${shop}|${drinks}|${shopFresh(save)}|${sigils}|${vowKey(h)}`;
 }

@@ -94,6 +94,9 @@
 //      Beastmaster's wolf in pixel art; the people as before).
 //  37. The highest power in the Hall: noted the same in one call as a second at a time, kept when power falls, kept on the legend,
 //      begun again by the next hero, read by no rule; a save from version 21 loads (its legends' worked out, "at least").
+//  38. The vows: sworn at the rite only, one at a time until one has been kept, then two; each broken by what it forbids and asked about
+//      first, never by the game putting a find on; the same in one call as a second at a time; kept when the story is told; they
+//      change no power, chance, pay or dice; a save from version 22 loads.
 // Prints what it found and exits with an error if any check fails. The careers, gold, gear, dungeons and the class forks
 // are in tools/simulate.mjs; both use the same player (tools/play.mjs).
 
@@ -190,6 +193,10 @@ import { DRAGON_FORMS, dragonPixels } from '../js/ui/dragon-px.js';
 import { foeCanvas, foeBitmap, firstCanvas } from '../js/ui/foes.js';
 import { MONSTER_FORMS, KINDS as MONSTER_KINDS, formOf, sizeOf, monsterPixels } from '../js/ui/monster-px.js';
 import { PROP_LOOKS, propPixels } from '../js/ui/prop-px.js';
+import { VOWS, VOW_IDS, VOW_BY_ID } from '../data/vows.js';
+import { breaks, sworn, vowsAllowed } from '../js/vows.js';
+import { wear } from '../js/actions.js';
+import { STORY_BY_ID } from '../data/stories.js';
 
 let failures = 0;
 function check(ok, what) {
@@ -4260,6 +4267,154 @@ console.log('\n37. The highest power each hero ever had, for the Hall of Legends
   const kept = y.hero.peak === 999_999;
   y.hero.peak = x.hero.peak;
   check(odds && kept && same(x, y), 'it changes no power, chance or pay, and the day after it is the same, dice and all');
+}
+
+console.log('\n38. The vows: something a new hero swears at the rite and holds to until their story is told');
+{
+  const v22 = JSON.parse(readFileSync(new URL('./fixtures/save-v22.json', import.meta.url), 'utf8'));
+  const old = migrate(v22);
+  check(v22.version === 22 && old.version === SAVE_VERSION && SAVE_VERSION >= 23 && old.hero.vows.length === 0 && old.hall.length === 2 && old.hall.every((l) => l.vows.length === 0) && unlisted(toStored(old)).length === 0,
+    `a version-22 save (a level-${old.hero.level} ${old.hero.race} ${old.hero.cls}, two legends) loads as version ${SAVE_VERSION}: nobody has sworn a vow`);
+  const mine = ACHIEVEMENTS.filter((a) => a.of.startsWith('vow'));
+  check(VOWS.length === 11 && new Set(VOWS.map((v) => v.title)).size === 11 && VOWS.every((v) => v.name && /\.$/.test(v.line) && ['Gentle', 'Hard', 'Punishing'].includes(v.hard)) &&
+    mine.length === 12 && VOWS.every((v) => ACHIEVEMENT_BY_ID[`vow_${v.id}`].title === v.title), 'eleven vows, each with its words, an achievement and a title, and a twelfth achievement for them all');
+
+  // the rite: `next(vows)` retires the version-22 hero and begins another who swears them
+  act(old, openRite(old));
+  const choice = (vows) => ({ boon: old.hero.offer[0], vows, name: 'Wenna Holt', cls: 'squire', look: defaultLook('human') });
+  const next = (vows, from = old) => { const s = structuredClone(from); act(s, rebirth(s, choice(vows))); return s; };
+  const refused = (vows) => rebirth(structuredClone(old), choice(vows)).length === 0;
+  const first = fresh('human', 'squire', 38001);
+  const plain = next([]), one = next(['solitude']);
+  check(first.hero.vows.length === 0 && plain.hero.vows.length === 0 && one.hero.vows.length === 1 && refused(['solitude', 'untaught']) && refused(['nonsense']) &&
+    one.chronicle.some((l) => l.text === 'Wenna Holt swore the Vow of Solitude before setting out.') && one.rng === plain.rng,
+    'a first hero swears none; a reborn one may swear one, told in the Chronicle, and it rolls no dice');
+
+  // an honour only: a vow held changes no power or chance, and the days after are the same, dice and all, but for the vow itself
+  {
+    const all = structuredClone(plain);
+    all.hero.vows = sworn(VOW_IDS);
+    const odds = RUNS.every((d) => runPower(all.hero, d) === runPower(plain.hero, d) && clearChance(all.hero, d) === clearChance(plain.hero, d)) && arenaPower(all.hero) === arenaPower(plain.hero) &&
+      JSON.stringify(bonuses(all.hero)) === JSON.stringify(bonuses(plain.hero));
+    const x = structuredClone(plain), y = structuredClone(one);
+    for (const s of [x, y]) play(s, Array.from({ length: 15 }, (_, i) => old.clock + (i + 1) * 8 * HOUR));
+    const kept = y.hero.vows[0].state === '' && y.hero.level === x.hero.level;
+    y.hero.vows = [];
+    y.chronicle = y.chronicle.filter((l) => !/Vow of/.test(l.text)); x.chronicle = x.chronicle.slice(-50); y.chronicle = y.chronicle.slice(-50);
+    check(odds && kept && same(x, y), `all eleven held at once change no power, bonus or chance; five days questing under one is the same, dice and all (level ${x.hero.level})`);
+  }
+
+  // each vow against the actions themselves: what breaks it, and that the screens' question (`breaks`) says so first
+  const rich = (vow, more = {}) => {
+    const s = next([vow]), h = s.hero;
+    h.level = 60; h.gold = 5_000_000; h.injuries = 1; h.chapters = 9;
+    Object.assign(h, more);
+    return s;
+  };
+  const lost = (s, id) => s.hero.vows.find((v) => v.id === id).state === 'broken';
+  const tryIt = (id, kind, x, doIt, more) => {
+    const s = rich(id, more), arg = typeof x === 'function' ? x(s) : x;
+    const asked = breaks(s.hero, kind, arg).includes(id), events = doIt(s);
+    act(s, events);
+    return { asked, done: events.length > 0, broke: lost(s, id), told: s.chronicle.some((l) => l.text === `Wenna broke the Vow of ${VOW_BY_ID[id].name} at level 60.`) };
+  };
+  const piece = (s, slot, rarity, power) => { const i = { ...structuredClone(s.hero.gear.weapon), id: ++s.hero.nextItem, slot, rarity, power, base: power }; s.hero.bag.push(i); return i; };
+  const rung10 = STORY_BY_ID[old.hero.arc] && ((s) => STORY_BY_ID[s.hero.arc].chapters[9].id);
+  const wearing = (slot, rarity) => (s) => { const i = piece(s, slot, rarity, 5); return wear(s, i.id); };
+  const plus5 = (rarity) => (s) => { const g = s.hero.gear.weapon; Object.assign(g, { up: 5, rarity, reforged: false }); return reforge(s, 'weapon'); };
+  const breakers = [
+    ['solitude', 'along', null, (s) => takeAlong(s, s.hero.hired[0])],
+    ['first_blade', 'wear', { slot: 'weapon', rarity: 1 }, wearing('weapon', 1)],
+    ['plain_blade', 'upgrade', null, (s) => upgrade(s, 'weapon')],
+    ['settled_score', 'run', rung10, (s) => startRun(s, rung10(s), 'steady')],
+    ['straight_road', 'run', 'ashen_crypt', (s) => startRun(s, 'ashen_crypt', 'steady')],
+    ['untaught', 'learn', null, (s) => learn(s, BRANCH_IDS.find((id) => SKILLS[id].tree === 'squire'), '')],
+    ['old_road', 'evolve', null, (s) => evolve(s, 'knight')],
+    ['empty_purse', 'upgrade', null, (s) => upgrade(s, 'weapon')],
+    ['empty_purse', 'drink', null, (s) => drink(s, DRINK_IDS[0])],
+    ['empty_purse', 'tithe', null, (s) => tithe(s)],
+    ['empty_purse', 'halve', null, (s) => halveRest(s)],
+    ['empty_purse', 'buy', null, (s) => { act(s, lookInShop(s)); return buy(s, s.shop.items[0].id); }],
+    ['threadbare', 'wear', { slot: 'weapon', rarity: 3 }, wearing('weapon', 3)],
+    ['threadbare', 'reforge', { slot: 'weapon', rarity: 3 }, plus5(2)],
+  ];
+  const bad = breakers.filter(([id, kind, x, doIt]) => { const r = tryIt(id, kind, x, doIt); return !(r.asked && r.done && r.broke && r.told); });
+  check(bad.length === 0, `each is broken by what it forbids, asked first and told once in the Chronicle${bad.length ? `: not ${bad.map((b) => b.slice(0, 2).join(' '))}` : ''}`);
+  const fine = [
+    ['solitude', 'x', null, (s) => hire(s, COMPANION_IDS.find((id) => !s.hero.hired.includes(id)))],
+    ['first_blade', 'upgrade', null, (s) => upgrade(s, 'weapon')],
+    ['first_blade', 'evolve', null, (s) => evolve(s, 'knight')],
+    ['settled_score', 'run', rung10, (s) => startRun(s, rung10(s), 'steady'), 'finished'],
+    ['straight_road', 'run', rung10, (s) => startRun(s, rung10(s), 'steady')],
+    ['empty_purse', 'hire', null, (s) => hire(s, COMPANION_IDS.find((id) => !s.hero.hired.includes(id)))],
+    ['empty_purse', 'build', null, (s) => build(s, KEEP_BUILDINGS[0].id)],
+    ['threadbare', 'wear', { slot: 'weapon', rarity: 2 }, wearing('weapon', 2)],
+    ['threadbare', 'reforge', { slot: 'weapon', rarity: 2 }, plus5(1)],
+  ].filter(([id, kind, x, doIt, fate]) => {
+    const s = rich(id);
+    if (fate) s.hero.rival.fate = fate;
+    const asked = breaks(s.hero, kind, typeof x === 'function' ? x(s) : x).length, events = doIt(s);
+    act(s, events);
+    return asked || !events.length || lost(s, id) || (id === 'solitude' && s.hero.companion);
+  });
+  check(fine.length === 0, `what each allows leaves it whole: hiring, the smith on the first blade, evolving with it, the last chapter once the score is settled, the Guild and the keep, a Rare piece${fine.length ? `: not ${fine.map((b) => b.slice(0, 2).join(' '))}` : ''}`);
+  {
+    const s = rich('solitude');
+    s.hero.rival.fate = 'choose';
+    act(s, spareRival(s));
+    check(s.hero.companion == null && !lost(s, 'solitude') && s.hero.rival.fate === 'spared', 'under Solitude a spared rival stays behind until they are asked along');
+  }
+
+  // finds a vow forbids go to the bag, not onto the hero
+  {
+    const s = next(['threadbare']), h = s.hero, epic = { ...structuredClone(h.gear.armour), id: ++h.nextItem, rarity: 3, power: 500, base: 500 }, rare = { ...epic, id: ++h.nextItem, rarity: 2 };
+    const a = takeDrop(h, epic, -1, 'quest'), b = takeDrop(h, rare, -1, 'quest');
+    const t = next(['first_blade']), blade = t.hero.gear.weapon.id, c = takeDrop(t.hero, { ...epic, slot: 'weapon', id: ++t.hero.nextItem, rarity: 1 }, -1, 'quest');
+    const w = next([]), d = takeDrop(w.hero, { ...epic, sealed: null }, -1, 'quest');
+    check(!a.worn && h.bag.some((i) => i.id === epic.id) && b.worn && !c.worn && t.hero.gear.weapon.id === blade && d.worn, 'an Epic find goes to the bag under the Threadbare, a better weapon under the First Blade; a Rare one goes on, as any does with no vow');
+  }
+
+  // wounds and failed chapters, a second at a time and in one call; then through the save string
+  {
+    let failed = 0, equal = true;
+    const got = { one_try: 0, unscarred: 0 };
+    for (let i = 0; i < 12; i++) {
+      const s = next(i % 2 ? ['one_try'] : ['unscarred']);
+      s.rng = 380_000 + i * 7919; s.tz = null; s.hero.decree = ''; s.chronicle = []; // no decree: its line falls where the player looks
+      s.hero.level = 8; s.hero.chapters = 1;
+      act(s, startRun(s, STORY_BY_ID[s.hero.arc].chapters[1].id, 'bold'));
+      const a = structuredClone(s), b = importSave(exportSave(s)), until = s.clock + 3 * HOUR;
+      catchUp(a, until);
+      while (b.clock < until) catchUp(b, b.clock + 1000);
+      equal &&= same(a, b);
+      const v = a.hero.vows[0], id = v.id, should = id === 'unscarred' ? a.hero.stats.hurt > 0 : a.hero.chapters === 1;
+      if (a.hero.chapters === 1) failed += 1;
+      if ((v.state === 'broken') !== should) equal = false;
+      if (v.state === 'broken') got[id] += 1;
+    }
+    check(equal && got.one_try > 0 && got.unscarred > 0, `a chapter lost breaks the One Try and a wound the Unscarred (${got.one_try} and ${got.unscarred} of 6 weak heroes each, ${failed} of 12 chapters lost), the same a second at a time, in one call and through the save string`);
+  }
+
+  // kept: the last chapter told. The seal goes to the Hall, the achievement and title are earned, and the next hero may swear two
+  {
+    const s = next(['solitude']), h = s.hero;
+    Object.assign(h, { level: 100, chapters: 9 });
+    for (const i of Object.values(h.gear)) if (i) Object.assign(i, { power: 900, base: 900 });
+    act(s, startRun(s, rung10(s), 'steady'));
+    for (let i = 0; i < 5 && h.chapters < 10; i++) { catchUp(s, s.clock + 4 * HOUR); if (h.chapters < 10) { h.injuries = 0; act(s, startRun(s, rung10(s), 'steady')); } }
+    const told = s.chronicle.some((l) => l.hl && l.text === 'The story is told, and Wenna Holt never broke their word: the Vow of Solitude is kept.');
+    act(s, takeAlong(s, h.hired[0]));
+    const free = h.vows[0].state === 'kept' && h.companion === h.hired[0];
+    if (s.activity.kind !== 'camp') catchUp(s, s.clock + 9 * HOUR);
+    act(s, openRite(s));
+    const c = { boon: s.hero.offer[0], name: 'Odo Fenn', cls: 'scout', look: defaultLook('elf') };
+    act(s, rebirth(s, { ...c, vows: ['old_road', 'untaught'] }));
+    const back = importSave(exportSave(s));
+    check(told && free && isEarned(s, 'vow_solitude') && !isEarned(s, 'every_word_kept') && s.hall.at(-1).vows[0]?.state === 'kept' && vowsAllowed(s) === 2 && s.hero.vows.length === 2 && same(s, back) && unlisted(toStored(s)).length === 0,
+      'the story told, the vow is kept and the hero free of it; the seal goes to the Hall, the title is earned, and the next hero swears two');
+    s.hall.at(-1).vows = sworn(VOW_IDS).map((v) => ({ ...v, state: 'kept' }));
+    check(COUNTS.vows(s) === ACHIEVEMENT_BY_ID.every_word_kept.need, 'all eleven kept across heroes earn Every Word Kept');
+  }
 }
 
 console.log(failures ? `\n${failures} check(s) failed.` : '\nAll checks passed.');

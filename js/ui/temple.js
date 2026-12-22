@@ -5,6 +5,7 @@
 import { healPrice, halving, restAhead, respecPrice } from '../runs.js';
 import { SKILL_IDS, rankOf } from '../skills.js';
 import { el, btn, num, shortTime, confirmBtn } from './dom.js';
+import { waxed } from './seal.js';
 
 // The temple also unbinds every skill the hero has learned (Phase 4, step 4), for two hours of their best zone's gold;
 // the points wait to be spent again. Not in a run.
@@ -15,6 +16,7 @@ export function respecPart(save, app) {
   const price = respecPrice(hero), short = hero.gold < price;
   const b = confirmBtn(`Unbind all skills: ${num(price)} gold${short ? ` (${num(price - hero.gold)} short)` : ''}`, `Unbind ${points} points? Tap again`, () => app.respec(), 'btn wide temple-btn');
   b.disabled = short;
+  waxed(b, hero, 'respec');
   return el('div', { className: 'temple' },
     el('p', { className: 'sub', textContent: `The priests can unbind ${hero.name}'s training: all ${points} skill points, in every tree, to spend again.` }), b);
 }
@@ -31,7 +33,7 @@ export function templeCard(save, app, town = false) {
   const short = (gold) => (hero.gold < gold ? ` (${num(gold - hero.gold)} short)` : '');
   return el('div', { className: 'temple' },
     el('p', { className: 'sub', textContent: `${a.kind === 'rest' ? `${shortTime(ahead)} of the rest left.` : `Resting would take ${shortTime(ahead)}.`} ${hero.name} has ${num(hero.gold)} gold.` }),
-    btn(`Heal now: ${num(heal)} gold${short(heal)}`, () => app.tithe(), 'btn wide temple-btn', { disabled: hero.gold < heal }),
-    half ? btn(`${a.kind === 'rest' ? 'Halve what is left' : 'Rest half as long'}: ${num(half.price)} gold${short(half.price)}`, () => app.halve(), 'btn wide temple-btn', { disabled: hero.gold < half.price }) : null,
+    waxed(btn(`Heal now: ${num(heal)} gold${short(heal)}`, () => app.tithe(), 'btn wide temple-btn', { disabled: hero.gold < heal }), hero, 'tithe'),
+    half ? waxed(btn(`${a.kind === 'rest' ? 'Halve what is left' : 'Rest half as long'}: ${num(half.price)} gold${short(half.price)}`, () => app.halve(), 'btn wide temple-btn', { disabled: hero.gold < half.price }), hero, 'halve') : null,
     unbind);
 }

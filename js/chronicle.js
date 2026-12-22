@@ -25,6 +25,8 @@ import { encounterOf, giftWords } from './encounters.js';
 import { RIVAL_TEXT } from '../data/nemesis.js';
 import { WORLD_LINES } from '../data/bosses.js';
 import { RITE, BOON_BY_ID, HALL as HALL_TEXT, PLINTHS } from '../data/legacy.js';
+import { VOW_TEXT, VOW_BY_ID } from '../data/vows.js';
+import { holds } from './vows.js';
 import { KEEP_TEXT, BUILDING_BY_ID } from '../data/stronghold.js';
 import { rivalWords, rivalFor, rivalFirst, RECKONING_AT, CLASS_STEPS } from './nemesis.js';
 
@@ -158,6 +160,10 @@ function lineFor(save, e) {
     // rebirth (Phase 7, step 2): the old hero's last line, under a laurel, then the new hero's first lines
     case 'retire': return line('legacy', fill(RITE.retired, { name: e.name, level: e.level, title: e.title, boon: BOON_BY_ID[e.boon].name.replace(/^The /, 'the ') }), { hl: true });
     case 'reborn': return line('legacy', fill(RITE.setOut, { new: hero.name, gold: num(e.gold), name: e.from }), { hl: true });
+    // the vows (after Phase 8): sworn, broken, kept
+    case 'vowSworn': return line('legacy', fill(VOW_TEXT.swore, { name: hero.name, vow: VOW_BY_ID[e.vow].name }));
+    case 'vowBroken': return line('legacy', fill(VOW_TEXT.broke, { first: firstName(hero), vow: VOW_BY_ID[e.vow].name, n: e.level }));
+    case 'vowKept': return line('legacy', fill(VOW_TEXT.held, { name: hero.name, vow: VOW_BY_ID[e.vow].name }), { hl: true });
     case 'begin': return LINES.begin.map((t) => line('story', fill(t, { kit: a(hero.gear.weapon.name.toLowerCase()), name: hero.name }), { hl: true }));
     case 'questStart': return line('road', e.again ? LINES.questAgain : LINES.questStart);
     case 'arrive': return line('story', ZONE_BY_ID[e.zone].arrive, { hl: true });
@@ -490,10 +496,10 @@ export function awayStory(save, events, written) {
     const text = levels.length === 1 ? fill(AWAY.levelsOne, { level: tally.to }) : fill(AWAY.levelsMany, { from: tally.from, level: tally.to });
     picked.push({ ...last, text });
   }
-  for (const w of written) if ((['arrive', 'moveOn', 'zoneOpens', 'sessionEnd', 'injury', 'healed', 'campaignDone', 'storiesDone', 'bossStirs', 'rivalMet', 'rivalStops', 'rivalClass', 'achievement', 'titled'].includes(w.event.type) || (w.event.type === 'bond' && w.line.hl))) picked.push(w.line);
+  for (const w of written) if ((['arrive', 'moveOn', 'zoneOpens', 'sessionEnd', 'injury', 'healed', 'campaignDone', 'storiesDone', 'bossStirs', 'rivalMet', 'rivalStops', 'rivalClass', 'vowBroken', 'vowKept', 'achievement', 'titled'].includes(w.event.type) || (w.event.type === 'bond' && w.line.hl))) picked.push(w.line);
   // a fork reached while away: the choice waits for the player
   const fork = events.findLast((e) => e.type === 'level' && forkAt(hero.cls, e.level));
-  if (fork) picked.push({ at: fork.at, k: 'level', hl: true, text: fill(AWAY.choice, { name: firstName(hero), level: fork.level, options: either(forkAt(hero.cls, fork.level)) }) });
+  if (fork && !holds(hero, 'old_road')) picked.push({ at: fork.at, k: 'level', hl: true, text: fill(AWAY.choice, { name: firstName(hero), level: fork.level, options: either(forkAt(hero.cls, fork.level)) }) });
   // and the run still under way, if it began or moved on while the player was away
   const a = save.activity;
   if (a.kind === 'run' && events.some((e) => (e.type === 'runStart' || e.type === 'room') && e.run === a.run)) picked.push({ at: save.clock, k: kindOf(runFor(a.run)), text: runSoFar(save) });

@@ -21,6 +21,8 @@ import { mountBestiary } from './bestiary.js';
 import { mountAchievements } from './achievements.js';
 import { el, put, btn, num, lookOf, PET_REACH } from './dom.js';
 import { icon, KMARK } from './icons.js';
+import { sealSvg } from './seal.js';
+import { VOW_BY_ID, VOW_TEXT } from '../../data/vows.js';
 
 const fill = (text, vals) => text.replace(/\{(\w+)\}/g, (m, k) => (vals[k] ?? m));
 const PANES = [['hall', 'Hall'], ['bestiary', 'Bestiary'], ['achievements', 'Achievements'], ['chronicle', 'Chronicle']];
@@ -87,7 +89,8 @@ function legendCard(l, onOpen) {
       el('b', { textContent: `${l.name}, ${l.title}` }),
       el('small', { textContent: raceClass(l) }),
       el('small', { textContent: `Level ${l.level} · ${num(l.renown)} renown` }),
-      el('small', { textContent: peakWords(l) }))));
+      el('small', { textContent: peakWords(l) }),
+      l.vows.some((v) => v.state === 'kept') ? el('span', { className: 'plaque-seals' }, l.vows.filter((v) => v.state === 'kept').map((v) => sealSvg(v.id, 26))) : null)));
 }
 
 // The glass case: the Mythic weapons and trophies of every legend.
@@ -134,6 +137,7 @@ export function showLegend(root, l, app = null) {
       el('p', { textContent: l.companion ? fill(HALL.along, { companion: COMPANIONS[l.companion].name, rank: l.rank }) : HALL.alone }),
       el('p', {}, icon('laurel', 'icon lmark'), ' ', fill(HALL.boon, { boon: lc(BOON_BY_ID[l.boon].name) })),
       rival ? el('p', {}, icon('mask', 'icon rmark'), ` ${rival}`) : null,
+      l.vows.filter((v) => v.state).map((v) => el('p', { className: 'legend-vow' }, sealSvg(v.id, 26, v.state), el('span', { textContent: fill(v.state === 'kept' ? VOW_TEXT.legendKept : VOW_TEXT.legendBroken, { vow: VOW_BY_ID[v.id].name, n: v.level }) }))),
       plinthPart(root, l, app, () => close()),
       el('h3', { textContent: 'Their record' }),
       el('div', { className: 'facts' },

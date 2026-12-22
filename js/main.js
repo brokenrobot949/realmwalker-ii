@@ -30,6 +30,8 @@ import { showEvolve } from './ui/evolve.js';
 import { showReveal } from './ui/reveal.js';
 import { showRoad } from './ui/road.js';
 import { showRivalMet, showRivalChoice } from './ui/rival.js';
+import { askVow } from './ui/seal.js';
+import { breaks } from './vows.js';
 import { startSound, playEvents, playAway } from './audio.js';
 
 const SAVE_EVERY = 10; // seconds between automatic saves
@@ -39,7 +41,7 @@ const root = document.getElementById('game');
 let save = loadSave() ?? newSave();
 let screen = null; // { views, sections, buttons, hud } while the game is showing
 let creating = null;
-let reborn = null; // { boon, kept }: the rite of retiring is done and the new hero is being made (Phase 7, step 2)
+let reborn = null; // { boon, kept, vows }: the rite of retiring is done and the new hero is being made (Phase 7, step 2)
 let tab = 'map';
 let sinceStore = 0;
 let hudKey = ''; // what the header last showed
@@ -47,6 +49,11 @@ let hudKey = ''; // what the header last showed
 const app = {
   currentSave: () => save,
   store: () => storeSave(save),
+  // the vows (js/vows.js): an action that would break one asks first; `may`: it only risks it. Then `go`, at once when none is touched.
+  guard(kind, x, go, may = false) {
+    const ids = breaks(save.hero, kind, x);
+    if (ids.length) askVow(root, { hero: save.hero, ids, may, onBreak: go }); else go();
+  },
   quest(zoneId) { perform(() => startQuest(save, zoneId)); showTab('map'); },
   run(runId, approach, tier = 0) {
     perform(() => startRun(save, runId, approach, tier));
@@ -57,9 +64,9 @@ const app = {
   },
   read(runId) { showTale(root, { save, d: RUN_BY_ID[runId], part: 'all' }); },
   // the evolution card: the two classes of the fork the hero has reached; choosing one evolves them
-  choose() { showEvolve(root, { save, onChoose: (cls) => perform(() => evolve(save, cls)) }); },
+  choose() { showEvolve(root, { save, onChoose: (cls) => app.guard('evolve', null, () => perform(() => evolve(save, cls))) }); },
   rest() { perform(() => startRest(save)); showTab('map'); },
-  arena() { perform(() => enterArena(save)); showTab('map'); }, // onto the Arena's sand (Phase 6, step 2)
+  arena() { app.guard('arena', null, () => { perform(() => enterArena(save)); showTab('map'); }); }, // onto the Arena's sand (Phase 6, step 2)
   // encounters on the road (Phase 6, step 3): the card, and a choice on it (the lines it wrote, for the card to show)
   road() { showRoad(root, { save, app }); },
   meet(id, door) { return perform(() => meet(save, id, door)); },
@@ -69,15 +76,15 @@ const app = {
   settle(way) { return perform(() => (way === 'finish' ? finishRival(save) : spareRival(save))); },
   // the Adventurers' Guild in the keep: hire a companion, or choose who goes along; and the keep's card from another tab
   hire(id) { perform(() => hire(save, id)); },
-  along(id) { perform(() => takeAlong(save, id)); },
+  along(id) { app.guard('along', null, () => perform(() => takeAlong(save, id))); },
   guild() { showTab('map'); screen?.views.map.guild(); },
   // the skill trees on the Hero tab (Phase 4, step 4): spend a point, unbind them all at the temple
   skills() { showTab('hero'); screen?.views.hero.show('skills'); },
-  learn(id, pick) { perform(() => learn(save, id, pick)); },
-  respec() { perform(() => respec(save)); },
-  tithe() { perform(() => tithe(save)); },
-  halve() { perform(() => halveRest(save)); },
-  wear(id) { perform(() => wear(save, id)); },
+  learn(id, pick) { app.guard('learn', null, () => perform(() => learn(save, id, pick))); },
+  respec() { app.guard('respec', null, () => perform(() => respec(save))); },
+  tithe() { app.guard('tithe', null, () => perform(() => tithe(save))); },
+  halve() { app.guard('halve', null, () => perform(() => halveRest(save))); },
+  wear(id) { app.guard('wear', save.hero.bag.find((i) => i.id === id), () => perform(() => wear(save, id))); },
   sell(ids) { perform(() => sell(save, ids)); },
   // dust and the enchanter (Phase 5, step 2)
   salvage(ids) { perform(() => salvage(save, ids)); },
@@ -91,12 +98,12 @@ const app = {
   // the town (Phase 5, step 3): the shop's stock is rolled the first time it is looked at in a six-hour window (no redraw:
   // the card is drawing it)
   stockShop() { act(save, lookInShop(save)); storeSave(save); },
-  buy(id) { perform(() => buy(save, id)); },
+  buy(id) { app.guard('buy', null, () => perform(() => buy(save, id))); },
   build(id) { perform(() => build(save, id)); }, // the Stronghold (Phase 7, step 3)
   raisePlinth(id) { perform(() => raisePlinth(save, id)); }, // the Hall's plinths (Phase 8, step 6)
-  upgrade(slot) { perform(() => upgrade(save, slot)); },
-  reforge(slot) { perform(() => reforge(save, slot)); },
-  drink(id) { perform(() => drink(save, id)); },
+  upgrade(slot) { app.guard('upgrade', null, () => perform(() => upgrade(save, slot))); },
+  reforge(slot) { app.guard('reforge', { slot, rarity: save.hero.gear[slot].rarity + 1 }, () => perform(() => reforge(save, slot))); },
+  drink(id) { app.guard('drink', null, () => perform(() => drink(save, id))); },
   // sealed finds and the wardrobe (Phase 5, step 4)
   reveal(slot = null) { showReveal(root, { save, app, first: slot }); },
   open(slot) { perform(() => openFind(save, slot)); },
