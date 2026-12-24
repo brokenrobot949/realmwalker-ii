@@ -136,8 +136,9 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   `UPGRADES[21]` a version-21 save, the highest power: the living hero's (`hero.peak`) starts from their power now, a legend's (`peak`)
   is worked out from what the Hall kept and marked `peakLeast` (`recallPeaks` in `js/legacy.js`);
   `UPGRADES[22]` a version-23 save, the vows: none sworn (`vows` empty on the hero and on every legend); `UPGRADES[24]` a version-25 save, treasure
-  maps: no map (`save.map` null), none finished (`save.maps`), an empty Cabinet (`save.cabinet`), nowhere to go back to after a dig (`activity.home`);
-  `tools/fixtures/save-v1.json` to `save-v24.json` are real saves of each that the checks load);
+  maps: no map (`save.map` null), none finished (`save.maps`), an empty Cabinet (`save.cabinet`), nowhere to go back to after a dig (`activity.home`); `UPGRADES[25]` a version-26 save, crafting: the best found for each slot (`hero.best`,
+  taken from what is worn and carried), no craft made (`hero.craftDay` 0, `stats.crafts`, `craft`, `craftDust`), no piece marked `crafted`;
+  `tools/fixtures/save-v1.json` to `save-v25.json` are real saves of each that the checks load);
   `migrate` cleans any loaded save;
   `exportSave`/`importSave` the save string (`RW2.` + base64 JSON). Stored in localStorage under `realmwalker2.save`.
 - `js/rng.js` the seeded dice (mulberry32), state in `save.rng`. `js/rules.js` the numbers (XP curve
@@ -180,6 +181,13 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   `reforgeBlocked`) and the tavern (`drinkPrice`, `drinkBlocked`, `drinksOn`). In `js/sim.js` the drinks wear off with the
   hero's time (questing, a run, a rest; never camp), and a questing step ends where one runs out (`drinkLeft`, `sip`), so a
   drink running out mid-step pays the same whether time runs a second at a time or all at once.
+- `js/craft.js` crafting at the smith (after Phase 8; save version 26), shared by the action, the screens, the checks and the simulator; no page and
+  never the game's dice (a craft's own, seeded by hero and crafts so far): the piece to beat (`toBeat`, from `hero.best`), the odds the card shows and the roll
+  follows (`craftOdds`, `craftMean`), the price (`craftGold`, `craftDust`), why not now (`craftWaits`: 'level', 'run', 'today'; `slotShut`: 'sealed',
+  'top'; `craftBlocked`; `canCraft`, the dot), the piece (`craftPiece`), what the comparison says (`atTop`, a piece at +5; `toPass`, the upgrades and gold to
+  pass what is worn). `CRAFT` and `CRAFT_TEXT` in `data/town.js` hold the numbers and words. In `js/loot.js` `noteBest` keeps the best found: **any new way
+  a hero gets a piece must call it** (through `takeDrop` it does); `waitsInBag` keeps a crafted piece with more base than what is worn out of the
+  salvage buttons and a full bag. `craft` in `js/actions.js`.
 - Content: `data/zones.js` the four regions (`REGIONS`: the Old Realm, the Frostmarch, the Unmapped Vale, the
   Threshold, each with its story thread) and their fifteen zones (region, rates, backdrop, tasks, story moments),
   `data/loot.js` gear numbers and names (from Phase 5, step 2, the dust: `SALVAGE_DUST`, `AUTO_SALVAGE`, `TREASURE_DUST`; the
@@ -263,7 +271,9 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   one at a time; `gear.js`'s `lookArt` draws any look on its own, `WRAP_NAME` names the wrappings), `enchanter.js` (the town's card: the worn weapon and relic, Inscribe,
   Reroll, Choose with the five as buttons, each priced in dust), `town.js` (Phase 5, step 3: the town's card's Shop, its
   pieces against what is worn with "Buy"; the Blacksmith, each worn piece's "Upgrade" and at +5 "Reforge"; the Tavern, the four
-  drinks with "Drink" or the time left; "A Tiefling pays 10% less here."; `townKey`, what redraws the card),
+  drinks with "Drink" or the time left; "A Tiefling pays 10% less here."; `townKey`, what redraws the card; the Smith tab's Upgrade | Craft switch,
+  `smithCard`), `craft.js` (`craftPane`: the seven slots as tiles, the piece to beat, the three levels of work; `showCraft`: the piece off the anvil beside the old
+  one, base power, power now and at +5, with "Wear it" when it waits in the bag),
   `arena.js` (Phase 6, step 2: the town's sixth tab, Arena, with Arena power, the first fight's chance, a run worked out and "Step
   onto the sand"; the herald Pim Corwell at the top of the town's card reading the decree, `heraldPart`; the decree's strip under the
   Map's top line, `decreeStrip`, which opens the town's card; `ARENA_RUN`, the Arena drawn as a run on its sand for
@@ -1914,7 +1924,26 @@ Built 22 December 2026 at Rob's word (step 3 passed his phone test), save versio
 - Measured: 90 runners who send each errand in turn and dig reach 60 on day 7.23 against 7.19 without; sending rumours first, 7.64 (each dig takes that look's run); gold held at most 1.0 hour. 18 treasure hunters (morning and evening, digging once a map is certain): the first treasure on day 4.4, the fifth 18.5, the tenth 29.1, all fifteen on day 38 (17 of 18 within 60 days); the plan guessed about a month.
 - `node tools/simulate.mjs` works its slow sections out in threads at the same time (`PARTS`). `check.mjs` section 41; section 35 also checks that every name a script imports is there.
 
+## Crafting at the smith
+Asked for by Rob, planned in `tools/crafting-plan.md` and approved with one change (24 December 2026: "don't carry over the old pieces upgrades"). Built 24 December 2026, save
+version 26 (`UPGRADES[25]`, `tools/fixtures/save-v25.json`: a level-49 Tiefling Necromancer in the middle of a dig); the runs' difficulty left alone (Rob):
+- From level 10, once a day (new at midnight), the Smith tab's Craft makes a piece for the slot picked: at least 5% more base power than the best this hero ever found for it, never a
+  lower rarity, never Mythic. Three levels of work, twice and four times the price, better odds each. The top is the strongest Legendary a dungeon in the best zone could drop; a slot at the
+  top takes no payment. The Decree and a Tiefling's 10% touch the gold; the Runeworks takes nothing off the dust.
+- Nothing carries over: it starts at +0, a relic with a property of its own. Stronger already, it goes on; else it waits in the bag, and the card, the Bag and the Upgrade row
+  hold both pieces up at base and at +5.
+- Readings by Claude, told to Rob: every craft breaks the Plain Blade and the Empty Purse, asked first; the First Blade and the Threadbare are not broken by crafting, only by wearing. A slot with a
+  sealed find waits until it is opened. The dot on the Smith tab shows only when a craft can be paid for. A crafted piece is never sealed.
+- Measured (the report's Crafting sections; the typical player never crafts): 90 runners reach 60 on day 7.20 against 7.19 without, with 3% more power there (2 crafted
+  pieces worn of 7 made), clears 77% against 76%, at most 0.9 hours of gold held, 455 dust left against 2,021. Past 60 it counts: 6% more power at 80, 17% at 100; after a month World Boss
+  rung 5 84% against 65%, rung 11 25% against 1%, the Shattered Throne at Ascended II 30% against 1%. The Arena and duels hardly move.
+- Class forks in crafters' gear: every pair within 3% for a first hero (widest 2.3%). For a reborn hero with every boon twice and the keep at 7 three pairs are just outside: Paladin and Dragoon
+  3.3% (40 to 59), Warlord and Raider 3.2%, Assassin and Shadowdancer 3.2% (60 to 72). Left alone and told to Rob: the first two lean the other way for heroes who do not craft.
+- `check.mjs` section 42.
+
 ## Status
+- Crafting at the smith (24 December 2026, save version 26) built and pushed, waiting for Rob's phone test. Tested at 375 x 812 in the browser: the switch, tiles and dot, each level of work, too little gold, a slot sealed
+  and one at the top, a craft that goes on and one that waits in the bag, "Wear it", the Bag's and the Upgrade row's lines, salvaging around it, the Plain Blade asking, in a run, below level 10, the Chronicle; no console errors.
 - Treasure maps, step 4 (22 December 2026, save version 25) built and pushed, waiting for Rob's phone test; with it every step of `tools/vows-errands-maps-plan.md` is built. Tested at 375 x 812 in the browser: meeting a companion back with a piece, the
   map's card, the crosses, a wrong dig and a right one, the treasure's card and wearing it, a keepsake, the wardrobe, the Cabinet, a rumour refused, the road waiting for a dig.
 - Errands, step 3 (22 December 2026, save version 24) built and pushed; passed Rob's phone test. Tested at 375 x 812 in the browser: the away card, the Map's tile,

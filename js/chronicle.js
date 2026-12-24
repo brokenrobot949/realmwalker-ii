@@ -238,6 +238,10 @@ function lineFor(save, e) {
     case 'buy': return line('trade', fill(LINES.buy, { item: itemName(e.item), gold: num(e.gold) }), { r: e.item.rarity });
     case 'upgrade': return line('trade', fill(LINES.upgrade, { item: thePiece(e.item), up: e.item.up, gold: num(e.gold) }), { r: e.item.rarity });
     case 'reforge': return line('trade', fill(LINES.reforge, { piece: e.item.name.replace(/^The /, ''), rarity: RARITIES[e.item.rarity].name, gold: num(e.gold) }), { r: e.item.rarity, hl: true });
+    case 'craft': {
+      const made = line('trade', fill(LINES.craft, { item: aPiece(e.item), gold: num(e.gold), dust: num(e.paid) }), { r: e.item.rarity, ...(e.item.rarity >= 4 ? { hl: true } : {}) });
+      return e.scrapped ? [made, line('trade', fill(LINES.salvagedFull, { item: aPiece(e.scrapped).replace(/^./, (c) => c.toUpperCase()), dust: e.dust }))] : made;
+    }
     case 'plinth': return line('legacy', fill(HALL_TEXT.plinthLine, { gold: num(e.gold), legend: e.legend, plinth: PLINTHS[e.plinth].lower }));
     case 'build': return line('keep', fill(KEEP_TEXT.chronicle, { gold: num(e.gold), building: BUILDING_BY_ID[e.building].name.replace(/^The /, ''), n: e.level }));
     case 'drink': {

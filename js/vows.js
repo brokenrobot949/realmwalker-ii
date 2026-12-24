@@ -11,7 +11,7 @@ import { STORY_BY_ID } from '../data/stories.js';
 import { VOW_BY_ID, VOWS_MOST } from '../data/vows.js';
 
 const RARE = 2;
-const SPENDS = new Set(['buy', 'upgrade', 'reforge', 'drink', 'tithe', 'halve', 'respec']); // gold paid in Millbrook
+const SPENDS = new Set(['buy', 'upgrade', 'reforge', 'craft', 'drink', 'tithe', 'halve', 'respec']); // gold paid in Millbrook
 const settled = (hero) => hero.rival.fate === 'finished' || hero.rival.fate === 'spared';
 const lastChapter = (hero, run) => STORY_BY_ID[hero.arc].chapters.at(-1).id === run;
 
@@ -21,7 +21,7 @@ const lastChapter = (hero, run) => STORY_BY_ID[hero.arc].chapters.at(-1).id === 
 const BROKEN_BY = {
   solitude: (h, k) => k === 'along',
   first_blade: (h, k, x) => k === 'wear' && x.slot === 'weapon',
-  plain_blade: (h, k) => k === 'upgrade' || k === 'reforge',
+  plain_blade: (h, k) => k === 'upgrade' || k === 'reforge' || k === 'craft',
   settled_score: (h, k, x) => (k === 'told' || (k === 'run' && lastChapter(h, x))) && !settled(h),
   straight_road: (h, k, x) => k === 'run' && RUN_BY_ID[x].type !== 'chapter',
   untaught: (h, k) => k === 'learn',

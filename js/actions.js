@@ -14,9 +14,11 @@ import { COMPANIONS } from '../data/companions.js';
 import { guildOpen, isHired, hireFee } from './guild.js';
 import { createHero, cleanName } from './hero.js';
 import { fxOf, learnBlocked, SKILLS, SKILL_IDS, FORK_AT, rankOf, forkOf } from './skills.js';
-import { wearFromBag, sellFromBag, salvageFromBag, refitGear, enchantBlocked, enchantPiece, takeDrop, rollDrop } from './loot.js';
+import { wearFromBag, sellFromBag, salvageFromBag, refitGear, enchantBlocked, enchantPiece, takeDrop, rollDrop, noteBest } from './loot.js';
 import { shopFresh, stockShop, shopPrice, upgradeBlocked, upgradePrice, upPower, reforgeBlocked, reforgePrice, reforgeBase, drinkBlocked, drinkPrice,
   DRINK_SECONDS } from './town.js';
+import { craftBlocked, craftGold, craftDust, craftPiece } from './craft.js';
+import { dayOf } from './decree.js';
 import { AUTO_SALVAGE } from '../data/loot.js';
 import { keepLooks, tidyShow, showBlocked, showLook, sealedSlots, lookFrom, canShow } from './looks.js';
 import { seePieces, isEarned } from './honours.js';
@@ -412,8 +414,24 @@ export function reforge(save, slot) {
   spend(hero, 'smith', price);
   const base = reforgeBase(item);
   hero.gear[slot] = { ...item, rarity: item.rarity + 1, base, power: upPower(base, item.up), reforged: true };
+  noteBest(hero, hero.gear[slot]);
   keepLooks(hero);
   return [{ type: 'reforge', item: hero.gear[slot], gold: price, at: save.clock }];
+}
+// Crafting (js/craft.js), once a day: it goes on if it has more power than what is worn, as a piece bought does, else it waits in the bag for
+// the player to put it on and have it upgraded. `paid` is the dust it cost (`dust` is what a piece salvaged from a full bag gave back).
+export function craft(save, slot, work) {
+  const hero = save.hero;
+  if (!hero || craftBlocked(save, slot, work)) return [];
+  const gold = craftGold(hero, slot, work), paid = craftDust(hero, slot, work), item = craftPiece(save, slot, work);
+  spend(hero, 'craft', gold);
+  hero.dust -= paid;
+  hero.stats.craftDust += paid;
+  hero.stats.crafts += 1;
+  hero.craftDay = dayOf(save.clock, save.tz ?? 0);
+  const got = takeDrop(hero, item, -1);
+  keepLooks(hero);
+  return [{ type: 'craft', ...got, gold, paid, at: save.clock }];
 }
 // The tavern: a drink for this outing (eight hours of the hero's time), one of each at a time.
 export function drink(save, id) {

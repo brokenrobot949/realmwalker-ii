@@ -11,7 +11,7 @@
 export const VOWS = [
   { id: 'solitude', name: 'Solitude', line: 'Never takes a hired companion along.', hard: 'Gentle', title: 'the Solitary' },
   { id: 'first_blade', name: 'the First Blade', line: 'Never sets down the weapon they begin with. The smith may work on it.', hard: 'Gentle', title: 'the Faithful' },
-  { id: 'plain_blade', name: 'the Plain Blade', line: 'Never has the smith upgrade or reforge anything.', hard: 'Gentle', title: 'the Plain' },
+  { id: 'plain_blade', name: 'the Plain Blade', line: 'Never has the smith upgrade, reforge or craft anything.', hard: 'Gentle', title: 'the Plain' },
   { id: 'settled_score', name: 'the Settled Score', line: 'Never sets out on the last chapter before settling with their rival.', hard: 'Gentle', title: 'the Unforgetting' },
   { id: 'straight_road', name: 'the Straight Road', line: "Never enters a dungeon, a raid or the Forgotten Beyond: only the story's chapters.", hard: 'Hard', title: 'the Straight-Walker' },
   { id: 'untaught', name: 'the Untaught', line: 'Never learns a skill.', hard: 'Hard', title: 'the Untaught' },

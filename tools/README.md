@@ -101,7 +101,7 @@ the agreed target, days to each level by play pattern, gold earned and held, gea
 3: each one's odds worked out and played, its pay, the approaches' pay an hour with rest counted, and careers that run
 them; all real game code; from step 5 every region's, with the Forgotten Beyond's lengths and Mythic chances and each
 run's Ascended tiers reported), the campaign (Phase 3's done-when: each chapter's odds worked out and played, and 90
-careers that follow the story), the sets (from Phase 5, step 5: what two and four pieces lift each set's own run, worked out, the clears it takes to gather them, and the set pieces careers find), and the class forks (from Phase 4, step 5: each fork worked out with the run rules, every span, play and gold worth, within 3%, and checked against runs played). From Phase 4, step 2 every career's player evolves the hero at each fork as soon as it
+careers that follow the story), the sets (from Phase 5, step 5: what two and four pieces lift each set's own run, worked out, the clears it takes to gather them, and the set pieces careers find), crafting (careers that craft every day against the same ones that never do, to 60 and for a month, and the class forks in crafters' gear), and the class forks (from Phase 4, step 5: each fork worked out with the run rules, every span, play and gold worth, within 3%, and checked against runs played). From Phase 4, step 2 every career's player evolves the hero at each fork as soon as it
 opens (the seed picks which side, so a starting class's five careers cover all four of its lines), and runs are set
 against the average class power of the classes a hero is at that level. It prints one line per target (`ok`, `FAIL`, or `Ph N` for a target that waits for a later phase) and
 exits with an error only if a Phase 2 target is missed. About seven minutes since Phase 7, step 5
@@ -132,7 +132,7 @@ node tools/simulate.mjs tune
   most power a coin, then the Emberroot Ale and the Foxglove Tonic, the Widow's Brew once the hero runs and the Hearthmoss
   Posset when hurt). The gear survey spends the same way, so runs are set against heroes who spend. The play patterns (morning and
   evening, once a day, weekends only, keen) and their unevenness (an hour early or late, one look in ten missed)
-  are here.
+  are here. The typical player never crafts, runs errands or draws sigils; `crafter`, `errander` and `collector` mark a save's player as one who does.
 - `forks.mjs` (Phase 4, step 5) works out what each class is worth an hour from the game's own run rules, exactly
   (every room's chance with the hero's skills and moves, the companion's role and move, the shrine's blessing, the
   wounds and the rest they force), so each class fork's two sides can be held within 3% without the dice hiding a small
@@ -156,7 +156,8 @@ node tools/simulate.mjs tune
   `fixtures/save-v18.json` (a level-44 Dwarf Berserker, reborn once, in chapter 7), `fixtures/save-v19.json` (the same Berserker
   with one legend in the Hall), `fixtures/save-v20.json` (a level-42 Elf Ranger in the Frostbound Vault, two Rimelock pieces worn,
   one sealed, a Tidebell piece in the bag and an Auroral look in the wardrobe: made by the version-20 code for the Sigils)
-  and `fixtures/save-v21.json` (a level-66 Orc Raider, two legends in the Hall, the first having left the boon of power);
+  and `fixtures/save-v21.json` (a level-66 Orc Raider, two legends in the Hall, the first having left the boon of power), and so on to
+  `fixtures/save-v25.json` (a level-49 Tiefling Necromancer in the middle of a dig);
   `check.mjs` loads each to prove every upgrade step still brings an old hero across.
 
 ## phase8-words.md and make-icons.html (Phase 8)

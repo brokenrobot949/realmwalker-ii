@@ -13,6 +13,10 @@ import { el, btn, num, duration } from './dom.js';
 import { SLOT_NAME, kindName } from './gear.js';
 import { waxed } from './seal.js';
 import { vowKey } from '../vows.js';
+import { waitsInBag } from '../loot.js';
+import { canCraft } from '../craft.js';
+import { CRAFT_TEXT } from '../../data/town.js';
+import { craftPane, craftKey } from './craft.js';
 
 const away = (save, what) => el('p', { className: 'sub', textContent: `${save.hero.name} is in a run; ${what} once they are back.` });
 const priced = (hero, text, n) => `${text}: ${num(n)} gold${hero.gold >= n ? '' : ` (${num(n - hero.gold)} short)`}`;
@@ -52,12 +56,20 @@ export function shopCard(save, app) {
     }) : el('p', { className: 'hint', textContent: 'Sold out until the fresh stock comes in.' }));
 }
 
-// The blacksmith: each worn piece, its next upgrade and, at +5, reforging.
-export function smithCard(save, app) {
+// The blacksmith, in two halves: Upgrade (each worn piece, its next upgrade and, at +5, reforging) and Craft (js/ui/craft.js), with a dot
+// while a piece can be made today. `redraw` draws the card again; the half picked is kept while the game runs.
+let smithWay = 'upgrade';
+export function smithCard(save, app, redraw) {
   const hero = save.hero;
   if (save.activity.kind === 'run') return away(save, 'the smith works');
+  const ways = el('div', { className: 'approach smith-ways' }, [['upgrade', 'Upgrade'], ['craft', 'Craft']].map(([id, name]) => {
+    const dot = id === 'craft' && canCraft(save);
+    return el('button', { type: 'button', className: `appr${id === smithWay ? ' on' : ''}${dot ? ' dot' : ''}`, onclick: () => { smithWay = id; redraw(); },
+      attrs: { 'aria-pressed': String(id === smithWay), ...(dot ? { 'aria-label': `${name}: a piece can be made today` } : {}) } }, el('span', { textContent: name }));
+  }));
+  if (smithWay === 'craft') return el('div', { className: 'town-part' }, ways, discountLine(hero), craftPane(save, app, redraw));
   const rows = SLOT_IDS.map((slot) => hero.gear[slot] && smithRow(hero, slot, app)).filter(Boolean);
-  return el('div', { className: 'town-part' },
+  return el('div', { className: 'town-part' }, ways,
     el('p', { className: 'sub', textContent: `The smith works on what ${hero.name} wears: each upgrade adds a tenth of the power it was found with, up to +${SMITH.max}.` }),
     discountLine(hero), rows);
 }
@@ -69,6 +81,7 @@ function smithRow(hero, slot, app) {
     ways.push(waxed(btn(priced(hero, `Upgrade: +${item.up} to +${item.up + 1}, ${num(upgradeGain(item))} more power`, price), () => app.upgrade(slot), 'btn small town-btn',
       { disabled: !!upgradeBlocked(hero, item) }), hero, 'upgrade'));
   }
+  const waiting = hero.bag.filter((i) => i.slot === slot && waitsInBag(hero, i)).sort((a, b) => b.base - a.base)[0]; // a crafted piece in the bag
   const why = reforgeBlocked(hero, item);
   const canReforge = !item.reforged && item.rarity < RARITIES.length - 2;
   if (canReforge && item.up >= SMITH.max) {
@@ -85,6 +98,7 @@ function smithRow(hero, slot, app) {
       el('span', { className: 'town-power', textContent: `${num(item.power)} power` })),
     el('span', { className: 'hint', textContent: [SLOT_NAME[slot], RARITIES[item.rarity].name, item.reforged ? 'reforged' : null].filter(Boolean).join(' · ') }),
     note ? el('span', { className: 'hint', textContent: note }) : null,
+    waiting ? el('span', { className: 'town-vs up', textContent: CRAFT_TEXT.waits.replace('{item}', `${itemName(waiting)}, base ${num(waiting.base)}`) }) : null,
     ways.length ? el('div', { className: 'town-ways' }, ways) : null), item);
 }
 
@@ -114,5 +128,5 @@ export function townKey(save) {
   const shop = save.shop ? `${save.shop.window}:${save.shop.items.map((i) => `${i.id}.${h.gold >= shopPrice(h, i)}`).join(',')}` : '';
   const drinks = DRINKS.map((d) => (h.drinks[d.id] > 0 ? Math.ceil(h.drinks[d.id] / 60) : h.gold >= drinkPrice(h, d.id) ? 'y' : 'n')).join(',');
   const sigils = `${piecesToDraw(h).map((i) => i.id).join(',')}:${JSON.stringify(h.sigils)}`; // the enchanter's sigils (the Sigils)
-  return `${h.dust}|${gear}|${shop}|${drinks}|${shopFresh(save)}|${sigils}|${vowKey(h)}`;
+  return `${h.dust}|${gear}|${shop}|${drinks}|${shopFresh(save)}|${sigils}|${vowKey(h)}|${craftKey(save)}`;
 }

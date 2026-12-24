@@ -9,7 +9,9 @@ import { CLASSES } from '../../data/classes.js';
 import { SET_BY_ID } from '../../data/sets.js';
 import { AUTO_SALVAGE } from '../../data/loot.js';
 import { BAG_SIZE } from '../rules.js';
-import { itemName, sellValue, salvageValue, outclassed, propWords, upMark } from '../loot.js';
+import { itemName, sellValue, salvageValue, outclassed, propWords, upMark, waitsInBag } from '../loot.js';
+import { atTop } from '../craft.js';
+import { SMITH } from '../../data/town.js';
 import { el, put, btn, pressBtn, confirmBtn, num, lookOf, PET_REACH } from './dom.js';
 import { MAP_TEXT } from '../../data/treasures.js';
 import { treasureName } from './treasure.js';
@@ -53,6 +55,7 @@ export function mountBag(section, app) {
           el('span', { className: 'n rarity', textContent: `${itemName(item)}${upMark(item)}` }),
           el('span', { className: 'd' }, `${SLOT_NAME[item.slot]}, ${RARITIES[item.rarity].name}, power ${item.power}${item.up ? `, base ${item.base}` : ''} `,
             el('span', { className: diff > 0 ? 'up' : diff < 0 ? 'down' : '', textContent: worn ? `(${diff > 0 ? '+' : ''}${diff} base on worn)` : '(slot empty)' })),
+          waitsInBag(hero, item) && worn && !worn.sealed ? el('span', { className: 'd up', textContent: `Crafted. Both at +${SMITH.max}: ${num(atTop(item))} power, against ${num(atTop(worn))} for what's worn` }) : null,
           item.prop ? el('span', { className: 'd prop', textContent: propWords(item) }) : null,
           item.set ? el('span', { className: 'd set', textContent: setWords(hero, item) }) : null,
           el('span', { className: 'acts' },

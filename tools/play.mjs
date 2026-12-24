@@ -11,6 +11,7 @@
 //   nextSkill(hero, rand)          the skill a player spends their next point on (`spend` spends them all on a visit)
 //   shopping(save)                 gold spent on a visit (Phase 5, step 3); `reserveOf` the gold kept for the next hire
 //   meetAll(save)                  every encounter on the road dealt with (Phase 6, step 3): lore read, boons taken, the safe door
+//   crafter(save, way)             a player who crafts every day (js/craft.js), and wears the piece once the smith's upgrades pass the old one
 //   collector(save)                a player who draws every sigil found (the Sigils) and carries the best sets for each run
 //                                  (`carryBest`); the typical player never draws one, so difficulty is set without sets
 
@@ -29,7 +30,9 @@ import { suggestFor, guildOpen, isHired, hireFee } from '../js/guild.js';
 import { catchUp, act } from '../js/game.js';
 import { defaultLook } from '../js/hero.js';
 import { enchantBlocked, MYTHIC } from '../js/loot.js';
-import { build, raisePlinth, drawSigil, carrySigil } from '../js/actions.js';
+import { build, raisePlinth, drawSigil, carrySigil, craft } from '../js/actions.js';
+import { craftBlocked, craftGold, craftMean, craftWaits, toPass } from '../js/craft.js';
+import { waitsInBag } from '../js/loot.js';
 import { piecesToDraw, setsDrawn } from '../js/sets.js';
 import { clearChance } from '../js/runs.js';
 import { nextPlinth } from '../js/legacy.js';
@@ -69,7 +72,7 @@ export function visit(save, at, next = null, step = (s, t) => catchUp(s, t), cho
   if (a.kind === 'camp' || ending) act(save, startQuest(save, a.zone));
   const h = save.hero;
   // set pieces (Phase 5, step 5) are judged by power alone, as any piece: the typical hero sets difficulty without sets
-  if (h.bag.length > 20) act(save, salvage(save, h.bag.filter((i) => h.gear[i.slot] && i.power <= h.gear[i.slot].power).map((i) => i.id)));
+  if (h.bag.length > 20) act(save, salvage(save, h.bag.filter((i) => h.gear[i.slot] && !waitsInBag(h, i) && i.power <= h.gear[i.slot].power).map((i) => i.id)));
   const better = h.bag.find((i) => (h.gear[i.slot]?.power ?? 0) < i.power);
   if (better) act(save, wear(save, better.id));
   // dust (Phase 5, step 2): a weapon with no property is inscribed as soon as the dust is there
@@ -100,6 +103,36 @@ export function carryBest(save, d) {
   }
   h.carry = Object.fromEntries(Object.keys(best).map((slot) => [slot, '']));
   for (const [slot, set] of Object.entries(best)) act(save, carrySigil(save, slot, set));
+}
+
+// Crafting (js/craft.js): a player who crafts on the first visit of each day, before the smith's other work: whatever is likeliest to
+// add the most base power, among all they can pay for ('best'), or plain work only ('plain'). A piece with less power than the one worn
+// waits in the bag until the gold is there for the upgrades that pass it. The typical player never crafts, so difficulty is set without it.
+const CRAFTS = new WeakMap();
+export const crafter = (save, way = 'best') => { CRAFTS.set(save, way); return save; };
+export function craftNow(save) {
+  const way = CRAFTS.get(save), h = save.hero;
+  if (!way) return;
+  putOn(save);
+  if (craftWaits(save)) return;
+  let best = null, most = 0;
+  for (const slot of Object.keys(h.gear)) for (const work of way === 'plain' ? [0] : [0, 1, 2]) {
+    if (craftBlocked(save, slot, work) || h.gold - craftGold(h, slot, work) < reserveOf(h)) continue;
+    const gain = craftMean(h, slot, work) - (h.gear[slot]?.base ?? 0);
+    if (gain > most) { most = gain; best = [slot, work]; }
+  }
+  if (best) act(save, craft(save, ...best));
+  putOn(save);
+}
+function putOn(save) {
+  const h = save.hero;
+  for (const item of h.bag.filter((i) => waitsInBag(h, i)).sort((a, b) => b.base - a.base)) {
+    if (!waitsInBag(h, item)) continue; // (a better one went on first)
+    const need = h.gear[item.slot] ? toPass(h, item, h.gear[item.slot]) : { ups: 0, gold: 0 };
+    if (!need || h.gold - need.gold < reserveOf(h)) continue;
+    act(save, wear(save, item.id));
+    for (let i = 0; i < need.ups; i++) act(save, upgrade(save, item.slot));
+  }
 }
 
 // Errands (js/errands.js): a player who meets everybody back on each visit and, once the run is under way, sends out whoever is free
@@ -169,6 +202,7 @@ export function shopping(save) {
   openAll(save);
   if (h.injuries && h.gold >= healPrice(h, save.activity)) act(save, tithe(save));
   act(save, lookInShop(save));
+  craftNow(save);
   for (let deal = bestDeal(save); deal; deal = bestDeal(save)) act(save, deal());
   const want = ['ale', 'tonic', ...(h.stats.runs ? ['brew'] : []), ...(h.injuries ? ['posset'] : [])];
   for (const id of want) if (!drinkBlocked(save, id) && h.gold - drinkPrice(h, id) >= reserveOf(h)) act(save, drink(save, id));

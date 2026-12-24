@@ -1,7 +1,7 @@
-# Crafting at the smith (a plan for Rob to read)
+# Crafting at the smith
 
-Written 24 December 2026. Nothing in the game has changed. The numbers were measured by playing a trial version of crafting through
-the real game rules, outside the project. The four choices that need Rob are at the end.
+Planned and built 24 December 2026 (save version 26). Rob approved the plan with one change: **the old piece's upgrades do not carry over.** This
+page now says what was built, and its numbers come from the finished game. The balance report (`sim-report.md`) has the full tables.
 
 ## The idea in one paragraph
 
@@ -18,9 +18,10 @@ and 7,600 by level 100.
 2. **Pick a slot,** any of the seven, then one of three levels of work.
 3. **The promise.** The new piece has at least 5% more base power than the best this hero has found for the slot, and never a lower rarity.
    "Found" means from anywhere: questing, runs, the shop, or a piece reforged. Selling or salvaging the best one does not lower the bar.
-4. **It is better the moment it goes on.** The old piece's upgrades (+1 to +5) and its property move across to the new one. Without this, a
-   new piece at +0 would often be weaker than an old one at +5, and the promise would feel broken.
-5. **Nothing is destroyed.** The old piece goes to the bag at +0, to keep, sell or salvage.
+4. **It starts fresh, at +0.** Nothing moves across from the old piece: a new relic has a random property of its own, and other pieces have none. If the new
+   piece is stronger already, it goes on. If not, it waits in the bag, and the smith shows both side by side: base power, power now and power at +5, with how many
+   upgrades it needs to pass the old one and what they cost.
+5. **Nothing is destroyed.** The old piece keeps its upgrades and goes to the bag. A crafted piece waiting in the bag is safe from the salvage buttons and from a full bag.
 6. **One craft a day,** new at midnight, when the Daily Decree changes. Days missed do not save up.
 7. **There is a top.** The smith's best is the strongest Legendary a dungeon in the hero's best zone could drop. When nothing the smith
    makes could beat what you have, the slot says so and takes no payment.
@@ -73,32 +74,30 @@ With one a day, each craft counts. Heroes in the trial used all three levels of 
 
 ## What it does to the game
 
-162 morning-and-evening heroes to level 60, and 54 more for a month, each set against the same heroes without crafting:
+Morning-and-evening heroes who craft every day, against the same heroes never crafting (90 each to level 60, 36 each for a month):
 
 | | Without | With crafting |
 | --- | --- | --- |
-| Pieces crafted by level 60 | none | 6 |
-| Typical gain in base power from one craft | | 40% |
-| Hero's power at level 40, 60 and 100 | | 2%, 7% and 16% more |
-| Runs cleared on the way to 60 | 82.1% | 82.6% (too close to call) |
-| Level 60 reached | day 7.1 | day 7.1 |
-| Most gold held to 60, in hours (your rule is 3) | 0.9 | 0.9 |
-| Dust held at level 100 | 7,600 | 1,100 |
+| Pieces made by level 60, and worn there | none | 7, and 2 |
+| Hero's power at level 40, 60, 80 and 100 | | 3%, 3%, 6% and 17% more |
+| Runs cleared on the way to 60 | 76% | 77% (too close to call) |
+| Level 60 reached | day 7.19 | day 7.20 |
+| Most gold held to 60, in hours (the rule is 3) | 1.0 | 0.9 |
+| Dust held at level 60 and 100 | 2,000 and 7,700 | 500 and 1,200 |
+| After a month: World Boss rung 5 | 65% | 84% |
+| World Boss rung 8 | 27% | 61% |
+| World Boss rung 11, the last | 1% | 25% |
+| The Shattered Throne at Ascended I | 78% | 89% |
+| The Shattered Throne at Ascended II | 1% | 30% |
 
-So up to level 60 crafting mends a weak slot without making the game easier. After 60 it opens doors that are nearly shut today. The
-chances after a month (about level 124):
+Up to level 60 it mends a weak slot without making the game easier. After 60 it opens doors that were nearly shut.
 
-| | Without | With crafting |
-| --- | --- | --- |
-| World Boss, rung 5 | 67% | 82% |
-| World Boss, rung 8 | 32% | 59% |
-| World Boss, rung 11, the last | 7% | 32% |
-| The Shattered Throne, Ascended I | 72% | 85% |
-| The Shattered Throne, Ascended II | 8% | 33% |
+**The class forks.** For a first hero who crafts every pair stays within the 3% (widest 2.3%). For a later hero at the far end (every boon twice, the keep at
+7, crafting daily) three pairs are just outside: Paladin and Dragoon 3.3%, Warlord and Raider 3.2%, Assassin and Shadowdancer 3.2%. The class bonuses were left alone: the
+first two pairs lean the other way for a hero who does not craft, so moving a bonus would only move the gap.
 
-**Not measured yet,** and to be checked while building: players who spend dust on sigils too, later heroes with boons and a keep, the
-Arena, duels, and the class forks after level 60. The forks are the likeliest to need work: extra power helps some classes more than others,
-and a few class bonuses may have to move to keep both sides within your 3%.
+**Sigils, the Arena and duels** were measured too. Heroes who also draw every sigil can still pay for about 6 crafts by level 60, and the Arena and duels change little: the tenth duel is won 80% of the time
+at level 60, against 75%.
 
 ## How it looks
 
@@ -107,40 +106,27 @@ and a few class bonuses may have to move to keep both sides within your 3%.
   slot is marked, as the likeliest pick.
 - **Tap a slot:** the piece to beat, then the three levels of work, each with its price, odds, and lowest, average and highest power.
 - **Pay,** and the piece comes off the anvil in the same reveal as opening a find, with the light for Epic and better.
-- **A dot on the Smith tab** while today's craft is unused. No tile on the Map, since a daily one would nag.
+- **A dot on the Smith tab** while today's craft is unused and the hero can pay for one. No tile on the Map, since a daily one would nag.
 
 ## The vows
 
-A craft that would break a vow asks first, as everything else does:
-
-- **The Plain Blade** and **the Empty Purse:** any craft.
-- **The First Blade:** crafting a weapon.
-- **The Threadbare:** any craft that could come out better than Rare.
+- **The Plain Blade** and **the Empty Purse:** any craft breaks them, and the smith asks first.
+- **The First Blade** and **the Threadbare:** crafting does not break them. The piece waits in the bag, and putting it on is what asks. This differs from the first
+  plan, which had the craft itself ask.
 
 ## The words
 
-- The section: "Pick a slot, and the smith makes a piece that beats the best {first} has ever found for it. One a day."
+- The section: "Pick a slot, and the smith makes a piece that beats the best {first} has ever found for it. One a day. It starts at +0 and needs upgrades
+  of its own."
 - The piece to beat: "Best found: Epic Riveted Coif, 50 base power."
 - Used today: "The forge is cooling. The smith makes one piece a day; come back after midnight."
 - A slot at the top: "Nothing the smith can make would beat this."
 - The reveal: "Off the anvil: {piece}." and for Epic or better, "The sparks are still falling: {piece}."
 - The Chronicle: "The smith made {first} {a piece}, better than any they had found ({gold} gold, {dust} dust)." A highlight when Legendary.
 
-## How it is built
+# What Rob decided
 
-One step, pushed live, then your phone test:
-
-- Save version 26. It adds the best found for each slot, the day of the last craft, and the gold and dust spent. Heroes already under way start
-  from the best of what they wear and carry.
-- New checks: the promise holds for every slot, rarity and level of work; never Mythic; the odds shown are the odds rolled; one a day;
-  upgrades and property move across; no other dice change.
-- The balance report gains a player who crafts every day, set against one who never does.
-
-# Decisions for Rob
-
-1. **One craft a day?** I recommend it. Two a day would double the pace; one every two days would make it an event.
-2. **Should upgrades move across to the new piece?** I recommend yes. If not, a craft is a fresh start at +0 and the smith's gold is spent again.
-3. **Leave the runs' difficulty alone?** I recommend yes. Crafters end up ahead, mostly after 60, and nobody's chances drop on the day it
-   arrives. The other way is to make every run harder to match, as we did when the smith arrived, which leaves anyone who does not craft behind.
-4. **Is the top right?** I recommend the best a dungeon in your best zone could drop, so a lucky find at an Ascended tier can still beat the
-   smith. The other way is no top: the promise would then hold for ever, but power would climb without end.
+1. One craft a day.
+2. The old piece's upgrades do **not** move across. A crafted piece needs its own, and the comparison of base power shows why it is the better one to keep.
+3. The runs' difficulty is left alone.
+4. The top is the best a dungeon in the hero's best zone could drop.

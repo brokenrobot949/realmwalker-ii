@@ -32,7 +32,7 @@ import { ACHIEVEMENT_IDS } from '../data/achievements.js';
 import { BOOK_ZONES, BOOK_RUNS, BOOK_FOES, BOOK_BOSSES, BOOK_TALES, BOOK_ENCOUNTERS, BOOK_SETS } from '../data/bestiary.js';
 import { recall, isEarned } from './honours.js';
 import { recallPeaks } from './legacy.js';
-import { isMythic, mythicName, MYTHIC_NAME_SET } from './loot.js';
+import { isMythic, mythicName, MYTHIC_NAME_SET, noteBest } from './loot.js';
 import { CAMPAIGN } from '../data/campaign.js';
 import { ERRANDS, ERRAND_PAY } from '../data/errands.js';
 import { tidyErrands } from './errands.js';
@@ -42,7 +42,7 @@ import { VOW_IDS, VOWS_MOST } from '../data/vows.js';
 import { STORY_IDS } from '../data/stories.js';
 import { SKILL_IDS, BRANCH_IDS, SKILLS, treesOf, spentIn, ownPoints, freeEarned, tierOf as treeTier, treeSize, maxRank, FORK_AT, MOVE_POINTS, CAPSTONE_POINTS } from './skills.js';
 
-export const SAVE_VERSION = 25;
+export const SAVE_VERSION = 26;
 const SAVE_KEY = 'realmwalker2.save';
 const EXPORT_PREFIX = 'RW2.';
 
@@ -100,6 +100,7 @@ const ITEM = {
   veil: maybe(record({ rarity: whole(0, RARITIES.length - 1), kind: maybe(oneOf(KINDS)), set: maybe(oneOf(SET_IDS)) })),
   set: maybe(oneOf(SET_IDS)), // the set it belongs to (Phase 5, step 5), or none
   trophy: flag(), // a rival's weapon, taken when they were finished (Phase 6, step 4; marked from Phase 7, step 2, for the glass case)
+  crafted: flag(), // made by the smith (version 26; js/craft.js)
 };
 const item = record(ITEM, (i) => i.name.length > 0);
 // a look kept in the wardrobe (js/looks.js: "helm:3:plate", "helm:sig:warlord"); anything else reads as nothing
@@ -150,6 +151,9 @@ const STATS = record({
   plinths: whole(0, Number.MAX_SAFE_INTEGER, 0), // gold paid to raise legends' plinths in the Hall (Phase 8, step 6)
   rests: whole(0, BIG, 0), // rests slept to their end (Phase 7, step 4)
   sigils: whole(0, BIG, 0), // dust paid to draw sigils (the Sigils)
+  crafts: whole(0, BIG, 0), // pieces crafted at the smith, and the gold and dust paid for them (version 26)
+  craft: whole(0, BIG, 0),
+  craftDust: whole(0, BIG, 0),
 });
 // A legend in the Hall (Phase 7, step 2; js/legacy.js legendOf): who they were, their final look (what they wore, opened, and the
 // looks shown), how far they went, who went with them, the boon they left, how their rivalry ended, their record, up to 30 of
@@ -242,6 +246,9 @@ export const FIELDS = record({
     // picked at each branch's fork ('' until rank 3)
     skills: record(Object.fromEntries(SKILL_IDS.map((id) => [id, whole(0, maxRank(id), 0)]))),
     forks: record(Object.fromEntries(BRANCH_IDS.map((id) => [id, oneOf(['', 'a', 'b'], '')]))),
+    // crafting (version 26; js/craft.js): the best piece ever found for each slot, and the day (js/decree.js dayOf) of the last craft
+    best: record(Object.fromEntries(SLOT_IDS.map((id) => [id, maybe(record({ name: text('', 60), rarity: whole(0, RARITIES.length - 1), base: whole(1, 100000, 1) }))]))),
+    craftDay: whole(0, BIG, 0),
     gear: record(Object.fromEntries(SLOT_IDS.map((id) => [id, goodItem(id)]))), // each slot: a piece for it, or nothing
     bag: rows(ITEM, (i) => i.name.length > 0, 200),
     // the wardrobe (Phase 5, step 4): every look shown, and the look picked to show over each slot (none: what is worn)
@@ -577,6 +584,10 @@ export const UPGRADES = {
     Object.assign(save, { map: null, maps: 0, cabinet: [] });
     if (save.activity) save.activity.home = null;
   },
+  // version 26, crafting: nothing made yet; the best found for each slot is the best of what is worn and carried (`tidyHero`)
+  25(save) {
+    if (save.hero) Object.assign(save.hero, { best: {}, craftDay: 0 });
+  },
 };
 
 export function newSave(now = Date.now(), seed = newSeed()) {
@@ -698,6 +709,7 @@ function tidyHero(save) {
   // the Sigil Book: each slot once, in order; a sigil carried only if it is drawn
   for (const id of SET_IDS) h.sigils[id] = SET_SLOTS.filter((slot) => h.sigils[id].includes(slot));
   for (const slot of SET_SLOTS) if (h.carry[slot] && !h.sigils[h.carry[slot]].includes(slot)) h.carry[slot] = '';
+  for (const i of [...Object.values(h.gear).filter(Boolean), ...h.bag]) noteBest(h, i); // whatever the hero has, they have found
   // ids stay unique and below the counter
   const ids = new Set();
   const all = [...Object.values(h.gear).filter(Boolean), ...h.bag];

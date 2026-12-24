@@ -101,6 +101,8 @@
 //      change no power, chance, pay or dice; a save from version 22 loads.
 //  41. Treasure maps: the pieces and the places they leave, rumours, the dig (one call against a second at a time), the Cabinet and its
 //      looks, the rite, no chance or bonus changed, a save from version 24 loads.
+//  42. Crafting at the smith: every piece better than the best found, never Mythic, the odds shown the odds rolled, one a day, no game
+//      dice, nothing carried over from the old piece, the bag keeping it safe, the vows, a save from version 25 loads.
 // Prints what it found and exits with an error if any check fails. The careers, gold, gear, dungeons and the class forks
 // are in tools/simulate.mjs; both use the same player (tools/play.mjs).
 
@@ -154,7 +156,7 @@ import { keepLooks } from '../js/looks.js';
 import { enterArena, openFind as openFound, meet } from '../js/actions.js';
 import { ENCOUNTER, ENCOUNTERS, ENCOUNTER_IDS, ANYWHERE, BY_ZONE, KINDS, ROAD_TEXT } from '../data/encounters.js';
 import { rollEncounter, tollFor, tollNow, riskOf, roadBlocked, giftWords } from '../js/encounters.js';
-import { meetAll } from './play.mjs';
+import { meetAll, crafter } from './play.mjs';
 import { duel, finishRival, spareRival } from '../js/actions.js';
 import { NEMESIS, GIVEN, FAMILY, EPITHETS, STORIES, RIVAL_TEXT, TROPHY } from '../data/nemesis.js';
 import { rivalFor, rivalName, rivalFirst, rivalClass, rivalFinal, rivalAnswers, metRival, atReckoning, nemesisRarity, RECKONING_AT } from '../js/nemesis.js';
@@ -213,6 +215,20 @@ import { KEEPSAKES, keepsakePixels, holePixels, mapPixels, HOLES } from '../js/u
 import { LAYERS as BAKED_LAYERS } from '../data/sprite-layers.js';
 import { CREDITS as ART_CREDITS } from '../data/credits.js';
 import { layerKey as keyOfLayer } from '../js/layer-key.js';
+import { craft } from '../js/actions.js';
+import { craftOdds, craftMean, craftGold, craftDust, craftBlocked, craftWaits, craftPiece, canCraft, slotShut, toBeat, atTop, toPass } from '../js/craft.js';
+import { noteBest, waitsInBag } from '../js/loot.js';
+import { CRAFT, CRAFT_TEXT } from '../data/town.js';
+// A hero given gear by hand has found it too, as loading a save would have it (js/save.js `tidyHero`).
+const known = (s) => { for (const i of [...Object.values(s.hero.gear), ...s.hero.bag]) if (i) noteBest(s.hero, i); return s; };
+// A hero as they were before version 26 (crafting), to hold against an older save's: without what crafting added.
+const before26 = (hero) => {
+  const h = structuredClone(hero);
+  delete h.best; delete h.craftDay;
+  for (const i of [...Object.values(h.gear), ...h.bag]) if (i) delete i.crafted;
+  for (const k of ['crafts', 'craft', 'craftDust']) delete h.stats[k];
+  return h;
+};
 
 let failures = 0;
 function check(ok, what) {
@@ -769,7 +785,7 @@ console.log('\n9. Runs (Phase 3): the dungeons and raids, the approaches, injuri
   // A save from version 1 (before runs) loads: the hero comes across unhurt and carries on. (Gear is compared without the
   // properties version 8 adds.)
   // the fields later versions add to a piece (the property; the smith's base, upgrades and reforging) left out
-  const bareGear = (g) => JSON.stringify(Object.values(g).map((i) => i && Object.fromEntries(Object.entries(i).filter(([k]) => !['prop', 'base', 'up', 'reforged', 'sealed', 'veil', 'set', 'trophy'].includes(k)))));
+  const bareGear = (g) => JSON.stringify(Object.values(g).map((i) => i && Object.fromEntries(Object.entries(i).filter(([k]) => !['prop', 'base', 'up', 'reforged', 'sealed', 'veil', 'set', 'trophy', 'crafted'].includes(k)))));
   {
     const v1 = JSON.parse(readFileSync(new URL('./fixtures/save-v1.json', import.meta.url), 'utf8'));
     const save = migrate(v1);
@@ -1737,7 +1753,7 @@ console.log('\n16. Phase 5, step 2: dust, salvage and the enchanter');
 {
   const told = []; // every line written below, checked at the end for words left unfilled
   const written = (ev, save) => told.push(...act(save, ev).map((w) => w.line ?? w));
-  const piece = (h, slot, rarity, power, more = {}) => ({ id: ++h.nextItem, slot, rarity, power, name: 'Test Piece', kind: h.gear.weapon.kind, zone: null, at: NIGHT, prop: null, base: power, up: 0, reforged: false, sealed: null, veil: null, set: null, trophy: false, ...more });
+  const piece = (h, slot, rarity, power, more = {}) => ({ id: ++h.nextItem, slot, rarity, power, name: 'Test Piece', kind: h.gear.weapon.kind, zone: null, at: NIGHT, prop: null, base: power, up: 0, reforged: false, sealed: null, veil: null, set: null, trophy: false, crafted: false, ...more });
 
   // Realmwalker's numbers, as the plan has them.
   check(SALVAGE_DUST.join() === '2,5,14,40,100,250' && ENCHANT_COST.join() === '25,50,110,240,500,900' &&
@@ -1866,7 +1882,7 @@ console.log('\n16. Phase 5, step 2: dust, salvage and the enchanter');
       act(save, startRun(save, 'drowned_chapel', 'bold'));
       const probe = structuredClone(save);
       const r = catchUp(probe, probe.clock + 9 * HOUR);
-      if (r.events.some((e) => e.type === 'dust') && r.events.some((e) => e.type === 'drop' && e.salvaged) && r.events.some((e) => e.type === 'drop' && e.scrapped)) found = save;
+      if (r.events.some((e) => e.type === 'dust') && r.events.some((e) => e.type === 'drop' && e.salvaged) && r.events.some((e) => e.type === 'drop' && e.scrapped)) found = known(save);
     }
     const jump = structuredClone(found), ticks = structuredClone(found), half = importSave(exportSave(structuredClone(found)));
     const r = catchUp(jump, found.clock + 9 * HOUR);
@@ -1923,7 +1939,7 @@ console.log('\n17. Phase 5, step 3: the shop, the blacksmith and the tavern');
 {
   const told = [];
   const keep = (save, events) => told.push(...act(save, events).map((w) => w.line ?? w));
-  const piece = (h, slot, rarity, power, more = {}) => ({ id: ++h.nextItem, slot, rarity, power, name: 'Test Piece', kind: h.gear.weapon.kind, zone: null, at: NIGHT, prop: null, base: power, up: 0, reforged: false, sealed: null, veil: null, set: null, trophy: false, ...more });
+  const piece = (h, slot, rarity, power, more = {}) => ({ id: ++h.nextItem, slot, rarity, power, name: 'Test Piece', kind: h.gear.weapon.kind, zone: null, at: NIGHT, prop: null, base: power, up: 0, reforged: false, sealed: null, veil: null, set: null, trophy: false, crafted: false, ...more });
   const at = (race, cls, level, seed = 1) => { const sv = fresh(race, cls, seed); Object.assign(sv.hero, { level, gold: 10_000_000 }); return sv; };
 
   // The plan's numbers.
@@ -2038,6 +2054,7 @@ console.log('\n17. Phase 5, step 3: the shop, the blacksmith and the tavern');
     // A drink running out part way through questing, and others through a run: one call equals a second at a time, and the save string.
     const sv2 = at('human', 'scout', 40, 7);
     sv2.hero.gear.weapon = { ...sv2.hero.gear.weapon, power: 600, base: 600 };
+    known(sv2);
     for (const id of DRINK_IDS) act(sv2, drink(sv2, id));
     act(sv2, startRun(sv2, 'frostbound_vault', 'bold'));
     sv2.hero.drinks.tonic = 1234; sv2.hero.drinks.posset = 5 * 3600 + 17;
@@ -2106,7 +2123,7 @@ console.log('\n18. Phase 5, step 4: sealed finds, the wardrobe, and every rarity
 {
   const told = [];
   const written = (ev, save) => told.push(...act(save, ev).map((w) => w.line ?? w));
-  const piece = (h, slot, rarity, power, more = {}) => ({ id: ++h.nextItem, slot, rarity, power, name: 'Test Piece', kind: slot === 'weapon' ? h.gear.weapon.kind : ['helm', 'armour', 'gloves', 'boots'].includes(slot) ? CLASSES[h.cls].style : null, zone: null, at: NIGHT, prop: null, base: power, up: 0, reforged: false, sealed: null, veil: null, set: null, trophy: false, ...more });
+  const piece = (h, slot, rarity, power, more = {}) => ({ id: ++h.nextItem, slot, rarity, power, name: 'Test Piece', kind: slot === 'weapon' ? h.gear.weapon.kind : ['helm', 'armour', 'gloves', 'boots'].includes(slot) ? CLASSES[h.cls].style : null, zone: null, at: NIGHT, prop: null, base: power, up: 0, reforged: false, sealed: null, veil: null, set: null, trophy: false, crafted: false, ...more });
   const drawn = (h, slot) => JSON.stringify(drawnGear(h)[slot]);
 
   // The wrappings: a bundle from questing, a chest from a run's rooms, a coffer from a boss or anything Legendary or better.
@@ -2508,7 +2525,7 @@ console.log('\n19. Phase 5, step 5: the sets');
       act(save, startRun(save, 'frozen_host', 'steady'));
       const probe = structuredClone(save);
       const r = catchUp(probe, probe.clock + 9 * HOUR);
-      if (r.events.some((e) => e.type === 'drop' && e.item.set)) found = save;
+      if (r.events.some((e) => e.type === 'drop' && e.item.set)) found = known(save);
     }
     if (!found) throw new Error('no run found for section 19');
     const jump = structuredClone(found), ticks = structuredClone(found), half = importSave(exportSave(structuredClone(found)));
@@ -3665,7 +3682,7 @@ console.log('\n27. Phase 7, step 5: the five later stories');
   }
   // ----- a chapter of a later story: one call equals a second at a time, and through the save string
   {
-    const into = (seed) => { const s = fresh('dwarf', 'squire', seed); s.hero.arc = 'added_hour'; strong(s, 60); act(s, startRun(s, 'added_hour_1')); return s; };
+    const into = (seed) => { const s = fresh('dwarf', 'squire', seed); s.hero.arc = 'added_hour'; strong(s, 60); known(s); act(s, startRun(s, 'added_hour_1')); return s; };
     const ends = (seed) => { const s = into(seed); catchUp(s, s.clock + HOUR); return s.hero.chapters; };
     const seeds = [...Array(400).keys()].map((n) => 2720000 + n), won = seeds.find((n) => ends(n) === 1), lost = seeds.find((n) => ends(n) === 0);
     const threeWays = (seed) => {
@@ -3934,6 +3951,7 @@ console.log('\n31. The Sigils: set bonuses drawn at the enchanter into the hero\
     const save = fresh('dwarf', 'squire', 31400), h = save.hero;
     Object.assign(h, { level: 30 });
     h.gear.weapon = { ...h.gear.weapon, power: 120, base: 120 };
+    known(save);
     h.sigils.rimelock = [...SET_SLOTS];
     act(save, carrySet(save, 'rimelock'));
     act(save, startRun(save, 'frostbound_vault', 'bold'));
@@ -4465,7 +4483,7 @@ console.log('\n40. Errands: a companion who stays behind is sent for dust, herbs
 {
   const v23 = JSON.parse(readFileSync(new URL('./fixtures/save-v23.json', import.meta.url), 'utf8'));
   const old = migrate(v23), H = old.hero;
-  check(v23.version === 23 && old.version === SAVE_VERSION && SAVE_VERSION >= 24 && H.errands.length === 0 && Object.keys(H.sent).length === 8 && isDeepStrictEqual({ ...old.hero, errands: 0, sent: 0 }, { ...v23.hero, errands: 0, sent: 0 }) && unlisted(toStored(old)).length === 0,
+  check(v23.version === 23 && old.version === SAVE_VERSION && SAVE_VERSION >= 24 && H.errands.length === 0 && Object.keys(H.sent).length === 8 && isDeepStrictEqual({ ...before26(old.hero), errands: 0, sent: 0 }, { ...v23.hero, errands: 0, sent: 0 }) && unlisted(toStored(old)).length === 0,
     `a version-23 save (a level-${H.level} ${H.race} ${H.cls}, reborn, with a vow) loads as version ${SAVE_VERSION}: nobody is on an errand, and nothing else has changed`);
 
   // a hero with all eight hired, `along` in the slot, questing
@@ -4587,7 +4605,7 @@ console.log('\n40. Errands: a companion who stays behind is sent for dust, herbs
 console.log('\n41. Treasure maps: the pieces, the dig, the Cabinet (save version 25)');
 {
   const v24 = JSON.parse(readFileSync(new URL('./fixtures/save-v24.json', import.meta.url), 'utf8')), old = migrate(v24);
-  check(v24.version === 24 && old.version === SAVE_VERSION && SAVE_VERSION >= 25 && old.map === null && old.maps === 0 && old.cabinet.length === 0 && isDeepStrictEqual(old.hero, v24.hero) && unlisted(toStored(old)).length === 0,
+  check(v24.version === 24 && old.version === SAVE_VERSION && SAVE_VERSION >= 25 && old.map === null && old.maps === 0 && old.cabinet.length === 0 && isDeepStrictEqual(before26(old.hero), v24.hero) && unlisted(toStored(old)).length === 0,
     `a version-24 save (a level-${old.hero.level} ${old.hero.race} ${old.hero.cls} with a companion on an errand) loads as version ${SAVE_VERSION}: no map, an empty Cabinet, and the hero unchanged`);
 
   const hunter = (level = 20, seed = 41001) => { const s = fresh('human', 'squire', seed); Object.assign(s.hero, { level, hired: [...COMPANION_IDS], gold: 100 }); return s; };
@@ -4686,6 +4704,140 @@ console.log('\n41. Treasure maps: the pieces, the dig, the Cabinet (save version
     const far = map.zones.find((z) => ZONE_BY_ID[z].level > 1); check(!far || (digBlocked(s, far) === 'closed' && startDig(s, far).length === 0), 'and they dig only in zones they have opened');
     const bad = structuredClone(toStored(s)); bad.map = { ...map, zones: map.zones.filter((z) => z !== map.zone) }; bad.activity.kind = 'dig'; bad.cabinet.push(bad.cabinet[0], { id: 'nothing' });
     const tidy = migrate(bad); check(tidy.map === null && tidy.activity.kind === 'camp' && tidy.cabinet.length === 15, 'a damaged save is tidied');
+  }
+}
+
+console.log('\n42. Crafting at the smith: always better than anything found, never Mythic, one a day (save version 26)');
+{
+  const slots = Object.keys(fresh('human', 'squire', 42000).hero.gear), rarities = [0, 1, 2, 3, 4], days = 24 * HOUR;
+  // a hero of `level` whose best find in every slot is of `rarity`, at `at` (0 to 1) of that rarity's range in their best zone
+  const smithy = (level = 30, rarity = 2, at = 0.5, seed = 42001, cls = 'squire') => {
+    const s = fresh('human', cls, seed), h = s.hero, tier = bestZone(Object.assign(h, { level })).tier; s.tz = 0;
+    Object.assign(h, { gold: 1e7, dust: 1e6 });
+    for (const slot of slots) {
+      const [lo, hi] = POWER_RANGES[rarity].map((x) => Math.round(x * (1 + TIER_STEP * (tier - 1)))), base = Math.round(lo + (hi - lo) * at);
+      h.gear[slot] = { ...h.gear.weapon, id: ++h.nextItem, slot, kind: kindFor(h.cls, slot), name: 'Old Piece', rarity, base, power: base, up: 0, prop: null };
+      h.best[slot] = null; noteBest(h, h.gear[slot]);
+    }
+    return s;
+  };
+
+  // an older save
+  {
+    const v25 = JSON.parse(readFileSync(new URL('./fixtures/save-v25.json', import.meta.url), 'utf8')), old = migrate(v25), h = old.hero;
+    const has = [...Object.values(h.gear), ...h.bag].filter(Boolean);
+    check(v25.version === 25 && old.version === SAVE_VERSION && SAVE_VERSION >= 26 && isDeepStrictEqual(before26(h), v25.hero) && unlisted(toStored(old)).length === 0 && has.every((i) => !i.crafted && i.base <= h.best[i.slot].base) &&
+      slots.every((slot) => has.some((i) => i.slot === slot && i.base === h.best[slot].base && i.name === h.best[slot].name)) && h.stats.crafts === 0,
+      `a version-25 save (a level-${h.level} ${h.race} ${h.cls} in the middle of a dig) loads as version ${SAVE_VERSION}: the hero unchanged, the best found for each slot taken from what is worn and carried`);
+  }
+
+  // the promise, for every slot, rarity, roll, level of hero and level of work
+  {
+    let better = true, mythic = true, within = true, lower = true, sums = true, plain = true, n = 0, shut = 0;
+    for (const level of [10, 20, 30, 45, 60, 100]) for (const rarity of rarities) for (const at of [0, 0.5, 1]) {
+      const s = smithy(level, rarity, at, 42010 + level);
+      for (const slot of slots) for (const work of [0, 1, 2]) {
+        const odds = craftOdds(s.hero, slot, work), mark = toBeat(s.hero, slot);
+        if (!odds) { shut += 1; plain &&= craftBlocked(s, slot, work) === 'top' && craft(s, slot, work).length === 0; continue; }
+        sums &&= Math.abs(odds.reduce((a, o) => a + o.p, 0) - 1) < 1e-9 && odds.every((o) => o.p > 0 && o.lo <= o.hi);
+        for (let i = 0; i < 12; i++) {
+          s.hero.stats.crafts = i; n += 1;
+          const p = craftPiece(s, slot, work), o = odds.find((x) => x.rarity === p.rarity);
+          better &&= p.base > mark.base && p.base >= mark.base * (1 + CRAFT.least) - 1e-9;
+          mythic &&= p.rarity < MYTHIC; lower &&= p.rarity >= mark.rarity; within &&= !!o && p.base >= o.lo && p.base <= o.hi;
+          plain &&= p.up === 0 && p.power === p.base && p.crafted && !p.sealed && !p.set && !p.reforged && p.kind === kindFor(s.hero.cls, slot) && (slot === 'relic' ? PROP_IDS.includes(p.prop) : p.prop === null);
+        }
+      }
+    }
+    check(better && lower, `${fmt(n)} pieces made for every slot, from Common to Legendary finds, levels 10 to 100: each at least ${CRAFT.least * 100}% more base power than the best found, and never of a lower rarity`);
+    check(mythic && within && sums, 'never Mythic, and always one of the rarities the card shows, inside the base power it shows; the chances add up to 100%');
+    check(plain, `each starts at +0 in the hero's own kind, a relic with a property of its own and the rest with none; where nothing could beat the best found, nothing is made (${shut} times here)`);
+    const m = smithy(60, 4, 1); m.hero.gear.weapon = { ...m.hero.gear.weapon, rarity: MYTHIC, base: 200, power: 200 }; noteBest(m.hero, m.hero.gear.weapon);
+    check([0, 1, 2].every((w) => craftBlocked(m, 'weapon', w) === 'top') && slotShut(m.hero, 'weapon') === 'top', 'a Mythic weapon beats all the smith can make');
+  }
+
+  // the odds shown are the odds rolled, and more spent is better
+  {
+    const s = smithy(45, 2, 0.5, 42050), N = 6000; let close = true, means = [];
+    for (const work of [0, 1, 2]) {
+      const odds = craftOdds(s.hero, 'helm', work), got = {}; let sum = 0;
+      for (let i = 0; i < N; i++) { s.hero.stats.crafts = i; const p = craftPiece(s, 'helm', work); got[p.rarity] = (got[p.rarity] ?? 0) + 1; sum += p.base; }
+      close &&= odds.every((o) => Math.abs((got[o.rarity] ?? 0) / N - o.p) < 0.02) && Math.abs(sum / N / craftMean(s.hero, 'helm', work) - 1) < 0.02;
+      means.push(craftMean(s.hero, 'helm', work));
+    }
+    s.hero.stats.crafts = 0;
+    const cost = [0, 1, 2].map((w) => [craftGold(s.hero, 'helm', w), craftDust(s.hero, 'helm', w)]);
+    check(close && means[0] < means[1] && means[1] < means[2], `the chances and the average on the card are what ${fmt(N)} rolls give, at each level of work (${means.map((x) => Math.round(x)).join(', ')} base power on average against a best of ${toBeat(s.hero, 'helm').base})`);
+    check(cost[1][0] === cost[0][0] * 2 && cost[2][1] === cost[0][1] * 4 && cost[0][0] === townPrice(s.hero, CRAFT.hours[2]) && cost[0][1] === CRAFT.dust[2], `fine work costs twice plain work, a masterwork four times (${cost.map(([g, d]) => `${fmt(g)} gold and ${d} dust`).join('; ')})`);
+    const t = smithy(45, 2, 0.5, 42050); t.hero.race = 'tiefling'; t.hero.keep.runeworks = 10;
+    check(Math.abs(craftGold(t.hero, 'helm', 0) / cost[0][0] - DISCOUNT.tiefling) < 0.01 && craftDust(t.hero, 'helm', 0) === cost[0][1], 'a Tiefling pays 10% less gold; the Runeworks takes nothing off the dust, which is the enchanter\'s alone');
+  }
+
+  // one a day, from the hero's own days; the game's dice untouched; paid, counted and told
+  {
+    const s = smithy(30, 2, 0.5, 42060), h = s.hero, rng = s.rng, gold = h.gold, dust = h.dust, price = [craftGold(h, 'boots', 1), craftDust(h, 'boots', 1)], mark = toBeat(h, 'boots').base;
+    const young = smithy(9), first = canCraft(s), ev = craft(s, 'boots', 1), told = act(s, ev), made = ev[0].item;
+    check(craftWaits(young) === 'level' && craft(young, 'boots', 0).length === 0 && !canCraft(young) && first && ev.length === 1 && s.rng === rng && h.gold === gold - price[0] && h.dust === dust - price[1] && h.stats.craft === price[0] && h.stats.craftDust === price[1] && h.stats.crafts === 1,
+      'from level 10; a craft takes the gold and dust shown, is counted, and rolls none of the game\'s dice');
+    check(h.best.boots.base === made.base && made.base > mark && h.gear.boots.id === made.id && h.bag.some((i) => i.name === 'Old Piece') && s.chronicle.some((l) => l.text === `The smith made ${h.name.split(' ')[0]} ${aPiece(made)}, better than any they had found (${fmt(price[0])} gold, ${fmt(price[1])} dust).`) && told.length >= 1,
+      'stronger already, it goes on; it is the new piece to beat; the Chronicle tells it');
+    const again = craft(s, 'helm', 0).length, until = nextMidnight(s.clock, s.tz);
+    catchUp(s, until - 1000); const late = craftWaits(s); catchUp(s, until + 1000);
+    check(again === 0 && late === 'today' && craftWaits(s) === null && canCraft(s), 'one a day, whatever the slot, and a new day begins at midnight');
+    const fail = [['gold', { gold: 0 }], ['dust', { dust: 0 }]].every(([why, x]) => { const p = smithy(); Object.assign(p.hero, x); return craftBlocked(p, 'helm', 0) === why && craft(p, 'helm', 0).length === 0 && !canCraft(p) && p.hero.stats.crafts === 0; });
+    const run = smithy(30); act(run, startRun(run, 'ashen_crypt')); const sealed = smithy(); sealed.hero.gear.helm.sealed = 'chest';
+    check(fail && craftBlocked(run, 'helm', 0) === 'run' && craft(run, 'helm', 0).length === 0 && craftBlocked(sealed, 'helm', 0) === 'sealed' && craft(sealed, 'helm', 0).length === 0 && craft(sealed, 'nose', 0).length === 0 && craft(sealed, 'boots', 7).length === 0,
+      'nothing without the gold and the dust, in a run, or where a find waits to be opened');
+  }
+
+  // nothing carries over from the old piece: it keeps its upgrades and property, and the new one waits in the bag, safe, until it is put on
+  {
+    const s = smithy(30, 2, 0.9, 42070), h = s.hero, old = h.gear.boots; let i = 0;
+    Object.assign(old, { up: 5, power: upPower(old.base, 5) }); h.gear.relic.prop = 'gold';
+    for (; i < 200; i++) { h.stats.crafts = i; const p = craftPiece(s, 'boots', 0); if (p.power <= old.power) break; }
+    act(s, craft(s, 'boots', 0));
+    const made = h.bag.find((x) => x.crafted), need = made && toPass(h, made, old);
+    check(made && h.gear.boots === old && old.up === 5 && made.up === 0 && made.base > old.base && made.power <= old.power && atTop(made) > atTop(old), `weaker for now than the old +5 pair, the new boots wait in the bag at +0 (base ${made?.base} against ${old.base}; at +5 ${made && atTop(made)} against ${atTop(old)})`);
+    const spare = outclassed(h).includes(made); h.bag.push(...Array.from({ length: BAG_SIZE - h.bag.length }, () => ({ ...old, id: ++h.nextItem, slot: 'cloak', kind: null, power: 5000, base: 5000 })));
+    const got = takeDrop(h, { ...old, id: ++h.nextItem, slot: 'cloak', kind: null, power: 1, base: 1 }, -1);
+    check(waitsInBag(h, made) && !spare && h.bag.includes(made) && got.scrapped && !got.scrapped.crafted, 'neither the salvage buttons nor a full bag takes it');
+    h.bag = [made]; act(s, wear(s, made.id));
+    const gold = h.gold; for (let k = 0; k < need.ups; k++) act(s, upgrade(s, 'boots'));
+    check(h.gear.boots.id === made.id && gold - h.gold === need.gold && h.gear.boots.power > old.power && (need.ups === 1 || upPower(made.base, need.ups - 1) <= old.power) && h.bag.some((x) => x.id === old.id && x.up === 5), `put on and upgraded, it passes the old pair after exactly the upgrades and gold the card says (${need.ups}, ${fmt(need.gold)} gold); the old pair keeps its +5`);
+    check(waitsInBag(h, h.bag[0]) === false && outclassed(h).some((x) => x.id === old.id), 'and the old pair may then be salvaged like any other');
+    h.gear.boots = null; h.bag = []; const mark = toBeat(h, 'boots').base; h.stats.crafts = 7; catchUp(s, s.clock + 2 * days);
+    check(toBeat(h, 'boots').base >= mark && craftOdds(h, 'boots', 0).every((o) => o.lo > mark), 'the piece to beat is remembered when it is sold or lost');
+  }
+
+  // the vows
+  {
+    const s = smithy(30), h = s.hero; h.vows = ['plain_blade', 'empty_purse'].map((id) => ({ id, state: null, level: 0 }));
+    const warned = breaks(h, 'craft'); act(s, craft(s, 'helm', 0));
+    const f = smithy(30); f.hero.vows = [{ id: 'first_blade', state: null, level: 0 }]; const quiet = breaks(f.hero, 'craft'), blade = f.hero.gear.weapon; act(f, craft(f, 'weapon', 2));
+    check(isDeepStrictEqual([...warned].sort(), ['empty_purse', 'plain_blade']) && h.vows.every((v) => v.state === 'broken') && quiet.length === 0 && f.hero.gear.weapon === blade && f.hero.bag.some((i) => i.crafted) && f.hero.vows[0].state === null,
+      'a craft breaks the Plain Blade and the Empty Purse, asked first; under the First Blade a crafted weapon waits in the bag and the vow stands');
+  }
+
+  // time, the save string, evolving and the rite
+  {
+    const a = smithy(30, 2, 0.5, 42080); a.tz = null; act(a, craft(a, 'cloak', 2));
+    const b = structuredClone(a), c = importSave(exportSave(a)), until = a.clock + 2 * HOUR;
+    catchUp(a, until); catchUp(c, until); while (b.clock < until) catchUp(b, b.clock + 1000);
+    check(isDeepStrictEqual(toStored(a), toStored(b)) && isDeepStrictEqual(toStored(a), toStored(c)) && unlisted(toStored(a)).length === 0 && a.hero.best.cloak.base > 0 && a.hero.stats.crafts === 1, 'after a craft, one call equals a second at a time, and the save string keeps the piece, the best found and the day');
+    const x = structuredClone(a), y = structuredClone(a); y.hero.best = Object.fromEntries(slots.map((id) => [id, { name: 'A', rarity: 4, base: 999 }])); Object.assign(y.hero.stats, { crafts: 50, craft: 9, craftDust: 9 });
+    check([...RUNS, ...WORLD_RUNS].every((d) => clearChance(x.hero, d) === clearChance(y.hero, d)) && arenaPower(x.hero) === arenaPower(y.hero), 'the best found and the crafts made change no chance by themselves: only the piece worn does');
+    const words = Object.values(CRAFT_TEXT).every((t) => !/undefined|\s{2}/.test(t)) && CRAFT.work.length === 3 && CRAFT.hours.length === 5 && CRAFT.dust.length === 5;
+    const next = fresh('human', 'squire', 42090); check(words && slots.every((id) => next.hero.best[id]?.base === (next.hero.gear[id]?.base ?? undefined)) && next.hero.stats.crafts === 0 && next.hero.craftDay === 0, 'a new hero starts with only their own kit to beat');
+  }
+
+  // a player who crafts, and one who does not
+  {
+    const s = crafter(fresh('dwarf', 'scout', 42100)); s.tz = 0; let kept = true, times = 0;
+    for (let i = 0; i < 24; i++) {
+      const best = structuredClone(s.hero.best), n = s.hero.stats.crafts; visit(s, s.clock + 12 * HOUR, null, (sv, at) => catchUp(sv, at));
+      if (s.hero.stats.crafts > n) { times += s.hero.stats.crafts - n; const p = [...Object.values(s.hero.gear), ...s.hero.bag].find((x) => x?.crafted && x.at === s.clock); kept &&= !p || p.base > (best[p.slot]?.base ?? 0); }
+    }
+    check(kept && times >= 3 && times <= 12 && unlisted(toStored(s)).length === 0, `twelve days of a player who crafts: ${times} pieces, never more than one a day, each better than the best found before it`);
   }
 }
 

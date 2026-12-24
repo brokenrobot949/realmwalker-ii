@@ -34,7 +34,7 @@ import { RUNS, RUN_BY_ID, CHAPTERS, BEYOND } from '../data/dungeons.js';
 import { roomChances, clearFrom, runSeconds, runPay, renownFor, surplus, speedOf, roomsOf, roomSeconds, shareSeconds, injuryChance, payZone,
   ESCORT_LEVEL, ROOM_SHARE, REST_BOTH, APPROACHES, APPROACH_IDS, nextChapter, campaignDone, oddsOf, isEndless, canAscend, ascend, ASCENDED, mythicChance,
   PAY_RATE, answers } from '../js/runs.js';
-import { HOUR, DAY, fresh, visit, schedule, PATTERNS, MISSED, readyFor, nextSkill, dice, shopping, reserveOf, noKeep, collector, carryBest, errander, sendOut, digNow } from './play.mjs';
+import { HOUR, DAY, fresh, visit, schedule, PATTERNS, MISSED, readyFor, nextSkill, dice, shopping, reserveOf, noKeep, collector, crafter, carryBest, errander, sendOut, digNow } from './play.mjs';
 import { keepTotal, BUILDING_IDS } from '../js/stronghold.js';
 import { BUILDING_BY_ID, buildCost } from '../data/stronghold.js';
 import { fxOf } from '../js/skills.js';
@@ -44,8 +44,9 @@ import { SETS, SET_CHANCE, SET_ANSWER_AT, SET_ROLE_AT, SET_HOME_POWER } from '..
 import { setsCarried } from '../js/sets.js';
 import { ARENA, TYPICAL_GEAR } from '../data/arena.js';
 import { arenaOdds, typicalArena, goldCapOf } from '../js/arena.js';
-import { bestZone as heroBestZone, healPrice, REST_ONE, clearWoundChance, stirring, ladderOf, clearChance, bossNow as bossNowOf, renownRate } from '../js/runs.js';
+import { bestZone as heroBestZone, healPrice, REST_ONE, clearWoundChance, stirring, ladderOf, clearChance, bossNow as bossNowOf, renownRate, runPower } from '../js/runs.js';
 import { WORLD_BOSS, WORLD_RUNS, BOSS_BY_ID } from '../data/bosses.js';
+import { duelChance, rivalPower } from '../js/duel.js';
 import { lineCareer, withStep } from './lives.mjs';
 import { boonSize } from '../js/boons.js';
 import { BOON_IDS } from '../data/legacy.js';
@@ -170,10 +171,12 @@ export function careers() {
 // ---------------------------------------------------------------------------------------------------------------
 // Gear: heroes questing back to back (gear depends on questing time, not on the calendar), looked at every hour.
 // At each level: the power worn in all seven slots together, and the rarities worn.
-export function gearSurvey(upTo = 60) {
+// With `crafts`, heroes who craft every day (js/craft.js; tools/play.mjs `crafter`).
+export function gearSurvey(upTo = 60, crafts = false) {
   const at = Object.defineProperty({}, 'top', { value: upTo }); // level -> list of { power, filled, rarities }; `top`, not listed, the last level
   for (const race of RACE_IDS) for (const cls of CLASS_IDS) for (let s = 1; s <= SEEDS; s++) {
     const save = fresh(race, cls, 5000 + 100 * RACE_IDS.indexOf(race) + 10 * CLASS_IDS.indexOf(cls) + s);
+    if (crafts) crafter(save);
     let seen = 1;
     while (save.hero.level < upTo) {
       catchUp(save, save.clock + HOUR);
@@ -727,6 +730,76 @@ function errandSection(say, table, check, runners) {
   check(quick >= -ERRAND_SLACK, `errands: no way of sending them reaches level 60 more than ${ERRAND_SLACK * 100}% sooner (the quickest ${(quick * 100).toFixed(1)}%)`);
   check(held <= IDLE_GOLD_HOURS, `errands: at most ${IDLE_GOLD_HOURS} hours of income held to 60 (the middle career's most ${one(held)})`);
 }
+// Crafting (js/craft.js, tools/crafting-plan.md): the morning-and-evening runner (the newest dungeon or raid on every look), who never crafts, or
+// crafts every day in the way given (`crafter` in play.mjs): to level 60, or for `days` days. `collect`: also draws every sigil found; `reborn`: a later
+// hero, with every boon twice and the keep at 7. They pass when none reaches 60 more than 5% sooner and all keep the gold rule.
+export const CRAFT_SLACK = 0.05;
+const CRAFT_MARKS = [20, 30, 40, 50, 60, 80, 100];
+export function craftCareer(race, cls, s, way, { days = CAREER_DAYS, to = 60, collect = false, reborn = false } = {}) {
+  const seed = 7000 + 100 * RACE_IDS.indexOf(race) + 10 * CLASS_IDS.indexOf(cls) + s, visits = schedule('twice', NIGHT_MONDAY, days + 7, seed), start = visits[0], save = fresh(race, cls, seed, start);
+  save.tz = 0;
+  if (way) crafter(save, way);
+  if (collect) collector(save);
+  if (reborn) Object.assign(save.hero, { boons: { ...REBORN.boons }, keep: { ...save.hero.keep, ...REBORN.keep } });
+  const out = { at: {}, idle: 0, broken: 0, day: null };
+  for (const t of visits.slice(1).filter((x) => x <= start + days * DAY)) {
+    if (save.hero.level >= to) break;
+    const best = structuredClone(save.hero.best), n = save.hero.stats.crafts;
+    const r = visit(save, t, null, (sv, at) => catchUp(sv, at), chooser(s)), h = save.hero;
+    for (const e of r.events) if (e.type === 'level' && e.level === 60) out.day = (e.at - start) / DAY;
+    // (the promise, in play: every piece made has more base power than the best found before that visit)
+    if (h.stats.crafts > n) for (const i of [...Object.values(h.gear), ...h.bag]) if (i?.crafted && i.at === save.clock && i.base <= (best[i.slot]?.base ?? 0)) out.broken += 1;
+    if (h.level <= 60) out.idle = Math.max(out.idle, Math.max(0, h.gold - reserveOf(h)) / bestZone(h.level).goldPerHour);
+    for (const L of CRAFT_MARKS) if (h.level >= L && !out.at[L]) out.at[L] = { power: runPower(h), dust: h.dust, crafts: h.stats.crafts, worn: Object.values(h.gear).filter((i) => i?.crafted).length };
+    const open = RUNS.filter((d) => (d.type === 'dungeon' || d.type === 'raid') && !runBlocked(save, d)).sort((a, b) => a.level - b.level).at(-1);
+    if (open && save.activity.kind !== 'run') { if (collect) carryBest(save, open); act(save, readyFor(save, open)); act(save, startRun(save, open.id)); }
+  }
+  return Object.assign(out, { save, runs: save.hero.stats.runs, clears: save.hero.stats.clears });
+}
+const craftPlay = (seeds, way, more) => RACE_IDS.flatMap((race) => CLASS_IDS.flatMap((cls) => Array.from({ length: seeds }, (_, i) => craftCareer(race, cls, i + 1, way, more))));
+const craftMid = (cs, L, k) => median(cs.map((c) => c.at[L]?.[k])), craftUp = (a, b) => `${a >= b ? '+' : ''}${((a / b - 1) * 100).toFixed(1)}%`;
+const PROMISE = 'every piece made in play had more base power than the best found for its slot';
+function craftSection(say, table, check) {
+  const play = craftPlay, mid = craftMid, up = craftUp, day = (cs) => median(cs.map((c) => c.day));
+  const rate = (cs) => `${Math.round((cs.reduce((n, c) => n + c.clears, 0) / cs.reduce((n, c) => n + c.runs, 0)) * 100)}%`;
+  say('## Crafting (Real game code)', '',
+    'The typical player never crafts, so every run, chapter, fork and the gold rule above stand without it (Rob: the runs\' difficulty is left alone). Here the same runners (the newest',
+    'dungeon or raid on every look, morning and evening) craft once a day whatever is likeliest to add the most base power for what they hold. A new piece starts at +0 and waits in the bag',
+    'until the gold is there for the upgrades that pass the old one. Middle careers, each against the same careers without crafting.', '');
+  const rows = [['Never', 5, null, {}], ['Every day, the best they can pay for', 5, 'best', {}], ['Every day, plain work only', 5, 'plain', {}], ['Collectors who never craft', 1, null, { collect: true }],
+    ['Collectors who craft', 1, 'best', { collect: true }], ['Later heroes who never craft', 1, null, { reborn: true }], ['Later heroes who craft', 1, 'best', { reborn: true }]].map(([name, seeds, way, more]) => ({ name, way, cs: play(seeds, way, more) }));
+  table(['Crafting', 'Careers', 'Pieces made by 60', 'Worn at 60', 'Power at 40', 'Power at 60', 'Level 60, day', 'Runs cleared', 'Dust held at 60', 'Hours of gold held, most'], rows.map(({ name, way, cs }, i) => {
+    const base = rows[way && i > 2 ? i - 1 : 0].cs, vs = (k, L) => `${fmt(mid(cs, L, k))}${way ? ` (${up(mid(cs, L, k), mid(base, L, k))})` : ''}`;
+    return [name, cs.length, fmt(mid(cs, 60, 'crafts')), fmt(mid(cs, 60, 'worn')), vs('power', 40), vs('power', 60), `${day(cs).toFixed(2)}${way ? ` (${up(day(cs), day(base))})` : ''}`, rate(cs), fmt(mid(cs, 60, 'dust')), one(median(cs.map((c) => c.idle)))];
+  }));
+  const crafters = rows.filter((r) => r.way), quick = Math.min(...rows.slice(1, 3).map((r) => day(r.cs) / day(rows[0].cs) - 1)), held = Math.max(...crafters.map((r) => median(r.cs.map((c) => c.idle))));
+  check(crafters.every((r) => r.cs.every((c) => !c.broken)), `crafting to 60: ${PROMISE}`);
+  check(quick >= -CRAFT_SLACK, `crafting: no crafter reaches level 60 more than ${CRAFT_SLACK * 100}% sooner (the quickest ${(quick * 100).toFixed(1)}%)`);
+  check(held <= IDLE_GOLD_HOURS, `crafting: at most ${IDLE_GOLD_HOURS} hours of income held to 60 (the middle crafter's most ${one(held)})`);
+}
+// Past 60, and what goes by gear alone: the Arena and the duel.
+function craftLateSection(say, table, check) {
+  const mid = craftMid, up = craftUp, [never, best] = [null, 'best'].map((way) => craftPlay(2, way, { days: 30, to: Infinity }));
+  say(`Past 60, a month of play (${best.length} careers each). Crafting is where late gold and dust go: gear at +5 hardly improves by finds alone, while each craft beats the last.`, '');
+  table(['Level', 'Power, never crafting', 'Power, crafting', '', 'Pieces made', 'Dust held, never', 'Dust held, crafting'], [60, 80, 100].map((L) => [L, fmt(mid(never, L, 'power')), fmt(mid(best, L, 'power')), up(mid(best, L, 'power'), mid(never, L, 'power')),
+    fmt(mid(best, L, 'crafts')), fmt(mid(never, L, 'dust')), fmt(mid(best, L, 'dust'))]));
+  const odds = (cs, d) => `${Math.round(median(cs.map((c) => clearChance({ ...c.save.hero, injuries: 0 }, d))) * 100)}%`, throne = RUN_BY_ID.shattered_throne;
+  table(['At the month\'s end, the chance to clear', 'Never crafting', 'Crafting'], [...[0, 4, 7, 10].map((i) => [`World Boss rung ${i + 1}`, WORLD_RUNS[i]]), ['The Shattered Throne', throne], ['at Ascended I', ascend(throne, 1)], ['at Ascended II', ascend(throne, 2)]]
+    .map(([name, d]) => [name, odds(never, d), odds(best, d)]));
+  const gears = [gearSurvey(100), gearSurvey(100, true)];
+  say('The Arena and the duel go by gear, so they get easier too (worked out for the middle gear of heroes who quest and spend as the player does):', '');
+  table(['Level', 'Gear, never crafting', 'Gear, crafting', 'Arena wins a visit', 'crafting', 'Arena renown, times a run\'s', 'crafting', 'Tenth duel won', 'crafting'], [40, 50, 60, 80, 100].map((L) => [L, ...gears.map((g) => fmt(middleGear(g, L))),
+    ...['wins', 'fame'].flatMap((k) => gears.map((g) => one(arenaWorth(g, L)[k]))), ...gears.map((g) => `${Math.round(duelChance(10 + 5 * L + middleGear(g, L), rivalPower(L, 9)) * 100)}%`)]));
+  check(best.every((c) => !c.broken), `crafting past 60: ${PROMISE}`);
+}
+// The class forks in crafters' gear: a first hero's held to the 3%, a reborn hero's (every boon twice, the keep at 7) reported.
+function craftForkSection(say, table, check, extra) {
+  const gear = gearSurvey(100, true), rows = forkTable((L) => middleGear(gear, L), FORK_BUILDS, extra ? REBORN : null), wide = rows.reduce((w, f) => (Math.abs(f.worst.gap) > Math.abs(w.worst.gap) ? f : w));
+  say(`### Class forks for ${extra ? 'a reborn hero who crafts (every boon twice, the keep at 7)' : 'heroes who craft'} (Worked out)`, '', extra
+    ? 'The far end of what one hero can have. Reported, not held to the 3%: the Paladin and Dragoon and the Warlord and Raider lean one way here and the other way for a first hero who does not craft, so moving a class bonus would only move the gap.' : 'As the class forks below, in the gear crafters wear.', '');
+  table(['Fork', 'Levels', 'Widest gap'], rows.map((f) => [`${CLASSES[f.a].name} / ${CLASSES[f.b].name}`, f.span.join(' to '), signed(f.worst.gap) + (Math.abs(f.worst.gap) > FORK_SLACK ? ' (outside 3%)' : '')]));
+  if (!extra) check(Math.abs(wide.worst.gap) <= FORK_SLACK, `every class fork within ${FORK_SLACK * 100}% for heroes who craft (widest ${signed(wide.worst.gap)}, the ${CLASSES[wide.a].name}–${CLASSES[wide.b].name})`);
+}
 function setSection(gear, say, table, check, runners, collectors) {
   const pct = (x) => `${Math.round(x * 100)}%`;
   const pts = (x) => `${x >= 0 ? '+' : ''}${(x * 100).toFixed(1)}`;
@@ -772,6 +845,10 @@ function setSection(gear, say, table, check, runners, collectors) {
 // seeds, so the same numbers): the whole report takes as long as its slowest part.
 const PARTS = {
   errands: (kit) => errandSection(kit.say, kit.table, kit.check, allRunners()),
+  crafting: (kit) => craftSection(kit.say, kit.table, kit.check),
+  craftlate: (kit) => craftLateSection(kit.say, kit.table, kit.check),
+  craftforks: (kit) => craftForkSection(kit.say, kit.table, kit.check, false),
+  craftreborn: (kit) => craftForkSection(kit.say, kit.table, kit.check, true),
   forks: (kit) => forkSection(gearSurvey(100), kit.say, kit.table, kit.check),
   lives: (kit) => livesSection(kit),
   reborn: (kit) => rebornSection({ ...kit, wide: gearSurvey(100) }),
@@ -1144,6 +1221,10 @@ async function report() {
   // ----- the sets (Phase 5, step 5)
   setSection(gear, say, table, check, runners, allCollectors());
   await part('errands');
+  await part('crafting');
+  await part('craftlate');
+  await part('craftforks');
+  await part('craftreborn');
 
   // ----- class forks
   await part('forks');

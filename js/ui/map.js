@@ -43,6 +43,7 @@ import { makeSheet } from './sheet.js';
 import { templeCard } from './temple.js';
 import { enchanterCard } from './enchanter.js';
 import { shopCard, smithCard, tavernCard, townKey } from './town.js';
+import { canCraft } from '../craft.js';
 import { arenaCard, arenaKey, heraldPart, decreeStrip, ARENA_RUN, arenaRoom } from './arena.js';
 import { winChance, woundChance, purseOf, foeName, isChampion } from '../arena.js';
 import { ARENA } from '../../data/arena.js';
@@ -723,7 +724,7 @@ export function mountMap(section, app) {
   // hero's gold and dust beneath them; under it the place picked (the shop when the card first opens).
   const TOWN_TABS = [
     { id: 'shop', name: 'Shop', mark: 'coin', cls: 'smark', card: () => shopCard(save, app) },
-    { id: 'smith', name: 'Blacksmith', short: 'Smith', mark: 'anvil', cls: 'smark', card: () => smithCard(save, app) },
+    { id: 'smith', name: 'Blacksmith', short: 'Smith', mark: 'anvil', cls: 'smark', card: () => smithCard(save, app, () => sheet.refresh(fillCard)), dot: () => canCraft(save) },
     { id: 'tavern', name: 'Tavern', mark: 'mug', cls: 'smark', card: () => tavernCard(save, app) },
     { id: 'enchanter', name: 'Enchanter', mark: 'spark', cls: 'emark', card: () => enchanterCard(save, app) },
     { id: 'temple', name: 'Temple', mark: 'heart', cls: 'tmark',
@@ -741,7 +742,7 @@ export function mountMap(section, app) {
         el('span', { className: 'purse-gold' }, icon('coin', 'icon smark'), purseGold, ' gold'),
         el('span', { className: 'purse-dust' }, icon('spark', 'icon emark'), purseDust, ' dust')),
       el('div', { className: 'town-tabs', attrs: { role: 'tablist', 'aria-label': 'Places in Millbrook' } }, TOWN_TABS.map((t) =>
-        el('button', { type: 'button', className: 'town-tab', attrs: { role: 'tab', 'aria-selected': String(t.id === townTab) }, onclick: (e) => pickTown(t.id, e.currentTarget) },
+        el('button', { type: 'button', className: `town-tab${t.dot?.() ? ' dot' : ''}`, attrs: { role: 'tab', 'aria-selected': String(t.id === townTab) }, onclick: (e) => pickTown(t.id, e.currentTarget) },
           icon(t.mark, `icon ${t.cls}`), el('span', { textContent: t.short ?? t.name, attrs: t.short ? { 'aria-label': t.name } : {} })))));
   }
   // a new place starts at its top: if the card was scrolled past the tabs, it goes back to just under them

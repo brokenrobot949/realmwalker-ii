@@ -6,7 +6,7 @@
 import { loadSave, newSave, storeSave, clearSave, importSave } from './save.js';
 import { catchUp, act } from './game.js';
 import { enterArena, beginHero, startQuest, startRun, startRest, tithe, halveRest, seenEnding, wear, sell, salvage, setSalvage, enchant, drawSigil, carrySigil, carrySet, evolve, hire, takeAlong, learn, respec, sendErrand, recallErrand, collect,
-  lookInShop, buy, upgrade, reforge, drink, openFind, show, meet, duel, startDig, seenTreasures, seenRival, finishRival, spareRival, openRite, rebirth, build, raisePlinth, setTitle } from './actions.js';
+  lookInShop, buy, upgrade, reforge, craft, drink, openFind, show, meet, duel, startDig, seenTreasures, seenRival, finishRival, spareRival, openRite, rebirth, build, raisePlinth, setTitle } from './actions.js';
 import { storyOf } from './runs.js';
 import { RUN_BY_ID } from '../data/dungeons.js';
 import { AWAY_SECONDS } from './rules.js';
@@ -28,6 +28,7 @@ import { showAway } from './ui/away.js';
 import { showTale } from './ui/tale.js';
 import { showEvolve } from './ui/evolve.js';
 import { showReveal } from './ui/reveal.js';
+import { showCraft } from './ui/craft.js';
 import { showRoad } from './ui/road.js';
 import { showRivalMet, showRivalChoice } from './ui/rival.js';
 import { showErrands, showBack } from './ui/errands.js';
@@ -96,7 +97,7 @@ const app = {
   respec() { app.guard('respec', null, () => perform(() => respec(save))); },
   tithe() { app.guard('tithe', null, () => perform(() => tithe(save))); },
   halve() { app.guard('halve', null, () => perform(() => halveRest(save))); },
-  wear(id) { app.guard('wear', save.hero.bag.find((i) => i.id === id), () => perform(() => wear(save, id))); },
+  wear(id, done = null) { app.guard('wear', save.hero.bag.find((i) => i.id === id), () => { perform(() => wear(save, id)); done?.(); }); },
   sell(ids) { perform(() => sell(save, ids)); },
   // dust and the enchanter (Phase 5, step 2)
   salvage(ids) { perform(() => salvage(save, ids)); },
@@ -115,6 +116,14 @@ const app = {
   raisePlinth(id) { perform(() => raisePlinth(save, id)); }, // the Hall's plinths (Phase 8, step 6)
   upgrade(slot) { app.guard('upgrade', null, () => perform(() => upgrade(save, slot))); },
   reforge(slot) { app.guard('reforge', { slot, rarity: save.hero.gear[slot].rarity + 1 }, () => perform(() => reforge(save, slot))); },
+  // crafting (js/craft.js): the piece, then the card that shows it off the anvil
+  craft(slot, work) {
+    app.guard('craft', null, () => {
+      let made = null;
+      perform(() => { const ev = craft(save, slot, work); made = ev[0] ?? null; return ev; });
+      if (made) showCraft(root, { save, app, made });
+    });
+  },
   drink(id) { app.guard('drink', null, () => perform(() => drink(save, id))); },
   // sealed finds and the wardrobe (Phase 5, step 4)
   reveal(slot = null) { showReveal(root, { save, app, first: slot }); },

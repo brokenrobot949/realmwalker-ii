@@ -80,8 +80,17 @@ export function startingGear(hero) {
 }
 
 // What every piece starts with for the smith (Phase 5, step 3): the power it was found with, no upgrades, never reforged;
-// (step 4) not sealed; (step 5) of no set.
-const FRESH = (power) => ({ base: power, up: 0, reforged: false, sealed: null, veil: null, set: null, trophy: false });
+// (step 4) not sealed; (step 5) of no set; and not made by the smith (js/craft.js).
+const FRESH = (power) => ({ base: power, up: 0, reforged: false, sealed: null, veil: null, set: null, trophy: false, crafted: false });
+// A new piece from its parts, as found (js/craft.js makes one of its own).
+export const newPiece = (hero, { power, crafted = false, ...parts }) => ({ id: nextId(hero), ...parts, power, ...FRESH(power), crafted });
+// The best piece the hero has ever had for each slot, by base power (`hero.best`): what crafting must beat. Kept when it is sold.
+export function noteBest(hero, item) {
+  const best = hero.best[item.slot];
+  if (!best || item.base > best.base || (item.base === best.base && item.rarity > best.rarity)) hero.best[item.slot] = { name: item.name, rarity: item.rarity, base: item.base };
+}
+// A crafted piece waiting in the bag for its upgrades: more base power than what is worn. No button or full bag salvages it by itself.
+export const waitsInBag = (hero, item) => item.crafted && item.base > (hero.gear[item.slot]?.base ?? 0);
 // A sealed piece opened as it leaves the hero's back for the bag.
 const opened = (item) => (item.sealed ? { ...item, sealed: null, veil: null } : item);
 
@@ -149,6 +158,7 @@ export function trophyWeapon(hero, zone, name, at) {
 // Returns what happened, for the event.
 export function takeDrop(hero, item, autoUpTo = -1, from = null) {
   const worn = hero.gear[item.slot];
+  noteBest(hero, item);
   const out = { item, worn: false, replaced: null, salvaged: false, scrapped: null, dust: 0, sealed: null };
   if ((!worn || item.power > worn.power) && !refuses(hero, item)) {
     if (from) Object.assign(item, { sealed: wrapFor(item, from), veil: wornLook(worn) });
@@ -166,10 +176,11 @@ export function takeDrop(hero, item, autoUpTo = -1, from = null) {
 function putInBag(hero, item, out) {
   hero.bag.push(item);
   if (hero.bag.length <= BAG_SIZE) return;
-  // the weakest piece (lowest power, then the oldest) is salvaged to make room; a set piece whose sigil is not drawn only when
-  // the bag holds nothing else
+  // the weakest piece (lowest power, then the oldest) is salvaged to make room; a set piece whose sigil is not drawn, or a crafted
+  // piece waiting for its upgrades, only when the bag holds nothing else
   let weakest = 0;
-  const worse = (a, b) => (undrawn(hero, a) !== undrawn(hero, b) ? !undrawn(hero, a) : a.power < b.power);
+  const kept = (i) => undrawn(hero, i) || waitsInBag(hero, i);
+  const worse = (a, b) => (kept(a) !== kept(b) ? !kept(a) : a.power < b.power);
   for (let i = 1; i < hero.bag.length; i++) if (worse(hero.bag[i], hero.bag[weakest])) weakest = i;
   const [gone] = hero.bag.splice(weakest, 1);
   out.scrapped = gone;
@@ -244,5 +255,6 @@ export function enchantPiece(save, slot, way, key = null) {
 }
 
 // Pieces in the bag weaker than (or as strong as) what is worn in their slot: the "sell what you won't wear" button. Set
-// pieces whose sigil is not drawn are left out (worth keeping for the enchanter); each has its own Salvage and Sell.
-export const outclassed = (hero) => hero.bag.filter((i) => !undrawn(hero, i) && hero.gear[i.slot] && i.power <= hero.gear[i.slot].power);
+// pieces whose sigil is not drawn are left out (worth keeping for the enchanter), and crafted pieces waiting for their upgrades; each has
+// its own Salvage and Sell.
+export const outclassed = (hero) => hero.bag.filter((i) => !undrawn(hero, i) && !waitsInBag(hero, i) && hero.gear[i.slot] && i.power <= hero.gear[i.slot].power);

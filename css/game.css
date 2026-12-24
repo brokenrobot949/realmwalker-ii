@@ -665,6 +665,44 @@ select.pick:focus, input.text-input:focus { outline: none; border-color: var(--s
 .reveal-line { font-size: 0.95rem; color: var(--text); }
 .reveal-acts { display: grid; gap: 6px; }
 
+/* crafting, on the smith's tab: Upgrade or Craft; the seven slots as tiles; the levels of work; the piece off the anvil */
+.approach.smith-ways { grid-template-columns: repeat(2, 1fr); }
+.smith-ways .dot span, .town-tab.dot span:last-child { position: relative; }
+.smith-ways .dot span::after, .town-tab.dot::after { content: ''; position: absolute; width: 7px; height: 7px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 5px rgba(212, 175, 55, 0.8); }
+.smith-ways .dot span::after { top: -1px; right: -11px; }
+.town-tab.dot { position: relative; }
+.town-tab.dot::after { top: 5px; right: 8px; }
+.craft-today { color: var(--gold); }
+.craft-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.craft-tile {
+  display: grid; justify-items: center; align-content: start; gap: 2px; min-height: 92px; padding: 6px 2px 5px; border-radius: 8px; cursor: pointer; color: var(--text-dim);
+  font: inherit; font-size: 0.72rem; line-height: 1.15; background: var(--bg-1); border: 1px solid color-mix(in srgb, var(--r) 45%, var(--line));
+}
+.craft-tile canvas { image-rendering: pixelated; height: 36px; }
+.craft-tile .gear-empty, .craft-tile .gear-sealed { height: 36px; display: grid; place-items: center; }
+.craft-tile b { font-family: var(--display); font-weight: 400; font-size: 1rem; color: var(--r); }
+.craft-tile em { font-style: normal; color: var(--gold); }
+.craft-tile.shut { opacity: 0.6; }
+.craft-tile.shut em { color: var(--muted); }
+.craft-tile[aria-pressed='true'] { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold) inset; opacity: 1; }
+.craft-slot { display: grid; gap: 8px; }
+.craft-slot > p { margin: 0; }
+.craft-slot > .btn { justify-self: start; }
+.craft-best { font-family: var(--display); }
+.craft-odds { display: flex; flex-wrap: wrap; gap: 5px; }
+.craft-odds span { font-size: 0.8rem; padding: 1px 8px; border-radius: 10px; color: var(--r); border: 1px solid color-mix(in srgb, var(--r) 50%, var(--line)); }
+.craft-anvil { position: absolute; left: calc(50% - 122px); bottom: 12px; color: #8b8f98; }
+.craft-anvil svg { width: 76px; height: 76px; display: block; }
+.craft-piece { bottom: 70px; animation: none; }
+.craft-piece.goes { animation: piece-fly 0.7s ease-in 0.15s both; }
+.versus { width: 100%; border-collapse: collapse; margin: 2px 0 6px; font-size: 0.9rem; }
+.versus th { font-weight: 400; color: var(--muted); }
+.versus tbody th { text-align: left; }
+.versus td, .versus thead th { text-align: right; padding: 3px 4px; }
+.versus tbody tr { border-top: 1px solid var(--line); }
+.versus td.up { color: var(--green); }
+.versus td.down { color: var(--red-text); }
+
 /* the wardrobe, in the Bag: the hero as it would show them, and every look kept, slot by slot */
 .wardrobe h2 .icon svg { width: 20px; height: 20px; vertical-align: -3px; }
 /* the wardrobe folds shut: its header is one button */

@@ -86,7 +86,7 @@ function paint(canvas, art) {
 }
 
 // A canvas showing the piece in `slot` (or the slot's outline when it is empty), drawn once the art is ready.
-function artBox(hero, slot, w, h) {
+export function artBox(hero, slot, w, h) {
   const item = hero.gear[slot];
   if (!item) return el('span', { className: 'gear-empty' }, icon(`slot_${slot}`, 'icon'));
   if (item.sealed) return el('span', { className: `gear-sealed w-${item.sealed}` }, propCanvas(item.sealed, 2)); // its wrapping until opened

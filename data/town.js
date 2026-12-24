@@ -19,6 +19,38 @@ export const SMITH = {
   reforge: 1.4,
 };
 
+// Crafting (tools/crafting-plan.md; the rules are in js/craft.js): from `level`, one piece a day for the slot picked, with at least
+// `least` more base power than the best found for it. Made at the best open zone's tier and `tierUp` more, as a dungeon there would
+// drop; Legendary from `legendTier`. Its price goes by the rarity of the piece to beat (Common to Legendary), in hours of gold and in
+// dust, times the level of `work`; each has the chance of one rarity up and of two, and the power rolls it keeps the best of.
+export const CRAFT = {
+  level: 10,
+  least: 0.05,
+  tierUp: 1,
+  legendTier: 4,
+  hours: [0.1, 0.2, 0.5, 1, 2],
+  dust: [20, 50, 120, 250, 400],
+  work: [
+    { id: 'plain', name: 'Plain work', times: 1, up: [0.05, 0], rolls: 1 },
+    { id: 'fine', name: 'Fine work', times: 2, up: [0.2, 0.03], rolls: 2 },
+    { id: 'master', name: 'Masterwork', times: 4, up: [0.4, 0.1], rolls: 4 },
+  ],
+};
+// Its words. {first} the hero's first name, {n} a number, {vow} a vow, {item} a piece.
+export const CRAFT_TEXT = {
+  intro: 'Pick a slot, and the smith makes a piece that beats the best {first} has ever found for it. One a day. It starts at +0 and needs upgrades of its own.',
+  level: 'The smith crafts for heroes of level {n} and up.',
+  today: 'The forge is cooling. The smith makes one piece a day; come back after midnight.',
+  sealed: 'There is a find here not opened yet. Open it first.',
+  top: 'Nothing the smith can make would beat this.',
+  none: 'Nothing found for this slot yet.',
+  vow: '{first} swore the Vow of {vow}, so a piece they may not wear would wait in the bag.',
+  waits: 'A crafted piece with more base power waits in the bag: {item}. Put it on before upgrading this one.',
+  // the reveal
+  made: 'Off the anvil: {item}.',
+  madeBright: 'The sparks are still falling: {item}.',
+};
+
 // The tavern: each drink lasts one outing (eight hours of the hero's time: questing, a run or a rest, never camp), one of
 // each at a time, about an hour of gold each. None touches power or a run's odds. Realmwalker's gold drink is left out.
 export const DRINK_HOURS = 8;
