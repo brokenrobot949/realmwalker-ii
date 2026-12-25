@@ -183,7 +183,7 @@ first, then acts. Nothing below `js/ui/` changes the save except through `js/act
   drink running out mid-step pays the same whether time runs a second at a time or all at once.
 - `js/craft.js` crafting at the smith (after Phase 8; save version 26), shared by the action, the screens, the checks and the simulator; no page and
   never the game's dice (a craft's own, seeded by hero and crafts so far): the piece to beat (`toBeat`, from `hero.best`), the odds the card shows and the roll
-  follows (`craftOdds`, `craftMean`), the price (`craftGold`, `craftDust`), why not now (`craftWaits`: 'level', 'run', 'today'; `slotShut`: 'sealed',
+  follows (`craftOdds`, a piece that falls short, `short`, first; `craftChance`, the chance to beat the best; `craftMean`, what it then comes to), the price (`craftGold`, `craftDust`), why not now (`craftWaits`: 'level', 'run', 'today'; `slotShut`: 'sealed',
   'top'; `craftBlocked`; `canCraft`, the dot), the piece (`craftPiece`), what the comparison says (`atTop`, a piece at +5; `toPass`, the upgrades and gold to
   pass what is worn). `CRAFT` and `CRAFT_TEXT` in `data/town.js` hold the numbers and words. In `js/loot.js` `noteBest` keeps the best found: **any new way
   a hero gets a piece must call it** (through `takeDrop` it does); `waitsInBag` keeps a crafted piece with more base than what is worn out of the
@@ -1926,24 +1926,28 @@ Built 22 December 2026 at Rob's word (step 3 passed his phone test), save versio
 
 ## Crafting at the smith
 Asked for by Rob, planned in `tools/crafting-plan.md` and approved with one change (24 December 2026: "don't carry over the old pieces upgrades"). Built 24 December 2026, save
-version 26 (`UPGRADES[25]`, `tools/fixtures/save-v25.json`: a level-49 Tiefling Necromancer in the middle of a dig); the runs' difficulty left alone (Rob):
-- From level 10, once a day (new at midnight), the Smith tab's Craft makes a piece for the slot picked: at least 5% more base power than the best this hero ever found for it, never a
-  lower rarity, never Mythic. Three levels of work, twice and four times the price, better odds each. The top is the strongest Legendary a dungeon in the best zone could drop; a slot at the
+version 26 (`UPGRADES[25]`, `tools/fixtures/save-v25.json`: a level-49 Tiefling Necromancer in the middle of a dig); the runs' difficulty left alone (Rob).
+The same day Rob ended the guarantee: "Let's make it so crafting an object that's always better than the previous best isn't a guarantee, you just have higher odds of it happening if you elect a more expensive
+crafting session." No save change:
+- From level 10, once a day (new at midnight), the Smith tab's Craft makes a piece for the slot picked, which may beat the best this hero ever found for it: plain work 40%, fine work 65%, a masterwork 90%
+  (`beats` in `CRAFT`; numbers by Claude), at one, two and four times the price. One that does has at least 5% more base power and never a lower rarity; one that falls short has the best's rarity and 75% to
+  100% of its base power, and may be salvaged on the spot. With nothing found for the slot any piece beats it. Never Mythic. The top is the strongest Legendary a dungeon in the best zone could drop; a slot at the
   top takes no payment. The Decree and a Tiefling's 10% touch the gold; the Runeworks takes nothing off the dust.
 - Nothing carries over: it starts at +0, a relic with a property of its own. Stronger already, it goes on; else it waits in the bag, and the card, the Bag and the Upgrade row
   hold both pieces up at base and at +5.
 - Readings by Claude, told to Rob: every craft breaks the Plain Blade and the Empty Purse, asked first; the First Blade and the Threadbare are not broken by crafting, only by wearing. A slot with a
   sealed find waits until it is opened. The dot on the Smith tab shows only when a craft can be paid for. A crafted piece is never sealed.
-- Measured (the report's Crafting sections; the typical player never crafts): 90 runners reach 60 on day 7.20 against 7.19 without, with 3% more power there (2 crafted
-  pieces worn of 7 made), clears 77% against 76%, at most 0.9 hours of gold held, 455 dust left against 2,021. Past 60 it counts: 6% more power at 80, 17% at 100; after a month World Boss
-  rung 5 84% against 65%, rung 11 25% against 1%, the Shattered Throne at Ascended II 30% against 1%. The Arena and duels hardly move.
-- Class forks in crafters' gear: every pair within 3% for a first hero (widest 2.3%). For a reborn hero with every boon twice and the keep at 7 three pairs are just outside: Paladin and Dragoon
-  3.3% (40 to 59), Warlord and Raider 3.2%, Assassin and Shadowdancer 3.2% (60 to 72). Left alone and told to Rob: the first two lean the other way for heroes who do not craft.
+- Measured (the report's Crafting sections; the typical player never crafts): 90 runners reach 60 on day 7.18 against 7.19 without, with 0.8% more power there (7 pieces made, 1 worn; saving for
+  masterworks 2.3%), clears 75% against 76%, at most 1.0 hours of gold held. Past 60 it counts: 6% more power at 80, 14% at 100; after a month World Boss rung 5 84% against 65%, rung 11
+  26% against 1%, the Shattered Throne at Ascended II 33% against 1%. The three levels of work end a month within about 3% of each other. The Arena and duels hardly move.
+- Class forks in crafters' gear: every pair within 3%, for a first hero (widest 2.7%) and a reborn one (2.6%). The first version's three pairs just outside came partly from the gear survey giving every
+  hero one id, so one crafting luck (a craft's dice come from the hero's id): any new measure of crafts, errands or maps needs heroes with ids of their own (`gearSurvey`, `craftShares` in `tools/simulate.mjs`).
 - `check.mjs` section 42.
 
 ## Status
 - Crafting at the smith (24 December 2026, save version 26) built and pushed, waiting for Rob's phone test. Tested at 375 x 812 in the browser: the switch, tiles and dot, each level of work, too little gold, a slot sealed
-  and one at the top, a craft that goes on and one that waits in the bag, "Wear it", the Bag's and the Upgrade row's lines, salvaging around it, the Plain Blade asking, in a run, below level 10, the Chronicle; no console errors.
+  and one at the top, a craft that goes on and one that waits in the bag, "Wear it", the Bag's and the Upgrade row's lines, salvaging around it, the Plain Blade asking, in a run, below level 10, the Chronicle; no console errors. Then, at Rob's word, a chance to beat the best found instead of a guarantee,
+  pushed: a craft that lands and one that falls short (salvaged on the spot, put on over something weaker, salvaged by a full bag) tested the same way.
 - Treasure maps, step 4 (22 December 2026, save version 25) built and pushed, waiting for Rob's phone test; with it every step of `tools/vows-errands-maps-plan.md` is built. Tested at 375 x 812 in the browser: meeting a companion back with a piece, the
   map's card, the crosses, a wrong dig and a right one, the treasure's card and wearing it, a keepsake, the wardrobe, the Cabinet, a rumour refused, the road waiting for a dig.
 - Errands, step 3 (22 December 2026, save version 24) built and pushed; passed Rob's phone test. Tested at 375 x 812 in the browser: the away card, the Map's tile,

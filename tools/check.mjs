@@ -101,8 +101,8 @@
 //      change no power, chance, pay or dice; a save from version 22 loads.
 //  41. Treasure maps: the pieces and the places they leave, rumours, the dig (one call against a second at a time), the Cabinet and its
 //      looks, the rite, no chance or bonus changed, a save from version 24 loads.
-//  42. Crafting at the smith: every piece better than the best found, never Mythic, the odds shown the odds rolled, one a day, no game
-//      dice, nothing carried over from the old piece, the bag keeping it safe, the vows, a save from version 25 loads.
+//  42. Crafting at the smith: a chance to beat the best found that rises with what is spent, never sure, never Mythic, the odds shown the
+//      odds rolled, a piece that falls short, one a day, no game dice, nothing carried over from the old piece, the bag keeping it safe, the vows, a save from version 25 loads.
 // Prints what it found and exits with an error if any check fails. The careers, gold, gear, dungeons and the class forks
 // are in tools/simulate.mjs; both use the same player (tools/play.mjs).
 
@@ -156,7 +156,7 @@ import { keepLooks } from '../js/looks.js';
 import { enterArena, openFind as openFound, meet } from '../js/actions.js';
 import { ENCOUNTER, ENCOUNTERS, ENCOUNTER_IDS, ANYWHERE, BY_ZONE, KINDS, ROAD_TEXT } from '../data/encounters.js';
 import { rollEncounter, tollFor, tollNow, riskOf, roadBlocked, giftWords } from '../js/encounters.js';
-import { meetAll, crafter } from './play.mjs';
+import { meetAll, crafter, craftsOf } from './play.mjs';
 import { duel, finishRival, spareRival } from '../js/actions.js';
 import { NEMESIS, GIVEN, FAMILY, EPITHETS, STORIES, RIVAL_TEXT, TROPHY } from '../data/nemesis.js';
 import { rivalFor, rivalName, rivalFirst, rivalClass, rivalFinal, rivalAnswers, metRival, atReckoning, nemesisRarity, RECKONING_AT } from '../js/nemesis.js';
@@ -216,7 +216,7 @@ import { LAYERS as BAKED_LAYERS } from '../data/sprite-layers.js';
 import { CREDITS as ART_CREDITS } from '../data/credits.js';
 import { layerKey as keyOfLayer } from '../js/layer-key.js';
 import { craft } from '../js/actions.js';
-import { craftOdds, craftMean, craftGold, craftDust, craftBlocked, craftWaits, craftPiece, canCraft, slotShut, toBeat, atTop, toPass } from '../js/craft.js';
+import { craftOdds, craftChance, craftMean, craftGold, craftDust, craftBlocked, craftWaits, craftPiece, canCraft, slotShut, toBeat, atTop, toPass } from '../js/craft.js';
 import { noteBest, waitsInBag } from '../js/loot.js';
 import { CRAFT, CRAFT_TEXT } from '../data/town.js';
 // A hero given gear by hand has found it too, as loading a save would have it (js/save.js `tidyHero`).
@@ -4707,7 +4707,7 @@ console.log('\n41. Treasure maps: the pieces, the dig, the Cabinet (save version
   }
 }
 
-console.log('\n42. Crafting at the smith: always better than anything found, never Mythic, one a day (save version 26)');
+console.log('\n42. Crafting at the smith: likelier to beat the best found the more is spent, never sure, never Mythic, one a day (save version 26)');
 {
   const slots = Object.keys(fresh('human', 'squire', 42000).hero.gear), rarities = [0, 1, 2, 3, 4], days = 24 * HOUR;
   // a hero of `level` whose best find in every slot is of `rarity`, at `at` (0 to 1) of that rarity's range in their best zone
@@ -4731,25 +4731,30 @@ console.log('\n42. Crafting at the smith: always better than anything found, nev
       `a version-25 save (a level-${h.level} ${h.race} ${h.cls} in the middle of a dig) loads as version ${SAVE_VERSION}: the hero unchanged, the best found for each slot taken from what is worn and carried`);
   }
 
-  // the promise, for every slot, rarity, roll, level of hero and level of work
+  // the same hero, with an id whose next craft beats the best found, or falls short
+  const luck = (s, slot, work, beat) => { for (let i = 0; i < 500; i++) { s.hero.id = `h${i}luck`; if (craftPiece(s, slot, work).base > toBeat(s.hero, slot).base === beat) return s; } throw new Error('no such luck'); };
+
+  // what may come out, for every slot, rarity, roll, level of hero and level of work
   {
-    let better = true, mythic = true, within = true, lower = true, sums = true, plain = true, n = 0, shut = 0;
+    let better = true, mythic = true, within = true, chances = true, sums = true, plain = true, n = 0, fell = 0, shut = 0;
     for (const level of [10, 20, 30, 45, 60, 100]) for (const rarity of rarities) for (const at of [0, 0.5, 1]) {
       const s = smithy(level, rarity, at, 42010 + level);
       for (const slot of slots) for (const work of [0, 1, 2]) {
         const odds = craftOdds(s.hero, slot, work), mark = toBeat(s.hero, slot);
         if (!odds) { shut += 1; plain &&= craftBlocked(s, slot, work) === 'top' && craft(s, slot, work).length === 0; continue; }
         sums &&= Math.abs(odds.reduce((a, o) => a + o.p, 0) - 1) < 1e-9 && odds.every((o) => o.p > 0 && o.lo <= o.hi);
+        chances &&= Math.abs(craftChance(s.hero, slot, work) - CRAFT.work[work].beats) < 1e-9 && odds.filter((o) => o.short).length === 1;
         for (let i = 0; i < 12; i++) {
-          s.hero.stats.crafts = i; n += 1;
-          const p = craftPiece(s, slot, work), o = odds.find((x) => x.rarity === p.rarity);
-          better &&= p.base > mark.base && p.base >= mark.base * (1 + CRAFT.least) - 1e-9;
-          mythic &&= p.rarity < MYTHIC; lower &&= p.rarity >= mark.rarity; within &&= !!o && p.base >= o.lo && p.base <= o.hi;
+          s.hero.stats.crafts = i; s.hero.id = `h${n}`; n += 1;
+          const p = craftPiece(s, slot, work), short = p.base <= mark.base, o = odds.find((x) => x.rarity === p.rarity && !!x.short === short);
+          fell += short; better &&= p.rarity >= mark.rarity && (short ? p.rarity === mark.rarity && p.base >= mark.base * CRAFT.short - 1e-9 : p.base >= mark.base * (1 + CRAFT.least) - 1e-9);
+          mythic &&= p.rarity < MYTHIC; within &&= !!o && p.base >= o.lo && p.base <= o.hi;
           plain &&= p.up === 0 && p.power === p.base && p.crafted && !p.sealed && !p.set && !p.reforged && p.kind === kindFor(s.hero.cls, slot) && (slot === 'relic' ? PROP_IDS.includes(p.prop) : p.prop === null);
         }
       }
     }
-    check(better && lower, `${fmt(n)} pieces made for every slot, from Common to Legendary finds, levels 10 to 100: each at least ${CRAFT.least * 100}% more base power than the best found, and never of a lower rarity`);
+    check(better && chances && fell > 0 && fell < n, `${fmt(n)} pieces made for every slot, from Common to Legendary finds, levels 10 to 100: the chance to beat the best found is ${CRAFT.work.map((w) => `${Math.round(w.beats * 100)}%`).join(', ')} by the level of work; one that does has at least ${CRAFT.least * 100}% more base power, one that falls short (${fmt(fell)}) the best's own rarity and at least ${CRAFT.short * 100}% of it`);
+    check(CRAFT.work.every((w, i) => w.beats < 1 && (!i || w.beats > CRAFT.work[i - 1].beats)), 'the more is spent the likelier it is, and never sure');
     check(mythic && within && sums, 'never Mythic, and always one of the rarities the card shows, inside the base power it shows; the chances add up to 100%');
     check(plain, `each starts at +0 in the hero's own kind, a relic with a property of its own and the rest with none; where nothing could beat the best found, nothing is made (${shut} times here)`);
     const m = smithy(60, 4, 1); m.hero.gear.weapon = { ...m.hero.gear.weapon, rarity: MYTHIC, base: 200, power: 200 }; noteBest(m.hero, m.hero.gear.weapon);
@@ -4758,16 +4763,16 @@ console.log('\n42. Crafting at the smith: always better than anything found, nev
 
   // the odds shown are the odds rolled, and more spent is better
   {
-    const s = smithy(45, 2, 0.5, 42050), N = 6000; let close = true, means = [];
+    const s = smithy(45, 2, 0.5, 42050), N = 6000; let close = true, luckier = true, means = [];
     for (const work of [0, 1, 2]) {
-      const odds = craftOdds(s.hero, 'helm', work), got = {}; let sum = 0;
-      for (let i = 0; i < N; i++) { s.hero.stats.crafts = i; const p = craftPiece(s, 'helm', work); got[p.rarity] = (got[p.rarity] ?? 0) + 1; sum += p.base; }
-      close &&= odds.every((o) => Math.abs((got[o.rarity] ?? 0) / N - o.p) < 0.02) && Math.abs(sum / N / craftMean(s.hero, 'helm', work) - 1) < 0.02;
+      const odds = craftOdds(s.hero, 'helm', work), best = toBeat(s.hero, 'helm').base, got = {}, key = (r, short) => (short ? 'short' : r); let sum = 0, won = 0;
+      for (let i = 0; i < N; i++) { s.hero.stats.crafts = i; const p = craftPiece(s, 'helm', work), k = key(p.rarity, p.base <= best); got[k] = (got[k] ?? 0) + 1; if (p.base > best) { sum += p.base; won += 1; } luckier &&= !work || p.base > best || craftPiece(s, 'helm', work - 1).base <= best; }
+      close &&= odds.every((o) => Math.abs((got[key(o.rarity, o.short)] ?? 0) / N - o.p) < 0.02) && Math.abs(sum / won / craftMean(s.hero, 'helm', work) - 1) < 0.02;
       means.push(craftMean(s.hero, 'helm', work));
     }
     s.hero.stats.crafts = 0;
     const cost = [0, 1, 2].map((w) => [craftGold(s.hero, 'helm', w), craftDust(s.hero, 'helm', w)]);
-    check(close && means[0] < means[1] && means[1] < means[2], `the chances and the average on the card are what ${fmt(N)} rolls give, at each level of work (${means.map((x) => Math.round(x)).join(', ')} base power on average against a best of ${toBeat(s.hero, 'helm').base})`);
+    check(close && luckier && means[0] < means[1] && means[1] < means[2], `the chances and the average on the card are what ${fmt(N)} rolls give, at each level of work (${means.map((x) => Math.round(x)).join(', ')} base power on average when it beats a best of ${toBeat(s.hero, 'helm').base}); on the same luck, spending more never falls short where less would not`);
     check(cost[1][0] === cost[0][0] * 2 && cost[2][1] === cost[0][1] * 4 && cost[0][0] === townPrice(s.hero, CRAFT.hours[2]) && cost[0][1] === CRAFT.dust[2], `fine work costs twice plain work, a masterwork four times (${cost.map(([g, d]) => `${fmt(g)} gold and ${d} dust`).join('; ')})`);
     const t = smithy(45, 2, 0.5, 42050); t.hero.race = 'tiefling'; t.hero.keep.runeworks = 10;
     check(Math.abs(craftGold(t.hero, 'helm', 0) / cost[0][0] - DISCOUNT.tiefling) < 0.01 && craftDust(t.hero, 'helm', 0) === cost[0][1], 'a Tiefling pays 10% less gold; the Runeworks takes nothing off the dust, which is the enchanter\'s alone');
@@ -4775,7 +4780,7 @@ console.log('\n42. Crafting at the smith: always better than anything found, nev
 
   // one a day, from the hero's own days; the game's dice untouched; paid, counted and told
   {
-    const s = smithy(30, 2, 0.5, 42060), h = s.hero, rng = s.rng, gold = h.gold, dust = h.dust, price = [craftGold(h, 'boots', 1), craftDust(h, 'boots', 1)], mark = toBeat(h, 'boots').base;
+    const s = luck(smithy(30, 2, 0.5, 42060), 'boots', 1, true), h = s.hero, rng = s.rng, gold = h.gold, dust = h.dust, price = [craftGold(h, 'boots', 1), craftDust(h, 'boots', 1)], mark = toBeat(h, 'boots').base;
     const young = smithy(9), first = canCraft(s), ev = craft(s, 'boots', 1), told = act(s, ev), made = ev[0].item;
     check(craftWaits(young) === 'level' && craft(young, 'boots', 0).length === 0 && !canCraft(young) && first && ev.length === 1 && s.rng === rng && h.gold === gold - price[0] && h.dust === dust - price[1] && h.stats.craft === price[0] && h.stats.craftDust === price[1] && h.stats.crafts === 1,
       'from level 10; a craft takes the gold and dust shown, is counted, and rolls none of the game\'s dice');
@@ -4790,11 +4795,26 @@ console.log('\n42. Crafting at the smith: always better than anything found, nev
       'nothing without the gold and the dust, in a run, or where a find waits to be opened');
   }
 
+  // a craft that falls short: paid for all the same, no better than the best found, which stays the piece to beat
+  {
+    const s = luck(smithy(30, 3, 0.5, 42065), 'helm', 0, false), h = s.hero, best = { ...h.best.helm }, gold = h.gold, cost = craftGold(h, 'helm', 0), old = h.gear.helm, ev = craft(s, 'helm', 0), made = ev[0].item; act(s, ev);
+    const line = s.chronicle.find((l) => l.text.startsWith('The smith made'));
+    check(!ev[0].beat && !ev[0].worn && h.gear.helm === old && h.bag.includes(made) && isDeepStrictEqual(h.best.helm, best) && h.gold === gold - cost && craftWaits(s) === 'today' && line.text.includes('but it fell short of the best they had found') && !line.hl && pickSound(ev)[0] === 'gear' && pickSound(ev)[1] === 0,
+      `a craft that falls short (${made.base} base power against ${best.base}) costs the same and is the day's craft; the piece goes to the bag, the piece to beat stays, and the Chronicle says so plainly`);
+    const spare = !waitsInBag(h, made) && outclassed(h).includes(made);
+    const f = luck(smithy(30, 3, 0.5, 42066), 'helm', 0, false), g = f.hero; g.bag = Array.from({ length: BAG_SIZE }, (_, i) => ({ ...g.gear.helm, id: 9000 + i, base: 5000, power: 5000 }));
+    const full = craft(f, 'helm', 0)[0], gone = full.scrapped?.id === full.item.id && full.dust > 0;
+    const w = luck(smithy(30, 3, 0.5, 42067), 'helm', 0, false); w.hero.gear.helm = { ...w.hero.gear.helm, base: 1, power: 1 }; const on = craft(w, 'helm', 0)[0];
+    check(spare && gone && !on.beat && on.worn && w.hero.gear.helm.id === on.item.id, 'the salvage buttons and a full bag may take it, as any piece no better than worn; stronger than what is worn, it goes on');
+    const e = smithy(30); e.hero.best.helm = null; e.hero.gear.helm = null;
+    check(craftChance(e.hero, 'helm', 0) > 1 - 1e-9 && craftOdds(e.hero, 'helm', 0).every((o) => !o.short), 'with nothing found for a slot yet there is nothing to beat, so any piece does');
+  }
+
   // nothing carries over from the old piece: it keeps its upgrades and property, and the new one waits in the bag, safe, until it is put on
   {
     const s = smithy(30, 2, 0.9, 42070), h = s.hero, old = h.gear.boots; let i = 0;
     Object.assign(old, { up: 5, power: upPower(old.base, 5) }); h.gear.relic.prop = 'gold';
-    for (; i < 200; i++) { h.stats.crafts = i; const p = craftPiece(s, 'boots', 0); if (p.power <= old.power) break; }
+    for (; i < 200; i++) { h.stats.crafts = i; const p = craftPiece(s, 'boots', 0); if (p.base > old.base && p.power <= old.power) break; }
     act(s, craft(s, 'boots', 0));
     const made = h.bag.find((x) => x.crafted), need = made && toPass(h, made, old);
     check(made && h.gear.boots === old && old.up === 5 && made.up === 0 && made.base > old.base && made.power <= old.power && atTop(made) > atTop(old), `weaker for now than the old +5 pair, the new boots wait in the bag at +0 (base ${made?.base} against ${old.base}; at +5 ${made && atTop(made)} against ${atTop(old)})`);
@@ -4806,7 +4826,7 @@ console.log('\n42. Crafting at the smith: always better than anything found, nev
     check(h.gear.boots.id === made.id && gold - h.gold === need.gold && h.gear.boots.power > old.power && (need.ups === 1 || upPower(made.base, need.ups - 1) <= old.power) && h.bag.some((x) => x.id === old.id && x.up === 5), `put on and upgraded, it passes the old pair after exactly the upgrades and gold the card says (${need.ups}, ${fmt(need.gold)} gold); the old pair keeps its +5`);
     check(waitsInBag(h, h.bag[0]) === false && outclassed(h).some((x) => x.id === old.id), 'and the old pair may then be salvaged like any other');
     h.gear.boots = null; h.bag = []; const mark = toBeat(h, 'boots').base; h.stats.crafts = 7; catchUp(s, s.clock + 2 * days);
-    check(toBeat(h, 'boots').base >= mark && craftOdds(h, 'boots', 0).every((o) => o.lo > mark), 'the piece to beat is remembered when it is sold or lost');
+    check(toBeat(h, 'boots').base >= mark && craftOdds(h, 'boots', 0).every((o) => o.short || o.lo > mark), 'the piece to beat is remembered when it is sold or lost');
   }
 
   // the vows
@@ -4832,12 +4852,12 @@ console.log('\n42. Crafting at the smith: always better than anything found, nev
 
   // a player who crafts, and one who does not
   {
-    const s = crafter(fresh('dwarf', 'scout', 42100)); s.tz = 0; let kept = true, times = 0;
+    const s = crafter(fresh('dwarf', 'scout', 42100)); s.tz = 0; let kept = true, times = 0, won = 0;
     for (let i = 0; i < 24; i++) {
       const best = structuredClone(s.hero.best), n = s.hero.stats.crafts; visit(s, s.clock + 12 * HOUR, null, (sv, at) => catchUp(sv, at));
-      if (s.hero.stats.crafts > n) { times += s.hero.stats.crafts - n; const p = [...Object.values(s.hero.gear), ...s.hero.bag].find((x) => x?.crafted && x.at === s.clock); kept &&= !p || p.base > (best[p.slot]?.base ?? 0); }
+      if (s.hero.stats.crafts > n) { times += s.hero.stats.crafts - n; const { beat } = craftsOf(s).at(-1), p = [...Object.values(s.hero.gear), ...s.hero.bag].find((x) => x?.crafted && x.at === s.clock); won += beat; kept &&= s.hero.stats.crafts === n + 1 && (!p || !beat || p.base > (best[p.slot]?.base ?? 0)); }
     }
-    check(kept && times >= 3 && times <= 12 && unlisted(toStored(s)).length === 0, `twelve days of a player who crafts: ${times} pieces, never more than one a day, each better than the best found before it`);
+    check(kept && times >= 3 && times <= 12 && unlisted(toStored(s)).length === 0, `twelve days of a player who crafts: ${times} pieces, never more than one a day, ${won} of them better than the best found before it`);
   }
 }
 

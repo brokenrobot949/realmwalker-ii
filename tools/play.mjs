@@ -31,7 +31,7 @@ import { catchUp, act } from '../js/game.js';
 import { defaultLook } from '../js/hero.js';
 import { enchantBlocked, MYTHIC } from '../js/loot.js';
 import { build, raisePlinth, drawSigil, carrySigil, craft } from '../js/actions.js';
-import { craftBlocked, craftGold, craftMean, craftWaits, toPass } from '../js/craft.js';
+import { craftBlocked, craftGold, craftMean, craftChance, craftWaits, toPass } from '../js/craft.js';
 import { waitsInBag } from '../js/loot.js';
 import { piecesToDraw, setsDrawn } from '../js/sets.js';
 import { clearChance } from '../js/runs.js';
@@ -106,22 +106,24 @@ export function carryBest(save, d) {
 }
 
 // Crafting (js/craft.js): a player who crafts on the first visit of each day, before the smith's other work: whatever is likeliest to
-// add the most base power, among all they can pay for ('best'), or plain work only ('plain'). A piece with less power than the one worn
+// add the most base power, the chance of it counted, among all they can pay for ('best'), or one level of work only ('plain', 'fine', 'master'). A piece with less power than the one worn
 // waits in the bag until the gold is there for the upgrades that pass it. The typical player never crafts, so difficulty is set without it.
 const CRAFTS = new WeakMap();
-export const crafter = (save, way = 'best') => { CRAFTS.set(save, way); return save; };
+export const crafter = (save, way = 'best') => { CRAFTS.set(save, { way, made: [] }); return save; };
+export const craftsOf = (save) => CRAFTS.get(save)?.made ?? []; // each craft so far: its level of work, the chance shown and whether it beat the best found
 export function craftNow(save) {
-  const way = CRAFTS.get(save), h = save.hero;
-  if (!way) return;
+  const plan = CRAFTS.get(save), h = save.hero;
+  if (!plan) return;
+  const { way, made } = plan;
   putOn(save);
   if (craftWaits(save)) return;
   let best = null, most = 0;
-  for (const slot of Object.keys(h.gear)) for (const work of way === 'plain' ? [0] : [0, 1, 2]) {
+  for (const slot of Object.keys(h.gear)) for (const work of way === 'plain' ? [0] : way === 'fine' ? [1] : way === 'master' ? [2] : [0, 1, 2]) {
     if (craftBlocked(save, slot, work) || h.gold - craftGold(h, slot, work) < reserveOf(h)) continue;
-    const gain = craftMean(h, slot, work) - (h.gear[slot]?.base ?? 0);
-    if (gain > most) { most = gain; best = [slot, work]; }
+    const chance = craftChance(h, slot, work), gain = chance * (craftMean(h, slot, work) - (h.gear[slot]?.base ?? 0));
+    if (gain > most) { most = gain; best = [slot, work, chance]; }
   }
-  if (best) act(save, craft(save, ...best));
+  if (best) { const ev = craft(save, best[0], best[1]); act(save, ev); made.push({ work: best[1], chance: best[2], beat: ev[0].beat }); }
   putOn(save);
 }
 function putOn(save) {

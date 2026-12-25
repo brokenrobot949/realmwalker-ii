@@ -1,9 +1,9 @@
 // Crafting at the smith (tools/crafting-plan.md, approved by Rob 24 December 2026), shared by the actions, the screens, the checks and
 // the simulator; nothing here touches the page, or the game's dice.
 //
-// Once a day the smith makes a piece for the slot picked, always with more base power than the best this hero has ever found for it
-// (`hero.best`, js/loot.js `noteBest`) and never of a lower rarity. More gold and dust (the level of `work`, 0 to 2) bring better odds
-// of a higher rarity and a better roll. It comes as any new piece does: at +0, with a relic's own property and a weapon with none (Rob:
+// Once a day the smith makes a piece for the slot picked, and may beat the best this hero has ever found for it (`hero.best`, js/loot.js
+// `noteBest`). More gold and dust (the level of `work`, 0 to 2) bring a better chance of that, and then better odds of a higher rarity
+// and a better roll. A piece that falls short has the best's rarity and no more base power than it (Rob: never a guarantee). It comes as any new piece does: at +0, with a relic's own property and a weapon with none (Rob:
 // a new piece needs its own upgrades), so one worn at +5 may have more power until the smith has worked on it. Never Mythic: a Mythic
 // weapon beats all the smith can make, so its slot shuts by itself.
 
@@ -21,13 +21,14 @@ const LEGENDARY = MYTHIC - 1;
 export const toBeat = (hero, slot) => hero.best[slot] ?? { name: '', rarity: 0, base: 0 };
 const least = (mark) => Math.max(mark.base + 1, Math.ceil(mark.base * (1 + CRAFT.least)));
 
-// What the smith may make for the slot at a level of work: [{ rarity, p, lo, hi }], lowest rarity first, `lo` to `hi` its base power. A
-// rarity that cannot beat the best found passes its share to the next one up. Null: nothing the smith makes would beat it.
+// What the smith may make for the slot at a level of work: [{ rarity, p, lo, hi, short }], `lo` to `hi` its base power: first a piece that
+// falls short (none when there is nothing to beat), then those that beat the best found, lowest rarity first. A rarity that cannot beat it
+// passes its share to the next one up. Null: nothing the smith makes would beat it.
 export function craftOdds(hero, slot, work) {
   const mark = toBeat(hero, slot), tier = bestZone(hero).tier + CRAFT.tierUp, need = least(mark), out = [];
   const top = Math.max(tier >= CRAFT.legendTier ? LEGENDARY : LEGENDARY - 1, Math.min(mark.rarity, LEGENDARY));
   const range = (r) => POWER_RANGES[r].map((x) => Math.round(x * (1 + TIER_STEP * (tier - 1))));
-  const [one, two] = CRAFT.work[work].up;
+  const [one, two] = CRAFT.work[work].up, beats = mark.base ? CRAFT.work[work].beats : 1;
   for (const [up, p] of [[0, 1 - one - two], [1, one], [2, two]]) {
     if (!p) continue;
     let r = Math.min(mark.rarity + up, top);
@@ -36,12 +37,16 @@ export function craftOdds(hero, slot, work) {
     const [lo, hi] = range(r), same = out.find((o) => o.rarity === r);
     if (same) same.p += p; else out.push({ rarity: r, p, lo: Math.max(lo, need), hi });
   }
+  for (const o of out) o.p *= beats;
+  if (beats < 1) out.unshift({ rarity: Math.min(mark.rarity, LEGENDARY), p: 1 - beats, lo: Math.max(1, Math.ceil(mark.base * CRAFT.short)), hi: mark.base, short: true });
   return out;
 }
-// The base power it comes to on average (a power roll is the best of `rolls`, evenly spread).
+// The chance to beat the best found.
+export const craftChance = (hero, slot, work) => craftOdds(hero, slot, work).reduce((sum, o) => sum + (o.short ? 0 : o.p), 0);
+// The base power it comes to on average when it beats the best found (a power roll is the best of `rolls`, evenly spread).
 export function craftMean(hero, slot, work) {
   const n = CRAFT.work[work].rolls;
-  return craftOdds(hero, slot, work).reduce((sum, o) => sum + o.p * (o.lo + (o.hi - o.lo) * n / (n + 1)), 0);
+  return craftOdds(hero, slot, work).reduce((sum, o) => sum + (o.short ? 0 : o.p * (o.lo + (o.hi - o.lo) * n / (n + 1))), 0) / craftChance(hero, slot, work);
 }
 
 // ----- prices, by the rarity of the piece to beat -----
@@ -72,7 +77,8 @@ export const canCraft = (save) => !craftWaits(save) && Object.keys(save.hero.gea
 
 // ----- the work -----
 const seed = (text) => { let h = 2166136261; for (const c of text) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
-// The piece, from the craft's own dice, fixed for this hero and this craft.
+// The piece, from the craft's own dice, fixed for this hero and this craft: one roll picks from the odds, those that fall short first, so
+// the same luck never does worse for spending more.
 export function craftPiece(save, slot, work) {
   const hero = save.hero, dice = { rng: seed(`${hero.id}|${hero.stats.crafts}|craft`) };
   const odds = craftOdds(hero, slot, work);

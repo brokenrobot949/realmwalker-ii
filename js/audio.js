@@ -240,7 +240,9 @@ function soundOf(e, own) {
     case 'injury': return ['injury'];
     case 'dare': return e.hurt ? ['injury'] : null;
     case 'drop': return e.sealed ? ['gear', 0] : e.salvaged ? null : e.item.rarity >= 4 ? ['legendary', e.item.rarity] : e.worn ? ['gear', e.item.rarity] : null;
-    case 'open': case 'craft': case 'wear': return e.item.rarity >= 4 ? (e.type !== 'wear' ? ['legendary', e.item.rarity] : ['gear', 3]) : ['gear', e.item.rarity];
+    case 'craft': if (!e.beat) return ['gear', 0]; // a craft that fell short; one that did not sounds as a find opened
+    // falls through
+    case 'open': case 'wear': return e.item.rarity >= 4 ? (e.type !== 'wear' ? ['legendary', e.item.rarity] : ['gear', 3]) : ['gear', e.item.rarity];
     default: return SPENT.has(e.type) && e.gold > 0 ? ['coins'] : null;
   }
 }

@@ -689,6 +689,7 @@ select.pick:focus, input.text-input:focus { outline: none; border-color: var(--s
 .craft-slot > p { margin: 0; }
 .craft-slot > .btn { justify-self: start; }
 .craft-best { font-family: var(--display); }
+.craft-chance { font-family: var(--display); color: var(--gold); white-space: nowrap; }
 .craft-odds { display: flex; flex-wrap: wrap; gap: 5px; }
 .craft-odds span { font-size: 0.8rem; padding: 1px 8px; border-radius: 10px; color: var(--r); border: 1px solid color-mix(in srgb, var(--r) 50%, var(--line)); }
 .craft-anvil { position: absolute; left: calc(50% - 122px); bottom: 12px; color: #8b8f98; }

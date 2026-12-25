@@ -473,46 +473,54 @@ Treasure hunters (18, morning and evening for 60 days, a rumour on every look an
 ## Crafting (Real game code)
 
 The typical player never crafts, so every run, chapter, fork and the gold rule above stand without it (Rob: the runs' difficulty is left alone). Here the same runners (the newest
-dungeon or raid on every look, morning and evening) craft once a day whatever is likeliest to add the most base power for what they hold. A new piece starts at +0 and waits in the bag
+dungeon or raid on every look, morning and evening) craft once a day whatever is likeliest to add the most base power for what they hold. Nothing is guaranteed (Rob):
+plain work, fine work and a masterwork beat the best found 40%, 65%, 90% of the time. A new piece starts at +0 and waits in the bag
 until the gold is there for the upgrades that pass the old one. Middle careers, each against the same careers without crafting.
 
 | Crafting | Careers | Pieces made by 60 | Worn at 60 | Power at 40 | Power at 60 | Level 60, day | Runs cleared | Dust held at 60 | Hours of gold held, most |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Never | 90 | 0 | 0 | 868 | 1,419 | 7.19 | 76% | 2,021 | 1.0 |
-| Every day, the best they can pay for | 90 | 7 | 2 | 891 (+2.7%) | 1,462 (+3.0%) | 7.20 (+0.2%) | 77% | 455 | 0.9 |
-| Every day, plain work only | 90 | 7 | 2 | 878 (+1.2%) | 1,463 (+3.1%) | 7.19 (+0.1%) | 76% | 965 | 0.9 |
+| Every day, the best they can pay for | 90 | 7 | 1 | 868 (+0.1%) | 1,431 (+0.8%) | 7.18 (-0.1%) | 75% | 483 | 0.9 |
+| Every day, plain work only | 90 | 7 | 1 | 872 (+0.5%) | 1,428 (+0.6%) | 7.26 (+1.0%) | 76% | 912 | 0.9 |
+| Masterwork only, whenever they can pay | 90 | 2 | 1 | 886 (+2.1%) | 1,452 (+2.3%) | 7.18 (-0.2%) | 77% | 878 | 1.0 |
 | Collectors who never craft | 18 | 0 | 0 | 880 | 1,415 | 7.28 | 71% | 1,734 | 1.0 |
-| Collectors who craft | 18 | 6 | 1 | 880 (+0.0%) | 1,436 (+1.5%) | 7.10 (-2.5%) | 73% | 339 | 0.9 |
+| Collectors who craft | 18 | 6 | 1 | 887 (+0.8%) | 1,419 (+0.2%) | 7.21 (-1.0%) | 74% | 273 | 0.9 |
 | Later heroes who never craft | 18 | 0 | 0 | 899 | 1,412 | 6.32 | 80% | 2,127 | 0.9 |
-| Later heroes who craft | 18 | 6 | 2 | 928 (+3.3%) | 1,510 (+6.9%) | 6.45 (+2.0%) | 76% | 850 | 0.9 |
+| Later heroes who craft | 18 | 6 | 1 | 913 (+1.6%) | 1,517 (+7.4%) | 6.25 (-1.1%) | 79% | 765 | 1.0 |
 
-Past 60, a month of play (36 careers each). Crafting is where late gold and dust go: gear at +5 hardly improves by finds alone, while each craft beats the last.
+| Level of work | Pieces, each hero's once | Chance to beat the best found, as shown | Beat it |
+| --- | --- | --- | --- |
+| Plain work | 627 | 41% | 40% |
+| Fine work | 276 | 65% | 65% |
+| Masterwork | 275 | 90% | 94% |
+
+Past 60, a month of play (36 careers each). Crafting is where late gold and dust go: gear at +5 hardly improves by finds alone.
 
 | Level | Power, never crafting | Power, crafting |  | Pieces made | Dust held, never | Dust held, crafting |
 | --- | --- | --- | --- | --- | --- | --- |
-| 60 | 1,437 | 1,464 | +1.9% | 7 | 2,008 | 514 |
-| 80 | 1,812 | 1,925 | +6.3% | 10 | 3,848 | 957 |
-| 100 | 2,000 | 2,339 | +16.9% | 15 | 7,748 | 1,238 |
+| 60 | 1,437 | 1,417 | -1.4% | 7 | 2,008 | 468 |
+| 80 | 1,812 | 1,926 | +6.3% | 9 | 3,848 | 720 |
+| 100 | 2,000 | 2,284 | +14.2% | 15 | 7,748 | 1,027 |
 
 | At the month's end, the chance to clear | Never crafting | Crafting |
 | --- | --- | --- |
 | World Boss rung 1 | 88% | 94% |
 | World Boss rung 5 | 65% | 84% |
-| World Boss rung 8 | 27% | 61% |
-| World Boss rung 11 | 1% | 25% |
+| World Boss rung 8 | 27% | 60% |
+| World Boss rung 11 | 1% | 26% |
 | The Shattered Throne | 96% | 98% |
 | at Ascended I | 78% | 89% |
-| at Ascended II | 1% | 30% |
+| at Ascended II | 1% | 33% |
 
 The Arena and the duel go by gear, so they get easier too (worked out for the middle gear of heroes who quest and spend as the player does):
 
 | Level | Gear, never crafting | Gear, crafting | Arena wins a visit | crafting | Arena renown, times a run's | crafting | Tenth duel won | crafting |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 40 | 484 | 483 | 2.8 | 2.8 | 2.0 | 2.0 | 75% | 75% |
-| 50 | 667 | 686 | 2.9 | 3.0 | 2.0 | 2.1 | 77% | 79% |
-| 60 | 836 | 881 | 2.8 | 3.0 | 2.0 | 2.1 | 75% | 80% |
-| 80 | 1,074 | 1,149 | 3.5 | 3.7 | 2.6 | 2.8 | 95% | 95% |
-| 100 | 1,101 | 1,405 | 3.6 | 4.1 | 2.6 | 3.1 | 95% | 95% |
+| 40 | 484 | 474 | 2.8 | 2.8 | 2.0 | 1.9 | 75% | 74% |
+| 50 | 667 | 673 | 2.9 | 2.9 | 2.0 | 2.1 | 77% | 77% |
+| 60 | 836 | 846 | 2.8 | 2.9 | 2.0 | 2.0 | 75% | 76% |
+| 80 | 1,074 | 1,138 | 3.5 | 3.7 | 2.6 | 2.7 | 95% | 95% |
+| 100 | 1,101 | 1,395 | 3.6 | 4.1 | 2.6 | 3.1 | 95% | 95% |
 
 ### Class forks for heroes who craft (Worked out)
 
@@ -520,43 +528,43 @@ As the class forks below, in the gear crafters wear.
 
 | Fork | Levels | Widest gap |
 | --- | --- | --- |
-| Knight / Berserker | 20 to 39 | -1.5% |
-| Paladin / Dragoon | 40 to 59 | +1.3% |
-| Paladin / Dragoon | 60 to 72 | +1.9% |
-| Warlord / Raider | 40 to 59 | +2.3% |
-| Warlord / Raider | 60 to 72 | -1.1% |
+| Knight / Berserker | 20 to 39 | -1.4% |
+| Paladin / Dragoon | 40 to 59 | +2.2% |
+| Paladin / Dragoon | 60 to 72 | +2.5% |
+| Warlord / Raider | 40 to 59 | +2.7% |
+| Warlord / Raider | 60 to 72 | -0.4% |
 | Ranger / Thief | 20 to 39 | -1.6% |
-| Beastmaster / Sharpshooter | 40 to 59 | -1.3% |
-| Beastmaster / Sharpshooter | 60 to 72 | -0.1% |
-| Assassin / Shadowdancer | 40 to 59 | -1.1% |
-| Assassin / Shadowdancer | 60 to 72 | +0.7% |
-| Mage / Acolyte | 20 to 39 | +0.6% |
+| Beastmaster / Sharpshooter | 40 to 59 | -1.4% |
+| Beastmaster / Sharpshooter | 60 to 72 | +0.2% |
+| Assassin / Shadowdancer | 40 to 59 | -1.6% |
+| Assassin / Shadowdancer | 60 to 72 | -0.1% |
+| Mage / Acolyte | 20 to 39 | +0.7% |
 | Archmage / Warlock | 40 to 59 | +2.1% |
-| Archmage / Warlock | 60 to 72 | -2.3% |
+| Archmage / Warlock | 60 to 72 | -2.1% |
 | Cleric / Necromancer | 40 to 59 | -1.0% |
-| Cleric / Necromancer | 60 to 72 | +1.4% |
+| Cleric / Necromancer | 60 to 72 | +1.8% |
 
 ### Class forks for a reborn hero who crafts (every boon twice, the keep at 7) (Worked out)
 
-The far end of what one hero can have. Reported, not held to the 3%: the Paladin and Dragoon and the Warlord and Raider lean one way here and the other way for a first hero who does not craft, so moving a class bonus would only move the gap.
+The far end of what one hero can have. Reported, not held to the 3%.
 
 | Fork | Levels | Widest gap |
 | --- | --- | --- |
 | Knight / Berserker | 20 to 39 | -1.1% |
-| Paladin / Dragoon | 40 to 59 | -3.3% (outside 3%) |
-| Paladin / Dragoon | 60 to 72 | -0.8% |
-| Warlord / Raider | 40 to 59 | -0.1% |
-| Warlord / Raider | 60 to 72 | -3.2% (outside 3%) |
+| Paladin / Dragoon | 40 to 59 | -2.6% |
+| Paladin / Dragoon | 60 to 72 | +0.1% |
+| Warlord / Raider | 40 to 59 | +0.3% |
+| Warlord / Raider | 60 to 72 | -2.5% |
 | Ranger / Thief | 20 to 39 | -1.4% |
-| Beastmaster / Sharpshooter | 40 to 59 | -0.9% |
-| Beastmaster / Sharpshooter | 60 to 72 | +0.2% |
-| Assassin / Shadowdancer | 40 to 59 | +1.7% |
-| Assassin / Shadowdancer | 60 to 72 | +3.2% (outside 3%) |
+| Beastmaster / Sharpshooter | 40 to 59 | -1.0% |
+| Beastmaster / Sharpshooter | 60 to 72 | +0.3% |
+| Assassin / Shadowdancer | 40 to 59 | +1.3% |
+| Assassin / Shadowdancer | 60 to 72 | +2.5% |
 | Mage / Acolyte | 20 to 39 | +0.6% |
-| Archmage / Warlock | 40 to 59 | +2.5% |
-| Archmage / Warlock | 60 to 72 | -1.6% |
+| Archmage / Warlock | 40 to 59 | +2.4% |
+| Archmage / Warlock | 60 to 72 | -1.7% |
 | Cleric / Necromancer | 40 to 59 | -2.6% |
-| Cleric / Necromancer | 60 to 72 | -0.7% |
+| Cleric / Necromancer | 60 to 72 | -0.3% |
 
 ## Class forks (Worked out)
 
@@ -962,11 +970,10 @@ The late runs at their Ascended tiers: the typical hero's chance at levels 60, 8
 | met | every one of 90 careers that follow the story tells all ten chapters within 120 days (90 did) |
 | met | errands: no way of sending them reaches level 60 more than 5% sooner (the quickest -0.2%) |
 | met | errands: at most 3 hours of income held to 60 (the middle career's most 1.0) |
-| met | crafting to 60: every piece made in play had more base power than the best found for its slot |
-| met | crafting: no crafter reaches level 60 more than 5% sooner (the quickest 0.1%) |
-| met | crafting: at most 3 hours of income held to 60 (the middle crafter's most 0.9) |
-| met | crafting past 60: every piece made in play had more base power than the best found for its slot |
-| met | every class fork within 3% for heroes who craft (widest +2.3%, the Warlord–Raider) |
+| met | crafting: each level of work beats the best found as often as its card says, within what luck allows (40% of 627, 65% of 276, 94% of 275) |
+| met | crafting: no crafter reaches level 60 more than 5% sooner (the quickest -0.2%) |
+| met | crafting: at most 3 hours of income held to 60 (the middle crafter's most 1.0) |
+| met | every class fork within 3% for heroes who craft (widest +2.7%, the Warlord–Raider) |
 | met | the Knight–Berserker fork, levels 20 to 39: within 3% in every play and gold worth (widest -1.5%, runs, gold 0) |
 | met | the Paladin–Dragoon fork, levels 40 to 59: within 3% in every play and gold worth (widest +2.7%, runs, gold 0) |
 | met | the Paladin–Dragoon fork, levels 60 to 72: within 3% in every play and gold worth (widest +2.8%, runs, gold 0) |
@@ -1010,4 +1017,4 @@ The late runs at their Ascended tiers: the typical hero's chance at levels 60, 8
 | met | the Cleric–Necromancer fork for a reborn hero, levels 40 to 59: within 3% (widest -2.6%) |
 | met | the Cleric–Necromancer fork for a reborn hero, levels 60 to 72: within 3% (widest -0.3%) |
 
-Took 448.0 seconds.
+Took 492.9 seconds.
