@@ -24,7 +24,7 @@ import { runPower, restSeconds, nextChapter, storyOf } from '../runs.js';
 import { templeCard } from './temple.js';
 import { pointsToSpend } from '../skills.js';
 import { dollTile, gearRow } from './gear.js';
-import { el, put, btn, num, duration, lookOf, gearKey, PET_REACH } from './dom.js';
+import { el, put, btn, num, duration, lookOf, gearKey, PET_REACH, toPaneTop, explain } from './dom.js';
 import { drinksOn } from '../town.js';
 import { sealedSlots } from '../looks.js';
 import { icon } from './icons.js';
@@ -91,7 +91,7 @@ export function mountHero(section, app) {
     for (const [k, node] of Object.entries(panes)) node.hidden = k !== id;
     for (const [k, b] of Object.entries(tabs)) b.setAttribute('aria-selected', String(k === id));
     // once the page has scrolled past the sub-tabs, a new one starts at its top
-    if (scroll && tabBar.getBoundingClientRect().top <= 1) tabBar.scrollIntoView({ block: 'start' });
+    if (scroll) toPaneTop(tabBar, panes[id]);
   }
   show('gear', { scroll: false });
   // a slot tapped on the stage: its piece in the Gear list, lit for a moment
@@ -131,7 +131,7 @@ export function mountHero(section, app) {
         const sealed = sealedSlots(hero).length;
         sealNote.hidden = !sealed;
         if (sealed) put(sealNote, el('p', {}, icon('coffer', 'icon'), el('b', { textContent: ` Open ${sealed} find${sealed === 1 ? '' : 's'}.` }), ' Worn already; opening is how you see them.'),
-          btn('Open', () => app.reveal(), 'btn primary'));
+          btn('Open', () => app.reveal(), evolveOptions(hero).length ? 'btn gold' : 'btn primary'));
         const total = SLOTS.reduce((n, slot) => n + (hero.gear[slot.id]?.power ?? 0), 0);
         put(gearHead, el('span', { textContent: `${SLOTS.filter((slot) => hero.gear[slot.id]).length} of ${SLOTS.length} slots filled` }), el('span', {}, 'Gear power ', el('b', { textContent: num(total) })));
       }
@@ -176,7 +176,7 @@ export function mountHero(section, app) {
             ? `${hero.name} cannot go into a run until rested. Six hours heal both.`
             : `${hero.name} can still go into runs; a second injury, and they must rest. Four hours heal it.` }),
           a.kind === 'rest' ? el('p', { className: 'sub', textContent: 'Resting now (see the Map).' })
-            : busy ? null : btn(`Rest ${Math.round(restSeconds(hero, hero.injuries) / 360) / 10} hours`, () => app.rest(), 'btn primary wide'),
+            : busy ? null : btn(`Rest ${Math.round(restSeconds(hero, hero.injuries) / 360) / 10} hours`, () => app.rest(), 'btn gold wide'),
           a.kind === 'run' ? null : el('p', { className: 'temple-head' }, icon('heart', 'icon tmark'), el('b', { textContent: ' The temple in Millbrook' })),
           a.kind === 'run' ? null : templeCard(save, app));
       }
@@ -189,7 +189,7 @@ export function mountHero(section, app) {
         if (!guildOpen(hero)) put(compCard, title, el('p', { className: 'sub', textContent: `The Adventurers' Guild opens in your keep at level ${GUILD_LEVEL}: a companion goes with ${hero.name}, answers a trait in runs and helps in their own way.` }));
         else if (!along) put(compCard, title, el('p', { className: 'sub', textContent: `Nobody goes with ${hero.name} yet. ${hero.hired.length ? 'Choose who goes along' : 'Hire a companion'} at the Adventurers' Guild in your keep${hero.hired.length ? '' : ' (the first hire is free)'}.` }),
           awayNow(save).map((x) => el('p', { className: 'sub', textContent: awayLine(save, x.who) })),
-          btn('To the Guild', () => app.guild(), 'btn primary wide'));
+          btn('To the Guild', () => app.guild(), 'btn gold wide'));
         else if (along === 'rival') {
           // a Nemesis spared at the Reckoning (Phase 6, step 4)
           put(compCard, title,
@@ -244,7 +244,7 @@ export function mountHero(section, app) {
         el('p', { className: 'sub', textContent: upNext ? `${num(upNext[0] - hero.renown)} more to be ${upNext[1]} (at ${num(upNext[0])}).` : 'The last title renown brings. Nothing is told of anyone more.' }),
         el('ol', { className: 'renown-ladder' }, ladder.map(([at, title], i) => el('li', { className: i < held ? 'won' : i === held ? 'held' : i === held + 1 ? 'next' : 'later' },
           el('span', { className: 'rmark', textContent: i <= held ? '✓' : '' }), el('span', { className: 'rtitle', textContent: title }), el('span', { className: 'rat', textContent: num(at) })))),
-        el('p', { className: 'hint', textContent: 'Renown is won by clearing dungeons, raids and chapters, felling World Bosses, coming back whole from the Forgotten Beyond, and winning in the Arena. Each hero earns their own.' }));
+        explain('renown', 'How renown is won', 'By clearing dungeons, raids and chapters, felling World Bosses, coming back whole from the Forgotten Beyond, and winning in the Arena. Each hero earns their own.'));
       const race = RACE_BONUS[hero.race], c = CLASSES[hero.cls];
       // the properties on the worn weapon and relic (Phase 5, step 2)
       const gearProps = ['weapon', 'relic'].filter((slot) => hero.gear[slot]?.prop).map((slot) => `${propWords(hero.gear[slot])} (${slot})`);

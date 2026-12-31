@@ -40,7 +40,8 @@ export const CRAFT = {
 };
 // Its words. {first} the hero's first name, {n} a number, {vow} a vow, {item} a piece.
 export const CRAFT_TEXT = {
-  intro: 'Pick a slot, and the smith tries to beat the best {first} has ever found for it. The more you spend, the better the odds. One try a day. The piece starts at +0 and needs upgrades of its own.',
+  lead: 'Pick a slot. One try a day.',
+  intro: 'The smith tries to beat the best {first} has ever found for the slot. The more you spend, the better the odds. The piece starts at +0 and needs upgrades of its own.',
   level: 'The smith crafts for heroes of level {n} and up.',
   today: 'The forge is cooling. The smith makes one piece a day; come back after midnight.',
   sealed: 'There is a find here not opened yet. Open it first.',

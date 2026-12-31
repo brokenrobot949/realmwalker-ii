@@ -25,7 +25,8 @@ function fork() {
   return node;
 }
 
-export function showRoad(root, { save, app }) {
+// `onNext`, when given, is what comes after "Done" or "Later" (js/main.js, `walk`).
+export function showRoad(root, { save, app, onNext = null }) {
   root.querySelector('.overlay')?.remove();
   const hero = save.hero;
   if (!hero.road.length) return;
@@ -39,6 +40,7 @@ export function showRoad(root, { save, app }) {
   const body = el('div', { className: 'road-body' });
   const acts = el('div', { className: 'road-acts' });
   const close = () => { heroView.destroy(); overlay.remove(); };
+  const done = () => { close(); onNext?.(); };
   const overlay = el('div', { className: 'overlay', attrs: { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'road-title' } },
     el('div', { className: 'card road' }, kicker, title, stage, body, acts));
   overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
@@ -51,7 +53,7 @@ export function showRoad(root, { save, app }) {
 
   function show() {
     const met = hero.road[0];
-    if (!met) return close();
+    if (!met) return done();
     const e = encounterOf(met.id), zone = zoneOfMet(met);
     const more = hero.road.length - 1;
     put(kicker, icon(KMARK.encounter, 'icon'), el('span', { textContent: `On the road, in ${zone.name.replace(/^The /, 'the ')}${more ? ` (${more} more waiting)` : ''}` }));
@@ -59,7 +61,7 @@ export function showRoad(root, { save, app }) {
     setStage(met);
     const words = el('p', { className: 'road-text', textContent: encounterText(e, hero) });
     const blocked = roadBlocked(save);
-    const later = btn('Later', close, 'btn small wide');
+    const later = btn('Later', done, 'btn small wide');
     if (blocked) {
       put(body, words, el('p', { className: 'sub', textContent: blocked === 'run' ? ROAD_TEXT.waits : blocked === 'duel' ? ROAD_TEXT.waitsDuel : blocked === 'dig' ? ROAD_TEXT.waitsDig : ROAD_TEXT.waitsArena }));
       put(acts, later);
@@ -93,7 +95,7 @@ export function showRoad(root, { save, app }) {
     if (e.kind === 'lore' || !lines.length) return show();
     put(body, ...lines.map((l) => el('p', { className: `road-done k-${l.k}`, textContent: l.text })));
     const left = hero.road.length;
-    put(acts, left ? btn(`Next (${left} left)`, show, 'btn primary wide') : btn('Done', close, 'btn primary wide'), left ? btn('Later', close, 'btn small wide') : null);
+    put(acts, left ? btn(`Next (${left} left)`, show, 'btn primary wide') : btn('Done', done, 'btn primary wide'), left ? btn('Later', done, 'btn small wide') : null);
     acts.querySelector('.btn')?.focus({ preventScroll: true });
   }
 

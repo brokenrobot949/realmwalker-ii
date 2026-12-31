@@ -15,7 +15,8 @@ import { propCanvas } from './prop-px.js';
 const EPIC = 3;
 const fill = (text, vals) => text.replace(/\{(\w+)\}/g, (m, k) => vals[k] ?? m);
 
-export function showReveal(root, { save, app, first = null }) {
+// `onNext`, when given, is what comes after "Done" or "Later" (js/main.js, `walk`).
+export function showReveal(root, { save, app, first = null, onNext = null }) {
   root.querySelector('.overlay')?.remove();
   const hero = save.hero;
   const queue = sealedSlots(hero);
@@ -29,9 +30,11 @@ export function showReveal(root, { save, app, first = null }) {
   const text = el('div', { className: 'reveal-text' });
   const acts = el('div', { className: 'reveal-acts' });
   const close = () => { view.destroy(); overlay.remove(); };
+  const done = () => { close(); onNext?.(); };
   const overlay = el('div', { className: 'overlay', attrs: { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'reveal-title' } },
     el('div', { className: 'card reveal' }, kicker, title, stage, text, acts));
   overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
+  overlay.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
   root.append(overlay);
   let left = queue.length;
 
@@ -46,7 +49,7 @@ export function showReveal(root, { save, app, first = null }) {
     stage.replaceChildren(el('div', { className: `reveal-wrap w-${item.sealed}` }, propCanvas(item.sealed, 3)), el('div', { className: 'reveal-hero' }, canvas));
     text.replaceChildren(el('p', { className: 'sub', textContent: `For the ${SLOT_NAME[slot].toLowerCase()}. ${hero.name} is already wearing it; opening it is how you see it.` }));
     const open = btn('Open', () => opened(slot), 'btn primary wide');
-    acts.replaceChildren(open, btn('Later', close, 'btn small wide'));
+    acts.replaceChildren(open, btn('Later', done, 'btn small wide'));
     open.focus({ preventScroll: true });
   }
   // opened: the piece flies to the hero, who takes its look; Epic and better in a beam of light
@@ -54,7 +57,7 @@ export function showReveal(root, { save, app, first = null }) {
     app.open(slot);
     left -= 1;
     const item = hero.gear[slot];
-    if (!item || item.sealed) { close(); return; }
+    if (!item || item.sealed) { done(); return; }
     const bright = item.rarity >= EPIC;
     const color = RARITIES[item.rarity].color;
     const art = el('canvas', { className: 'reveal-piece', attrs: { width: 64, height: 64, 'aria-hidden': 'true' } });
@@ -80,7 +83,7 @@ export function showReveal(root, { save, app, first = null }) {
       item.set ? el('p', { className: 'gear-set', textContent: `${setWords(hero, item)}.` }) : null].filter(Boolean));
     const next = sealedSlots(hero);
     const more = next.length ? btn(`Open the next (${next.length} left)`, () => { title.style.color = ''; sealed(next[0]); }, 'btn primary wide') : null;
-    acts.replaceChildren(...[more, btn('Done', close, more ? 'btn small wide' : 'btn primary wide')].filter(Boolean));
+    acts.replaceChildren(...[more, btn('Done', done, more ? 'btn small wide' : 'btn primary wide')].filter(Boolean));
     (more ?? acts.lastChild).focus({ preventScroll: true });
   }
   sealed(queue[0]);

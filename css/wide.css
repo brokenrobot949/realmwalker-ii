@@ -1,0 +1,55 @@
+/* The game sideways and on a computer (the UI pass, item 17). Loaded last; everything here is a second layout over the phone's own,
+   which is in the other files. Two questions, asked apart: is there room for two columns (640 px and up), and is the screen too low
+   for a bar at the bottom (a phone held sideways)? */
+
+/* ----- room for two columns: the hero at work on the left, the map on the right ----- */
+@media (min-width: 640px) {
+  .hud { padding-inline: max(14px, calc(50% - 506px)); }
+  .view { max-width: 640px; margin: 0 auto; }
+  #view-map { max-width: 1040px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: repeat(4, auto) 1fr; column-gap: 0; padding-top: 10px; align-items: start; }
+  #view-map > * { grid-column: 1; }
+  #view-map > .map-top { padding-top: 0; }
+  #view-map > .map-land { grid-column: 2; grid-row: 1 / -1; padding-left: 0; }
+  #view-map > .scene-wrap { margin: 0 12px; border: 1px solid var(--gold-dim); border-radius: 10px; overflow: hidden; }
+  #view-map > .scene-wrap .scene { border-bottom: 0; }
+  .sheet { left: 50%; right: auto; width: min(640px, 100%); transform: translate(-50%, 100%); }
+  .sheet-wrap.up .sheet { transform: translateX(-50%); }
+}
+
+/* ----- a computer, or a tablet: the tabs in the middle of the bottom edge ----- */
+@media (min-width: 720px) and (min-height: 561px) {
+  .tabbar { left: 50%; transform: translateX(-50%); max-width: 640px; border-radius: 12px 12px 0 0; border-inline: 1px solid var(--line); }
+}
+
+/* ----- a phone held sideways: the tabs down the left edge, so nothing lies over the page ----- */
+@media (min-width: 480px) and (max-height: 560px) {
+  :root { --rail: 76px; }
+  .views { padding: 0 0 0 var(--rail); }
+  .tabbar { right: auto; top: var(--hud); width: calc(var(--rail) + env(safe-area-inset-left)); grid-template-columns: 1fr; grid-auto-rows: 1fr; gap: 4px;
+    padding: 5px 5px calc(5px + env(safe-area-inset-bottom)) calc(5px + env(safe-area-inset-left)); border-top: 0; border-right: 1px solid var(--line); box-shadow: 4px 0 14px rgba(0, 0, 0, 0.4); }
+  .tabbar button { min-height: var(--tap); gap: 1px; font-size: 0.66rem; }
+  .tabbar .dot::after { top: 5px; }
+  /* a card uses all the height under the header, and Millbrook's tabs stand beside its close button */
+  .sheet { max-height: calc(100vh - var(--hud) - 6px); max-height: calc(100dvh - var(--hud) - 6px); }
+  .sheet:has(.town-bar) { height: calc(100vh - var(--hud) - 6px); height: calc(100dvh - var(--hud) - 6px); }
+  .town-name { display: none; }
+  .sheet-body > .town-bar { padding-right: 60px; }
+  /* the whole of a story card scrolls where only its middle did */
+  .overlay .card.away, .overlay .card.credits-card { display: grid; overflow-y: auto; }
+  .away .moments, .away .results { order: 1; max-height: none; overflow: visible; } /* the buttons straight under the totals */
+}
+/* sideways, the Hero tab too: the hero beside their gear, and creation: the hero beside the choices */
+@media (min-width: 640px) and (max-height: 560px) {
+  #view-hero { max-width: 1040px; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: start; }
+  #view-hero > .doll { position: sticky; top: calc(var(--hud) + 10px); margin: 10px 0 0 12px; border: 1px solid var(--gold-dim); border-radius: 10px; }
+  .create { max-width: 1040px; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); grid-template-rows: auto auto auto 1fr; align-items: start; }
+  .create > * { grid-column: 2; }
+  .create > .create-head { grid-column: 1 / -1; padding-top: 8px; }
+  .create > .create-stage { grid-column: 1; grid-row: 2 / -1; border-bottom: 0; background: none; }
+}
+/* two columns on a small phone, or the smallest phone upright: the region's whole name on the map's bar, its levels left to the map */
+@media (max-width: 359px), (min-width: 640px) and (max-width: 779px) {
+  .map-bar-text b { white-space: normal; }
+  .map-bar:has(.map-world) .map-bar-text > :not(b) { display: none; }
+  .map-bar .map-world { padding: 0 10px; }
+}

@@ -2,8 +2,6 @@
    up over it (js/ui/sheet.js). The map is a bright parchment in a dark frame, as the scenes are bright in the dark
    interface; it is drawn in SVG, so it needs nothing to download and stays sharp on any phone. */
 
-.map-top { padding-top: 10px; }
-
 /* ----- what the hero is doing, above the map ----- */
 .now {
   display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 4px 10px;
@@ -232,7 +230,8 @@
   color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; text-align: left; }
 .fold-name { flex: 1; }
 .fold-says { font-size: 0.8rem; letter-spacing: 0; text-transform: none; color: var(--guild); text-align: right; }
-/* Millbrook's card: a tab for each place in town and the hero's gold and dust, held at the top of the card as it scrolls */
+/* Millbrook's card: its name and a tab for each place, first in the card and held there as it scrolls; the herald
+   and the town at its foot */
 .sheet-body > .town-bar {
   position: sticky; top: 0; z-index: 3; margin: 0; padding: 4px 14px 8px; display: grid; gap: 4px;
   background: var(--bg-2); border-bottom: 1px solid var(--line); box-shadow: 0 6px 10px -8px rgba(0, 0, 0, 0.7);
@@ -250,13 +249,11 @@
 .town-tab span { max-width: 100%; overflow-wrap: normal; white-space: nowrap; }
 .town-tab[aria-selected='true'] { color: var(--gold-bright); background: var(--bg-1); border-color: var(--gold-dim); box-shadow: inset 0 -2px 0 var(--gold); }
 /* as tall as the close button (top 8px, 44 high), and clear of it on the right */
-.town-purse { display: flex; align-items: center; gap: 18px; min-height: 48px; padding-right: 52px; font-size: 0.85rem; color: var(--muted); }
-.town-purse > span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
-.town-purse .icon svg { width: 15px; height: 15px; }
-.town-purse b { font-family: var(--display); font-weight: 400; font-size: 1.05rem; }
-.purse-gold b { color: var(--gold-bright); }
-.purse-dust b { color: var(--arcane); }
+.town-name { display: flex; align-items: center; min-height: 48px; padding-right: 52px; font-size: 1.3rem; }
 .town-pane { gap: 8px; }
+.town-foot { display: grid; gap: 12px; margin-top: 8px !important; padding-top: 14px; border-top: 1px solid var(--line); }
+.town-foot .strip { border: 1px solid var(--line); border-radius: 10px; }
+.sheet-body > .town-bar { border-radius: 14px 14px 0 0; }
 .qmark { width: 13px; height: 13px; border-radius: 50%; flex: none; background: var(--region, var(--green)); border: 2px solid #e8dcc4; }
 .dmark { color: var(--dungeon); }
 .rmark { color: var(--raid); }
@@ -299,10 +296,6 @@
   .worldmap .pulse, .worldmap .rift .glow { animation: none; }
   .sheet, .sheet-dim { transition: none; }
 }
-@media (min-width: 720px) {
-  .sheet { left: 50%; right: auto; width: 640px; transform: translate(-50%, 100%); }
-  .sheet-wrap.up .sheet { transform: translateX(-50%); }
-}
 
 /* a campaign chapter (step 4): a gold scroll; only the next chapter shows. Dimmed and dashed until its level, glowing
    while the hero is in it */
@@ -343,20 +336,16 @@
 .herald-who { font-size: 0.85rem; color: var(--muted); }
 .herald-who .icon svg { width: 15px; height: 15px; vertical-align: -2px; }
 .herald-line { font-style: italic; font-size: 0.9rem; margin-top: 3px !important; }
-.decree-fx, .decree-strip { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 0.8rem; }
+.decree-fx { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 0.8rem; }
 .decree-fx { margin-top: 5px !important; }
-.decree-fx .good, .decree-strip .good { color: #8fd49a; }
-.decree-fx .bad, .decree-strip .bad { color: var(--red-text); }
-.decree-note { margin-top: 6px; }
+.decree-fx .good, .decree-tile .good { color: #8fd49a; }
+.decree-fx .bad, .decree-tile .bad { color: var(--red-text); }
 /* the welcome for a player's first hero (Phase 8, step 4) */
-.welcome-note { margin-top: 6px; padding: 10px 12px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--gold) 45%, var(--line)); background: color-mix(in srgb, var(--gold) 8%, var(--panel)); }
+.welcome-note { padding: 10px 12px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--gold) 45%, var(--line)); background: color-mix(in srgb, var(--gold) 8%, var(--panel)); }
 .welcome-note[hidden] { display: none; }
 .welcome-note b { font-family: var(--display); color: var(--gold); }
 .welcome-note p { margin: 6px 0 0; font-size: 0.9rem; }
 .welcome-note .btn { margin-top: 8px; }
-.decree-strip { width: 100%; min-height: 44px; align-items: center; padding: 6px 10px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--decree) 45%, var(--line));
-  background: color-mix(in srgb, var(--decree) 8%, var(--panel)); color: var(--text); font: inherit; font-size: 0.8rem; text-align: left; cursor: pointer; }
-.decree-strip .decree-name { font-family: var(--display); color: var(--decree); }
 .arena-odds { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; margin: 0; font-size: 0.85rem; }
 .arena-odds dt { color: var(--muted); }
 .arena-odds dd { margin: 0; }

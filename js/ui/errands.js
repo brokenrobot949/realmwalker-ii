@@ -31,7 +31,7 @@ export function errandPart(save, app, who) {
     return el('div', { className: 'errand-part' }, el('p', { className: 'errand-away' }, icon('signpost', 'icon'), el('span', { textContent: `${ERRAND_BY_ID[errandOf(save.hero, who).id].name}. ${awayLine(save, who)}` })),
       confirmBtn(fill(ERRAND_TEXT.recall, { first }), fill(ERRAND_TEXT.recallAsk, { first }), () => app.recall(who), 'btn small wide'));
   }
-  if (why === 'back') return btn(fill(ERRAND_TEXT.back, { first }), () => app.errandsBack(who), 'btn primary wide');
+  if (why === 'back') return btn(fill(ERRAND_TEXT.back, { first }), () => app.errandsBack(who), 'btn gold wide');
   if (why === 'run') return el('p', { className: 'sub', textContent: fill(ERRAND_TEXT.busy, { first, hero: firstName(save.hero) }) });
   return btn(ERRAND_TEXT.send, () => app.errands(who), 'btn wide', { disabled: !!why });
 }
@@ -63,28 +63,30 @@ export function showErrands(root, { save, app, who }) {
 }
 
 // Those back, one at a time; `who` first when given.
-export function showBack(root, { save, app, who = null }) {
+// `onNext`, when given, is what comes after "Done" or "Later" (js/main.js, `walk`).
+export function showBack(root, { save, app, who = null, onNext = null }) {
   const x = backNow(save).find((y) => y.who === who) ?? backNow(save)[0];
   if (!x) return;
   const hero = save.hero, first = shortOf(x.who), acts = el('div', { className: 'road-acts' }), gift = el('div', { className: 'road-body' });
   const drinkWords = (id) => fill(ERRAND_TEXT.gift.herbs, { drink: DRINK_BY_ID[id].name, does: DRINK_BY_ID[id].does });
   const close = card(root, fill(ERRAND_TEXT.back, { first }), el('p', { className: 'road-kicker' }, icon('signpost', 'icon'), ERRAND_BY_ID[x.id].name), el('h2', { textContent: fill(ERRAND_TEXT.back, { first }) }), figure(save, x.who),
     el('p', { className: 'road-text', textContent: `“${x.id === 'rumour' && !x.n ? NOTHING[x.who] : LINES[x.who][x.id][x.line]}”` }), gift, acts);
+  const done = () => { close(); onNext?.(); };
   const take = (drink) => {
     app.collect(x.who, drink);
     const piece = x.id === 'rumour' && x.n && save.map;
     const left = backNow(save).length;
     put(gift, piece ? el('p', { className: 'road-text', textContent: pieceLine(save.map) }) : null, el('p', { className: 'sub', textContent: hero.companion === x.who && x.along ? fill(ERRAND_TEXT.again, { first, hero: firstName(hero) }) : '' }));
-    put(acts, left ? btn(`Next (${left} left)`, () => showBack(root, { save, app }), 'btn primary wide') : btn('Done', close, 'btn primary wide'), piece ? btn('Look at the map', () => app.map(), 'btn wide') : null,
+    put(acts, left ? btn(`Next (${left} left)`, () => showBack(root, { save, app, onNext }), 'btn primary wide') : btn('Done', done, 'btn primary wide'), piece ? btn('Look at the map', () => app.map(), 'btn wide') : null,
       sendBlocked(save, x.who) ? null : btn(`Send ${first} out again`, () => showErrands(root, { save, app, who: x.who }), 'btn wide'));
     acts.querySelector('.btn').focus({ preventScroll: true });
   };
   if (collectBlocked(save, x)) {
     put(gift, el('p', { className: 'sub', textContent: ROAD_TEXT.waits }));
-    put(acts, btn('Later', close, 'btn wide'));
+    put(acts, btn('Later', done, 'btn wide'));
   } else if (x.id === 'herbs' && !x.drink) {
     put(gift, el('p', { className: 'road-gift', textContent: fill(ERRAND_TEXT.drink, { first }) }));
-    put(acts, ERRAND_PAY.drinks.map((id) => btn(drinkWords(id), () => take(id), 'btn primary wide errand-drink')));
+    put(acts, ERRAND_PAY.drinks.map((id) => btn(drinkWords(id), () => take(id), 'btn gold wide errand-drink')));
   } else {
     put(gift, el('p', { className: 'road-gift', textContent: x.id === 'herbs' ? drinkWords(x.drink) : x.id === 'rumour' && !x.n ? '' : fill(ERRAND_TEXT.gift[x.id], { n: num(x.n) }) }));
     put(acts, btn(x.id === 'herbs' ? 'Drink it' : x.id === 'rumour' && !x.n ? 'Never mind' : 'Take it', () => take(null), 'btn primary wide'));

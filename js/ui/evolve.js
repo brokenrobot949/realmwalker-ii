@@ -78,6 +78,7 @@ export function showEvolve(root, { save, onChoose, onClose = () => {} }) {
       el('div', { className: 'evolve-options' }, cards),
       confirm, later));
   overlay.addEventListener('click', (e) => { if (e.target === overlay) { close(); onClose(); } });
+  overlay.addEventListener('keydown', (e) => { if (e.key === 'Escape') { close(); onClose(); } });
   root.append(overlay);
   cards[0].focus({ preventScroll: true });
 }

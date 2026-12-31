@@ -86,6 +86,8 @@ the smith and reforging, the tavern's drinks caught up in one call, careers spen
 sealed find, the wardrobe's prices and refusals, evolving with looks shown, and that every rarity changes the sprite: each
 step up in every slot, for all 21 classes, every armour style and each class's weapon family, draws a different layer or
 colour).
+The last section holds the UI pass: what "Salvage all" may take, what waits and the dots on the tabs, and every card closing with the
+phone's Back button.
 It takes about a minute and a half and exits with an error if any check fails. Run it after any change to the simulation,
 the save or the content, and before every commit.
 

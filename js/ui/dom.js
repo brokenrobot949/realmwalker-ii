@@ -49,6 +49,43 @@ export function confirmBtn(label, confirmLabel, onConfirm, cls = 'btn') {
   return b;
 }
 
+// Sub-tabs held under the header (css/game.css .subtabs): once the page has scrolled past them, a newly picked pane starts at its top.
+export function toPaneTop(tabBar, pane) {
+  const hud = document.querySelector('.hud')?.offsetHeight ?? 0;
+  const over = pane.getBoundingClientRect().top - tabBar.offsetHeight - 12 - hud; // where the tabs would stand if they were not held
+  if (over < 0) window.scrollBy(0, over);
+}
+
+// Words that explain, folded behind a small "?" (the UI pass, item 13): `lead`, if any, is a short line that always shows (text or a node),
+// `text` the rest. For somebody new to the game the words stand open the first time each is met on this phone; from the next visit,
+// and for everybody else, they wait behind the "?". What is tapped open stays open while the game runs. `id` tells one from another.
+const HELP_KEY = 'realmwalker2.help';
+const helpOpen = {};
+let newcomer = false;
+export const setNewcomer = (yes) => { newcomer = yes; };
+function firstTime(id) {
+  if (!newcomer) return false;
+  try {
+    const met = JSON.parse(localStorage.getItem(HELP_KEY) ?? '[]');
+    if (met.includes(id)) return false;
+    localStorage.setItem(HELP_KEY, JSON.stringify([...met, id]));
+  } catch { /* no storage: the words simply stand open this once */ }
+  return true;
+}
+export function explain(id, lead, ...text) {
+  helpOpen[id] ??= firstTime(id);
+  const more = el('p', { className: 'sub explain-more' }, text);
+  const b = btn('?', () => { helpOpen[id] = !helpOpen[id]; show(); }, 'help');
+  const node = el('div', { className: 'explain' }, el('div', { className: 'explain-lead' }, lead), b, more);
+  function show() {
+    more.hidden = !helpOpen[id];
+    b.setAttribute('aria-expanded', String(helpOpen[id]));
+    b.setAttribute('aria-label', helpOpen[id] ? 'Hide what this is' : 'What is this?');
+  }
+  show();
+  return node;
+}
+
 // Write text or an attribute only when it changes: screens are redrawn every second.
 export function setText(node, text) { if (node.textContent !== text) node.textContent = text; }
 

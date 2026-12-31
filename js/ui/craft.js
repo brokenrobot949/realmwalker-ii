@@ -12,7 +12,7 @@ import { upPower } from '../town.js';
 import { breaks } from '../vows.js';
 import { craftWaits, craftOdds, craftChance, craftMean, craftGold, craftDust, craftBlocked, slotShut, canCraft, toBeat, atTop, toPass } from '../craft.js';
 import { SpriteView } from '../sprite.js';
-import { el, btn, num, lookOf, PET_REACH } from './dom.js';
+import { el, btn, num, lookOf, PET_REACH, explain, confirmBtn } from './dom.js';
 import { icon } from './icons.js';
 import { SLOT_NAME, artBox, lookArt } from './gear.js';
 import { waxed } from './seal.js';
@@ -39,7 +39,7 @@ export function craftPane(save, app, redraw) {
       attrs: { 'aria-pressed': String(slot === picked), 'aria-label': `${SLOT_NAME[slot]}: ${shut === 'sealed' ? 'a find not opened yet' : `best found ${num(best.base)} base power`}${says && says !== '?' ? `, ${says}` : ''}` } },
       artBox(hero, slot, 40, 36), el('b', { textContent: shut === 'sealed' ? '?' : num(best.base) }), el('span', { textContent: SLOT_NAME[slot] }), says && says !== '?' ? el('em', { textContent: says }) : null), best.rarity);
   }));
-  return [hint(fill(TEXT.intro, { first }), 'sub'), wait === 'today' ? hint(TEXT.today, 'craft-today') : null, tiles, picked ? slotPart(save, app, picked) : hint('Tap a slot.')];
+  return [explain('craft', TEXT.lead, fill(TEXT.intro, { first })), wait === 'today' ? hint(TEXT.today, 'craft-today') : null, tiles, picked ? slotPart(save, app, picked) : hint('Tap a slot.')];
 }
 
 function slotPart(save, app, slot) {
@@ -98,6 +98,7 @@ export function showCraft(root, { save, app, made }) {
       el('div', { className: 'reveal-text' }, el('p', { className: 'reveal-line', textContent: fill(!made.beat ? TEXT.fell : bright ? TEXT.madeBright : TEXT.made, { item: itemName(item) }) }),
         item.prop ? hint(`${propWords(item)}.`, 'sub') : null, old ? versus(item, old) : null, hint(verdict(hero, made, old, gone, spare), 'sub')), acts));
   overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
+  overlay.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
   stage.style.setProperty('--r', RARITIES[item.rarity].color);
   lookArt(hero, slot, { rarity: item.rarity, kind: item.kind, set: null }).then((pic) => {
     if (!pic) return;
@@ -117,7 +118,8 @@ export function showCraft(root, { save, app, made }) {
   if (gone) { acts.replaceChildren(btn('Done', close, 'btn primary wide')); acts.firstChild.focus({ preventScroll: true }); return; }
   if (spare) {
     const keep = btn('Keep it in the bag', close, 'btn wide');
-    acts.replaceChildren(btn(`Salvage it: ${num(salvageValue(item))} dust`, () => { app.salvage([item.id]); close(); }, 'btn primary wide'), keep);
+    const words = `Salvage it: ${num(salvageValue(item))} dust`, go = () => { app.salvage([item.id]); close(); };
+    acts.replaceChildren(item.rarity >= EPIC ? confirmBtn(words, `Salvage this ${RARITIES[item.rarity].name} piece? Tap again`, go, 'btn wide') : btn(words, go, 'btn wide'), keep);
     keep.focus({ preventScroll: true });
     return;
   }

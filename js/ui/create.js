@@ -25,6 +25,16 @@ export function mountCreate(root, save, onDone, onLoad, rebirth = null) {
 
   const canvas = el('canvas', { attrs: { 'aria-label': 'Your hero' } });
   const view = new SpriteView(canvas, { stageW: 64, stageH: 60, ground: 3, shadow: true });
+  const stage = el('div', { className: 'stage' }, canvas);
+  // Room for the attack on the class step: the Squire's sword reaches 48 pixels past the middle, so the stage is as wide as the phone
+  // allows and, on a narrow one, the hero stands a little left of its middle.
+  const REACH = 50, WIDE = 2 * REACH;
+  function widen(on) {
+    const seen = on ? Math.min(WIDE, Math.max(REACH + 20, Math.floor(((stage.parentElement?.clientWidth || window.innerWidth) - 26) / view.viewScale))) : 64;
+    if (view.stageW !== (on ? WIDE : 64)) view.resize(on ? WIDE : 64);
+    stage.style.width = `${seen * view.viewScale}px`;
+    canvas.style.marginLeft = on ? `${(seen - WIDE) * view.viewScale}px` : '';
+  }
   const stepRow = el('div', { className: 'steps' });
   const body = el('section', { className: 'create-body' });
   const nav = el('div', { className: 'create-nav' });
@@ -32,7 +42,7 @@ export function mountCreate(root, save, onDone, onLoad, rebirth = null) {
     rebirth
       ? el('header', { className: 'create-head' }, el('h1', { textContent: rebirth.title }), el('p', { className: 'hint from-line', textContent: rebirth.from }))
       : el('header', { className: 'create-head' }, el('h1', { textContent: 'Realmwalker II' }), el('p', { className: 'hint', textContent: 'Fifteen years on, the Old Realm needs a hero.' })),
-    el('div', { className: 'create-stage' }, el('div', { className: 'stage' }, canvas)),
+    el('div', { className: 'create-stage' }, stage),
     stepRow, body, nav, rebirth ? null : loadBox());
   root.append(wrap);
 
@@ -115,21 +125,25 @@ export function mountCreate(root, save, onDone, onLoad, rebirth = null) {
   let nextBtn;
   function render() {
     const look = heroLook({ ...draft, gear: KIT });
+    widen(step === 1);
     view.set({ look, anim: step === 1 ? CLASSES[draft.cls].attack : 'walk', facing: step === 1 ? 'right' : 'down' });
     put(stepRow, STEPS.map((s, i) => el('span', { className: i === step ? 'on' : '', textContent: `${i + 1}. ${s}` })));
     const last = step === STEPS.length - 1;
     nextBtn = btn(last ? 'Begin' : 'Next', () => {
       if (!last) { step += 1; render(); window.scrollTo(0, 0); return; }
+      window.removeEventListener('resize', turned);
       view.destroy();
       const { name, cls, race, build, skin, hairStyle, hairColor, beard, tail } = draft;
       onDone({ name: cleanName(name), cls, look: { race, build, skin, hairStyle, hairColor, beard, tail } });
     }, 'btn primary');
     nextBtn.disabled = last && !cleanName(draft.name);
-    const back = step === 0 && rebirth ? btn('Not yet', () => { view.destroy(); rebirth.onBack(); }, 'btn')
+    const back = step === 0 && rebirth ? btn('Not yet', () => { window.removeEventListener('resize', turned); view.destroy(); rebirth.onBack(); }, 'btn')
       : btn('Back', () => { step -= 1; render(); window.scrollTo(0, 0); }, 'btn', { disabled: step === 0 });
     put(nav, back, nextBtn);
     put(body, [stepLook, stepClass, stepName][step]());
   }
   render();
-  return { destroy: () => view.destroy() };
+  const turned = () => widen(step === 1); // the phone turned on its side
+  window.addEventListener('resize', turned);
+  return { destroy: () => { window.removeEventListener('resize', turned); view.destroy(); } };
 }

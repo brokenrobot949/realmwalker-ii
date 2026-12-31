@@ -79,7 +79,7 @@ function rivalScene(root, { save, zone, kicker, title, lines, end = null, onDone
     who.hidden = true;
     foot.querySelector('.btn')?.focus({ preventScroll: true });
   }
-  overlay.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !end) close(); });
+  overlay.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); }); // (a choice not made waits on the map, as "Later" does)
   root.append(overlay);
   show();
 }

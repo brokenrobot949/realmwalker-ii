@@ -3,21 +3,25 @@
 
 #game { min-height: 100vh; min-height: 100dvh; }
 
-/* ----- buttons: gold for the main action, quiet steel for the rest, gold-edged when chosen ----- */
+/* ----- buttons: one solid gold button a screen, for its main action (`primary`); gold words where something can be done now but is one of
+   several (`gold`: hire, build, buy); quiet steel for the rest, gold-edged when chosen; dashed and plain, still easy to read, when it
+   cannot be tapped (a price not reached yet) ----- */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   min-height: var(--tap); min-width: var(--tap); padding: 0 14px;
   border: 1px solid var(--steel-line); border-radius: 6px;
-  background: linear-gradient(180deg, #2a2620, #1c1812); color: var(--text-dim);
+  background: linear-gradient(180deg, #2a2620, #1c1812); color: var(--text);
   font-family: var(--display); letter-spacing: 0.03em; white-space: nowrap; text-decoration: none;
   transition: border-color 0.15s, box-shadow 0.15s, color 0.15s;
 }
 .btn:hover:not(:disabled) { border-color: var(--steel-dim); color: var(--text); }
-.btn:disabled { opacity: 0.4; cursor: default; }
-.btn.primary { background: linear-gradient(180deg, #3a2f1c, #241c10); border-color: var(--gold-dim); color: var(--gold-bright); }
-.btn.primary:hover:not(:disabled) { background: linear-gradient(180deg, #4a3c22, #2e2414); border-color: var(--gold); box-shadow: 0 0 8px rgba(212, 175, 55, 0.25); }
+.btn.primary { background: linear-gradient(180deg, #e8c75a, #bd942c); border-color: #f0d97a; color: #1a1306; font-weight: 700; box-shadow: 0 1px 6px rgba(0, 0, 0, 0.5); }
+.btn.primary:hover:not(:disabled) { background: linear-gradient(180deg, #f2d776, #cda43a); border-color: #fbeaa6; color: #1a1306; }
+.btn.gold { border-color: var(--gold-dim); color: var(--gold-bright); }
+.btn.gold:hover:not(:disabled) { border-color: var(--gold); color: var(--gold-bright); }
 .btn.danger { border-color: #5a2424; color: #e0a0a0; }
 .btn.danger:hover:not(:disabled) { border-color: var(--red); box-shadow: 0 0 8px rgba(168, 50, 50, 0.35); color: #f0b8b8; }
+.btn:disabled, .btn.primary:disabled, .btn.gold:disabled { background: none; border: 1px dashed #5c5140; color: var(--text-dim); font-weight: 400; box-shadow: none; cursor: default; }
 .btn.small { min-height: var(--tap); padding: 0 10px; font-size: 0.88rem; }
 .btn.wide { width: 100%; white-space: normal; text-align: center; padding-block: 8px; }
 .btn[aria-pressed='true'] {
@@ -27,18 +31,35 @@
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .hint { color: var(--text-dim); font-size: 0.9rem; }
 
-/* ----- the frame: a slim header, the view, the tab bar fixed at the bottom ----- */
+/* words that explain, behind a small "?" (js/ui/dom.js, explain) */
+.explain { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 8px; }
+.explain-lead { min-width: 0; display: grid; gap: 2px; }
+.explain-more { grid-column: 1 / -1; padding-bottom: 4px; }
+.help { position: relative; isolation: isolate; width: var(--tap); height: var(--tap); margin: -4px -8px -4px 0; padding: 0; border: 0; background: none; color: var(--steel); font-family: var(--display); font-size: 0.95rem; line-height: 1; }
+.help::before { content: ''; position: absolute; inset: 9px; z-index: -1; border-radius: 50%; border: 1px solid var(--steel-dim); background: var(--bg-0); }
+.help[aria-expanded='true']::before { border-color: var(--steel); background: var(--steel-line); }
+
+/* ----- the frame: a slim header that stays at the top with the hero's gold and dust (over a card's dimmed page too), the view, the
+   tab bar fixed at the bottom ----- */
+:root { --hud: calc(53px + env(safe-area-inset-top)); }
 .hud {
+  position: sticky; top: 0; z-index: 41; height: var(--hud); margin-top: calc(-1 * env(safe-area-inset-top));
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  padding: 8px 14px; background: var(--bg-0); border-bottom: 1px solid var(--line);
+  padding: env(safe-area-inset-top) 14px 0; background: var(--bg-0); border-bottom: 1px solid var(--line);
 }
 .hud .who { font-family: var(--display); font-size: 1.05rem; line-height: 1.25; min-width: 0; display: grid; color: var(--gold-bright); }
 .hud .who > span, .hud .who small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hud .who small { font-family: var(--body); font-size: 0.8rem; color: var(--text-dim); letter-spacing: 0; }
-.hud .purse { font-weight: 700; color: var(--gold); white-space: nowrap; font-size: 0.95rem; }
+.hud .purse { display: grid; gap: 1px; flex: none; justify-items: end; white-space: nowrap; font-size: 0.92rem; line-height: 1.2; }
+.hud .purse > span { display: inline-flex; align-items: center; gap: 5px; flex-direction: row-reverse; }
+.hud .purse b { font-weight: 700; font-variant-numeric: tabular-nums; }
+.hud .purse .icon svg { width: 14px; height: 14px; display: block; }
+.hud .purse-gold b { color: var(--gold-bright); }
+.hud .purse-dust b { color: var(--arcane-text); }
 .views { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
 .view { display: grid; gap: 12px; padding: 0 0 16px; }
-.view > .pad { padding: 0 12px; display: grid; gap: 12px; }
+.view > .pad { padding: 0 12px; display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+.view > .pad:first-child { padding-top: 10px; }
 .tabbar {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
   display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px;
@@ -54,7 +75,7 @@
 .tabbar svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .tabbar button[aria-selected='true'] { color: var(--gold-bright); background: var(--bg-2); border-color: var(--gold-dim); }
 .tabbar .dot { position: relative; }
-.tabbar .dot::after { content: ''; position: absolute; top: -2px; right: -4px; width: 7px; height: 7px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 5px rgba(212, 175, 55, 0.8); }
+.tabbar .dot::after { content: ''; position: absolute; top: 6px; left: calc(50% + 12px); width: 9px; height: 9px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 5px rgba(212, 175, 55, 0.8); }
 
 /* ----- panels, bars, small facts ----- */
 .card {
@@ -150,7 +171,7 @@
 
 /* the Hero tab's sub-tabs, held at the top of the screen while their page scrolls */
 .subtabs {
-  position: sticky; top: 0; z-index: 10; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
+  position: sticky; top: var(--hud); z-index: 10; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
   margin: 0 -12px; padding: 6px 12px; background: var(--bg-0); border-bottom: 1px solid var(--line);
 }
 .subtabs button {
@@ -170,7 +191,7 @@
 .gear-row {
   display: grid; grid-template-columns: 56px 1fr auto; gap: 10px; align-items: center; padding: 7px 10px 7px 7px; min-height: 64px; border-radius: 10px;
   background: linear-gradient(90deg, color-mix(in srgb, var(--r) 16%, var(--bg-1)), var(--bg-1) 60%); border: 1px solid color-mix(in srgb, var(--r) 40%, var(--line));
-  scroll-margin-top: 64px;
+  scroll-margin-top: calc(var(--hud) + 64px);
 }
 .gear-frame {
   width: 56px; height: 56px; border-radius: 8px; display: grid; place-items: center;
@@ -208,16 +229,31 @@
 .renown-ladder .next { color: var(--text); border: 1px dashed color-mix(in srgb, var(--gold) 50%, var(--line)); }
 .renown-ladder .later { color: var(--muted); opacity: 0.7; }
 
-/* ----- the Bag tab ----- */
-.piece {
-  display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; align-items: center; padding: 8px 10px;
-  border-radius: 8px; background: var(--bg-1); border: 1px solid var(--line); border-left: 4px solid var(--r, var(--line));
-}
-.piece .n { font-family: var(--display); }
-.piece .d { font-size: 0.78rem; color: var(--muted); grid-column: 1; }
-.piece .up { color: var(--green); font-weight: 700; }
+/* ----- the Bag tab: a slot at a time, and one short row a piece that opens when tapped ----- */
+.bag-list { display: grid; gap: 6px; }
+.bag-slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.bag-slot { min-height: var(--tap); display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--text-dim); }
+.bag-slot .icon svg { width: 22px; height: 22px; vertical-align: 0; display: block; }
+.bag-slot-all { font-family: var(--display); }
+.bag-slot b { font-weight: 600; font-size: 0.85rem; }
+.bag-slot:disabled { color: #6a604f; border-style: dashed; cursor: default; }
+.bag-slot[aria-pressed='true'] { color: var(--gold-bright); background: var(--bg-2); border-color: var(--gold-dim); box-shadow: inset 0 -2px 0 var(--gold); }
+.piece { border-radius: 8px; background: var(--bg-1); border: 1px solid var(--line); border-left: 4px solid var(--r, var(--line)); }
+.piece.open { border-color: color-mix(in srgb, var(--r) 55%, var(--line)); }
+.bag-row { width: 100%; min-height: 54px; display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 10px; padding: 5px 10px 5px 6px; border: 0; background: none; text-align: left; }
+.bag-art { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 6px; background: radial-gradient(ellipse at 50% 40%, color-mix(in srgb, var(--r) 28%, #2a2118), #120e0a 85%); }
+.bag-art canvas { image-rendering: pixelated; display: block; }
+.bag-text { display: grid; gap: 1px; min-width: 0; }
+.piece .n { font-family: var(--display); line-height: 1.2; }
+.bag-text small, .piece .d { font-size: 0.78rem; color: var(--text-dim); }
+.bag-vs { display: grid; justify-items: end; line-height: 1.15; color: var(--text-dim); }
+.bag-vs b { font-weight: 700; }
+.bag-vs small { font-size: 0.72rem; color: var(--muted); }
+.piece .up { color: var(--green); }
 .piece .down { color: var(--red-text); }
-.piece .acts { grid-column: 2; grid-row: 1 / span 2; display: flex; gap: 6px; }
+.piece-more { display: grid; gap: 6px; padding: 0 10px 10px; }
+.piece .acts { display: grid; grid-template-columns: auto 1fr 1fr; gap: 6px; }
+.piece .acts .btn { white-space: normal; line-height: 1.2; padding: 4px 8px; }
 
 /* ----- the Chronicle: Realmwalker's log, a coloured edge for each kind of line ----- */
 .pills { display: flex; gap: 6px; }
@@ -295,6 +331,9 @@ textarea.save-text:focus { outline: none; border-color: var(--steel-dim); }
 .overlay .card.away { display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
 .away h2 { font-size: 1.35rem; text-align: center; }
 .away > .sub { text-align: center; }
+.away-acts { display: grid; gap: 6px; flex: none; }
+.walk-btn { display: grid; gap: 1px; }
+.walk-btn small { font-family: var(--body); font-size: 0.78rem; letter-spacing: 0; }
 /* only the moments scroll, so the title, the totals and the buttons always show */
 .away .moments { display: grid; gap: 6px; align-content: start; min-height: 0; flex: 0 1 auto; overflow-y: auto;
   overscroll-behavior: contain; border-block: 1px solid var(--line); padding: 8px 6px 8px 0; }
@@ -329,7 +368,7 @@ textarea.save-text:focus { outline: none; border-color: var(--steel-dim); }
 }
 .create-head .hint { font-style: italic; }
 .create-stage { position: sticky; top: 0; z-index: 5; background: var(--bg-0); padding: 6px 12px; display: grid; justify-items: center; border-bottom: 1px solid var(--line); }
-.create-stage .stage { border: 1px solid var(--gold-dim); border-radius: 10px; overflow: hidden; background: linear-gradient(var(--sky) 0 82%, var(--floor) 82%); }
+.create-stage .stage { box-sizing: content-box; max-width: 100%; border: 1px solid var(--gold-dim); border-radius: 10px; overflow: hidden; background: linear-gradient(var(--sky) 0 82%, var(--floor) 82%); }
 .create-stage canvas { display: block; image-rendering: pixelated; }
 .steps { display: flex; gap: 6px; padding: 10px 12px 0; }
 .steps span {
@@ -361,11 +400,6 @@ select.pick:focus, input.text-input:focus { outline: none; border-color: var(--s
 .create-load summary { min-height: 44px; display: flex; align-items: center; font-family: var(--display); color: var(--text-dim); cursor: pointer; }
 .create-load summary::before { content: '\25B8'; margin-right: 8px; color: var(--gold-dim); }
 .create-load[open] summary::before { content: '\25BE'; }
-
-@media (min-width: 720px) {
-  .views, .hud { max-width: 640px; margin: 0 auto; }
-  .tabbar { left: 50%; transform: translateX(-50%); max-width: 640px; border-radius: 12px 12px 0 0; border-inline: 1px solid var(--line); }
-}
 
 /* ----- the campaign (step 4): the Chronicle's chapter lines, the scene card and the Hero tab's story card ----- */
 .line.k-chapter { border-left-color: var(--gold); }
@@ -424,16 +458,20 @@ select.pick:focus, input.text-input:focus { outline: none; border-color: var(--s
 .fork-note p { margin: 0; font-size: 0.86rem; color: var(--text); }
 .fork-note b { font-family: var(--display); font-weight: 400; color: var(--gold-bright); }
 .fork-note .btn { min-height: var(--tap); }
-/* what waits for the player, under the Map's top line (Phase 8): one tile each, two to a row, so the map stays in view */
-.waiting { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.waiting[hidden] { display: none; }
-.waiting > :last-child:nth-child(odd) { grid-column: 1 / -1; }
-.wait-tile { min-height: 50px; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 8px; padding: 5px 10px; text-align: left; cursor: pointer; min-width: 0;
-  border: 1px solid var(--gold); border-radius: 10px; background: linear-gradient(180deg, #2a2314, var(--bg-1)); color: var(--text); font: inherit; }
+/* what waits for the player, over the map: one slim row of tiles that slides sideways, the day's decree last (js/ui/map.js) */
+.wait-row { display: flex; gap: 6px; margin: 0 -12px; padding: 1px 12px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+.wait-row::-webkit-scrollbar { display: none; }
+.wait-row[hidden] { display: none; }
+.wait-row.slides { mask-image: linear-gradient(90deg, #000 calc(100% - 44px), transparent); -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 44px), transparent); }
+.wait-tile { flex: 1 0 auto; min-height: var(--tap); display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 8px; padding: 3px 10px; text-align: left; white-space: nowrap; cursor: pointer;
+  border: 1px solid var(--gold-dim); border-radius: 10px; background: linear-gradient(180deg, #2a2314, var(--bg-1)); color: var(--text); font: inherit; }
 .wait-tile svg { width: 20px; height: 20px; color: var(--gold-bright); }
-.wait-tile b { display: block; font-family: var(--display); font-weight: 400; font-size: 0.92rem; line-height: 1.2; color: var(--gold-bright); }
+.wait-tile b { display: block; font-family: var(--display); font-weight: 400; font-size: 0.9rem; line-height: 1.2; color: var(--gold-bright); }
 .wait-tile small { display: block; font-size: 0.75rem; line-height: 1.25; color: var(--text-dim); }
-.wait-tile:disabled { border-color: var(--line); cursor: default; opacity: 0.85; }
+.wait-tile:disabled { border-color: var(--line); border-style: dashed; cursor: default; }
+.wait-tile:disabled b, .wait-tile:disabled svg { color: var(--text-dim); }
+.decree-tile { border-color: color-mix(in srgb, var(--decree) 45%, var(--line)); background: color-mix(in srgb, var(--decree) 8%, var(--panel)); }
+.decree-tile b, .decree-tile svg { color: var(--decree); }
 .overlay .card.evolve { display: flex; flex-direction: column; gap: 8px; }
 .evolve h2 { margin: 0; font-size: 1.3rem; text-align: center; }
 .evolve > .sub { margin: 0; text-align: center; font-size: 0.84rem; }
@@ -499,8 +537,7 @@ select.pick:focus, input.text-input:focus { outline: none; border-color: var(--s
 .errand-part { display: grid; gap: 6px; }
 .errand-away { margin: 0; font-size: 0.86rem; color: var(--guild); }
 .errand-away .icon svg { width: 16px; height: 16px; vertical-align: -3px; margin-right: 5px; }
-.errand .road-kicker, .back-btn { color: var(--guild); }
-.back-btn { border-color: var(--guild); }
+.errand .road-kicker { color: var(--guild); }
 .errand .sub { margin: 0; text-align: center; }
 .errand .road-text { text-align: center; }
 .errand .errand-figure { width: 132px; height: 128px; margin: 0 auto; }
@@ -545,12 +582,9 @@ select.pick:focus, input.text-input:focus { outline: none; border-color: var(--s
 .sk-pick small { color: var(--text-dim); font-size: 0.74rem; }
 
 /* ----- dust, salvage and the enchanter (Phase 5, step 2) ----- */
-.bag-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-.dust-chip { font-size: 0.85rem; color: var(--muted); white-space: nowrap; }
-.dust-chip b, .enchanter .dust { color: var(--arcane); font-family: var(--display); font-size: 1.05rem; font-weight: 400; }
+.enchanter .dust { color: var(--arcane-text); font-family: var(--display); font-size: 1.05rem; font-weight: 400; }
 .bag-all { display: grid; gap: 6px; margin-top: 8px; }
-.piece .acts { grid-column: 1 / -1; grid-row: auto; justify-content: flex-end; flex-wrap: wrap; }
-.piece .prop, .gear-prop, .ench-prop { color: var(--arcane); }
+.piece .prop, .gear-prop, .ench-prop { color: var(--arcane-text); }
 .gear-prop { font-size: 0.74rem; }
 /* a set piece's line (Phase 5, step 5) */
 .gear-set, .piece .set { color: var(--gold-bright); font-size: 0.74rem; }
@@ -567,7 +601,7 @@ select.pick:focus, input.text-input:focus { outline: none; border-color: var(--s
 .ench-prop { font-size: 0.85rem; }
 .ench-prop.none { color: var(--muted); font-style: italic; }
 .ench-ways, .ench-pick { display: flex; flex-wrap: wrap; gap: 6px; }
-.ench-btn { border-color: color-mix(in srgb, var(--arcane) 55%, var(--line)); }
+.ench-btn:not(:disabled) { border-color: color-mix(in srgb, var(--arcane) 55%, var(--line)); }
 .ench-btn.on { border-color: var(--arcane); color: var(--text); }
 .ench-pick .btn { border-color: var(--arcane); }
 /* the Sigils: the enchanter's list, and the Sigil Book on the Hero tab's Gear */
@@ -608,8 +642,7 @@ select.pick:focus, input.text-input:focus { outline: none; border-color: var(--s
 .town-vs.up { color: var(--green); }
 .town-vs.down { color: var(--red-text); }
 .town-ways { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
-.town-btn { border-color: color-mix(in srgb, var(--gold) 50%, var(--line)); }
-.town-btn.reforge { border-color: var(--gold); }
+.town-btn:not(:disabled) { border-color: var(--gold-dim); color: var(--gold-bright); }
 .town-left { font-size: 0.85rem; color: var(--gold); }
 .drink-line { font-style: italic; }
 .town-discount { color: var(--gold); }
@@ -628,7 +661,6 @@ select.pick:focus, input.text-input:focus { outline: none; border-color: var(--s
 @keyframes sealed-glint { 50% { box-shadow: 0 0 12px rgba(230, 207, 152, 0.45); } }
 .seal-note .icon { color: var(--gold-bright); vertical-align: -3px; }
 .seal-note .icon svg { width: 18px; height: 18px; }
-.seal-btn { border-color: var(--gold-dim); color: var(--gold-bright); }
 
 /* the reveal: the wrapping beside the hero, then the piece flying to them; Epic and better in a beam of light */
 .overlay .card.reveal { display: flex; flex-direction: column; gap: 8px; text-align: center; }
@@ -758,7 +790,6 @@ select.pick:focus, input.text-input:focus { outline: none; border-color: var(--s
 .road-done.k-level { border-left-color: var(--gold); }
 .road-note .icon { color: var(--encounter); vertical-align: -3px; }
 .road-note .icon svg { width: 18px; height: 18px; }
-.road-btn { border-color: var(--encounter); color: var(--encounter); }
 
 /* ----- the Nemesis (Phase 6, step 4): their card on the map, the meeting and the Reckoning's choice ----- */
 .rmark { color: var(--nemesis); }
@@ -930,6 +961,15 @@ select.pick:focus, input.text-input:focus { outline: none; border-color: var(--s
 .ach-text p { margin: 0; font-size: 0.87rem; color: var(--text-dim); }
 .ach-text .ach-title { font-style: italic; }
 .ach-text small { font-size: 0.78rem; }
+/* those earned, folded (the UI pass) */
+.ach-fold { display: grid; }
+.ach-fold summary { min-height: var(--tap); display: flex; align-items: center; justify-content: space-between; padding: 0 12px; cursor: pointer; list-style: none; border: 1px solid var(--gold-dim); border-radius: 8px;
+  background: var(--bg-1); font-family: var(--display); color: var(--gold-bright); }
+.ach-fold summary::-webkit-details-marker { display: none; }
+.ach-fold summary::after { content: '▼'; font-size: 0.8rem; color: var(--gold); }
+.ach-fold[open] summary::after { content: '▲'; }
+.ach-fold .book-list { margin-top: 8px; }
+.show-more { margin-top: 10px; }
 .ach.got { border-color: var(--gold-dim); color: var(--gold); }
 .ach.got b, .ach.got .ach-title { color: var(--gold-bright); }
 
@@ -967,12 +1007,11 @@ select.pick:focus, input.text-input:focus { outline: none; border-color: var(--s
 .map-paper { display: grid; place-items: center; padding: 10px 0; border-radius: 10px; background: #2a2420; }
 .map-paper canvas, .treasure-stage canvas, .cabinet-art canvas { image-rendering: pixelated; max-width: 100%; }
 .riddles { margin: 0; padding-left: 1.5em; display: grid; gap: 6px; font-family: var(--display); font-style: italic; line-height: 1.4; color: var(--text); }
-.map-card .btn:disabled { opacity: 0.6; }
 .treasure-stage { display: grid; place-items: center; min-height: 150px; border-radius: 10px; background: #2a2420; padding: 8px; }
 .cabinet { display: grid; gap: 8px; }
 .cabinet-tile { display: grid; grid-template-columns: 112px 1fr; gap: 10px; align-items: center; padding: 8px; border: 1px solid var(--map); border-radius: 10px; }
-.cabinet-tile.bare { border: 1px dashed var(--line); min-height: 44px; }
-.cabinet-tile.bare .cabinet-art { min-height: 28px; }
+.cabinet:empty { display: none; }
+.cabinet-left { display: grid; gap: 4px; margin: 0; padding: 10px 12px; list-style: none; border: 1px dashed var(--line); border-radius: 10px; font-size: 0.88rem; color: var(--text-dim); }
 .cabinet-art { display: grid; place-items: center; min-height: 84px; border-radius: 8px; background: #1a1613; }
 .cabinet-tile b { font-family: var(--display); font-weight: 400; color: var(--gold-bright); }
 .cabinet-tile p { margin: 2px 0; font-size: 0.86rem; line-height: 1.4; }

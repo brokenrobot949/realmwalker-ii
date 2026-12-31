@@ -5,7 +5,7 @@
 import { PROP_IDS, PROP_NAMES, propSize, propText } from '../../data/loot.js';
 import { RARITIES } from '../../data/items.js';
 import { itemName, enchantCost, propWords } from '../loot.js';
-import { el, btn, num } from './dom.js';
+import { el, btn, num, explain } from './dom.js';
 import { piecesToDraw, drawBlocked, sigilPrice, hasSigil } from '../sets.js';
 import { SET_SLOTS } from '../../data/sets.js';
 import { firstName } from '../chronicle.js';
@@ -19,7 +19,7 @@ export function enchanterCard(save, app) {
   const box = el('div', { className: 'enchanter' });
   const draw = () => {
     box.replaceChildren(
-      el('p', { className: 'sub', textContent: `Dust binds a property into ${hero.name}'s weapon or relic: more XP, gold or finds, fewer injuries or shorter rests, everywhere. Salvage pieces in the Bag for more dust.` }),
+      explain('enchanter', `Dust binds a property into ${firstName(hero)}'s weapon or relic.`, 'More XP, gold or finds, fewer injuries or shorter rests, everywhere. Inscribe binds a first one, one of the five at random. Reroll trades it for another at random (it may come up the same). Choose binds the one you pick. Salvage pieces in the Bag for more dust.'),
       ...SLOTS.map(([slot, label]) => pieceRow(slot, label)), sigilPart());
   };
   const cost = (item, way) => enchantCost(item, way, hero);
@@ -40,9 +40,7 @@ export function enchanterCard(save, app) {
       `btn small ench-btn${choosing.slot === slot ? ' on' : ''}`, { disabled: !afford(pick) }));
     const options = choosing.slot === slot ? el('div', { className: 'ench-pick' }, PROP_IDS.filter((k) => k !== item.prop).map((k) =>
       btn(propText(k, propSize(k, slot, item.rarity)), () => app.enchant(slot, 'choose', k), 'btn small', { attrs: { 'aria-label': `${PROP_NAMES[k]}, ${num(pick)} dust` } }))) : null;
-    const how = item.prop ? 'Reroll trades it for another at random (it may come up the same); Choose binds the one you pick.'
-      : `Inscribe binds a first property, one of the five at random; Choose binds the one you pick.`;
-    return el('div', { className: 'ench-piece' }, el('b', { className: 'ench-slot', textContent: label }), head, el('p', { className: 'hint', textContent: how }),
+    return el('div', { className: 'ench-piece' }, el('b', { className: 'ench-slot', textContent: label }), head,
       el('div', { className: 'ench-ways' }, ways), options);
   }
   // The Sigils (tools/sigils-plan.md): each set piece worn or in the bag whose sigil is not drawn, with its price; the ones drawn
@@ -64,7 +62,7 @@ export function enchanterCard(save, app) {
     const drawnRow = (item) => el('div', { className: 'ench-piece sigil-piece drawn' },
       el('div', { className: 'ench-head' }, named(item), el('span', { className: 'ench-prop none', textContent: 'Sigil drawn' })));
     return el('div', { className: 'ench-sigils' },
-      el('p', { className: 'sub' }, el('b', { textContent: 'Sigils. ' }), `The enchanter can draw a set piece's sigil into ${firstName(hero)}'s Sigil Book. The piece is left as it was.`),
+      explain('sigils', 'Sigils', `The enchanter can draw a set piece's sigil into ${firstName(hero)}'s Sigil Book. The piece is left as it was.`),
       ...(todo.length ? todo.map(row) : [el('p', { className: 'hint', textContent: 'No set pieces with sigils left to draw.' })]),
       ...done.map(drawnRow));
   }

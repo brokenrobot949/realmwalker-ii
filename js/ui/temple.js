@@ -4,7 +4,7 @@
 
 import { healPrice, halving, restAhead, respecPrice } from '../runs.js';
 import { SKILL_IDS, rankOf } from '../skills.js';
-import { el, btn, num, shortTime, confirmBtn } from './dom.js';
+import { el, btn, num, shortTime, confirmBtn, explain } from './dom.js';
 import { waxed } from './seal.js';
 
 // The temple also unbinds every skill the hero has learned (Phase 4, step 4), for two hours of their best zone's gold;
@@ -25,7 +25,7 @@ export function respecPart(save, app) {
 export function templeCard(save, app, town = false) {
   const hero = save.hero, a = save.activity;
   const unbind = town ? respecPart(save, app) : null;
-  if (!hero.injuries) return el('div', { className: 'temple' }, el('p', { className: 'sub', textContent: `${hero.name} is unhurt. For a tithe the priests heal the hurts of dungeons and raids at once, or halve a rest.` }), unbind);
+  if (!hero.injuries) return el('div', { className: 'temple' }, explain('temple', `${hero.name} is unhurt.`, 'For a tithe the priests heal the hurts of dungeons and raids at once, or halve a rest.'), unbind);
   if (a.kind === 'run' || a.kind === 'arena' || a.kind === 'duel' || a.kind === 'dig') return el('p', { className: 'sub', textContent: `${hero.name} is ${a.kind === 'arena' ? "on the Arena's sand" : a.kind === 'duel' ? 'in a duel' : a.kind === 'dig' ? 'digging' : 'in a run'}; the temple can help once they are ${a.kind === 'dig' ? 'done' : 'out'}.` });
   const heal = healPrice(hero, a);
   const half = halving(hero, a);

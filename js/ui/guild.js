@@ -14,7 +14,7 @@ import { classAnswers } from '../rules.js';
 import { clearChance } from '../runs.js';
 import { CLASSES } from '../../data/classes.js';
 import { companionLook, drawStill } from '../sprite.js';
-import { el, btn, num } from './dom.js';
+import { el, btn, num, explain } from './dom.js';
 import { waxed } from './seal.js';
 import { holds } from '../vows.js';
 import { VOW_TEXT } from '../../data/vows.js';
@@ -70,9 +70,9 @@ export function guildCard(save, app) {
   const fee = hireFee(hero);
   const along = companionIn(hero);
   const intro = `${along ? `${companionNames(hero, along).short} goes with ${hero.name}.` : `Nobody goes with ${hero.name} yet.`} ` +
-    (fee == null ? 'All eight are hired. ' : fee === 0 ? 'The first hire is free. ' : `The next hire costs ${num(fee)} gold. `) +
-    `Changing who goes along is free${inRun ? ', once the run is over' : ''}. A companion answers their trait in dungeons, raids and the Forgotten Beyond, and their role works there; bond grows with every hour in runs together.`;
-  return el('div', { className: 'guild' }, el('p', { className: 'sub', textContent: intro }), hero.hired.length ? el('p', { className: 'sub', textContent: errandSlots(hero) > 1 ? ERRAND_TEXT.second : ERRAND_TEXT.one }) : null, guildHallLine(hero),
+    (fee == null ? 'All eight are hired. ' : fee === 0 ? 'The first hire is free. ' : `The next hire costs ${num(fee)} gold. `);
+  const how = `Changing who goes along is free${inRun ? ', once the run is over' : ''}. A companion answers their trait in dungeons, raids and the Forgotten Beyond, and their role works there; bond grows with every hour in runs together.${hero.hired.length ? ` ${errandSlots(hero) > 1 ? ERRAND_TEXT.second : ERRAND_TEXT.one}` : ''}`;
+  return el('div', { className: 'guild' }, explain('guild', intro.trim(), how), guildHallLine(hero),
     el('div', { className: 'comp-list' }, isSpared(hero) ? rivalRow(save, app) : null, COMPANION_IDS.map((id) => companionRow(save, app, id, true))));
 }
 
@@ -100,7 +100,7 @@ function companionRow(save, app, id, open) {
   let action = null;
   if (open && !hired) {
     const short = fee != null && hero.gold < fee;
-    action = btn(fee === 0 ? `Hire ${c.short}: free` : `Hire ${c.short}: ${num(fee)} gold${short ? ` (${num(fee - hero.gold)} short)` : ''}`, () => app.hire(id), 'btn primary wide', { disabled: short });
+    action = btn(fee === 0 ? `Hire ${c.short}: free` : `Hire ${c.short}: ${num(fee)} gold${short ? ` (${num(fee - hero.gold)} short)` : ''}`, () => app.hire(id), 'btn gold wide', { disabled: short });
   } else if (open && here) action = el('p', { className: 'comp-along', textContent: `Goes with ${hero.name}` });
   else if (open && isAway(save, id)) action = null;
   else if (open) action = waxed(btn(inRun ? `Take ${c.short} along after the run` : `Take ${c.short} along`, () => app.along(id), 'btn wide', { disabled: inRun }), hero, 'along');

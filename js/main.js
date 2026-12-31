@@ -11,7 +11,9 @@ import { storyOf } from './runs.js';
 import { RUN_BY_ID } from '../data/dungeons.js';
 import { AWAY_SECONDS } from './rules.js';
 import { CLASSES } from '../data/classes.js';
-import { el, put, num } from './ui/dom.js';
+import { el, put, num, compact, setNewcomer } from './ui/dom.js';
+import { tabDots, waitingOn } from './ui/waiting.js';
+import { roadBlocked } from './encounters.js';
 import { icon } from './ui/icons.js';
 import { mountCreate } from './ui/create.js';
 import { mountMap } from './ui/map.js';
@@ -36,6 +38,8 @@ import { showMap, showTreasure } from './ui/treasure.js';
 import { unseen } from './treasure.js';
 import { askVow } from './ui/seal.js';
 import { breaks } from './vows.js';
+import { openSheet } from './ui/sheet.js';
+import { watchBack } from './ui/back.js';
 import { startSound, playEvents, playAway } from './audio.js';
 
 const SAVE_EVERY = 10; // seconds between automatic saves
@@ -179,6 +183,7 @@ function start() {
     }, (text) => { app.load(text); tick(); });
     return;
   }
+  setNewcomer(!save.hall.length && save.hero.level < 12); // the words that explain stand open for somebody new (js/ui/dom.js)
   const sections = Object.fromEntries(TABS.map(([id]) => [id, el('section', { className: 'view', id: 'view-' + id, attrs: { role: 'tabpanel' } })]));
   const buttons = Object.fromEntries(TABS.map(([id, label, ic]) => [id, el('button', { type: 'button', onclick: () => showTab(id), attrs: { role: 'tab', 'aria-label': label } }, icon(ic, ''), el('span', { textContent: label }))]));
   const hud = el('header', { className: 'hud' });
@@ -207,24 +212,44 @@ function showTab(id) {
 function render() {
   if (!screen || !save.hero) return;
   const hero = save.hero;
-  const title = titleOf(hero), k = `${hero.name}|${title}|${hero.level}|${hero.gold}|${hero.cls}|${hero.race}`;
+  const title = titleOf(hero), k = `${hero.name}|${title}|${hero.level}|${hero.gold}|${hero.dust}|${hero.cls}|${hero.race}`;
   if (k !== hudKey) {
     hudKey = k;
-    put(screen.hud, crestSvg(hero, 32), el('span', { className: 'who' }, el('span', {}, hero.name, el('span', { className: 'title', textContent: `, ${title}` })), el('small', { textContent: `Level ${hero.level} ${CLASSES[hero.cls].name}` })), el('span', { className: 'purse', textContent: `${num(hero.gold)} gold` }));
+    put(screen.hud, crestSvg(hero, 32), el('span', { className: 'who' }, el('span', {}, hero.name, el('span', { className: 'title', textContent: `, ${title}` })), el('small', { textContent: `Level ${hero.level} ${CLASSES[hero.cls].name}` })), el('span', { className: 'purse' },
+      el('span', { className: 'purse-gold', attrs: { 'aria-label': `${num(hero.gold)} gold` } }, icon('coin', 'icon smark'), el('b', { textContent: hero.gold < 1e6 ? num(hero.gold) : compact(hero.gold) })),
+      el('span', { className: 'purse-dust', attrs: { 'aria-label': `${num(hero.dust)} dust` } }, icon('spark', 'icon emark'), el('b', { textContent: num(hero.dust) }))));
+  }
+  // a dot on a tab where something waits for the player
+  const dots = tabDots(save);
+  for (const [id, label] of TABS) {
+    const b = screen.buttons[id], why = dots[id] ? `${label}: ${dots[id]}` : label;
+    b.classList.toggle('dot', !!dots[id]);
+    if (b.getAttribute('aria-label') !== why) b.setAttribute('aria-label', why);
   }
   screen.views[tab].update(save);
 }
 
 // A finished chapter's ending, the first time the player looks after it: over the game once nothing else is open. Then the
-// Nemesis met (Phase 6, step 4), the first time; then the choice after the Reckoning, while it waits (not in a run).
+// Nemesis met (Phase 6, step 4), the first time; then the choice after the Reckoning, while it waits (not in a run). None opens over a
+// card the player is reading (a sheet or another card): it waits until that is closed.
 function showEnding() {
   const hero = save.hero;
-  if (!hero || !screen || root.querySelector('.overlay')) return;
+  if (!hero || !screen || root.querySelector('.overlay') || openSheet()) return;
   const n = hero.ending;
   if (n) return showTale(root, { save, d: storyOf(hero).chapters[n - 1], part: 'outro', onDone: () => perform(() => seenEnding(save)) });
   if (hero.rival.given >= 0 && !hero.rival.told) return showRivalMet(root, { save, onDone: () => { perform(() => seenRival(save)); showEnding(); } });
   if (unseen(save).length) return showTreasure(root, { save, app, onDone: () => { perform(() => seenTreasures(save)); showEnding(); } });
   if (hero.rival.fate === 'choose' && !choiceShown && save.activity.kind !== 'run') { choiceShown = true; showRivalChoice(root, { save, app }); }
+}
+// Through everything that waits, one card after another (from "While you were away"): the finds, the road, the companions back. Each
+// card's "Done" or "Later" goes on to the next kind; closing one any other way ends the walk, and the rest keeps its tile on the Map.
+function walk(from = 0) {
+  const w = waitingOn(save);
+  const steps = [[w.sealed, (next) => showReveal(root, { save, app, onNext: next })], [w.road && !roadBlocked(save), (next) => showRoad(root, { save, app, onNext: next })],
+    [w.back, (next) => showBack(root, { save, app, onNext: next })]];
+  const at = steps.findIndex(([n], i) => i >= from && n);
+  if (at < 0) return showEnding();
+  steps[at][1](() => walk(at + 1));
 }
 let choiceShown = false; // the Reckoning's choice is put in front of the player once a visit; after that it waits on the map
 
@@ -238,7 +263,7 @@ function tick({ quiet = false } = {}) {
   if (seconds >= AWAY_SECONDS) {
     storeSave(save);
     sinceStore = 0;
-    if (!quiet && screen) { playAway(); showAway(root, { save, seconds, events, written, onQuest: (zoneId) => app.quest(zoneId), onOpen: () => app.reveal(), onRoad: () => app.road(), onBack: () => app.errandsBack(), onClose: () => showEnding() }); }
+    if (!quiet && screen) { playAway(); showAway(root, { save, seconds, events, written, onQuest: (zoneId) => app.quest(zoneId), onWalk: () => walk(), onClose: () => showEnding() }); }
   }
   if (sinceStore >= SAVE_EVERY) { sinceStore = 0; storeSave(save); }
   const live = seconds < AWAY_SECONDS ? events : [];
@@ -247,6 +272,7 @@ function tick({ quiet = false } = {}) {
 }
 
 startSound();
+watchBack(root);
 start();
 tick(); // the time away, caught up at once
 setInterval(tick, 1000);

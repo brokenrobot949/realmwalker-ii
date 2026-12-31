@@ -39,11 +39,12 @@ export const stageOf = (level) => STAGES.filter((s) => level >= s).length;
 // The words (tools/phase7-words.md, the Stronghold).
 export const KEEP_TEXT = {
   title: 'Your keep',
-  intro: 'Your keep stands on the rise above Millbrook. What is built here stays, hero after hero. None of it makes a hero stronger; it makes the road kinder.',
+  lead: 'What is built here stays, hero after hero.',
+  intro: 'Your keep stands on the rise above Millbrook. None of it makes a hero stronger; it makes the road kinder.',
   buildings: 'The buildings',
-  line: '{building}, level {n}: {gives}.',
-  none: '{building}: not built yet.',
-  raise: 'Raise it to level {n}: {gives}, for {price} gold.',
+  line: 'Now: {gives}.',
+  none: 'Not built yet.',
+  raise: 'Level {n}: {gives}.',
   top: 'Built to the top.',
   build: 'Build',
   chronicle: '{name} paid {gold} gold to raise the {building} to level {n}.',

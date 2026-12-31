@@ -49,12 +49,11 @@ export const RUN_SPOTS = {
   shattered_vigil: { x: 210, y: 112 }, forgotten_beyond: { x: 296, y: 70 },
 };
 
-// Places that are not zones. They open in later phases; tapping one says what it will hold.
+// Places that are not zones; tapping one opens its card.
 export const PLACES = [
   { id: 'town', name: 'Millbrook', x: 32, y: 473,
     text: 'Millbrook is a market town now, under your keep: a shop and a smithy on the square, a tavern by the bridge, an enchanter above the chandler\'s, and the temple with its doors open.' },
-  { id: 'keep', name: 'Your keep', x: 34, y: 415,
-    text: 'Your keep stands on the rise above Millbrook. What is built here stays, hero after hero. None of it makes a hero stronger; it makes the road kinder.' },
+  { id: 'keep', name: 'Your keep', x: 34, y: 415 }, // (its words are KEEP_TEXT's, data/stronghold.js)
 ];
 
 // Each region's ground on the map: its outline (to tint it, or cover it in fog while it is locked), its colour, where

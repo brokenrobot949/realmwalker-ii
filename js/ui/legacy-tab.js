@@ -19,7 +19,7 @@ import { lookArt } from './gear.js';
 import { mountChronicle } from './chronicle-tab.js';
 import { mountBestiary } from './bestiary.js';
 import { mountAchievements } from './achievements.js';
-import { el, put, btn, num, lookOf, PET_REACH } from './dom.js';
+import { el, put, btn, num, lookOf, PET_REACH, toPaneTop } from './dom.js';
 import { icon, KMARK } from './icons.js';
 import { sealSvg } from './seal.js';
 import { cabinetBox } from './treasure.js';
@@ -47,7 +47,7 @@ export function mountLegacy(section, app) {
     pane = id;
     for (const [k, node] of Object.entries(panes)) node.hidden = k !== id;
     for (const [k, b] of Object.entries(tabs)) b.setAttribute('aria-selected', String(k === id));
-    if (tabBar.getBoundingClientRect().top <= 1) tabBar.scrollIntoView({ block: 'start' });
+    if (save) toPaneTop(tabBar, panes[id]);
     if (save) update(save);
   }
 
@@ -151,6 +151,7 @@ export function showLegend(root, l, app = null) {
       el('div', { className: 'lines deeds' }, l.deeds.map((d) => el('div', { className: `line k-${d.k} hl` }, el('time', { textContent: new Date(d.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) }), el('p', {}, KMARK[d.k] ? icon(KMARK[d.k], 'icon kmark') : null, d.text)))),
       btn('Back to the Hall', close, 'btn primary wide')));
   overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
+  overlay.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
   root.append(overlay);
 }
 
@@ -170,5 +171,5 @@ function plinthPart(root, l, app, close) {
     el('p', { textContent: fill(HALL.plinthNow, { name: l.name, plinth: now.words.charAt(0).toLowerCase() + now.words.slice(1, -1) }) }),
     !next ? el('p', { className: 'hint', textContent: HALL.plinthTop })
       : save?.hero ? btn(fill(HALL.plinthRaise, { plinth: next.lower, gold: num(next.price) }) + (why === 'gold' ? ` (${num(next.price - save.hero.gold)} short)` : ''),
-        raise, `btn wide${why ? '' : ' primary'}`, { disabled: !!why }) : null);
+        raise, 'btn gold wide', { disabled: !!why }) : null);
 }

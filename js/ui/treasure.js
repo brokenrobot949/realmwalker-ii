@@ -92,13 +92,15 @@ export const digStage = (a) => Math.min(2, Math.floor((a.elapsed / DIG_SECONDS) 
 // A look's name in the wardrobe: a treasure's own.
 export const treasureName = (id) => { const t = lookFrom(id)?.treasure; return t ? TREASURE_BY_ID[t].name : null; };
 
-// The Cabinet: a place for each of the fifteen, in the order of their zones.
+// The Cabinet: what is found, in the order of their zones, then a line a region for what is still buried there (the UI pass, item 15).
 export function cabinetBox(save) {
   const hero = save.hero;
+  const buried = TREASURES.filter((t) => !save.cabinet.some((x) => x.id === t.id));
+  const left = REGIONS.map((r) => [r, buried.filter((t) => ZONE_BY_ID[t.zone].region === r.id).length]).filter(([, n]) => n);
   return [el('h2', { className: 'case-head', textContent: `${MAP_TEXT.cabinet} (${save.cabinet.length} of ${TREASURES.length})` }), el('p', { className: 'sub', textContent: MAP_TEXT.cabinetIntro }),
     el('div', { className: 'cabinet' }, TREASURES.map((t) => {
       const x = save.cabinet.find((y) => y.id === t.id), art = el('div', { className: 'cabinet-art' });
-      if (!x) return el('div', { className: 'cabinet-tile bare' }, art, el('small', { textContent: fill(MAP_TEXT.empty, { region: inLine(REGIONS.find((r) => r.id === ZONE_BY_ID[t.zone].region).name) }) }));
+      if (!x) return null;
       if (t.kind === 'keepsake') art.append(keepsakeCanvas(t.id, 3));
       else if (hero) {
         lookArt(hero, t.slot, slotOf(lookFrom(treasureLook(t.id)))).then((pic) => {
@@ -110,5 +112,6 @@ export function cabinetBox(save) {
         });
       }
       return el('div', { className: 'cabinet-tile' }, art, el('div', {}, el('b', { textContent: t.name }), el('p', { textContent: t.story }), el('small', { textContent: fill(MAP_TEXT.by, { hero: x.by, n: x.level }) })));
-    }))];
+    })),
+    left.length ? el('ul', { className: 'cabinet-left' }, left.map(([r, n]) => el('li', { textContent: fill(MAP_TEXT.empty, { region: inLine(r.name), n }) }))) : null];
 }

@@ -103,6 +103,8 @@
 //      looks, the rite, no chance or bonus changed, a save from version 24 loads.
 //  42. Crafting at the smith: a chance to beat the best found that rises with what is spent, never sure, never Mythic, the odds shown the
 //      odds rolled, a piece that falls short, one a day, no game dice, nothing carried over from the old piece, the bag keeping it safe, the vows, a save from version 25 loads.
+//  43. The UI pass: "Salvage all" never takes a piece with better base power than what is worn; what waits, and the dots on the tabs; every
+//      card over the game closes as the phone's Back button closes it; the second layout's file is loaded, last.
 // Prints what it found and exits with an error if any check fails. The careers, gold, gear, dungeons and the class forks
 // are in tools/simulate.mjs; both use the same player (tools/play.mjs).
 
@@ -152,6 +154,7 @@ import { forkTable, FORKS, FORK_SLACK, GOLD_WEIGHTS } from './forks.mjs';
 import { SETS, SET_BY_ID, SET_BY_RUN, SET_SLOTS, SET_CHANCE, SET_RARITIES, SET_HOME_POWER, setPieceName } from '../data/sets.js';
 import { setsCarried, setAnswers, setLine, setRole } from '../js/sets.js';
 import { outclassed } from '../js/loot.js';
+import { waitingOn, tabDots } from '../js/ui/waiting.js';
 import { keepLooks } from '../js/looks.js';
 import { enterArena, openFind as openFound, meet } from '../js/actions.js';
 import { ENCOUNTER, ENCOUNTERS, ENCOUNTER_IDS, ANYWHERE, BY_ZONE, KINDS, ROAD_TEXT } from '../data/encounters.js';
@@ -4859,6 +4862,37 @@ console.log('\n42. Crafting at the smith: likelier to beat the best found the mo
     }
     check(kept && times >= 3 && times <= 12 && unlisted(toStored(s)).length === 0, `twelve days of a player who crafts: ${times} pieces, never more than one a day, ${won} of them better than the best found before it`);
   }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+console.log('\n43. The UI pass');
+{
+  // "Salvage all": by power now and by base power
+  const s = migrate(JSON.parse(readFileSync(new URL('./fixtures/save-v25.json', import.meta.url), 'utf8'))), h = s.hero;
+  catchUp(s, s.clock + 9 * HOUR);
+  const out = outclassed(h), kept = h.bag.filter((i) => !out.includes(i));
+  check(out.length > 0 && out.every((i) => i.base <= h.gear[i.slot].base && i.power <= h.gear[i.slot].power) && kept.some((i) => h.gear[i.slot] && i.base > h.gear[i.slot].base && i.power <= h.gear[i.slot].power),
+    `"Salvage all" takes ${out.length} of ${h.bag.length} pieces, and none with better base power than what is worn, though the smith's upgrades make the worn one stronger now`);
+
+  // what waits, and the dots
+  const calm = fresh('human', 'squire', 43001);
+  check(isDeepStrictEqual(tabDots(calm), { map: '', hero: '' }), 'a new hero questing with nothing waiting: no dot on any tab');
+  const busy = fresh('human', 'squire', 43002); catchUp(busy, NIGHT + 9 * HOUR);
+  const w = waitingOn(busy), dots = tabDots(busy);
+  check(busy.activity.kind === 'camp' && /at camp/.test(dots.map) && w.points > 0 && w.sealed > 0 && /skill points? to spend/.test(dots.hero) && /finds? to open/.test(dots.hero) && w.road === busy.hero.road.length,
+    `back after a night: the Map's dot says "${dots.map}", the Hero's "${dots.hero}"`);
+  const inRun = structuredClone(busy); inRun.activity.kind = 'run';
+  check(!/skill|class/.test(tabDots(inRun).hero) && !/road|camp/.test(tabDots(inRun).map), 'in a run no dot asks for what must wait until it is over');
+  const before = structuredClone(busy); waitingOn(busy); tabDots(busy); outclassed(busy.hero);
+  check(isDeepStrictEqual(before, busy), 'reading what waits changes nothing in the save, dice included');
+
+  // the cards: Back closes the top one as Escape does, so each must answer Escape
+  const ui = new URL('../js/ui/', import.meta.url);
+  const deaf = readdirSync(ui).filter((f) => f.endsWith('.js') && f !== 'back.js').map((f) => [f, readFileSync(new URL(f, ui), 'utf8')])
+    .flatMap(([f, t]) => { const cards = t.split(/className: [`']overlay\b/).length - 1, ears = t.split("'Escape'").length - 1; return cards > ears ? [`${f} (${cards} cards, ${ears} answer)`] : []; });
+  check(!deaf.length, `every card over the game answers Escape, so the phone's Back button closes it${deaf.length ? `: not ${deaf.join(', ')}` : ''}`);
+  const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8'), sheets = [...page.matchAll(/href="(css\/[^"]+)"/g)].map((m) => m[1]);
+  check(sheets.at(-1) === 'css/wide.css' && sheets.every((f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').length > 0), 'the sideways and computer layout is loaded last, over the phone\'s own');
 }
 
 console.log(failures ? `\n${failures} check(s) failed.` : '\nAll checks passed.');

@@ -24,8 +24,8 @@ export function buildingsPart(save, app) {
     const n = levelOf(hero, b.id), cost = nextCost(hero, b.id), stage = stageOf(n);
     const art = buildingCanvas(b.id, Math.max(1, stage), 1.5);
     if (!n) art.classList.add('unbuilt');
-    const now = n ? fill(KEEP_TEXT.line, { building: b.name, n, gives: buildingWords(b.id, n) }) : fill(KEEP_TEXT.none, { building: b.name });
-    const next = cost == null ? null : fill(KEEP_TEXT.raise, { n: n + 1, gives: buildingWords(b.id, n + 1), price: num(cost) });
+    const now = n ? fill(KEEP_TEXT.line, { gives: buildingWords(b.id, n) }) : KEEP_TEXT.none;
+    const next = cost == null ? null : fill(KEEP_TEXT.raise, { n: n + 1, gives: buildingWords(b.id, n + 1) });
     const short = cost != null && hero.gold < cost;
     return el('div', { className: 'keep-row' }, art,
       el('div', { className: 'keep-text' },
@@ -33,7 +33,7 @@ export function buildingsPart(save, app) {
         el('span', { className: 'hint', textContent: now }),
         next ? el('span', { className: 'hint', textContent: next }) : el('span', { className: 'hint keep-top-line', textContent: KEEP_TEXT.top }),
         cost == null ? null : btn(short ? `${KEEP_TEXT.build}: ${num(cost)} gold (${num(cost - hero.gold)} short)` : `${KEEP_TEXT.build}: ${num(cost)} gold`,
-          () => app.build(b.id), `btn small town-btn${short ? '' : ' primary'}`, { disabled: short })));
+          () => app.build(b.id), 'btn small town-btn', { disabled: short })));
   }));
 }
 

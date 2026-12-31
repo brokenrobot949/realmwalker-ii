@@ -1944,7 +1944,36 @@ crafting session." No save change:
   hero one id, so one crafting luck (a craft's dice come from the hero's id): any new measure of crafts, errands or maps needs heroes with ids of their own (`gearSurvey`, `craftShares` in `tools/simulate.mjs`).
 - `check.mjs` section 42.
 
+## The UI pass
+Asked by Rob (31 December 2026): Claude listed eighteen ways to improve the screens and Rob asked for all of them but the text size setting ("I don't want that one": do not
+add or offer it). Built the same day; no save or balance change. Where it differs from what is written above, this section is what is in the game.
+1. "Salvage all" (`outclassed` in `js/loot.js`) never takes a piece with better base power than what is worn. Auto-salvage and a full bag still go by power now.
+2. Salvaging or selling a piece Epic or better asks twice (`confirmBtn`); so does salvaging a craft that fell short.
+3. The phone's Back button closes the open card (`js/ui/back.js`, `watchBack`): one page held in the browser's history while any `.overlay` or sheet is open. It closes a
+   card by sending it Escape, so **every card over the game must close on Escape** (`check.mjs` section 43 looks).
+4. Story cards (`showEnding` in `js/main.js`) wait until the open card or sheet is closed.
+5. Millbrook's card: its name and the six tabs first, then the place; the herald and the town's picture at the foot (`town-foot`). The decree's tile opens the card there.
+6. The Map tab, top to bottom: what the hero is doing, the scene, in a run its rooms, one row of tiles sliding sideways (`wait-row`: what waits, the decree last), the map, the level.
+7. The Bag: a filter by slot and a row a piece (picture, name, base power against what is worn), tapped open for Wear, Salvage and Sell.
+8. "While you were away": the totals first and at most three buttons. "See what's waiting" walks through the finds, the road and the companions back (`walk` in `js/main.js`; `onNext`
+   on `showReveal`, `showRoad`, `showBack`).
+9. `js/ui/waiting.js`: `waitingOn(save)`, the one reading of what waits, for the Map's tiles; `tabDots(save)`, the dots on the Map and Hero tabs (only what can be done now).
+10. Buttons: `primary` is solid gold, one a screen, the main action; `gold` (or `town-btn`) gold words where something can be bought or done now but is one of several; plain for the rest.
+11. A button that cannot be tapped is dashed and stays easy to read, never faded.
+12. The header stays at the top with gold and dust, lit over an open sheet (`--hud`, its height).
+13. `explain(id, lead, ...text)` in `js/ui/dom.js`: a short line and a "?" that opens the rest; open the first time for a save's first hero below level 12 (`setNewcomer`), remembered
+    on the phone under `realmwalker2.help`. Use it for any new words that explain.
+14. The Chronicle shows the latest day, and a button for the one before; achievements closest to done first (eight, then a button), those earned folded.
+15. The Cabinet: what is found, then a line a region for what is still buried.
+17. `css/wide.css`, loaded last: from 640 px wide the map stands beside the hero; on a low screen (a phone held sideways) the tabs go down the left edge. The home screen
+    icon still opens upright only (`manifest.webmanifest`).
+18. Creation's class step has a stage wide enough for the Squire's swing (`widen` in `js/ui/create.js`).
+- `check.mjs` section 43.
+
 ## Status
+- The UI pass (31 December 2026) built and pushed, waiting for Rob's phone test. Tested in the browser at 375 x 812, 320 x 568, 812 x 375, 667 x 375, 820 x 1180 and 1366 x 768 with saves of
+  versions 9, 21, 22, 24 and 25 and a new hero: every tab and sub-tab, Millbrook's six places, the keep, eight map cards each, the walk from the away card, Back, a story card
+  waiting for a sheet, creation; no button under 44 px, nothing wider than the screen, never two solid gold buttons at once, no page errors; saves of versions 1 to 25 load.
 - Crafting at the smith (24 December 2026, save version 26) built and pushed, waiting for Rob's phone test. Tested at 375 x 812 in the browser: the switch, tiles and dot, each level of work, too little gold, a slot sealed
   and one at the top, a craft that goes on and one that waits in the bag, "Wear it", the Bag's and the Upgrade row's lines, salvaging around it, the Plain Blade asking, in a run, below level 10, the Chronicle; no console errors. Then, at Rob's word, a chance to beat the best found instead of a guarantee,
   pushed: a craft that lands and one that falls short (salvaged on the spot, put on over something weaker, salvaged by a full bag) tested the same way.

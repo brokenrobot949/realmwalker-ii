@@ -1,6 +1,8 @@
-// The Bag tab: pieces the hero is not wearing, to put on, salvage for enchanter's dust or sell for gold (Phase 5, step 2:
-// dust replaces the Phase 1 stand-in of selling). Auto-salvage is set here: finds no better than what is worn, up to a
-// rarity, are salvaged as they are found; a full bag salvages its weakest piece.
+// The Bag tab: pieces the hero is not wearing, to put on, salvage for enchanter's dust or sell for gold (Phase 5, step 2: dust
+// replaces the Phase 1 stand-in of selling). One short row a piece (the UI pass, item 7): its picture, its name, what it is, and
+// its base power against what is worn; tapped, the row opens on the rest and on Wear, Salvage and Sell (Epic and better ask twice).
+// Eight buttons above show one slot at a time. Auto-salvage is set here: finds no better than what is worn, up to a rarity, are
+// salvaged as they are found; a full bag salvages its weakest piece.
 
 import { waxed } from './seal.js';
 import { vowKey } from '../vows.js';
@@ -12,62 +14,95 @@ import { BAG_SIZE } from '../rules.js';
 import { itemName, sellValue, salvageValue, outclassed, propWords, upMark, waitsInBag } from '../loot.js';
 import { atTop } from '../craft.js';
 import { SMITH } from '../../data/town.js';
-import { el, put, btn, pressBtn, confirmBtn, num, lookOf, PET_REACH } from './dom.js';
+import { el, put, btn, pressBtn, confirmBtn, explain, num, lookOf, PET_REACH } from './dom.js';
 import { MAP_TEXT } from '../../data/treasures.js';
 import { treasureName } from './treasure.js';
 import { lookFrom, slotOf, wornId, canShow, showCost, showBlocked } from '../looks.js';
 import { SpriteView } from '../sprite.js';
-import { lookArt, SLOT_NAME, setWords } from './gear.js';
+import { lookArt, paint, SLOT_NAME, setWords } from './gear.js';
 import { icon } from './icons.js';
+import { firstName } from '../chronicle.js';
 
 const SLOT_ORDER = Object.fromEntries(SLOTS.map((s, i) => [s.id, i]));
+
+const EPIC = 3;
+const HELP = 'Finds better than what is worn go straight on; the rest come here. Salvage pieces for enchanter\'s dust, or sell them for gold. When the bag is full, the weakest piece is salvaged to make room. '
+  + 'The button for every piece no better than worn leaves out set pieces whose sigil is not drawn, and any piece with better base power than what is worn: the smith could make it the stronger one.';
 
 export function mountBag(section, app) {
   const head = el('div', { className: 'card' });
   const auto = el('div', { className: 'card' });
-  const list = el('div', { className: 'slots' });
+  const list = el('div', { className: 'bag-list' });
   const robe = el('div', { className: 'card wardrobe' });
   section.append(el('div', { className: 'pad' }, head, list, auto, robe));
   const wardrobe = mountWardrobe(robe, app);
-  let key = '';
+  let key = '', save = null;
+  let only = null; // the slot shown alone, or null for all
+  let open = null; // the piece tapped open
+
+  // the pieces, one short row each; `only` picks a slot
+  function drawList() {
+    const hero = save.hero;
+    if (only && !hero.bag.some((i) => i.slot === only)) only = null;
+    const count = (slot) => hero.bag.filter((i) => i.slot === slot).length;
+    const pick = (slot, name, ic, n) => {
+      const b = el('button', { type: 'button', className: 'bag-slot', disabled: !n, onclick: () => { only = slot; drawList(); }, attrs: { 'aria-pressed': String(only === slot), 'aria-label': `${name}: ${n} piece${n === 1 ? '' : 's'}` } },
+        ic ? icon(ic, 'icon') : el('span', { className: 'bag-slot-all', textContent: name }), el('b', { textContent: String(n) }));
+      b.title = name;
+      return b;
+    };
+    const items = hero.bag.filter((i) => !only || i.slot === only).sort((a, b) => SLOT_ORDER[a.slot] - SLOT_ORDER[b.slot] || b.power - a.power);
+    put(list,
+      new Set(hero.bag.map((i) => i.slot)).size > 1 ? el('div', { className: 'bag-slots', attrs: { role: 'group', 'aria-label': 'Show one slot' } }, pick(null, 'All', null, hero.bag.length), SLOTS.map((s) => pick(s.id, s.name, `slot_${s.id}`, count(s.id)))) : null,
+      items.length ? items.map(row) : el('p', { className: 'hint', textContent: 'The bag is empty. Pieces the hero does not wear end up here.' }));
+  }
+  function row(item) {
+    const hero = save.hero, worn = hero.gear[item.slot], isOpen = open === item.id;
+    const diff = item.base - (worn?.base ?? 0); // by base power, before the smith's upgrades, as the shop
+    const art = el('canvas', { attrs: { width: 40, height: 40, 'aria-hidden': 'true' } });
+    lookArt(hero, item.slot, { rarity: item.rarity, kind: item.kind, set: item.set ?? null }).then((pic) => paint(art, pic));
+    const head = el('button', { type: 'button', className: 'bag-row', onclick: () => { open = isOpen ? null : item.id; drawList(); list.querySelector(`[data-piece="${item.id}"] .bag-row`)?.focus({ preventScroll: true }); }, attrs: { 'aria-expanded': String(isOpen) } },
+      el('span', { className: 'bag-art' }, art),
+      el('span', { className: 'bag-text' }, el('span', { className: 'n rarity', textContent: `${itemName(item)}${upMark(item)}` }),
+        el('small', { textContent: [SLOT_NAME[item.slot], itemName(item).startsWith(RARITIES[item.rarity].name) ? null : RARITIES[item.rarity].name, item.set ? `${SET_BY_ID[item.set].word} set` : null, propWords(item) || null].filter(Boolean).join(' · ') })),
+      el('span', { className: `bag-vs${diff > 0 ? ' up' : diff < 0 ? ' down' : ''}` }, el('b', { textContent: worn ? `${diff > 0 ? '+' : diff < 0 ? '−' : ''}${num(Math.abs(diff))}` : 'New' }), el('small', { textContent: worn ? 'base' : 'slot empty' })));
+    const node = el('div', { className: `piece${isOpen ? ' open' : ''}`, attrs: { 'data-piece': item.id } }, head, isOpen ? details(hero, item, worn, diff) : null);
+    node.style.setProperty('--r', RARITIES[item.rarity].color);
+    return node;
+  }
+  function details(hero, item, worn, diff) {
+    const dust = salvageValue(item), gold = sellValue(item);
+    // what is gone is gone: Epic and better ask for a second tap
+    const part = (label, again, go) => (item.rarity >= EPIC ? confirmBtn(label, again, go, 'btn small') : btn(label, go, 'btn small'));
+    return el('div', { className: 'piece-more' },
+      el('p', { className: 'd', textContent: `Power ${num(item.power)}${item.up ? `, base ${num(item.base)}` : ''}. ${worn ? `Worn: ${worn.sealed ? 'a find not opened yet' : `${itemName(worn)}${upMark(worn)}, power ${num(worn.power)}${worn.up ? `, base ${num(worn.base)}` : ''}`}.` : 'Nothing is worn there.'}` }),
+      waitsInBag(hero, item) && worn && !worn.sealed ? el('p', { className: 'd up', textContent: `Crafted. Both at +${SMITH.max}: ${num(atTop(item))} power, against ${num(atTop(worn))} for what's worn` }) : null,
+      item.set ? el('p', { className: 'd set', textContent: setWords(hero, item) }) : null,
+      el('div', { className: 'acts' },
+        waxed(btn('Wear', () => app.wear(item.id), `btn small${diff > 0 ? ' primary' : ''}`), hero, 'wear', item),
+        part(`Salvage: ${num(dust)} dust`, `Salvage it? Tap again`, () => app.salvage([item.id])),
+        part(`Sell: ${num(gold)} gold`, `Sell it? Tap again`, () => app.sell([item.id]))));
+  }
+
   return {
-    update(save) {
+    update(next) {
+      save = next;
       const hero = save.hero;
       wardrobe.update(save);
-      const k = `${hero.bag.map((i) => i.id).join(',')}|${Object.values(hero.gear).map((i) => i?.id).join(',')}|${hero.dust}|${save.salvage}|${vowKey(hero)}`;
+      const k = `${hero.cls}|${hero.bag.map((i) => i.id).join(',')}|${Object.values(hero.gear).map((i) => `${i?.id}.${i?.power}.${i?.sealed ?? ''}`).join(',')}|${JSON.stringify(hero.sigils)}|${hero.dust}|${save.salvage}|${vowKey(hero)}`;
       if (k === key) return;
       key = k;
       const spare = outclassed(hero);
       const spareDust = spare.reduce((sum, i) => sum + salvageValue(i), 0);
       const spareGold = spare.reduce((sum, i) => sum + sellValue(i), 0);
       put(head,
-        el('div', { className: 'bag-head' }, el('h2', { textContent: `Bag: ${hero.bag.length} of ${BAG_SIZE}` }),
-          el('span', { className: 'dust-chip' }, el('b', { textContent: num(hero.dust) }), ' dust')),
-        el('p', { className: 'sub', textContent: 'Finds better than what is worn go straight on; the rest come here. Salvage pieces for enchanter\'s dust, or sell them for gold. When the bag is full, the weakest piece is salvaged to make room. Set pieces are never salvaged on their own, nor by the buttons for everything no better than worn.' }),
+        explain('bag', [el('h2', { textContent: `Bag: ${hero.bag.length} of ${BAG_SIZE}` })], HELP),
         spare.length ? el('div', { className: 'bag-all' },
-          confirmBtn(`Salvage ${spare.length} that ${spare.length === 1 ? 'is' : 'are'} no better than worn (${num(spareDust)} dust)`, 'Tap again to salvage them', () => app.salvage(spare.map((i) => i.id)), 'btn wide'),
-          confirmBtn(`Sell them instead (${num(spareGold)} gold)`, 'Tap again to sell them', () => app.sell(spare.map((i) => i.id)), 'btn small wide')) : null);
-      const sorted = [...hero.bag].sort((a, b) => SLOT_ORDER[a.slot] - SLOT_ORDER[b.slot] || b.power - a.power);
-      put(list, sorted.length ? sorted.map((item) => {
-        const worn = hero.gear[item.slot];
-        const diff = worn ? item.base - worn.base : item.base; // by base power, before the smith's upgrades, as the shop
-        const row = el('div', { className: 'piece' },
-          el('span', { className: 'n rarity', textContent: `${itemName(item)}${upMark(item)}` }),
-          el('span', { className: 'd' }, `${SLOT_NAME[item.slot]}, ${RARITIES[item.rarity].name}, power ${item.power}${item.up ? `, base ${item.base}` : ''} `,
-            el('span', { className: diff > 0 ? 'up' : diff < 0 ? 'down' : '', textContent: worn ? `(${diff > 0 ? '+' : ''}${diff} base on worn)` : '(slot empty)' })),
-          waitsInBag(hero, item) && worn && !worn.sealed ? el('span', { className: 'd up', textContent: `Crafted. Both at +${SMITH.max}: ${num(atTop(item))} power, against ${num(atTop(worn))} for what's worn` }) : null,
-          item.prop ? el('span', { className: 'd prop', textContent: propWords(item) }) : null,
-          item.set ? el('span', { className: 'd set', textContent: setWords(hero, item) }) : null,
-          el('span', { className: 'acts' },
-            waxed(btn('Wear', () => app.wear(item.id), 'btn small'), hero, 'wear', item),
-            btn(`Salvage: ${salvageValue(item)} dust`, () => app.salvage([item.id]), 'btn small'),
-            btn(`Sell: ${sellValue(item)} gold`, () => app.sell([item.id]), 'btn small')));
-        row.style.setProperty('--r', RARITIES[item.rarity].color);
-        return row;
-      }) : el('p', { className: 'hint', textContent: 'The bag is empty. Pieces the hero does not wear end up here.' }));
+          confirmBtn(`Salvage ${spare.length} no better than worn: ${num(spareDust)} dust`, 'Tap again to salvage them', () => app.salvage(spare.map((i) => i.id)), 'btn wide'),
+          confirmBtn(`Sell them instead: ${num(spareGold)} gold`, 'Tap again to sell them', () => app.sell(spare.map((i) => i.id)), 'btn wide')) : null);
+      drawList();
       // auto-salvage
-      put(auto, el('h2', { textContent: 'Auto-salvage' }),
-        el('p', { className: 'sub', textContent: 'Salvage finds that don\'t beat what\'s worn as they are found:' }),
+      put(auto, explain('auto-salvage', [el('h2', { textContent: 'Auto-salvage' })], 'Finds that don\'t beat what\'s worn, up to the rarity picked here, are salvaged as they are found.'),
         el('div', { className: 'salvage-pick' }, AUTO_SALVAGE.map((o) =>
           pressBtn(o.name, o.id === save.salvage, () => app.autoSalvage(o.id), 'btn small'))));
     },
@@ -113,12 +148,7 @@ function mountWardrobe(card, app) {
         el('div', { className: 'robe-tiles' }, bySlot[slot].sort((a, b) => rank(a) - rank(b)).map((id) => {
           const l = lookFrom(id);
           const art = el('canvas', { attrs: { width: 36, height: 36, 'aria-hidden': 'true' } });
-          lookArt(hero, slot, slotOf(l)).then((pic) => {
-            if (!pic) return;
-            const ctx = art.getContext('2d'), k = Math.max(1, Math.floor(Math.min(36 / pic.width, 36 / pic.height)));
-            ctx.imageSmoothingEnabled = false;
-            ctx.drawImage(pic, Math.round((36 - pic.width * k) / 2), Math.round((36 - pic.height * k) / 2), pic.width * k, pic.height * k);
-          });
+          lookArt(hero, slot, slotOf(l)).then((pic) => paint(art, pic));
           const name = treasureName(id) ?? (l.sig ? `the ${CLASSES[l.sig].name}'s own` : `${RARITIES[l.rarity].name}${l.set ? ` ${SET_BY_ID[l.set].word}` : ''}${l.kind ? ` ${l.kind}` : ''}`);
           const tile = el('button', { type: 'button', className: 'robe-tile' + (id === shownId ? ' shown' : '') + (id === worn ? ' worn' : ''),
             onclick: () => { picked = { slot, id }; draw(); },
@@ -163,10 +193,9 @@ function mountWardrobe(card, app) {
       el('span', { className: 'robe-fold', attrs: { 'aria-hidden': 'true' }, textContent: open ? '▴' : '▾' }));
     if (!open) return put(card, head);
     put(card, head,
-      el('p', { className: 'sub', textContent: `Every look ${hero.name} has worn. Show one over what's worn; it changes nothing but the look.` }),
+      explain('wardrobe', [el('p', { className: 'sub', textContent: `Show a look over what ${firstName(hero)} wears.` })], `Every look ${hero.name} has worn is kept here. Showing one changes nothing but the look. A weapon can only show its own kind: a Knight's sword stays a sword.`),
       el('div', { className: 'robe-top' }, el('div', { className: 'robe-hero' }, canvas), pick),
-      body,
-      el('p', { className: 'hint', textContent: "A weapon can only show its own kind: a Knight's sword stays a sword." }));
+      body);
     draw();
   }
 }

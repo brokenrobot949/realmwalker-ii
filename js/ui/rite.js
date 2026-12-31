@@ -37,7 +37,7 @@ export function riteNote(save, app) {
   const hero = save.hero, why = retireBlocked(save);
   if (why === 'story') return null;
   return [el('p', {}, icon('laurel', 'icon lmark'), ' ', fill(RITE.notice, { name: hero.name }), why ? el('span', { className: 'sub', textContent: ` ${RITE.wait[why]}` }) : null),
-    why ? null : btn('Retire', () => app.retire(), 'btn primary')];
+    why ? null : btn('Retire', () => app.retire(), 'btn gold')];
 }
 // Before it is told, the Hero tab's Record says when retiring opens.
 export const riteLater = (hero) => fill(RITE.notYet, { name: hero.name, n: hero.chapters, total: storyOf(hero).chapters.length });
@@ -127,6 +127,7 @@ export function showRite(root, { save, onDone }) {
     body.scrollTop = stay ? at : 0;
   }
   draw();
+  overlay.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); }); // the hero is unchanged until the last step
   root.append(overlay);
 }
 

@@ -210,7 +210,7 @@ export const MAP_TEXT = {
   free: 'From the Cabinet: free to show.',
   cabinet: 'The Cabinet',
   cabinetIntro: 'Things your heroes have dug up. They belong to all of them, and to the ones who come after.',
-  empty: 'Still buried somewhere in {region}.',
+  empty: '{n} still buried in {region}.',
   by: 'Dug up by {hero}, level {n}.',
   achievements: [['X Marks It', 'the Digger', 'Dig up a treasure.'], ['The Full Cabinet', 'the Keeper of Lost Things', 'Dig up all fifteen treasures.']],
 };

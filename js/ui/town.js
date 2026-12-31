@@ -9,8 +9,9 @@ import { SLOT_IDS, itemName, upMark, propWords } from '../loot.js';
 import { shopPrice, restockIn, upgradePrice, upgradeGain, upgradeBlocked, reforgePrice, reforgeGain, reforgeBlocked, drinkPrice, discountOf,
   shopFresh } from '../town.js';
 import { SMITH } from '../../data/town.js';
-import { el, btn, num, duration } from './dom.js';
+import { el, btn, num, duration, explain } from './dom.js';
 import { SLOT_NAME, kindName } from './gear.js';
+import { firstName } from '../chronicle.js';
 import { waxed } from './seal.js';
 import { vowKey } from '../vows.js';
 import { waitsInBag } from '../loot.js';
@@ -33,7 +34,7 @@ export function shopCard(save, app) {
   const items = save.shop?.items ?? [];
   const hours = Math.max(1, Math.ceil(restockIn(save) / 3600e3));
   return el('div', { className: 'town-part' },
-    el('p', { className: 'sub' }, `Pieces in ${hero.name}'s own kind, never better than a find in their best zone. Each is held up against what is worn by base power, before the smith's upgrades. `, el('b', { textContent: `Fresh stock in ${hours} hour${hours === 1 ? '' : 's'}.` })),
+    explain('shop', `Fresh stock in ${hours} hour${hours === 1 ? '' : 's'}.`, `Pieces in ${firstName(hero)}'s own kind, never better than a find in their best zone. Each is held up against what is worn by base power, before the smith's upgrades.`),
     discountLine(hero),
     items.length ? items.map((item) => {
       const worn = hero.gear[item.slot];
@@ -70,7 +71,7 @@ export function smithCard(save, app, redraw) {
   if (smithWay === 'craft') return el('div', { className: 'town-part' }, ways, discountLine(hero), craftPane(save, app, redraw));
   const rows = SLOT_IDS.map((slot) => hero.gear[slot] && smithRow(hero, slot, app)).filter(Boolean);
   return el('div', { className: 'town-part' }, ways,
-    el('p', { className: 'sub', textContent: `The smith works on what ${hero.name} wears: each upgrade adds a tenth of the power it was found with, up to +${SMITH.max}.` }),
+    explain('smith', `The smith works on what ${firstName(hero)} wears.`, `Each upgrade adds a tenth of the power a piece was found with, up to +${SMITH.max}. At +${SMITH.max} most pieces can be reforged, once: a rarity up, the upgrades kept, and the look changes with it.`),
     discountLine(hero), rows);
 }
 function smithRow(hero, slot, app) {
@@ -90,8 +91,8 @@ function smithRow(hero, slot, app) {
       { disabled: !!why }), hero, 'reforge', { slot, rarity: item.rarity + 1 }));
   }
   const note = item.up >= SMITH.max
-    ? (item.reforged ? 'At +5 and reforged: as far as the smith goes.' : canReforge ? 'Reforge: once a piece, at +5, a rarity up. Its look changes with it.' : 'At +5: as far as the smith goes.')
-    : canReforge ? `Reforge: once a piece, at +${SMITH.max}: ${RARITIES[item.rarity].name} to ${RARITIES[item.rarity + 1].name}. Its look changes with it.` : null;
+    ? (item.reforged ? 'At +5 and reforged: as far as the smith goes.' : canReforge ? null : 'At +5: as far as the smith goes.')
+    : canReforge ? `At +${SMITH.max} it can be reforged to ${RARITIES[item.rarity + 1].name}.` : null;
   return tinted(el('div', { className: 'town-row' },
     el('div', { className: 'town-head' },
       el('span', { className: 'n rarity', textContent: `${itemName(item)}${upMark(item)}` }),
@@ -107,7 +108,7 @@ export function tavernCard(save, app) {
   const hero = save.hero;
   if (save.activity.kind === 'run') return away(save, 'the tavern pours');
   return el('div', { className: 'town-part' },
-    el('p', { className: 'sub', textContent: 'Each drink lasts one outing (eight hours of the hero\'s time; not at camp), one of each at a time. None touches power or a run\'s odds.' }),
+    explain('tavern', 'Each drink lasts one outing.', 'That is eight hours of the hero\'s time (not at camp), one of each at a time. None touches power or a run\'s odds.'),
     discountLine(hero),
     DRINKS.map((d) => {
       const left = hero.drinks[d.id], price = drinkPrice(hero, d.id);

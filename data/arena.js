@@ -62,7 +62,8 @@ export const CHAMPIONS = ['Grall Ironhide', 'Mother Tusk', 'Seven-Fingers Pell',
 // The Arena's words (tools/phase6-words.md). {name} the hero, {n} a number, {foe} the fighter, {champion} a champion.
 export const ARENA_TEXT = {
   title: 'The Arena',
-  about: 'Behind the market the old cattle ring is sand now, and Millbrook comes out to watch. One on one, no companions: the fighters are matched to {name}\'s level, so better gear wins more. The crowd pays in renown more than anything: no surer way to make a name. Every Arena run ends in a wound, win or lose.',
+  lead: 'One on one, no companions. The crowd pays in renown more than anything.',
+  about: 'Behind the market the old cattle ring is sand now, and Millbrook comes out to watch. The fighters are matched to {name}\'s level, so better gear wins more. No surer way to make a name. Every Arena run ends in a wound, win or lose.',
   closed: 'The Arena opens at level {level}.',
   go: 'Step onto the sand',
   hurt: 'Too badly hurt to fight: rest first.',

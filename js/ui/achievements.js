@@ -3,7 +3,7 @@
 // beside the hero's name (`showTitles`, from the Hero tab).
 
 import { ACHIEVEMENTS, ACHIEVEMENT_BY_ID, TITLE_TEXT } from '../../data/achievements.js';
-import { progressOf } from '../honours.js';
+import { progressOf, isEarned } from '../honours.js';
 import { renownTitle, titleOf } from '../legacy.js';
 import { el, put, btn, num } from './dom.js';
 import { icon } from './icons.js';
@@ -25,15 +25,25 @@ function row(save, a) {
     el('small', { textContent: a.of === 'page' ? `${n}% recorded` : `${num(n)} of ${num(a.need)} ${a.unit}` })));
 }
 
+const NEAREST = 8; // shown before "Show the other"
+
 export function mountAchievements(node) {
-  let key = '';
+  let key = '', all = false, earnedOpen = false;
   return {
     update(save) {
       const k = `${save.earned.length}|${ACHIEVEMENTS.map((a) => progressOf(save, a)).join()}`;
       if (k === key) return;
       key = k;
-      put(node, el('div', { className: 'card book-head' }, el('p', { className: 'sub', textContent: TITLE_TEXT.kept }), el('b', { textContent: `${save.earned.length} of ${ACHIEVEMENTS.length} earned.` })),
-        el('div', { className: 'book-list' }, ACHIEVEMENTS.map((a) => row(save, a))));
+      // the ones closest to done first, the far ones behind a button, and those earned folded, the latest first (the UI pass, item 14)
+      const left = ACHIEVEMENTS.filter((a) => !isEarned(save, a.id)).map((a) => [a, progressOf(save, a) / a.need]).sort((x, y) => y[1] - x[1]).map(([a]) => a);
+      const got = [...save.earned].sort((x, y) => y.at - x.at).map((x) => ACHIEVEMENT_BY_ID[x.id]);
+      const shown = all ? left : left.slice(0, NEAREST), rest = left.length - shown.length;
+      const list = (items) => el('div', { className: 'book-list' }, items.map((a) => row(save, a)));
+      const redraw = () => { key = ''; this.update(save); };
+      const fold = got.length ? el('details', { className: 'ach-fold', open: earnedOpen, ontoggle: () => { earnedOpen = fold.open; } }, el('summary', { textContent: `Earned (${got.length})` }), list(got)) : null;
+      put(node, el('div', { className: 'card book-head' }, el('p', { className: 'sub', textContent: TITLE_TEXT.kept }), el('b', { textContent: `${got.length} of ${ACHIEVEMENTS.length} earned.` })), fold,
+        left.length ? el('h2', { className: 'case-head', textContent: 'Closest to done' }) : null, left.length ? list(shown) : null,
+        rest ? btn(`Show the other ${rest}`, () => { all = true; redraw(); }, 'btn wide show-more') : null);
     },
   };
 }

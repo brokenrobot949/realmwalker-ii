@@ -11,7 +11,7 @@ import { FOES } from '../../data/foes.js';
 import { arenaOpen, arenaPower, arenaOdds, arenaBlocked, goldCapOf, winChance, woundChance, purseOf, foeName, isChampion, fighterOf } from '../arena.js';
 import { decreeOf } from '../decree.js';
 import { foeLook, drawStill } from '../sprite.js';
-import { el, btn, num, compact, pct } from './dom.js';
+import { el, btn, num, compact, pct, explain } from './dom.js';
 import { icon } from './icons.js';
 
 const fill = (text, vals) => text.replace(/\{(\w+)\}/g, (m, k) => (vals[k] ?? m));
@@ -40,19 +40,19 @@ export function heraldPart(hero) {
       el('p', { className: 'decree-fx' }, el('span', { className: 'good', textContent: d.good }), el('span', { className: 'bad', textContent: d.bad }))));
 }
 
-// The strip under the Map's top line: the day's decree and its two effects. Tapping it opens the town's card.
+// The Map's tile of the day's decree, last in the row of what waits: its name and its two effects. Tapping it opens the town's card at the herald.
 export function decreeStrip(hero, onTap) {
   const d = decreeOf(hero);
   if (!d) return null;
-  return el('button', { type: 'button', className: 'decree-strip', onclick: onTap, attrs: { 'aria-label': `Today's decree: ${d.name}, ${d.good}, ${d.bad}. Open Millbrook.` } },
-    icon('decree', 'icon decmark'), el('span', { className: 'decree-name', textContent: `Today: ${d.name}` }),
-    el('span', { className: 'good', textContent: d.good }), el('span', { className: 'bad', textContent: d.bad }));
+  return el('button', { type: 'button', className: 'wait-tile decree-tile', onclick: onTap, attrs: { 'aria-label': `Today's decree: ${d.name}, ${d.good}, ${d.bad}. Open Millbrook.` } },
+    icon('decree', 'icon decmark'), el('span', {}, el('b', { textContent: `Today: ${d.name}` }),
+      el('small', {}, el('span', { className: 'good', textContent: d.good }), ' · ', el('span', { className: 'bad', textContent: d.bad }))));
 }
 
 // The Arena's tab.
 export function arenaCard(save, app) {
   const hero = save.hero, a = save.activity;
-  const about = el('p', { className: 'sub', textContent: fill(ARENA_TEXT.about, { name: hero.name }) });
+  const about = explain('arena', ARENA_TEXT.lead, fill(ARENA_TEXT.about, { name: hero.name }));
   if (!arenaOpen(hero)) return el('div', { className: 'town-part' }, about, el('p', { className: 'hint', textContent: fill(ARENA_TEXT.closed, { level: ARENA.level }) }));
   if (a.kind === 'arena') {
     return el('div', { className: 'town-part' }, about,

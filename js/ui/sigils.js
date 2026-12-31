@@ -6,7 +6,7 @@ import { SET_BY_ID, SET_SLOTS, SET_ANSWER_AT, SET_ROLE_AT } from '../../data/set
 import { ROLES } from '../../data/companions.js';
 import { setsDrawn, sigilsDrawn, allCarried, setsCarried, setRoleWords, hasSigil } from '../sets.js';
 import { firstName } from '../chronicle.js';
-import { el, btn, put } from './dom.js';
+import { el, btn, put, explain } from './dom.js';
 import { icon } from './icons.js';
 
 const PLACE = { helm: 'Helm', armour: 'Armour', gloves: 'Gloves', boots: 'Boots' };
@@ -50,7 +50,7 @@ export function sigilBook(app) {
     const carried = Object.keys(setsCarried(hero));
     put(box,
       el('h3', {}, icon('sigil', 'icon'), el('span', { textContent: 'Sigil Book' })),
-      el('p', { className: 'sub', textContent: `${firstName(hero)} carries up to four sigils, one each for helm, armour, gloves and boots. Two of one set answer its trait in every run; four add its role, and +2% power in its own run.` }),
+      explain('book', `${firstName(hero)} carries up to four sigils.`, 'One each for helm, armour, gloves and boots. Two of one set answer its trait in every run; four add its role, and +2% power in its own run.'),
       running ? el('p', { className: 'hint', textContent: 'Sigils are changed once the run is over.' }) : null,
       el('div', { className: 'sigil-places' }, SET_SLOTS.map(place)),
       ...carried.map((id) => el('p', { className: `gear-set${setsCarried(hero)[id] >= SET_ANSWER_AT ? ' active' : ''}`, textContent: carriedWords(hero, id) })),

@@ -75,7 +75,7 @@ export function pieceArt(hero, slot) {
 }
 
 // Draw a piece's art as big as fits the canvas in whole pixels, centred, sharp.
-function paint(canvas, art) {
+export function paint(canvas, art) {
   const ctx = canvas.getContext('2d');
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   if (!art) return;
@@ -127,7 +127,7 @@ export function gearRow(hero, slot, onOpen = null) {
       el('div', { className: 'gear-text' },
         el('span', { className: 'gear-name', textContent: WRAP_NAME[item.sealed] }),
         el('span', { className: 'gear-kind', textContent: `${SLOT_NAME[slot]} · worn, not opened yet` })),
-      onOpen ? btn('Open', () => onOpen(slot), 'btn primary small') : null);
+      onOpen ? btn('Open', () => onOpen(slot), 'btn gold small') : null);
   }
   return tint(el('div', { className: 'gear-row' + (item ? '' : ' empty'), attrs: { 'data-slot': slot } },
     el('div', { className: 'gear-frame' }, artBox(hero, slot, 46, 46)),

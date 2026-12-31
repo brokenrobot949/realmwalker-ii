@@ -254,7 +254,7 @@ export function enchantPiece(save, slot, way, key = null) {
   return { item: hero.gear[slot], was, way, dust: cost };
 }
 
-// Pieces in the bag weaker than (or as strong as) what is worn in their slot: the "sell what you won't wear" button. Set
-// pieces whose sigil is not drawn are left out (worth keeping for the enchanter), and crafted pieces waiting for their upgrades; each has
-// its own Salvage and Sell.
-export const outclassed = (hero) => hero.bag.filter((i) => !undrawn(hero, i) && !waitsInBag(hero, i) && hero.gear[i.slot] && i.power <= hero.gear[i.slot].power);
+// Pieces in the bag no better than what is worn in their slot, by power now and by base power (the "salvage what you won't wear"
+// button; Rob: a piece with better base power than what is worn is never taken, crafted or not, since the smith could make it the
+// stronger one). Set pieces whose sigil is not drawn are left out too (worth keeping for the enchanter); each has its own Salvage and Sell.
+export const outclassed = (hero) => hero.bag.filter((i) => !undrawn(hero, i) && hero.gear[i.slot] && i.power <= hero.gear[i.slot].power && i.base <= hero.gear[i.slot].base);

@@ -23,14 +23,14 @@
 
 import { SET_BY_RUN } from '../../data/sets.js';
 import { firstName } from '../chronicle.js';
-import { setLine, setAnswering, setAnswers, sigilsDrawn, allCarried, piecesToDraw } from '../sets.js';
+import { setLine, setAnswering, setAnswers, sigilsDrawn, allCarried } from '../sets.js';
 import { ZONES, ZONE_BY_ID, REGIONS } from '../../data/zones.js';
 import { RUNS, RUN_BY_ID } from '../../data/dungeons.js';
 import { castOf } from '../../data/stories.js';
 import { CLASSES } from '../../data/classes.js';
 import { BLESSING_TEXT } from '../../data/story.js';
 import { MAP_W, MAP_H, SPOTS, PLACES, REGION_MAP, RUN_SPOTS, CLOSE_UPS } from '../../data/map.js';
-import { BEAT, SESSION, xpToNext, xpRate, goldRate, dropChance, bonuses, evolveOptions } from '../rules.js';
+import { BEAT, SESSION, xpToNext, xpRate, goldRate, dropChance, bonuses } from '../rules.js';
 import { zoneOpen, runBlocked } from '../actions.js';
 import { roomsOf, roomTime, heroRunSeconds, runSeconds, runPower, restSeconds, clearChance, clearFrom, roomChances, answers, isLucky, runPay, bossLabel, isBeaten, payZone,
   INJURY_ON_FAIL, ROOM_SHARE, APPROACHES, APPROACH_IDS, lootOf, chapterState, nextChapter, storyOf, ascend, playing, ascentsOf, tierOpen, canAscend,
@@ -47,14 +47,13 @@ import { canCraft } from '../craft.js';
 import { arenaCard, arenaKey, heraldPart, decreeStrip, ARENA_RUN, arenaRoom } from './arena.js';
 import { winChance, woundChance, purseOf, foeName, isChampion } from '../arena.js';
 import { ARENA } from '../../data/arena.js';
-import { pointsToSpend, fxOf, SKILLS } from '../skills.js';
-import { sealedSlots } from '../looks.js';
+import { fxOf, SKILLS } from '../skills.js';
+import { waitingOn } from './waiting.js';
 import { guildCard, alongPart } from './guild.js';
-import { retireBlocked } from '../legacy.js';
 import { waxed } from './seal.js';
 import { awayNow, backNow, errandKey } from '../errands.js';
 import { backTitle } from './errands.js';
-import { holds, vowKey } from '../vows.js';
+import { vowKey } from '../vows.js';
 import { keepScene, buildingsPart, keepKey } from './stronghold.js';
 import { keepMarkURL, keepStageOf, KEEP_MARK_SIZE } from './keep-px.js';
 import { keepTotal } from '../stronghold.js';
@@ -69,7 +68,7 @@ import { icon, markOf, markClass, KMARK } from './icons.js';
 import { DIG_SECONDS, mapKnown, mapSig } from '../treasure.js';
 import { MAP_TEXT } from '../../data/treasures.js';
 import { digLook, digStage } from './treasure.js';
-import { el, put, btn, bar, num, compact, pct, setText, clockTime, countdown, lookOf, noPet, gearKey, partnerOf } from './dom.js';
+import { el, put, btn, bar, num, compact, pct, setText, clockTime, countdown, lookOf, noPet, gearKey, partnerOf, explain } from './dom.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const svg = (tag, attrs = {}, ...kids) => {
@@ -308,9 +307,11 @@ export function mountMap(section, app) {
   const clockWord = el('small');
   const nowClock = el('div', { className: 'now-clock', attrs: { role: 'timer' } }, clockNum, clockWord);
   const now = el('div', { className: 'now' }, el('div', { className: 'now-text' }, nowTitle, nowLine), nowClock, nowAct, nowBar);
-  // under it, what waits for the player (Phase 8: one tile each, two to a row): retiring, the fork, skill points, finds, the road
-  const waiting = el('div', { className: 'waiting', hidden: true });
-  const decreeNote = el('div', { className: 'decree-note', hidden: true }); // the day's decree (Phase 6, step 2)
+  // over the map, in one slim row that slides sideways (the UI pass, item 6): what waits for the player, a tile each (retiring, the
+  // fork, skill points, finds, the road), then the day's decree (Phase 6, step 2)
+  const waiting = el('div', { className: 'wait-row', hidden: true });
+  const more = () => waiting.classList.toggle('slides', waiting.scrollLeft + waiting.clientWidth < waiting.scrollWidth - 4); // tiles past the edge: it fades there
+  waiting.addEventListener('scroll', more, { passive: true });
   // a short pointer for a player's very first hero (Phase 8, step 4), until "Got it" is tapped; remembered on the phone, not in the save
   const WELCOMED = 'realmwalker2.welcomed';
   const welcomed = () => { try { return localStorage.getItem(WELCOMED) === '1'; } catch { return false; } };
@@ -354,10 +355,18 @@ export function mountMap(section, app) {
   const levelLine = el('div', { className: 'split' });
   const xpBar = bar('xp');
   const nextRoll = el('p', { className: 'sub' });
+  // the hero at work comes first (the UI pass, item 6): the line on top, the scene, then in a run its rooms and what is banked, then the
+  // row of what waits, the map, and the hero's level under it. Wide enough, the map stands beside the rest (css/map.css)
+  const underScene = el('div', { className: 'card' }, runBox);
+  const numbers = el('div', { className: 'card' }, levelLine, xpBar, rates, nextRoll);
+  const underWrap = el('div', { className: 'pad map-under', hidden: true }, underScene);
   section.append(
-    el('div', { className: 'pad map-top' }, now, welcome, decreeNote, waiting, frame),
+    el('div', { className: 'pad map-top' }, now),
     el('div', { className: 'scene-wrap' }, scene.node, runScene.node, where, sceneClock, el('div', { className: 'scene-task' }, task, el('div', { className: 'beat-row' }, beatBar, beatClock))),
-    el('div', { className: 'pad' }, el('div', { className: 'card' }, runBox, levelLine, xpBar, rates, nextRoll)));
+    underWrap,
+    el('div', { className: 'pad map-waits' }, welcome, waiting),
+    el('div', { className: 'pad map-land' }, frame),
+    el('div', { className: 'pad map-numbers' }, numbers));
 
   let picked = null; // the card on show: { region, zone }, { region, zone, run } or { place }
   let approach = null; // the approach picked on the run card (from the save's last choice when the card opens)
@@ -368,7 +377,6 @@ export function mountMap(section, app) {
   let sheetKey = '';
   let nowKey = '';
   let waitKey = '';
-  let decreeKey = null;
   let svgNow = null;
   let shown = LAYOUTS.world; // the layout drawn
   let view = null; // 'world' or a region's id; null until the first update, then the hero's region
@@ -688,10 +696,12 @@ export function mountMap(section, app) {
     if (picked?.place) {
       const pl = PLACES.find((x) => x.id === picked.place);
       const town = pl.id === 'town';
-      const head = el('div', { className: 'card-head' }, el('h2', { textContent: pl.name }), el('p', { className: 'thread', textContent: pl.text }));
+      const head = el('div', { className: 'card-head' }, town ? null : el('h2', { textContent: pl.name }), town ? el('p', { className: 'thread', textContent: pl.text }) : explain('keep', KEEP_TEXT.lead, KEEP_TEXT.intro));
       if (town) {
         const tab = TOWN_TABS.find((t) => t.id === townTab);
-        put(body, strip('fields', 'Millbrook'), head, heraldPart(hero), townBar(hero), el('section', { className: 'card-part town-pane', attrs: { role: 'tabpanel', 'aria-label': tab.name } }, tab.card()));
+        // the places first, so each one's first button is on the screen (the UI pass, item 5); the herald and the town at the foot
+        put(body, townBar(), el('section', { className: 'card-part town-pane', attrs: { role: 'tabpanel', 'aria-label': tab.name } }, tab.card()),
+          el('div', { className: 'town-foot' }, heraldPart(hero), strip('fields', 'Millbrook'), head));
       } else put(body, head, keepScene(hero), guildPart(),
         part(KEEP_TEXT.buildings, icon('keep', 'icon gmark'), buildingsPart(save, app)));
       return;
@@ -720,8 +730,8 @@ export function mountMap(section, app) {
     body.style.setProperty('--region', r.color);
   }
 
-  // Millbrook's card: a row of tabs, one for each place in town (six from Phase 6, so the Blacksmith's tab says "Smith"), held at the top of the card while it scrolls, with the
-  // hero's gold and dust beneath them; under it the place picked (the shop when the card first opens).
+  // Millbrook's card: a row of tabs, one for each place in town (six from Phase 6, so the Blacksmith's tab says "Smith"), first in the card and held
+  // there while it scrolls, under the hero's gold and dust; then the place picked (the shop when the card first opens), and the herald at its foot.
   const TOWN_TABS = [
     { id: 'shop', name: 'Shop', mark: 'coin', cls: 'smark', card: () => shopCard(save, app) },
     { id: 'smith', name: 'Blacksmith', short: 'Smith', mark: 'anvil', cls: 'smark', card: () => smithCard(save, app, () => sheet.refresh(fillCard)), dot: () => canCraft(save) },
@@ -732,28 +742,21 @@ export function mountMap(section, app) {
     { id: 'arena', name: 'Arena', mark: 'fight', cls: 'amark', card: () => arenaCard(save, { arena: () => { sheet.hide(); app.arena(); } }) },
   ];
   let townTab = 'shop';
-  let purseGold = null, purseDust = null; // kept up to date every second, without redrawing the card
-  function townBar(hero) {
-    purseGold = el('b', { textContent: num(hero.gold) });
-    purseDust = el('b', { textContent: num(hero.dust) });
-    // the gold and dust on top, beside the card's close button, so the tabs beneath are never under it
+  // The town's name beside the card's close button, so the tabs beneath are never under it. (The hero's gold and dust are in the header,
+  // which stays lit over the card.)
+  function townBar() {
     return el('div', { className: 'town-bar' },
-      el('div', { className: 'town-purse' },
-        el('span', { className: 'purse-gold' }, icon('coin', 'icon smark'), purseGold, ' gold'),
-        el('span', { className: 'purse-dust' }, icon('spark', 'icon emark'), purseDust, ' dust')),
+      el('h2', { className: 'town-name', textContent: 'Millbrook' }),
       el('div', { className: 'town-tabs', attrs: { role: 'tablist', 'aria-label': 'Places in Millbrook' } }, TOWN_TABS.map((t) =>
-        el('button', { type: 'button', className: `town-tab${t.dot?.() ? ' dot' : ''}`, attrs: { role: 'tab', 'aria-selected': String(t.id === townTab) }, onclick: (e) => pickTown(t.id, e.currentTarget) },
+        el('button', { type: 'button', className: `town-tab${t.dot?.() ? ' dot' : ''}`, attrs: { role: 'tab', 'aria-selected': String(t.id === townTab) }, onclick: () => pickTown(t.id) },
           icon(t.mark, `icon ${t.cls}`), el('span', { textContent: t.short ?? t.name, attrs: t.short ? { 'aria-label': t.name } : {} })))));
   }
-  // a new place starts at its top: if the card was scrolled past the tabs, it goes back to just under them
-  function pickTown(id, node) {
+  // a new place starts at its top
+  function pickTown(id) {
     if (id === townTab) return;
     townTab = id;
-    const body = node.closest('.sheet-body');
     sheet.refresh(fillCard);
-    const tabs = body.querySelector('.town-bar'), head = tabs.previousElementSibling;
-    const under = head.offsetTop + head.offsetHeight + parseFloat(getComputedStyle(body).rowGap || 0) - body.offsetTop;
-    if (body.scrollTop > under) body.scrollTop = under;
+    sheet.toTop();
   }
 
   // The World Boss section of a region's card (Phase 6, step 5): the rung that stirs here, a row that opens its card; before the
@@ -791,6 +794,8 @@ export function mountMap(section, app) {
     return node;
   }
   const toGuild = () => { guildUnfolded = true; openCard({ place: 'keep' }); };
+  // the town's card at the herald reading the day's decree (the Map's tile)
+  const toHerald = () => { openCard({ place: 'town' }); sheet.seek('.town-foot', '.town-bar'); };
   // the town's card on the enchanter's tab (the Map's tile of set pieces to draw)
   const toEnchanter = () => { townTab = 'enchanter'; openCard({ place: 'town' }); };
   // What a zone, run or chapter pays, at a glance: "18.2k XP · 910 gold an hour", "40 min · 52.1k XP · 2.6k gold".
@@ -825,7 +830,7 @@ export function mountMap(section, app) {
     const running = a.kind === 'run';
     row.append(el('div', { className: 'zone-more' },
       el('p', { className: 'blurb', textContent: z.blurb }),
-      open ? el('p', { className: 'sub', textContent: `${num(xpRate(hero, z))} XP and ${num(goldRate(hero, z))} gold an hour; about ${Math.round(dropChance(hero, z) * 30 * 10) / 10} finds an hour.` }) : null,
+      open ? el('p', { className: 'sub', textContent: `About ${Math.round(dropChance(hero, z) * 30 * 10) / 10} finds an hour.` }) : null,
       !open ? el('p', { className: 'locked-note' }, icon('lock'), el('span', { textContent: `Opens at level ${z.level}.` }))
         : running ? btn(`${hero.name} is in ${inLine(playing(a).name)}`, null, 'btn wide', { disabled: true })
           : a.kind === 'dig' ? btn(fill(MAP_TEXT.digging, { zone: inLine(ZONE_BY_ID[a.zone].name) }), null, 'btn wide', { disabled: true })
@@ -1369,23 +1374,11 @@ export function mountMap(section, app) {
     }
 
     welcome.hidden = welcomed() || save.hall.length > 0; // only for the first hero a player makes
-    // the day's decree (Phase 6, step 2), under the top line; tapping it opens Millbrook's card at the herald
-    if (hero.decree !== decreeKey) {
-      decreeKey = hero.decree;
-      const strip = decreeStrip(hero, () => openCard({ place: 'town' }));
-      decreeNote.hidden = !strip;
-      put(decreeNote, strip);
-    }
-
-    // what waits for the player. The story told: the hero may retire (Phase 7; not in a run, on the sand or in a duel). The fork,
-    // once reached (it waits until a run is over), or with none waiting the skill points to spend (not in a run). Sealed finds and
-    // encounters on the road, in a run too (opening a find changes only the look; the road's card says it waits).
-    // (a vow against evolving or learning keeps its notice quiet: js/vows.js)
-    const options = holds(hero, 'old_road') ? [] : evolveOptions(hero);
-    const points = options.length || running || holds(hero, 'untaught') ? 0 : pointsToSpend(hero);
-    const sealed = sealedSlots(hero).length, road = hero.road.length, retire = !retireBlocked(save);
-    const toDraw = running ? 0 : piecesToDraw(hero).length; // set pieces whose sigils the enchanter can draw (not in a run)
-    const wk = `${hero.id}|${retire}|${options.join()}|${running}|${points}|${sealed}|${road}|${toDraw}|${errandKey(save)}|${digging}|${mapSig(save)}`;
+    // what waits for the player (js/ui/waiting.js). The story told: the hero may retire (Phase 7; not in a run, on the sand or in a
+    // duel). Sealed finds and encounters on the road, in a run too (opening a find changes only the look; the road's card says it
+    // waits). Then the day's decree; tapping it opens Millbrook's card at the herald.
+    const { fork: options, points, sealed, toDraw, road, retire } = waitingOn(save);
+    const wk = `${hero.id}|${retire}|${options.join()}|${running}|${points}|${sealed}|${road}|${toDraw}|${errandKey(save)}|${digging}|${mapSig(save)}|${hero.decree}`;
     if (wk !== waitKey) {
       waitKey = wk;
       const tile = (ic, title, sub, go) => el('button', { type: 'button', className: 'wait-tile', onclick: go, disabled: !go }, icon(ic, 'icon'), el('span', {}, el('b', { textContent: title }), el('small', { textContent: sub })));
@@ -1398,9 +1391,11 @@ export function mountMap(section, app) {
         backNow(save).length ? tile('guild', backTitle(save), 'from an errand', () => app.errandsBack()) : null,
         save.map && !digging ? tile(KMARK.map, MAP_TEXT.title, mapKnown(save.map) ? 'one place left' : `${save.map.pieces} of 4 pieces`, () => app.map()) : null,
         retire ? tile('laurel', 'Retire', 'the story is told', () => app.retire()) : null,
+        decreeStrip(hero, toHerald),
       ].filter(Boolean);
       waiting.hidden = !tiles.length;
       put(waiting, tiles);
+      requestAnimationFrame(more);
     }
 
     // the map
@@ -1421,7 +1416,6 @@ export function mountMap(section, app) {
     // (and when the enchanter, the smith, the shop or the tavern has worked, or what can be afforded has changed)
     const ck = picked?.run ? `${key}|${errandKey(save)}|${Object.values(hero.carry).join()}|${JSON.stringify(hero.sigils)}` : picked?.rival ? `${key}|${rivalKey(save)}` : picked?.place === 'town' ? `${key}|${Math.floor(save.clock / 60000)}|${townKey(save)}|${arenaKey(save)}` : picked?.place === 'keep' ? `${key}|${hero.gold >= (hireFee(hero) ?? Infinity)}|${keepKey(hero)}|${vowKey(hero)}|${errandKey(save)}` : key;
     if (sheet.open && ck !== sheetKey) { sheetKey = ck; sheet.refresh(fillCard); }
-    if (sheet.open && picked?.place === 'town' && purseGold) { setText(purseGold, num(hero.gold)); setText(purseDust, num(hero.dust)); }
 
     // the scene and the numbers
     const falling = fallen && Date.now() < fallen.until && !running && !fighting && !dueling;
@@ -1469,6 +1463,10 @@ export function mountMap(section, app) {
       beatBar.set(digging ? a.elapsed / DIG_SECONDS : resting ? a.elapsed / a.restFor : a.beat / BEAT);
       roomLeft(null);
     }
+    // in a run, a duel, a fight, a rest or a dig its numbers stand right under the scene; questing's wait under the map
+    const plainly = questing || a.kind === 'camp', host = plainly ? numbers : underScene;
+    underWrap.hidden = plainly;
+    if (rates.parentNode !== host) host.append(rates, nextRoll);
     runBox.hidden = !running;
     if (running) drawRunBox(hero, a, d, rooms);
     const need = xpToNext(hero.level);

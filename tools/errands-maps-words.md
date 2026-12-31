@@ -520,7 +520,7 @@ A map uses four of its zone's six riddles, one for each piece, vague ones first:
 - From the Cabinet: free to show.
 - The Cabinet
 - Things your heroes have dug up. They belong to all of them, and to the ones who come after.
-- Still buried somewhere in {region}.
+- {n} still buried in {region}.
 - Dug up by {hero}, level {n}.
 
 Digging in the wrong place, one of:
