@@ -1898,6 +1898,8 @@ version 23, no balance change (nothing retuned: the simulated player swears none
 - Readings by Claude, told to Rob: Solitude is broken by taking a companion along, not only by the run after it, since nobody can be sent home; a hire or a
   spared rival stays behind. The Straight Road also shuts the Forgotten Beyond. The Settled Score is broken by setting out on chapter 10 unsettled.
 - `check.mjs` section 38. Passed Rob's phone test (22 December 2026).
+- Asked by Rob (1 January 2027): "On the vow selection screen when starting a new game, show which of the vows a player has already accomplished." The rite's vow step counts them ("Kept so far: 4 of 11.") and each vow already
+  kept is a green card, ticked, with the first hero who kept it ("Kept by Brynn Ashford"; `vowKeeper` in `js/vows.js`, read by Every Word Kept's list too). It may be sworn again. Before, only a grey "Kept before" after the difficulty. No save change.
 
 ## Errands and treasure maps, step 2: the words and the looks
 Built 22 December 2026 at Rob's word, for him to read and judge; no save, balance or game change. `tools/errands-maps-words.md` holds the 96 errand lines (and six for a
@@ -1983,6 +1985,8 @@ balance change; the words (`PART_TEXT` in `data/achievements.js`) are Claude's:
 - `check.mjs` section 44.
 
 ## Status
+- The vows already kept, shown on the rite's vow step (1 January 2027), built and pushed, waiting for Rob's phone test. Tested in the browser at 375 x 812, 320 x 568 and 812 x 375 with none kept, four kept by three heroes and all eleven:
+  the count, the ticks, picking a kept vow and a new one, on to the creation screen; nothing wider than the card, no page errors.
 - What an achievement is made of (1 January 2027) built and pushed, waiting for Rob's phone test. Tested in the browser at 375 x 812, 320 x 568 and 812 x 375 with a level-66 Raider two heroes into the Hall: every drop-down opened,
   staying open as the game runs, 20 of 20 slow taps working while the hero quests; no button under 44 px, nothing wider than its card, no page errors.
 - The UI pass (31 December 2026) built and pushed, waiting for Rob's phone test. Tested in the browser at 375 x 812, 320 x 568, 812 x 375, 667 x 375, 820 x 1180 and 1366 x 768 with saves of

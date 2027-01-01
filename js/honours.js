@@ -29,7 +29,7 @@ import { lookFrom } from './looks.js';
 import { lineOf } from './rules.js';
 import { campaignDone, storyOf } from './runs.js';
 import { renownTitle } from './legacy.js';
-import { settleVows, vowsKept } from './vows.js';
+import { settleVows, vowsKept, vowKeeper } from './vows.js';
 import { VOW_IDS, VOWS } from '../data/vows.js';
 
 const MYTHIC = RARITIES.length - 1;
@@ -155,8 +155,8 @@ const PARTS = {
   buildings: (save) => BUILDINGS.map((b) => { const n = save.hero?.keep[b.id] ?? 0; return [n >= MAX_LEVEL, b.name, fill(T.level, { n, all: MAX_LEVEL })]; }),
   page: (save) => { const counts = bookCounts(save.book); return BOOK_PAGES.filter(([id]) => counts[id]).map(([id, name]) => [counts[id][0] >= counts[id][1], name, fill(T.filled, { n: counts[id][0], all: counts[id][1] })]); },
   vows: (save) => VOWS.map((v) => {
-    const by = firstBy(save, (h) => h.vows.some((x) => x.id === v.id && x.state === 'kept'));
-    return [!!by, cap(v.name), by ?? (save.hero?.vows.some((x) => x.id === v.id && !x.state) ? fill(T.holding, { name: save.hero.name }) : v.line)];
+    const name = vowKeeper(save, v.id);
+    return [!!name, cap(v.name), name ? fill(T.by, { name }) : (save.hero?.vows.some((x) => x.id === v.id && !x.state) ? fill(T.holding, { name: save.hero.name }) : v.line)];
   }),
   // dug up by name; the rest by region only, as in the Cabinet
   treasures: (save) => {

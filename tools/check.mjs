@@ -98,7 +98,7 @@
 //      against a second at a time and through the save string, the rite, a save from version 23 loads.
 //  38. The vows: sworn at the rite only, one at a time until one has been kept, then two; each broken by what it forbids and asked about
 //      first, never by the game putting a find on; the same in one call as a second at a time; kept when the story is told; they
-//      change no power, chance, pay or dice; a save from version 22 loads.
+//      change no power, chance, pay or dice; the rite ticks those already kept; a save from version 22 loads.
 //  41. Treasure maps: the pieces and the places they leave, rumours, the dig (one call against a second at a time), the Cabinet and its
 //      looks, the rite, no chance or bonus changed, a save from version 24 loads.
 //  42. Crafting at the smith: a chance to beat the best found that rises with what is spent, never sure, never Mythic, the odds shown the
@@ -212,7 +212,7 @@ import { foeCanvas, foeBitmap, firstCanvas } from '../js/ui/foes.js';
 import { MONSTER_FORMS, KINDS as MONSTER_KINDS, formOf, sizeOf, monsterPixels } from '../js/ui/monster-px.js';
 import { PROP_LOOKS, propPixels } from '../js/ui/prop-px.js';
 import { VOWS, VOW_IDS, VOW_BY_ID } from '../data/vows.js';
-import { breaks, sworn, vowsAllowed } from '../js/vows.js';
+import { breaks, sworn, vowsAllowed, vowKeeper, vowsKept } from '../js/vows.js';
 import { wear } from '../js/actions.js';
 import { STORY_BY_ID } from '../data/stories.js';
 import { TREASURES, TREASURE_IN, RIDDLES, treasureRefs } from '../data/treasures.js';
@@ -4466,6 +4466,14 @@ console.log('\n38. The vows: something a new hero swears at the rite and holds t
     const back = importSave(exportSave(s));
     check(told && free && isEarned(s, 'vow_solitude') && !isEarned(s, 'every_word_kept') && s.hall.at(-1).vows[0]?.state === 'kept' && vowsAllowed(s) === 2 && s.hero.vows.length === 2 && same(s, back) && unlisted(toStored(s)).length === 0,
       'the story told, the vow is kept and the hero free of it; the seal goes to the Hall, the title is earned, and the next hero swears two');
+    // the rite's card and Every Word Kept tick the same vows, with the first hero who kept each; one sworn, or broken, is not kept
+    {
+      const t = structuredClone(s), word = ACHIEVEMENT_BY_ID.every_word_kept;
+      t.hero.vows = [{ id: 'old_road', state: 'broken', level: 20 }, { id: 'untaught', state: '', level: 0 }, { id: 'solitude', state: 'kept', level: 0 }];
+      check(VOW_IDS.every((id) => vowKeeper(old, id) === null) && VOW_IDS.every((id) => vowKeeper(t, id) === (id === 'solitude' ? 'Wenna Holt' : null)) && vowsKept(t).join() === 'solitude' &&
+        partsOf(t, word).done.map((x) => `${x.name} ${x.note}`).join() === 'Solitude by Wenna Holt' && partsOf(t, word).left.length === 10,
+        'the vow step ticks the vows already kept, and only those, each with the first hero who kept it');
+    }
     s.hall.at(-1).vows = sworn(VOW_IDS).map((v) => ({ ...v, state: 'kept' }));
     check(COUNTS.vows(s) === ACHIEVEMENT_BY_ID.every_word_kept.need, 'all eleven kept across heroes earn Every Word Kept');
   }

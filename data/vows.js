@@ -32,7 +32,9 @@ export const VOW_TEXT = {
   two: 'A hero of yours has kept their word, so this one may swear two.',
   none: 'No vow',
   noneLine: 'They set out as any hero does.',
-  keptBefore: 'Kept before',
+  keptBy: 'Kept by {name}', // the first hero of the save who kept it
+  tally: 'Kept so far: {n} of {all}.',
+  tallyNone: 'No hero of yours has kept one yet.',
   from: 'They swear {vows}.', // the creation screen
   ask: 'This breaks the Vow of {vow}. {first} has kept it since level 1.',
   may: 'This could break the Vow of {vow}. {first} has kept it since level 1.',

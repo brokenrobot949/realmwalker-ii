@@ -997,6 +997,15 @@ select.pick:focus, input.text-input:focus { outline: none; border-color: var(--s
 .rite-vow { display: flex; align-items: center; gap: 10px; text-align: left; }
 .rite-vow-text { display: grid; gap: 2px; flex: 1; }
 .rite-vow .sub { margin: 0; }
+/* those a hero of the save has kept (Rob's ask, 1 January 2027): a green card, ticked, with who kept it; the count above the list */
+.rite-vow.kept { background: linear-gradient(90deg, rgba(79, 158, 92, 0.2), rgba(79, 158, 92, 0.07)), var(--bg-2); }
+.rite-vow.kept:not([aria-pressed='true']) { border-color: var(--green); }
+.rite-vow-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 10px; }
+.rite-keptby, .rite-tally { display: flex; align-items: center; gap: 5px; }
+.rite-keptby { font-size: 0.82rem; overflow-wrap: anywhere; }
+.rite-tally { margin: 10px 0 0; }
+.rite-keptby .icon, .rite-tally .icon { flex: none; color: var(--green); }
+.rite-keptby .icon svg, .rite-tally .icon svg { display: block; width: 16px; height: 16px; }
 .rite-hard { font-size: 0.78rem; color: var(--green); }
 .rite-hard.hard { color: var(--gold); }
 .rite-hard.punishing { color: var(--red-text); }

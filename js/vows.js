@@ -39,6 +39,8 @@ export const refuses = (hero, item) => breaks(hero, 'wear', item).length > 0;
 
 // The vows kept over the whole save, each once: the legends' and the living hero's.
 export const vowsKept = (save) => [...new Set([...save.hall, save.hero].filter(Boolean).flatMap((h) => h.vows.filter((v) => v.state === 'kept').map((v) => v.id)))];
+// The first hero of the save who kept a vow, by name, the legends before the living hero; null if nobody has. The rite's card and Every Word Kept say it.
+export const vowKeeper = (save, id) => [...save.hall, save.hero].filter(Boolean).find((h) => h.vows.some((v) => v.id === id && v.state === 'kept'))?.name ?? null;
 // How many the next hero may swear: one, or two once a hero of the save has kept one.
 export const vowsAllowed = (save) => (vowsKept(save).length ? VOWS_MOST : 1);
 export const canSwear = (save, ids) => ids.length <= vowsAllowed(save) && new Set(ids).size === ids.length && ids.every((id) => VOW_BY_ID[id]);

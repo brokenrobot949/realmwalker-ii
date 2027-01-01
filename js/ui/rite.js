@@ -18,7 +18,7 @@ import { el, put, btn, num } from './dom.js';
 import { icon } from './icons.js';
 import { sealSvg } from './seal.js';
 import { VOWS, VOW_BY_ID, VOW_TEXT } from '../../data/vows.js';
-import { vowsAllowed, vowsKept } from '../vows.js';
+import { vowsAllowed, vowsKept, vowKeeper } from '../vows.js';
 
 const fill = (text, vals) => text.replace(/\{(\w+)\}/g, (m, k) => (vals[k] ?? m));
 const FAMILY_ONE = { sword: 'a sword', axe: 'an axe', bow: 'a bow', staff: 'a staff', dagger: 'a dagger' };
@@ -82,17 +82,24 @@ export function showRite(root, { save, onDone }) {
         btn(boon ? `Leave ${BOON_BY_ID[boon].name.replace(/^The /, 'the ')}` : 'Pick one of the three', () => { if (boon) { step = 2; draw(); } }, 'btn primary wide', boon ? {} : { disabled: true }),
         btn('Back', () => { step = 0; draw(); }, 'btn wide'));
     } else if (step === 3) {
-      const most = vowsAllowed(save), before = vowsKept(save);
+      const most = vowsAllowed(save), n = vowsKept(save).length;
       // one vow: a tap picks it in place of the last; two allowed: a tap adds it or takes it off, the oldest making room
       const pick = (id) => { vows = vows.includes(id) ? vows.filter((v) => v !== id) : [...vows, id].slice(-most); draw(true); };
       const card = (on, onclick, ...kids) => el('button', { type: 'button', className: 'rite-boon rite-vow', attrs: { 'aria-pressed': String(on) }, onclick }, kids);
       put(body, steps(), head(VOW_TEXT.head),
         el('p', { className: 'sub', textContent: VOW_TEXT.intro }), most > 1 ? el('p', { className: 'sub', textContent: VOW_TEXT.two }) : null,
+        el('p', { className: 'rite-tally' }, n ? icon('check', 'icon') : null, n ? fill(VOW_TEXT.tally, { n, all: VOWS.length }) : VOW_TEXT.tallyNone),
         el('div', { className: 'rite-boons' },
           card(!vows.length, () => { vows = []; draw(true); }, el('span', { className: 'rite-vow-text' }, el('b', { textContent: VOW_TEXT.none }), el('span', { className: 'sub', textContent: VOW_TEXT.noneLine }))),
-          VOWS.map((v) => card(vows.includes(v.id), () => pick(v.id), sealSvg(v.id, 40),
-            el('span', { className: 'rite-vow-text' }, el('b', { textContent: `The Vow of ${v.name}` }), el('span', { className: 'sub', textContent: v.line }),
-              el('span', { className: `rite-hard ${v.hard.toLowerCase()}`, textContent: `${v.hard}${before.includes(v.id) ? ` · ${VOW_TEXT.keptBefore}` : ''}` }))))),
+          VOWS.map((v) => {
+            const name = vowKeeper(save, v.id); // already kept by a hero of the save: ticked, and it may be sworn again
+            const b = card(vows.includes(v.id), () => pick(v.id), sealSvg(v.id, 40),
+              el('span', { className: 'rite-vow-text' }, el('b', { textContent: `The Vow of ${v.name}` }), el('span', { className: 'sub', textContent: v.line }),
+                el('span', { className: 'rite-vow-foot' }, el('span', { className: `rite-hard ${v.hard.toLowerCase()}`, textContent: v.hard }),
+                  name ? el('span', { className: 'rite-keptby' }, icon('check', 'icon'), fill(VOW_TEXT.keptBy, { name })) : null)));
+            if (name) b.classList.add('kept');
+            return b;
+          })),
         el('div', { className: 'go-bar' }, btn(vows.length ? `Swear ${vows.length > 1 ? 'both' : 'it'}, and make the new hero` : 'Make the new hero', () => { close(); onDone({ boon, kept, vows }); }, 'btn primary wide'),
           btn('Back', () => { step = 2; draw(); }, 'btn wide')));
     } else {
