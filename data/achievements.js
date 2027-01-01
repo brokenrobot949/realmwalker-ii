@@ -59,6 +59,30 @@ export const ACHIEVEMENTS = [
 export const ACHIEVEMENT_IDS = ACHIEVEMENTS.map((x) => x.id);
 export const ACHIEVEMENT_BY_ID = Object.fromEntries(ACHIEVEMENTS.map((x) => [x.id, x]));
 
+// The drop-down under an achievement made of named parts (`partsOf` in js/honours.js): what is done, and what is still to do. A rung of
+// the ladder not felled is only its place, and a treasure not dug up only its region, as in the Bestiary and the Cabinet.
+export const PART_TEXT = {
+  open: "What's done and what's left",
+  done: 'Done',
+  left: 'Still to do',
+  by: 'by {name}',
+  evolve: 'from {from}, at level {n}',
+  telling: '{name} is telling it: {n} of {all} chapters',
+  rung: 'Rung {n}',
+  rungDone: 'rung {n}',
+  rungLeft: 'in {zone}',
+  anywhere: 'Anywhere on the road',
+  met: '{n} of {all} met',
+  level: 'level {n} of {all}',
+  filled: '{n} of {all}',
+  holding: '{name} is keeping it',
+  buried: '{n} still buried',
+  closest: 'Closest: the {set} set.',
+  sigil: '{slot} sigil',
+  sigilDrawn: 'drawn, not carried',
+  sigilNot: 'not drawn yet',
+};
+
 export const TITLE_TEXT = {
   earned: 'Achievement: {achievement}. {name} may now be called {title}.', // the Chronicle, a highlight under a laurel
   renown: 'People have started calling {name} {title}.',

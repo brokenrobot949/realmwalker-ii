@@ -385,7 +385,8 @@ and veil), Credits.
   `bookCounts`, `bookPercent`, `rivalsMet`, `seePieces`, `recall` (a save from before version 18). `data/bestiary.js` the pages, their
   entries and words; `data/achievements.js` the 51 achievements (twelve for the vows, two for the treasures) and `TITLE_TEXT`. `titleOf(hero)` in `js/legacy.js` is the title shown
   (an achievement's, picked with `setTitle` in `js/actions.js`, else renown's). `js/ui/bestiary.js` (`mountBestiary`: six pages with
-  their counts), `js/ui/achievements.js` (`mountAchievements`; `showTitles`, the picker the Hero tab's "Change" opens). The crest
+  their counts), `js/ui/achievements.js` (`mountAchievements`; `showTitles`, the picker the Hero tab's "Change" opens).
+  `partsOf(save, a)` in `js/honours.js` names what an achievement is made of, done and still to do (see "What an achievement is made of"). The crest
   (`js/ui/crest.js`) and the title stand by the name in the header, on the Hero tab and on the Hall's plaques.
 - The six stories (Phase 7, step 5): `data/stories.js` (`STORIES`, the Footprints North first; `STORY_BY_ID`; `STORY_RUNS`, the fifty later
   chapters, each a run in `RUN_BY_ID` but not `RUNS`, with `arc`, its story, and `spot`, the campaign chapter whose place on the map and
@@ -1970,7 +1971,20 @@ add or offer it). Built the same day; no save or balance change. Where it differ
 18. Creation's class step has a stage wide enough for the Squire's swing (`widen` in `js/ui/create.js`).
 - `check.mjs` section 43.
 
+## What an achievement is made of
+Asked by Rob (1 January 2027): "For achievements like Every Road, add a drop down that shows what parts of the achievement have already been accomplished and what parts still need to be done." No save or
+balance change; the words (`PART_TEXT` in `data/achievements.js`) are Claude's:
+- Ten achievements made of named parts have a drop-down, "What's done and what's left", on the Achievements page until they are earned: Every Road (the eighteen classes, who first chose each, or the class and level it comes from), Every Tale (the
+  stories, and how far the one being told has come), the Top of the Ladder, the Full Guild, Road-Wise (a place at a time), the Builder (each building's level), Every Page, Every Word Kept (what each vow asks), the Full Cabinet, and Matched (the set
+  nearest to done). Plain counts (50 dungeons) have none.
+- It tells no secret: a rung not felled is only its number and zone, a treasure not dug up only its region.
+- `PARTS` in `js/honours.js` stands beside `COUNTS`: **an achievement whose count changes, or a new one made of named things, needs its parts changed too**.
+- `js/ui/achievements.js` keeps each row and redraws one only when what it says has changed. The page was rebuilt every time gold or XP moved, and a tap that met a rebuild was lost (4 of 20 in a test; none since).
+- `check.mjs` section 44.
+
 ## Status
+- What an achievement is made of (1 January 2027) built and pushed, waiting for Rob's phone test. Tested in the browser at 375 x 812, 320 x 568 and 812 x 375 with a level-66 Raider two heroes into the Hall: every drop-down opened,
+  staying open as the game runs, 20 of 20 slow taps working while the hero quests; no button under 44 px, nothing wider than its card, no page errors.
 - The UI pass (31 December 2026) built and pushed, waiting for Rob's phone test. Tested in the browser at 375 x 812, 320 x 568, 812 x 375, 667 x 375, 820 x 1180 and 1366 x 768 with saves of
   versions 9, 21, 22, 24 and 25 and a new hero: every tab and sub-tab, Millbrook's six places, the keep, eight map cards each, the walk from the away card, Back, a story card
   waiting for a sheet, creation; no button under 44 px, nothing wider than the screen, never two solid gold buttons at once, no page errors; saves of versions 1 to 25 load.

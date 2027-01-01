@@ -105,6 +105,8 @@
 //      odds rolled, a piece that falls short, one a day, no game dice, nothing carried over from the old piece, the bag keeping it safe, the vows, a save from version 25 loads.
 //  43. The UI pass: "Salvage all" never takes a piece with better base power than what is worn; what waits, and the dots on the tabs; every
 //      card over the game closes as the phone's Back button closes it; the second layout's file is loaded, last.
+//  44. What an achievement is made of (Every Road's classes): the parts done and still to do agree with the count, in old saves and made
+//      ones; earned only when nothing is left; no World Boss not felled and no treasure not dug up is named; reading changes nothing.
 // Prints what it found and exits with an error if any check fails. The careers, gold, gear, dungeons and the class forks
 // are in tools/simulate.mjs; both use the same player (tools/play.mjs).
 
@@ -219,6 +221,7 @@ import { LAYERS as BAKED_LAYERS } from '../data/sprite-layers.js';
 import { CREDITS as ART_CREDITS } from '../data/credits.js';
 import { layerKey as keyOfLayer } from '../js/layer-key.js';
 import { craft } from '../js/actions.js';
+import { partsOf, progressOf as progressNow } from '../js/honours.js';
 import { craftOdds, craftChance, craftMean, craftGold, craftDust, craftBlocked, craftWaits, craftPiece, canCraft, slotShut, toBeat, atTop, toPass } from '../js/craft.js';
 import { noteBest, waitsInBag } from '../js/loot.js';
 import { CRAFT, CRAFT_TEXT } from '../data/town.js';
@@ -4893,6 +4896,46 @@ console.log('\n43. The UI pass');
   check(!deaf.length, `every card over the game answers Escape, so the phone's Back button closes it${deaf.length ? `: not ${deaf.join(', ')}` : ''}`);
   const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8'), sheets = [...page.matchAll(/href="(css\/[^"]+)"/g)].map((m) => m[1]);
   check(sheets.at(-1) === 'css/wide.css' && sheets.every((f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').length > 0), 'the sideways and computer layout is loaded last, over the phone\'s own');
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+console.log('\n44. What an achievement is made of: the parts done and still to do');
+{
+  const made = ACHIEVEMENTS.filter((a) => partsOf(fresh('human', 'squire', 44000), a)), byOf = Object.fromEntries(made.map((a) => [a.of, a]));
+  check(isDeepStrictEqual(made.map((a) => a.id).sort(), ['every_page', 'every_road', 'every_tale', 'every_word_kept', 'full_cabinet', 'full_guild', 'matched', 'road_wise', 'the_builder', 'top_of_the_ladder']),
+    `${made.length} achievements are made of named parts, and the rest are plain counts: ${made.map((a) => a.name).join(', ')}`);
+  // Whether an achievement's parts say what its count says. A place on the road, a page and a region hold several each, told in the note.
+  const first = (p) => Number(p.note.match(/^\d+/)[0]), total = (ps, f) => ps.reduce((n, p) => n + f(p), 0);
+  const agrees = (s, a) => {
+    const { done, left } = partsOf(s, a), all = [...done, ...left], n = COUNTS[a.of](s);
+    if (all.some((p) => !p.name || /undefined|null|NaN|\{/.test(p.name + p.note)) || (left.length === 0) !== (n >= a.need)) return false;
+    if (a.of === 'encounters') return total(all, first) === n && all.length === ZONES.length + 1;
+    if (a.of === 'page') return total(all, first) === total(Object.values(bookCounts(s.book)), ([x]) => x) && all.length === 5;
+    if (a.of === 'treasures') return done.length === n && total(left, first) === TREASURES.length - n;
+    return done.length === n && all.length === a.need;
+  };
+  // no secret told: a World Boss not felled, a treasure not dug up
+  const quiet = (s) => { const t = JSON.stringify(made.map((a) => partsOf(s, a))).toLowerCase(), told = (name) => t.includes(JSON.stringify(name).slice(1, -1).toLowerCase());
+    return BOSSES.every((b) => told(b.name) === s.beaten.includes(`wb_${b.id}`)) && TREASURES.every((x) => told(x.name) === s.cabinet.some((y) => y.id === x.id)); };
+  const olds = readdirSync(new URL('./fixtures/', import.meta.url)).filter((f) => f.endsWith('.json')).map((f) => migrate(JSON.parse(readFileSync(new URL(`./fixtures/${f}`, import.meta.url), 'utf8'))));
+  check(olds.length >= 25 && olds.every((s) => quiet(s) && made.every((a) => agrees(s, a))), `in every one of the ${olds.length} older saves the parts done are exactly the count, and nothing unmet is named`);
+
+  // one of each, part done
+  const s = structuredClone(olds.find((x) => x.hall.length >= 2)), h = s.hero, [l1, l2] = s.hall;
+  Object.assign(l1, { cls: 'paladin', arc: 'footprints' }); Object.assign(l2, { cls: 'berserker', arc: 'footprints' }); s.hall = [l1, l2];
+  Object.assign(h, { cls: 'ranger', arc: 'second_bell', chapters: 4, hired: ['osric', 'nell'] });
+  s.beaten = [...new Set([...s.beaten, WORLD_RUNS[0].id])]; s.cabinet = [{ id: 'good_spoon', by: l1.name, at: s.clock, level: 30 }];
+  l1.vows = [{ id: 'solitude', state: 'kept', level: 0 }, { id: 'untaught', state: 'broken', level: 9 }]; l2.vows = []; h.vows = [{ id: 'one_try', state: '', level: 0 }];
+  h.keep = { ...h.keep, yard: 10, chapel: 4 }; h.sigils = { rimelock: ['helm', 'boots', 'gloves'], tidebell: ['helm'] }; h.carry = { helm: 'rimelock', armour: '', gloves: '', boots: 'rimelock' };
+  const before = structuredClone(s), of = (k) => partsOf(s, byOf[k]), note = (k, name) => [...of(k).done, ...of(k).left].find((p) => p.name === name)?.note;
+  check(made.every((a) => agrees(s, a)) && quiet(s), 'the same for a save part of the way along each');
+  check(isDeepStrictEqual(of('classes').done.map((p) => p.name), ['Knight', 'Paladin', 'Berserker', 'Ranger']) && of('classes').left.length === 14 && note('classes', 'Knight') === `by ${l1.name}` &&
+    note('classes', 'Dragoon') === 'from Knight, at level 40' && note('classes', 'Thief') === 'from Scout, at level 20', `Every Road: ${of('classes').done.map((p) => p.name).join(', ')} done; the other 14 each with the class it comes from ("Dragoon, ${note('classes', 'Dragoon')}")`);
+  check(note('arcs', 'The Footprints North') === `by ${l1.name}` && /is telling it: 4 of 10 chapters$/.test(note('arcs', 'The Second Bell')) && of('rungs').left[0].name === 'Rung 2' && of('rungs').left[0].note === 'in the Sunken Marsh' &&
+    of('hired').done.length === 2 && note('buildings', 'The Chapel') === 'level 4 of 10' && note('vows', 'Solitude') === `by ${l1.name}` && of('vows').done.length === 1 && note('vows', 'The One Try') === `${h.name} is keeping it` &&
+    of('matched').lead === 'Closest: the Rimelock set.' && note('matched', 'Gloves sigil') === 'drawn, not carried' && note('matched', 'Armour sigil') === 'not drawn yet',
+    `the story being told, the rungs by their place alone ("${of('rungs').left[0].name}, ${of('rungs').left[0].note}"), a building's level, a vow kept, held or broken, and the set nearest to done`);
+  check(isDeepStrictEqual(before, s), 'reading the parts changes nothing in the save, dice included');
 }
 
 console.log(failures ? `\n${failures} check(s) failed.` : '\nAll checks passed.');

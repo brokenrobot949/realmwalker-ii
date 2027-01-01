@@ -10,24 +10,27 @@
 // Totals run across heroes: the legends' records in the Hall and the living hero's own (`COUNTS`), so nothing is counted twice and
 // nothing more needs saving. `recall` fills the Bestiary for a save from before it, as far as the save remembers.
 
-import { ZONES } from '../data/zones.js';
+import { ZONES, REGIONS, ZONE_BY_ID } from '../data/zones.js';
 import { RUN_BY_ID, BEYOND } from '../data/dungeons.js';
 import { WORLD_RUNS } from '../data/bosses.js';
 import { ENCOUNTERS } from '../data/encounters.js';
-import { CLASSES } from '../data/classes.js';
+import { CLASSES, TREE } from '../data/classes.js';
 import { RARITIES } from '../data/items.js';
-import { MAX_LEVEL } from '../data/stronghold.js';
-import { SET_SLOTS } from '../data/sets.js';
-import { ACHIEVEMENTS } from '../data/achievements.js';
-import { BOOK_ZONES, BOOK_RUNS, BOOK_FOES, BOOK_BOSSES, BOOK_ENCOUNTERS, BOOK_SETS, BOOK_PIECES, foeId } from '../data/bestiary.js';
+import { MAX_LEVEL, BUILDINGS } from '../data/stronghold.js';
+import { SETS, SET_SLOTS } from '../data/sets.js';
+import { STORIES } from '../data/stories.js';
+import { COMPANIONS } from '../data/companions.js';
+import { TREASURES } from '../data/treasures.js';
+import { ACHIEVEMENTS, PART_TEXT } from '../data/achievements.js';
+import { BOOK_PAGES, BOOK_ZONES, BOOK_RUNS, BOOK_FOES, BOOK_BOSSES, BOOK_ENCOUNTERS, BOOK_SETS, BOOK_PIECES, foeId } from '../data/bestiary.js';
 import { COMPANION_IDS, rankOf } from './guild.js';
-import { setsCarried } from './sets.js';
+import { setsCarried, setCount, sigilsDrawn, hasSigil } from './sets.js';
 import { lookFrom } from './looks.js';
 import { lineOf } from './rules.js';
-import { campaignDone } from './runs.js';
+import { campaignDone, storyOf } from './runs.js';
 import { renownTitle } from './legacy.js';
 import { settleVows, vowsKept } from './vows.js';
-import { VOW_IDS } from '../data/vows.js';
+import { VOW_IDS, VOWS } from '../data/vows.js';
 
 const MYTHIC = RARITIES.length - 1;
 
@@ -122,6 +125,59 @@ export const COUNTS = {
 export const isEarned = (save, id) => save.earned.some((x) => x.id === id);
 // How far an achievement has come, never past what it needs.
 export const progressOf = (save, a) => Math.min(a.need, COUNTS[a.of](save));
+
+// What an achievement made of named parts is made of, by its `of`: `[done, name, note]` for each, in the game's own order, for the
+// drop-down under it (js/ui/achievements.js). Read the same way as its count, so the two never disagree (tools/check.mjs, section 44).
+const fill = (text, vals) => text.replace(/\{(\w+)\}/g, (m, k) => (vals[k] ?? m));
+const lc = (name) => name.replace(/^The /, 'the ');
+const cap = (name) => name.replace(/^./, (c) => c.toUpperCase());
+const T = PART_TEXT;
+// The first hero of the save that `did` it, the legends before the living hero, as a note: "by Brynn Ashford".
+const firstBy = (save, did) => { const h = [...save.hall, save.hero].filter(Boolean).find(did); return h ? fill(T.by, { name: h.name }) : null; };
+const PARTS = {
+  classes: (save) => TREE.flatMap(([start, twenty]) => twenty.flatMap(([mid, forty]) => [[mid, start], ...forty.map((id) => [id, mid])])).map(([id, from]) => {
+    const by = firstBy(save, (h) => lineOf(h.cls).includes(id));
+    return [!!by, CLASSES[id].name, by ?? fill(T.evolve, { from: CLASSES[from].name, n: CLASSES[id].level })];
+  }),
+  arcs: (save) => STORIES.map((s) => {
+    const h = save.hero, by = firstBy(save, (x) => x.arc === s.id && (x !== h || campaignDone(h)));
+    return [!!by, s.name, by ?? (h && storyOf(h).id === s.id ? fill(T.telling, { name: h.name, n: h.chapters, all: s.chapters.length }) : '')];
+  }),
+  // never named until it is felled (Realmwalker's hard rule)
+  rungs: (save) => WORLD_RUNS.map((d) => (save.beaten.includes(d.id) ? [true, cap(d.boss.name), fill(T.rungDone, { n: d.rung })]
+    : [false, fill(T.rung, { n: d.rung }), fill(T.rungLeft, { zone: lc(ZONE_BY_ID[d.zone].name) })])),
+  hired: (save) => COMPANION_IDS.map((id) => [!!save.hero?.hired.includes(id), COMPANIONS[id].name, '']),
+  // a place's together, as in the Bestiary: done once all of its own are met
+  encounters: (save) => [null, ...ZONES].map((z) => {
+    const all = BOOK_ENCOUNTERS.filter((id) => ENCOUNTERS[id].zone === (z?.id ?? null)), n = all.filter((id) => has(save.book.met, id)).length;
+    return [n === all.length, z?.name ?? T.anywhere, fill(T.met, { n, all: all.length })];
+  }),
+  buildings: (save) => BUILDINGS.map((b) => { const n = save.hero?.keep[b.id] ?? 0; return [n >= MAX_LEVEL, b.name, fill(T.level, { n, all: MAX_LEVEL })]; }),
+  page: (save) => { const counts = bookCounts(save.book); return BOOK_PAGES.filter(([id]) => counts[id]).map(([id, name]) => [counts[id][0] >= counts[id][1], name, fill(T.filled, { n: counts[id][0], all: counts[id][1] })]); },
+  vows: (save) => VOWS.map((v) => {
+    const by = firstBy(save, (h) => h.vows.some((x) => x.id === v.id && x.state === 'kept'));
+    return [!!by, cap(v.name), by ?? (save.hero?.vows.some((x) => x.id === v.id && !x.state) ? fill(T.holding, { name: save.hero.name }) : v.line)];
+  }),
+  // dug up by name; the rest by region only, as in the Cabinet
+  treasures: (save) => {
+    const dug = (t) => save.cabinet.find((x) => x.id === t.id);
+    const left = REGIONS.map((r) => [r.name, TREASURES.filter((t) => ZONE_BY_ID[t.zone].region === r.id && !dug(t)).length]).filter(([, n]) => n);
+    return [...TREASURES.filter(dug).map((t) => [true, cap(t.name), fill(T.by, { name: dug(t).by })]), ...left.map(([name, n]) => [false, name, fill(T.buried, { n })])];
+  },
+  // the set nearest to done: the most of its sigils carried, then drawn
+  matched: (save) => {
+    const h = save.hero, set = nearestSet(h);
+    return SET_SLOTS.map((slot) => [!!set && h.carry[slot] === set.id, fill(T.sigil, { slot: cap(slot) }), set && hasSigil(h, set.id, slot) ? (h.carry[slot] === set.id ? '' : T.sigilDrawn) : T.sigilNot]);
+  },
+};
+const nearestSet = (h) => (h ? SETS.filter((s) => sigilsDrawn(h, s.id)).sort((a, b) => setCount(h, b.id) - setCount(h, a.id) || sigilsDrawn(h, b.id) - sigilsDrawn(h, a.id))[0] ?? null : null);
+// The parts of an achievement, done and still to do, with a line above them where one is needed; null for one that is a plain count
+// or that any one of them earns (X Marks It).
+export function partsOf(save, a) {
+  if (!PARTS[a.of] || a.need === 1) return null;
+  const parts = PARTS[a.of](save).map(([done, name, note]) => ({ done, name, note })), set = a.of === 'matched' ? nearestSet(save.hero) : null;
+  return { lead: set ? fill(T.closest, { set: set.word }) : '', done: parts.filter((p) => p.done), left: parts.filter((p) => !p.done) };
+}
 
 // What questing alone moves: looked at every two minutes. The rest only when something that could move it has happened.
 const STEADY = ACHIEVEMENTS.filter((a) => ['gold', 'found', 'xp'].includes(a.of));

@@ -969,6 +969,19 @@ select.pick:focus, input.text-input:focus { outline: none; border-color: var(--s
 .ach-fold summary::after { content: '▼'; font-size: 0.8rem; color: var(--gold); }
 .ach-fold[open] summary::after { content: '▲'; }
 .ach-fold .book-list { margin-top: 8px; }
+/* what an achievement is made of (Every Road's classes): the parts done, then those still to do; notes in sentences (the vows') all go under */
+.ach-parts { margin-top: 5px; }
+.ach-parts summary { border-color: var(--line); background: var(--bg-2); font-family: inherit; font-size: 0.87rem; color: var(--text); }
+.ach-parts > p { margin: 9px 0 0; }
+.ach-parts h4 { margin: 10px 0 4px; font-family: var(--display); font-weight: 400; font-size: 0.92rem; color: var(--gold); }
+.ach-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 5px; }
+.ach-list li { display: grid; grid-template-columns: 17px 1fr; gap: 7px; align-items: start; font-size: 0.87rem; line-height: 1.35; color: var(--text); }
+.ach-list li > .icon svg { width: 15px; height: 15px; margin-top: 2px; }
+.ach-list li > span:last-child { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; column-gap: 10px; min-width: 0; }
+.ach-list small { color: var(--text-dim); }
+.ach-list.under small { flex-basis: 100%; }
+.ach-list.done .icon { color: var(--green); }
+.ach-list.left .icon { color: var(--muted); }
 .show-more { margin-top: 10px; }
 .ach.got { border-color: var(--gold-dim); color: var(--gold); }
 .ach.got b, .ach.got .ach-title { color: var(--gold-bright); }
