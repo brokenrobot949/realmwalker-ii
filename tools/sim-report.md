@@ -665,11 +665,17 @@ safe door, so difficulty and the gold rule are set against a hero who never gamb
 A morning-and-evening career deals with 48 encounters on the way to 60 (every pattern: 51); 
 the tolls take 2.5% of the gold it earns.
 
-Worked out: the safe door's toll averages 0.58 hours of the zone's gold (15% of the outing's gold so far, at most an hour).
-The risky door pays 0.5 hours of the zone's XP and gold and wounds 35% of the time (less with the hero's injury bonuses,
-never below half). One wound changes nothing while questing; it matters in a run, where a second forces a six-hour rest, and
-healing it at the temple costs eight hours of the best zone's gold. So the risky door is worth taking unhurt and between runs, and the safe
-one when hurt or about to go into a run: a choice, not a trap.
+The safe door's toll, when a morning-and-evening player meets it, averages 0.20 hours of the zone's gold (15% of the outing's gold so far, at most an hour; they come early in
+an outing). The risky door pays 0.5 hours of the zone's XP and gold and wounds 12% of the time (less with the hero's injury bonuses, never below half).
+Healing the wound costs 8 hours of the best zone's gold, so for an unhurt hero the doors are worth the same at 15%. It was 35% until 2 January 2027, when it was never worth taking (Rob).
+
+The same runners (the newest dungeon or raid on every look, morning and evening, to level 60), by the door they take. Averages.
+
+| Door | Level 60, day | Against the safe door | Power at 60 | Risky doors | Wounds, all told | Tolls | Temple |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Always the safe door | 7.33 |  | 1,426 | 0.0 | 1.2 | 8,867 | 14,920 |
+| The risky door when unhurt | 7.23 | -1.4% | 1,421 | 11.4 | 2.8 | 1,244 | 31,432 |
+| Always the risky door | 7.30 | -0.4% | 1,413 | 13.7 | 2.8 | 0 | 29,156 |
 
 ## The Nemesis (Real game code)
 
@@ -997,6 +1003,8 @@ The late runs at their Ascended tiers: the typical hero's chance at levels 60, 8
 | met | the Arena: the middle hero's run worth 0.40 times questing's XP, the rest counted (target about 0.4) |
 | met | the Arena: the middle hero's run worth 2.00 times a cleared run's renown an hour, the rest counted (target about 2) |
 | met | hard rule: Arena gold never pays for healing (a run's gold at most 6% of healing its wound) |
+| met | the road: the risky door's 12% is under the 15% where an unhurt hero gains nothing by it |
+| met | the road: taking it when unhurt reaches level 60 no more than 5% sooner (-1.4%), with the same power (-0.4%) |
 | met | World Bosses: rung 1 26% to fell for a typical level-60 hero (target 26%, within 3 points) |
 | met | World Bosses: rung 1 played 2,000 times through catchUp, 25% felled (worked out 26%) |
 | met | gold in every life: at most 3 hours of income held to level 60 (the middle line's most is 1.0) |
@@ -1017,4 +1025,4 @@ The late runs at their Ascended tiers: the typical hero's chance at levels 60, 8
 | met | the Cleric–Necromancer fork for a reborn hero, levels 40 to 59: within 3% (widest -2.6%) |
 | met | the Cleric–Necromancer fork for a reborn hero, levels 60 to 72: within 3% (widest -0.3%) |
 
-Took 492.9 seconds.
+Took 545.1 seconds.

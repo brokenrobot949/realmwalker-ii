@@ -171,7 +171,7 @@ import { kindFor } from '../js/loot.js';
 import { advance } from '../js/sim.js';
 import { BOSSES, WORLD_BOSS, WORLD_RUNS, WORLD_LINES } from '../data/bosses.js';
 import { isWorldBoss, stirring, bossNow, clearWoundChance, ladderOf, injuryChance as injuryChanceOf } from '../js/runs.js';
-import { bossCareer, REBORN } from './simulate.mjs';
+import { bossCareer, REBORN, roadTolls, evenRisk } from './simulate.mjs';
 import { ARENA, FIGHTERS, CHAMPIONS } from '../data/arena.js';
 import { arenaPower, arenaOdds, arenaBlocked, winChance, woundChance, goldCapOf, typicalArena, foePower } from '../js/arena.js';
 import { DECREES, DECREE_BY_ID } from '../data/decrees.js';
@@ -2875,6 +2875,10 @@ console.log('\n21. Phase 6, step 3: encounters on the road');
     const p = riskOf(base.hero);
     check(Math.abs(hurt / N - p) < 0.025 && p === ENCOUNTER.risk,
       `the risky door wounds ${(hurt / N * 100).toFixed(1)}% of ${N} times (its chance for a Human: ${(p * 100).toFixed(0)}%)`);
+    // and it is worth taking unhurt: under the chance at which healing the wound costs all it gains (Rob, 2 January 2027)
+    const tolls = roadTolls(), toll = tolls.reduce((a, b) => a + b, 0) / tolls.length;
+    check(tolls.length > 200 && ENCOUNTER.risk < evenRisk(toll) && ENCOUNTER.risk > evenRisk(toll) / 2,
+      `the risky door's ${(ENCOUNTER.risk * 100).toFixed(0)}% is worth taking unhurt (the doors are even at ${(evenRisk(toll) * 100).toFixed(0)}%, the toll met averaging ${toll.toFixed(2)} hours of gold over ${tolls.length}), but is still a risk`);
     // a second wound: the hero rests at once
     let two;
     for (let i = 0; ; i++) { two = withMet('any:bridge'); two.rng = (two.rng + i * 104729) >>> 0; two.hero.injuries = 1; const ev = meet(two, 'any:bridge', 'risky'); if (ev.find((e) => e.type === 'dare').hurt) { written(ev, two); break; } }

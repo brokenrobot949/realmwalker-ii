@@ -183,7 +183,7 @@ card: the zone's backdrop, the hero at a fork in the road, the encounter's title
 - Lore: one button, "Go on".
 - A boon: one button, "Take it" (the card says what it is: "+{n} gold", "+{n} XP", "+{n} dust", "a find").
 - A dilemma: two buttons. The safe door says its price ("{safe} ({n} gold)"); the risky door says its risk ("{risky}: a 35% chance of a
-  wound, half an hour's XP and gold either way"). Under the doors, the dilemma's warning line.
+  wound, half an hour's XP and gold either way"; 12% since 2 January 2027). Under the doors, the dilemma's warning line.
 - Chronicle, the safe door: "{name} {safe, as a past line}: {n} gold." The risky door: "{name} {risky, past}: +{n} XP, +{n} gold" and, if
   hurt, "and was wounded."
 - Away: "{n} things happened on the road; they wait for you."

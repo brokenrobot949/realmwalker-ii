@@ -24,7 +24,7 @@ import { duelBlocked, duelTerms, rivalAim, rivalShare } from '../js/duel.js';
 import { NEMESIS } from '../data/nemesis.js';
 import { catchUp, act } from '../js/game.js';
 import { SESSION, BEAT, goldRate, xpToNext, evolveOptions, bonuses, classBonusText } from '../js/rules.js';
-import { ENCOUNTER } from '../data/encounters.js';
+import { ENCOUNTER, ENCOUNTERS } from '../data/encounters.js';
 import { RACES } from '../data/races.js';
 import { START_CLASSES, CLASS_PLAY } from '../data/heroes.js';
 import { CLASSES } from '../data/classes.js';
@@ -34,7 +34,7 @@ import { RUNS, RUN_BY_ID, CHAPTERS, BEYOND } from '../data/dungeons.js';
 import { roomChances, clearFrom, runSeconds, runPay, renownFor, surplus, speedOf, roomsOf, roomSeconds, shareSeconds, injuryChance, payZone,
   ESCORT_LEVEL, ROOM_SHARE, REST_BOTH, APPROACHES, APPROACH_IDS, nextChapter, campaignDone, oddsOf, isEndless, canAscend, ascend, ASCENDED, mythicChance,
   PAY_RATE, answers } from '../js/runs.js';
-import { HOUR, DAY, fresh, visit, schedule, PATTERNS, MISSED, readyFor, nextSkill, dice, shopping, reserveOf, noKeep, collector, crafter, craftsOf, carryBest, errander, sendOut, digNow } from './play.mjs';
+import { HOUR, DAY, fresh, visit, schedule, PATTERNS, MISSED, readyFor, nextSkill, dice, shopping, reserveOf, noKeep, collector, crafter, craftsOf, carryBest, errander, sendOut, digNow, darer } from './play.mjs';
 import { keepTotal, BUILDING_IDS } from '../js/stronghold.js';
 import { BUILDING_BY_ID, buildCost } from '../data/stronghold.js';
 import { fxOf } from '../js/skills.js';
@@ -44,7 +44,7 @@ import { SETS, SET_CHANCE, SET_ANSWER_AT, SET_ROLE_AT, SET_HOME_POWER } from '..
 import { setsCarried } from '../js/sets.js';
 import { ARENA, TYPICAL_GEAR } from '../data/arena.js';
 import { arenaOdds, typicalArena, goldCapOf } from '../js/arena.js';
-import { bestZone as heroBestZone, healPrice, REST_ONE, clearWoundChance, stirring, ladderOf, clearChance, bossNow as bossNowOf, renownRate, runPower } from '../js/runs.js';
+import { bestZone as heroBestZone, healPrice, REST_ONE, TITHE, clearWoundChance, stirring, ladderOf, clearChance, bossNow as bossNowOf, renownRate, runPower } from '../js/runs.js';
 import { WORLD_BOSS, WORLD_RUNS, BOSS_BY_ID } from '../data/bosses.js';
 import { duelChance, rivalPower } from '../js/duel.js';
 import { CRAFT } from '../data/town.js';
@@ -494,7 +494,7 @@ export function tuneBond(careers = allRunners()) {
 // else quests. With `campaign`, the player who follows the story: the next chapter whenever it is open, else the
 // newest dungeon or raid, until the campaign is told (or the days run out). Each chapter's tries are counted.
 // With `collect`, the player draws every sigil found and carries the best sets for each run (the Sigils; play.mjs `collector`).
-export function runnerCareer(race, cls, s, { days = CAREER_DAYS, onVisit, campaign = false, collect = false, errands = null } = {}) {
+export function runnerCareer(race, cls, s, { days = CAREER_DAYS, onVisit, campaign = false, collect = false, errands = null, dare = null } = {}) {
   const seed = (campaign ? 8000 : 7000) + 100 * RACE_IDS.indexOf(race) + 10 * CLASS_IDS.indexOf(cls) + s;
   const visits = schedule('twice', NIGHT_MONDAY, days + 7, seed);
   const start = visits[0];
@@ -502,6 +502,7 @@ export function runnerCareer(race, cls, s, { days = CAREER_DAYS, onVisit, campai
   save.tz = 0; // the Daily Decree read (Phase 6, step 2)
   if (collect) collector(save);
   if (errands) errander(save, errands);
+  if (dare) darer(save, dare);
   const out = { race, cls, seed, day: {}, runs: 0, clears: 0, hurt: 0, restHours: 0, tries: {}, firstClear: {}, told: {}, level: {}, bond: {}, setFound: 0 };
   for (const t of visits.slice(1).filter((x) => x <= start + days * DAY)) {
     if (campaign ? campaignDone(save.hero) : save.hero.level >= 60) break;
@@ -731,6 +732,39 @@ function errandSection(say, table, check, runners) {
   check(quick >= -ERRAND_SLACK, `errands: no way of sending them reaches level 60 more than ${ERRAND_SLACK * 100}% sooner (the quickest ${(quick * 100).toFixed(1)}%)`);
   check(held <= IDLE_GOLD_HOURS, `errands: at most ${IDLE_GOLD_HOURS} hours of income held to 60 (the middle career's most ${one(held)})`);
 }
+// The risky door on the road (Phase 6, step 3; 12% since 2 January 2027). What the safe door costs when it is really met, in hours of the
+// zone's gold, for the morning-and-evening player: encounters stop at three waiting, so they come early in an outing, while the toll is small.
+export function roadTolls(heroes = 18, days = 21) {
+  const out = [];
+  for (let i = 0; i < heroes; i++) {
+    const visits = schedule('twice', NIGHT_MONDAY, days, 9700 + i), save = fresh(RACE_IDS[i % RACE_IDS.length], CLASS_IDS[i % CLASS_IDS.length], 9700 + i, visits[0]);
+    for (const t of visits.slice(1)) visit(save, t, null, (sv, at) => {
+      const r = catchUp(sv, at);
+      for (const m of sv.hero.road) if (ENCOUNTERS[m.id].kind === 'dilemma') out.push(m.toll / ZONE_BY_ID[m.zone].goldPerHour);
+      return r;
+    });
+  }
+  return out;
+}
+// The chance of a wound at which the two doors are worth the same to an unhurt hero: the risky one's XP and gold and the toll saved, against healing
+// the wound (four hours' rest, or twice that in gold at the temple, so an hour's XP and an hour's gold count alike).
+export const evenRisk = (toll) => (2 * ENCOUNTER.hours + toll) / (TITHE * REST_ONE / 3600);
+function roadSection(say, table, check) {
+  const run = (dare) => RACE_IDS.flatMap((race) => CLASS_IDS.flatMap((cls) => Array.from({ length: SEEDS }, (_, i) => runnerCareer(race, cls, i + 1, { dare }))));
+  const all = [['Always the safe door', run(null)], ['The risky door when unhurt', run('unhurt')], ['Always the risky door', run('always')]];
+  const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length, st = (cs, k) => mean(cs.map((c) => c.save.hero.stats[k]));
+  const day = (cs) => mean(cs.map((c) => c.day[60]).filter((x) => x != null)), power = (cs) => mean(cs.map((c) => runPower(c.save.hero)));
+  const tolls = roadTolls(), toll = mean(tolls), even = evenRisk(toll);
+  say(`The safe door's toll, when a morning-and-evening player meets it, averages ${toll.toFixed(2)} hours of the zone's gold (15% of the outing's gold so far, at most an hour; they come early in`,
+    `an outing). The risky door pays ${ENCOUNTER.hours} hours of the zone's XP and gold and wounds ${pct(ENCOUNTER.risk)} of the time (less with the hero's injury bonuses, never below half).`,
+    `Healing the wound costs ${TITHE * REST_ONE / 3600} hours of the best zone's gold, so for an unhurt hero the doors are worth the same at ${pct(even)}. It was 35% until 2 January 2027, when it was never worth taking (Rob).`, '');
+  say('The same runners (the newest dungeon or raid on every look, morning and evening, to level 60), by the door they take. Averages.', '');
+  table(['Door', 'Level 60, day', 'Against the safe door', 'Power at 60', 'Risky doors', 'Wounds, all told', 'Tolls', 'Temple'], all.map(([name, cs], i) => [name, day(cs).toFixed(2), i ? `${((day(cs) / day(all[0][1]) - 1) * 100).toFixed(1)}%` : '',
+    fmt(power(cs)), one(st(cs, 'dares')), one(st(cs, 'hurt')), fmt(st(cs, 'tolls')), fmt(st(cs, 'temple'))]));
+  const quick = day(all[1][1]) / day(all[0][1]) - 1, strong = power(all[1][1]) / power(all[0][1]) - 1;
+  check(ENCOUNTER.risk < even, `the road: the risky door's ${pct(ENCOUNTER.risk)} is under the ${pct(even)} where an unhurt hero gains nothing by it`);
+  check(quick >= -ERRAND_SLACK && Math.abs(strong) <= 0.03, `the road: taking it when unhurt reaches level 60 no more than ${ERRAND_SLACK * 100}% sooner (${(quick * 100).toFixed(1)}%), with the same power (${(strong * 100).toFixed(1)}%)`);
+}
 // Crafting (js/craft.js, tools/crafting-plan.md): the morning-and-evening runner (the newest dungeon or raid on every look), who never crafts, or
 // crafts every day in the way given (`crafter` in play.mjs): to level 60, or for `days` days. `collect`: also draws every sigil found; `reborn`: a later
 // hero, with every boon twice and the keep at 7. They pass when none reaches 60 more than 5% sooner and all keep the gold rule.
@@ -846,6 +880,7 @@ function setSection(gear, say, table, check, runners, collectors) {
 // The slow sections that need nothing from the others, each worked out in a thread of its own at the same time as the rest (the same
 // seeds, so the same numbers): the whole report takes as long as its slowest part.
 const PARTS = {
+  road: (kit) => roadSection(kit.say, kit.table, kit.check),
   errands: (kit) => errandSection(kit.say, kit.table, kit.check, allRunners()),
   crafting: (kit) => craftSection(kit.say, kit.table, kit.check),
   craftlate: (kit) => craftLateSection(kit.say, kit.table, kit.check),
@@ -1258,7 +1293,6 @@ async function report() {
   // ----- encounters on the road (Phase 6, step 3)
   {
     const twice = all.filter((c) => c.pattern === 'twice');
-    const meanToll = (() => { let sum = 0; const n = 480; for (let i = 0; i < n; i++) sum += Math.min(ENCOUNTER.tollCap, ENCOUNTER.toll * ((i + 0.5) * SESSION / n) / 3600); return sum / n; })();
     say('## Encounters on the road (Real game code, and Worked out)', '',
       `While questing, one roll in ${Math.round(1 / ENCOUNTER.chance)} at the end of each two-minute step (about one every ${Math.round(2 / ENCOUNTER.chance)} minutes), at most ${ENCOUNTER.waiting} waiting:`,
       'a player who looks in morning and evening finds three nearly every time. A third are lore, a third boons (half an hour of the',
@@ -1266,11 +1300,7 @@ async function report() {
       "safe door, so difficulty and the gold rule are set against a hero who never gambles (`meetAll` in `tools/play.mjs`).", '');
     say(`A morning-and-evening career deals with ${fmt(median(twice.map((c) => c.road.met)))} encounters on the way to 60 (every pattern: ${fmt(median(all.map((c) => c.road.met)))}); `,
       `the tolls take ${(median(all.map((c) => c.road.tolls / c.road.earned)) * 100).toFixed(1)}% of the gold it earns.`, '');
-    say(`Worked out: the safe door's toll averages ${meanToll.toFixed(2)} hours of the zone's gold (15% of the outing's gold so far, at most an hour).`,
-      `The risky door pays ${ENCOUNTER.hours} hours of the zone's XP and gold and wounds ${Math.round(ENCOUNTER.risk * 100)}% of the time (less with the hero's injury bonuses,`,
-      'never below half). One wound changes nothing while questing; it matters in a run, where a second forces a six-hour rest, and',
-      `healing it at the temple costs eight hours of the best zone's gold. So the risky door is worth taking unhurt and between runs, and the safe`,
-      'one when hurt or about to go into a run: a choice, not a trap.', '');
+    await part('road');
   }
 
   // ----- the Nemesis (Phase 6, step 4)

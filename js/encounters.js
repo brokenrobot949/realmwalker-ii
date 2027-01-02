@@ -37,7 +37,7 @@ export function rollEncounter(save, zone, secs, at, waiting = []) {
 export const tollFor = (zone, secs) => Math.max(1, Math.round(Math.min(ENCOUNTER.tollCap, (ENCOUNTER.toll * secs) / 3600) * zone.goldPerHour));
 export const tollNow = (hero, met) => Math.min(met.toll, hero.gold);
 
-// The risky door's chance of a wound: 35% times the hero's injury bonuses outside a run (race, a starting class's perk, the
+// The risky door's chance of a wound: `ENCOUNTER.risk` (12%) times the hero's injury bonuses outside a run (race, a starting class's perk, the
 // worn properties, the brew, the decree), never below half (as the Arena's; no class or skills).
 export const riskOf = (hero) => Math.min(1, ENCOUNTER.risk * arenaInjury(hero));
 

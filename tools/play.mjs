@@ -11,6 +11,7 @@
 //   nextSkill(hero, rand)          the skill a player spends their next point on (`spend` spends them all on a visit)
 //   shopping(save)                 gold spent on a visit (Phase 5, step 3); `reserveOf` the gold kept for the next hire
 //   meetAll(save)                  every encounter on the road dealt with (Phase 6, step 3): lore read, boons taken, the safe door
+//   darer(save, when)              a player who takes the risky door instead, when unhurt or every time
 //   crafter(save, way)             a player who crafts every day (js/craft.js), and wears the piece once the smith's upgrades pass the old one
 //   collector(save)                a player who draws every sigil found (the Sigils) and carries the best sets for each run
 //                                  (`carryBest`); the typical player never draws one, so difficulty is set without sets
@@ -178,10 +179,14 @@ export function openAll(save) {
 // or on the sand (the encounters wait).
 export function meetAll(save) {
   for (const met of [...save.hero.road]) {
-    const kind = encounterOf(met.id).kind;
-    act(save, meet(save, met.id, kind === 'lore' ? 'on' : kind === 'boon' ? 'take' : 'safe'));
+    const kind = encounterOf(met.id).kind, dare = DARES.get(save);
+    const risky = kind === 'dilemma' && dare && (dare === 'always' || !save.hero.injuries);
+    act(save, meet(save, met.id, kind === 'lore' ? 'on' : kind === 'boon' ? 'take' : risky ? 'risky' : 'safe'));
   }
 }
+// A player who takes the risky door instead: whenever the hero is unhurt ('unhurt'), or every time ('always').
+const DARES = new WeakMap();
+export const darer = (save, when = 'unhurt') => { DARES.set(save, when); return save; };
 
 // A visit at each time in `visits`. `step` runs each gap: one call (as on opening) or many (as while open).
 // `planned` tells the player when they mean to come back (off: they only restart a session at camp).

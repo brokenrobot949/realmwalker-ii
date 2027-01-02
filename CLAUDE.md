@@ -458,7 +458,7 @@ and veil), Credits.
   simulator: what happens (`rollEncounter`, at the end of a two-minute questing step one roll in twenty, in `endBeat` in `js/sim.js`;
   a third each lore, boon and dilemma, one of the four of its kind anywhere or the zone's own), what it is worth, fixed as it happens
   (the safe door's toll `tollFor`, 15% of the outing's gold so far in the zone, at most an hour, paid `tollNow`, never more than held;
-  half an hour of the zone's XP and gold for the risky door and a boon; 20 to 40 dust), the wound's chance (`riskOf`: 35% times the
+  half an hour of the zone's XP and gold for the risky door and a boon; 20 to 40 dust), the wound's chance (`riskOf`: 12% times the
   hero's injury bonuses outside a run, as the Arena's, never below half), `roadBlocked` (in a run or on the sand) and `giftWords`.
   Up to three wait on the hero (`hero.road`); the player deals with them through `meet` in `js/actions.js` ('on', 'take', 'safe',
   'risky': the find of a boon rolled then, a second wound starting a rest). `earn` in `js/sim.js` pays XP and gold with the levels
@@ -1984,7 +1984,18 @@ balance change; the words (`PART_TEXT` in `data/achievements.js`) are Claude's:
 - `js/ui/achievements.js` keeps each row and redraws one only when what it says has changed. The page was rebuilt every time gold or XP moved, and a tap that met a rebuild was lost (4 of 20 in a test; none since).
 - `check.mjs` section 44.
 
+## The risky door on the road
+Asked by Rob (2 January 2027): "I think the 30+% chance for an encounter to have a negative result is too high and I'm almost always choosing the safe option. Can we rebalance that?" No save change; replaces
+the 35% of Phase 6's choice 3 and step 3:
+- A dilemma's risky door wounds 12% of the time (`ENCOUNTER.risk`; it was 35%) before the hero's injury bonuses, never below half. Its pay, the toll and the words are as before; encounters already waiting take the new chance.
+- Why 12% (Claude's number): healing a wound costs eight hours of gold, or four hours of both XP and gold resting; the door gains half an hour of both and the toll saved, so the doors are even at 15% for an unhurt hero. The
+  report had called 35% fair by taking the toll as 0.58 hours of gold; encounters stop at three waiting, so a morning-and-evening player meets them early in an outing, when the toll averages 0.20 (`roadTolls`, `evenRisk` in `tools/simulate.mjs`).
+- Measured (90 runners each): taking it whenever unhurt reaches level 60 on day 7.23 against 7.33 for always the safe door, with the same power; always taking it, hurt or not, 7.30 and a little less power. The typical player
+  still takes the safe door (`darer` in `tools/play.mjs` is the one who does not), so no run, fork or gold measure moved.
+- `check.mjs` section 21 holds the chance under the even point and over half of it.
+
 ## Status
+- The risky door on the road at 12% (2 January 2027) built and pushed, waiting for Rob's phone test. Tested at 375 x 812 in the browser: a dilemma's card with the new chance (10% for a hero with an injury relic) and taking the door; no page errors.
 - The vows already kept, shown on the rite's vow step (1 January 2027), built and pushed, waiting for Rob's phone test. Tested in the browser at 375 x 812, 320 x 568 and 812 x 375 with none kept, four kept by three heroes and all eleven:
   the count, the ticks, picking a kept vow and a new one, on to the creation screen; nothing wider than the card, no page errors.
 - What an achievement is made of (1 January 2027) built and pushed, waiting for Rob's phone test. Tested in the browser at 375 x 812, 320 x 568 and 812 x 375 with a level-66 Raider two heroes into the Hall: every drop-down opened,

@@ -13,7 +13,8 @@ export const ENCOUNTER = {
   waiting: 3, // at most this many wait for the player; while three wait, nothing more happens
   toll: 0.15, // the safe door: this share of the gold the outing's time so far is worth in the zone...
   tollCap: 1, // ...at most this many hours of the zone's gold (and never more than the gold held)
-  risk: 0.35, // the risky door's chance of a wound, before the hero's injury bonuses (never below half of it)
+  risk: 0.12, // the risky door's chance of a wound, before the hero's injury bonuses (never below half of it); 0.35 until Rob found it
+  // never worth taking (2 January 2027): healing a wound costs eight hours of gold, so the two doors are even at about 0.15
   hours: 0.5, // the risky door, and a boon of gold or XP: half an hour of the zone's XP and gold
   dust: [20, 40], // a boon of dust
 };
